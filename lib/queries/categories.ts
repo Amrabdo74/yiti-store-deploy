@@ -158,3 +158,22 @@ export async function getCategorySubtreeIds(id: number): Promise<number[]> {
   if (paths.length === 0) return [id];
   return paths.map((p) => p.category_id);
 }
+
+/**
+ * Resolves category names to ids, used where the old site refers to a
+ * category by name only (its home page tiles and blocks).
+ */
+export async function findCategoryIdsByNames(
+  names: string[],
+  params: { languageId: number },
+): Promise<Map<string, number>> {
+  const wanted = names.map((name) => name.trim()).filter(Boolean);
+  if (wanted.length === 0) return new Map();
+
+  const rows = await db.categoryDescription.findMany({
+    where: { language_id: params.languageId, name: { in: wanted } },
+    select: { name: true, category_id: true },
+  });
+
+  return new Map(rows.map((row) => [row.name.toLowerCase(), row.category_id]));
+}

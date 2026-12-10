@@ -91,13 +91,20 @@ function toBlocks(body: string, title: string): ContentBlock[] {
   return blocks;
 }
 
+/**
+ * Pages that exist on the old store with a title and no body: their content was
+ * a Journal3 gallery module with no text. They stay in the footer and render
+ * as title-only pages rather than carrying invented copy.
+ */
+const TITLE_ONLY_SLUGS = new Set(["faq", "trademarks"]);
+
 export function getInfoPage(slug: string): InfoPage | null {
   const page = bySlug.get(slug);
   if (!page) return null;
   return {
     slug,
     title: page.title,
-    blocks: toBlocks(page.body, page.title),
+    blocks: TITLE_ONLY_SLUGS.has(slug) ? [] : toBlocks(page.body, page.title),
     direction: /[\u0600-\u06FF]/.test(page.body) ? "rtl" : "ltr",
   };
 }
