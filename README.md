@@ -50,7 +50,23 @@ npm run db:pull     # سحب الـschema من داتابيز موجودة
 
 ## قاعدة البيانات
 
-`prisma/schema.prisma` فيه الـdatasource والـgenerator بس، **من غير موديلز على قصد**. الموديلز هتتشتق من داتابيز OpenCart القديمة بـ`npx prisma db pull` بعد ما الداتابيز الجديدة تبقى جاهزة، وبعدها نراجعها ونشيل الجداول اللي مش محتاجينها.
+`prisma/schema.prisma` فيه **219 model** — كل جداول داتابيز OpenCart القديمة (MariaDB 12.3.4، هيكل بس من غير بيانات). أسماء الجداول زي ما هي في MySQL عن طريق `@@map`، وأسماء الحقول هي أسماء الأعمدة نفسها.
+
+- **العلاقات:** 147 علاقة على الجداول الأساسية وجداول الـvendor. الداتابيز القديمة فيها 9 مفاتيح خارجية بس (كلها في جداول purpletree)، فمعظم العلاقات مستنتجة من أسماء الأعمدة `*_id` وليست مفروضة على مستوى الداتابيز.
+- **جداول بدون مفتاح:** 3 جداول مالهاش primary key ولا unique key، معلّم عليها `@@ignore` (Journal3BlogCategoryToStore، Journal3BlogPostToStore، PurpletreeVendorBlogPostDescription).
+- **ENUM:** أعمدة ENUM اتحولت لـ`String` لأن قيم Prisma ما بتقبلش مسافات في القيم؛ القيم الأصلية مكتوبة في تعليق `///` فوق كل حقل.
+- **الصفر يعني "مفيش":** OpenCart بيستخدم `0` بدل NULL في أعمدة زي `customer_id` (طلب من غير حساب)، و`parent_id` (قسم رئيسي)، و`manufacturer_id`. الصفوف دي مالهاش سجل أب، فلازم تتفلتر قبل ما تعتمد على `include`.
+- **`seller_id` في جداول purpletree** بيشاور على `oc_customer.customer_id` (البايع في Purpletree هو عميل)، بس مش unique هناك، فاتحفظ كعمود عادي + علاقة على `Customer`.
+
+الـschema اتولد من ملف هيكل الداتابيز الموجود في `prisma/_generator/opencart-structure.sql` بسكربتات في نفس المجلد:
+
+```bash
+python3 prisma/_generator/parse_sql.py prisma/_generator/opencart-structure.sql /tmp/parsed.json
+python3 prisma/_generator/gen_prisma.py prisma/_generator/opencart-structure.sql prisma/schema.prisma
+npx prisma format && npx prisma validate
+```
+
+بعد ما الداتابيز الجديدة تبقى موجودة، المفروض نتحقق من الفرق بين الـschema ده والداتابيز الحقيقية بـ`npx prisma db pull` على برانش منفصل، ونراجع اللي يطلع قبل أي migration.
 
 ## هيكل المجلدات
 
@@ -65,7 +81,8 @@ components/
   ui/                 مكوّنات أساسية مشتركة (Button …)
   store/              مكوّنات خاصة بالمتجر (منتجات، سلة …)
 lib/                  إعدادات الموقع ودوال مساعدة
-prisma/               schema.prisma
+prisma/               schema.prisma (219 model)
+  _generator/         ملف هيكل داتابيز OpenCart + سكربتات توليد الـschema
 ```
 
 الصفحات اللي جوه `app/(store)` بتظهر على الجذر `/` مباشرة، من غير `store` في الرابط.

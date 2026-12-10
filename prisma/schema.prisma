@@ -1,8 +1,23 @@
-// Prisma schema for the new yiti-store database (MySQL / MariaDB).
+// Prisma schema for the new yiti-store database.
 //
-// No models yet on purpose: the data model will be derived from the old
-// OpenCart database (MariaDB 12.3.4) with `npx prisma db pull` once the new
-// database is reachable, then reviewed and trimmed by hand.
+// Derived from the structure-only dump of the old OpenCart 3 database
+// (MariaDB 12.3.4, 219 tables, no data). Table names are kept exactly as they
+// are in MySQL via @@map; field names are the column names.
+//
+// Conventions and caveats:
+//   * Every table from the dump is here. Tables with no primary key and no
+//     unique key are marked @@ignore (Prisma needs a unique criterion).
+//   * MySQL ENUM columns are mapped to String because Prisma enum values
+//     cannot contain spaces; the original values are listed in a /// comment.
+//   * The old database has almost no foreign keys (9, all in the purpletree
+//     tables), so relations below are logical, derived from the *_id naming
+//     convention. They are not enforced by the database.
+//   * OpenCart uses 0 as "none" in several foreign-key columns (guest orders
+//     carry customer_id = 0, root categories carry parent_id = 0, a product
+//     with no manufacturer carries manufacturer_id = 0). Those rows have no
+//     parent row, so filter before relying on a relation include.
+//   * seller_id in the purpletree tables points at a customer id (the vendor)
+//     but is not unique there, so it is kept as a plain column.
 
 generator client {
   provider = "prisma-client-js"
@@ -11,4 +26,3401 @@ generator client {
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
+}
+
+/// oc_address
+model Address {
+  address_id   Int        @id @default(autoincrement())
+  customer_id  Int
+  firstname    String     @db.VarChar(32)
+  lastname     String     @db.VarChar(32)
+  company      String     @db.VarChar(40)
+  address_1    String     @db.VarChar(128)
+  address_2    String     @db.VarChar(128)
+  city         String     @db.VarChar(128)
+  postcode     String     @db.VarChar(10)
+  country_id   Int        @default(0)
+  zone_id      Int        @default(0)
+  custom_field String
+  customer     Customer   @relation("AddressCustomerCustomer", fields: [customer_id], references: [customer_id])
+  country      Country    @relation(fields: [country_id], references: [country_id])
+  zone         Zone       @relation(fields: [zone_id], references: [zone_id])
+  customers    Customer[] @relation("CustomerAddressAddress")
+
+  @@index([customer_id], map: "customer_id")
+  @@index([country_id], map: "country_id")
+  @@index([zone_id], map: "zone_id")
+  @@map("oc_address")
+}
+
+/// oc_api
+model Api {
+  api_id        Int      @id @default(autoincrement())
+  username      String   @db.VarChar(64)
+  key           String
+  status        Boolean
+  date_added    DateTime @db.DateTime(0)
+  date_modified DateTime @db.DateTime(0)
+
+  @@map("oc_api")
+}
+
+/// oc_api_ip
+model ApiIp {
+  api_ip_id Int    @id @default(autoincrement())
+  api_id    Int
+  ip        String @db.VarChar(40)
+
+  @@index([api_id], map: "api_id")
+  @@map("oc_api_ip")
+}
+
+/// oc_api_session
+model ApiSession {
+  api_session_id Int      @id @default(autoincrement())
+  api_id         Int
+  session_id     String   @db.VarChar(32)
+  ip             String   @db.VarChar(40)
+  date_added     DateTime @db.DateTime(0)
+  date_modified  DateTime @db.DateTime(0)
+
+  @@index([api_id], map: "api_id")
+  @@index([session_id], map: "session_id")
+  @@map("oc_api_session")
+}
+
+/// oc_attribute
+model Attribute {
+  attribute_id       Int @id @default(autoincrement())
+  attribute_group_id Int
+  sort_order         Int
+
+  @@index([attribute_group_id], map: "attribute_group_id")
+  @@map("oc_attribute")
+}
+
+/// oc_attribute_description
+model AttributeDescription {
+  attribute_id Int
+  language_id  Int
+  name         String @db.VarChar(64)
+
+  @@id([attribute_id, language_id])
+  @@map("oc_attribute_description")
+}
+
+/// oc_attribute_group
+model AttributeGroup {
+  attribute_group_id Int @id @default(autoincrement())
+  sort_order         Int
+
+  @@map("oc_attribute_group")
+}
+
+/// oc_attribute_group_description
+model AttributeGroupDescription {
+  attribute_group_id Int
+  language_id        Int
+  name               String @db.VarChar(64)
+
+  @@id([attribute_group_id, language_id])
+  @@map("oc_attribute_group_description")
+}
+
+/// oc_banner
+model Banner {
+  banner_id Int     @id @default(autoincrement())
+  name      String  @db.VarChar(64)
+  status    Boolean
+
+  @@map("oc_banner")
+}
+
+/// oc_banner_image
+model BannerImage {
+  banner_image_id Int    @id @default(autoincrement())
+  banner_id       Int
+  language_id     Int
+  title           String @db.VarChar(64)
+  link            String @db.VarChar(255)
+  image           String @db.VarChar(255)
+  sort_order      Int    @default(0)
+
+  @@index([banner_id], map: "banner_id")
+  @@index([language_id], map: "language_id")
+  @@map("oc_banner_image")
+}
+
+/// oc_browser_notification
+model BrowserNotification {
+  browser_notification_id Int       @id @default(autoincrement())
+  token                   String?   @db.VarChar(255)
+  date                    DateTime?
+
+  @@map("oc_browser_notification")
+}
+
+/// oc_cart
+model Cart {
+  cart_id      Int      @id @default(autoincrement()) @db.UnsignedInt
+  api_id       Int
+  customer_id  Int
+  session_id   String   @db.VarChar(32)
+  product_id   Int
+  recurring_id Int
+  option       String
+  quantity     Int
+  date_added   DateTime @db.DateTime(0)
+
+  @@index([api_id, customer_id, session_id, product_id, recurring_id], map: "cart_id")
+  @@index([customer_id], map: "wdbi_customer_id_519f44517245")
+  @@map("oc_cart")
+}
+
+/// oc_category
+model Category {
+  category_id                           Int                                    @id @default(autoincrement())
+  image                                 String?                                @db.VarChar(255)
+  parent_id                             Int                                    @default(0)
+  top                                   Boolean
+  column                                Int
+  sort_order                            Int                                    @default(0)
+  status                                Boolean
+  date_added                            DateTime                               @db.DateTime(0)
+  date_modified                         DateTime                               @db.DateTime(0)
+  qoyod_category_id                     String                                 @db.VarChar(400)
+  auto_seo_title_generate               String                                 @db.VarChar(200)
+  auto_seo_generate                     String                                 @db.VarChar(400)
+  link_product                          String?                                @db.VarChar(500)
+  parent                                Category                               @relation("CategoryParent", fields: [parent_id], references: [category_id])
+  categoryDescriptions                  CategoryDescription[]                  @relation
+  categoryPaths                         CategoryPath[]                         @relation
+  categoryToStores                      CategoryToStore[]                      @relation
+  kaCategoryAttributeGroups             KaCategoryAttributeGroups[]            @relation
+  productToCategories                   ProductToCategory[]                    @relation
+  purpletreeVendorCategoriesCommissions PurpletreeVendorCategoriesCommission[] @relation
+  children                              Category[]                             @relation("CategoryParent")
+
+  @@index([parent_id], map: "parent_id")
+  @@index([qoyod_category_id], map: "qoyod_category_id")
+  @@map("oc_category")
+}
+
+/// oc_category_description
+model CategoryDescription {
+  category_id      Int
+  language_id      Int
+  name             String   @db.VarChar(255)
+  description      String
+  meta_title       String   @db.VarChar(255)
+  meta_description String   @db.VarChar(255)
+  meta_keyword     String   @db.VarChar(255)
+  category         Category @relation(fields: [category_id], references: [category_id])
+  language         Language @relation(fields: [language_id], references: [language_id])
+
+  @@id([category_id, language_id])
+  @@index([name], map: "name")
+  @@map("oc_category_description")
+}
+
+/// oc_category_filter
+model CategoryFilter {
+  category_id Int
+  filter_id   Int
+
+  @@id([category_id, filter_id])
+  @@map("oc_category_filter")
+}
+
+/// oc_category_path
+model CategoryPath {
+  category_id Int
+  path_id     Int
+  level       Int
+  category    Category @relation(fields: [category_id], references: [category_id])
+
+  @@id([category_id, path_id])
+  @@map("oc_category_path")
+}
+
+/// oc_category_to_layout
+model CategoryToLayout {
+  category_id Int
+  store_id    Int
+  layout_id   Int
+
+  @@id([category_id, store_id])
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_category_to_layout")
+}
+
+/// oc_category_to_store
+model CategoryToStore {
+  category_id Int
+  store_id    Int
+  category    Category @relation(fields: [category_id], references: [category_id])
+  store       Store    @relation(fields: [store_id], references: [store_id])
+
+  @@id([category_id, store_id])
+  @@map("oc_category_to_store")
+}
+
+/// oc_country
+model Country {
+  country_id        Int       @id @default(autoincrement())
+  name              String    @db.VarChar(128)
+  iso_code_2        String    @db.VarChar(2)
+  iso_code_3        String    @db.VarChar(3)
+  address_format    String
+  postcode_required Boolean
+  status            Boolean   @default(true)
+  addresses         Address[] @relation
+  zones             Zone[]    @relation
+
+  @@map("oc_country")
+}
+
+/// oc_coupon
+model Coupon {
+  coupon_id       Int      @id @default(autoincrement())
+  name            String   @db.VarChar(128)
+  code            String   @db.VarChar(20)
+  type            String   @db.Char(1)
+  discount        Decimal  @db.Decimal(15, 4)
+  logged          Boolean
+  shipping        Boolean
+  total           Decimal  @db.Decimal(15, 4)
+  exclude_product String   @db.VarChar(100)
+  date_start      DateTime @default(dbgenerated("'0000-00-00'"))
+  date_end        DateTime @default(dbgenerated("'0000-00-00'"))
+  uses_total      Int
+  uses_customer   String   @db.VarChar(11)
+  status          Boolean
+  is_abandoned    String   @db.VarChar(80)
+  date_added      DateTime @db.DateTime(0)
+
+  @@map("oc_coupon")
+}
+
+/// oc_coupon_category
+model CouponCategory {
+  coupon_id   Int
+  category_id Int
+
+  @@id([coupon_id, category_id])
+  @@map("oc_coupon_category")
+}
+
+/// oc_coupon_history
+model CouponHistory {
+  coupon_history_id Int      @id @default(autoincrement())
+  coupon_id         Int
+  order_id          Int
+  customer_id       Int
+  amount            Decimal  @db.Decimal(15, 4)
+  date_added        DateTime @db.DateTime(0)
+
+  @@index([coupon_id], map: "coupon_id")
+  @@index([order_id], map: "order_id")
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_coupon_history")
+}
+
+/// oc_coupon_product
+model CouponProduct {
+  coupon_product_id Int @id @default(autoincrement())
+  coupon_id         Int
+  product_id        Int
+
+  @@index([coupon_id], map: "coupon_id")
+  @@index([product_id], map: "product_id")
+  @@map("oc_coupon_product")
+}
+
+/// oc_currency
+model Currency {
+  currency_id   Int      @id @default(autoincrement())
+  title         String   @db.VarChar(32)
+  code          String   @db.VarChar(3)
+  symbol_left   String   @db.VarChar(12)
+  symbol_right  String   @db.VarChar(12)
+  decimal_place String   @db.Char(1)
+  value         Float
+  status        Boolean
+  date_modified DateTime @db.DateTime(0)
+  orders        Order[]  @relation
+
+  @@map("oc_currency")
+}
+
+/// oc_customer
+model Customer {
+  customer_id                            Int                                      @id @default(autoincrement())
+  customer_group_id                      Int
+  store_id                               Int                                      @default(0)
+  language_id                            Int
+  firstname                              String                                   @db.VarChar(32)
+  lastname                               String                                   @db.VarChar(32)
+  email                                  String                                   @db.VarChar(96)
+  telephone                              String                                   @db.VarChar(32)
+  fax                                    String                                   @db.VarChar(32)
+  password                               String                                   @db.VarChar(40)
+  salt                                   String                                   @db.VarChar(9)
+  cart                                   String?
+  wishlist                               String?
+  newsletter                             Boolean                                  @default(false)
+  address_id                             Int                                      @default(0)
+  custom_field                           String
+  ip                                     String                                   @db.VarChar(40)
+  status                                 Boolean
+  safe                                   Boolean
+  token                                  String
+  code                                   String                                   @db.VarChar(40)
+  date_added                             DateTime                                 @db.DateTime(0)
+  customer_group                         CustomerGroup                            @relation(fields: [customer_group_id], references: [customer_group_id])
+  store                                  Store                                    @relation(fields: [store_id], references: [store_id])
+  language                               Language                                 @relation(fields: [language_id], references: [language_id])
+  address                                Address                                  @relation("CustomerAddressAddress", fields: [address_id], references: [address_id])
+  addresses                              Address[]                                @relation("AddressCustomerCustomer")
+  kaVendors                              KaVendor[]                               @relation
+  orders                                 Order[]                                  @relation
+  purpletreeVendorContacts               PurpletreeVendorContact[]                @relation("PurpletreeVendorContactCustomerCustomer")
+  purpletreeVendorReviews                PurpletreeVendorReviews[]                @relation("PurpletreeVendorReviewsCustomerCustomer")
+  returns                                Return[]                                 @relation
+  reviews                                Review[]                                 @relation
+  purpletreeOrderTotals                  PurpletreeOrderTotal[]                   @relation
+  purpletreeStripeAccounts               PurpletreeStripeAccount[]                @relation
+  purpletreeTempProductOptionValues      PurpletreeTempProductOptionValue[]       @relation
+  purpletreeVendorAllowedCategories      PurpletreeVendorAllowedCategory[]        @relation
+  purpletreeVendorAttributes             PurpletreeVendorAttribute[]              @relation
+  purpletreeVendorAttributeGroups        PurpletreeVendorAttributeGroup[]         @relation
+  purpletreeVendorBlogPosts              PurpletreeVendorBlogPost[]               @relation
+  purpletreeVendorCarts                  PurpletreeVendorCart[]                   @relation
+  purpletreeVendorCommissionInvoiceItems PurpletreeVendorCommissionInvoiceItems[] @relation
+  purpletreeVendorCommissions            PurpletreeVendorCommissions[]            @relation
+  purpletreeVendorContactsList           PurpletreeVendorContact[]                @relation("PurpletreeVendorContactSellerCustomer")
+  purpletreeVendorCoupons                PurpletreeVendorCoupons[]                @relation
+  purpletreeVendorDownloads              PurpletreeVendorDownloads[]              @relation
+  purpletreeVendorEnquiries              PurpletreeVendorEnquiries[]              @relation
+  purpletreeVendorGeozones               PurpletreeVendorGeozone[]                @relation
+  purpletreeVendorOptions                PurpletreeVendorOption[]                 @relation
+  purpletreeVendorOrders                 PurpletreeVendorOrders[]                 @relation
+  purpletreeVendorOrdersHistories        PurpletreeVendorOrdersHistory[]          @relation
+  purpletreeVendorPayments               PurpletreeVendorPayments[]               @relation
+  purpletreeVendorPlanInvoices           PurpletreeVendorPlanInvoice[]            @relation
+  purpletreeVendorPlanSubscriptions      PurpletreeVendorPlanSubscription[]       @relation
+  purpletreeVendorProducts               PurpletreeVendorProducts[]               @relation
+  purpletreeVendorProductsReturns        PurpletreeVendorProductsReturn[]         @relation
+  purpletreeVendorQuickOrderProducts     PurpletreeVendorQuickOrderProduct[]      @relation
+  purpletreeVendorReviewsList            PurpletreeVendorReviews[]                @relation("PurpletreeVendorReviewsSellerCustomer")
+  purpletreeVendorSellerPlans            PurpletreeVendorSellerPlan[]             @relation
+  purpletreeVendorShippings              PurpletreeVendorShipping[]               @relation
+  purpletreeVendorStores                 PurpletreeVendorStores[]                 @relation
+  purpletreeVendorTemplateProducts       PurpletreeVendorTemplateProducts[]       @relation
+
+  @@index([customer_group_id], map: "customer_group_id")
+  @@index([store_id], map: "store_id")
+  @@index([language_id], map: "language_id")
+  @@index([address_id], map: "address_id")
+  @@map("oc_customer")
+}
+
+/// oc_customer_activity
+model CustomerActivity {
+  customer_activity_id Int      @id @default(autoincrement())
+  customer_id          Int
+  key                  String   @db.VarChar(64)
+  data                 String
+  ip                   String   @db.VarChar(40)
+  date_added           DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_customer_activity")
+}
+
+/// oc_customer_affiliate
+model CustomerAffiliate {
+  customer_id         Int      @id
+  company             String   @db.VarChar(40)
+  website             String   @db.VarChar(255)
+  tracking            String   @db.VarChar(64)
+  commission          Decimal  @default(0.00) @db.Decimal(4, 2)
+  tax                 String   @db.VarChar(64)
+  payment             String   @db.VarChar(6)
+  cheque              String   @db.VarChar(100)
+  paypal              String   @db.VarChar(64)
+  bank_name           String   @db.VarChar(64)
+  bank_branch_number  String   @db.VarChar(64)
+  bank_swift_code     String   @db.VarChar(64)
+  bank_account_name   String   @db.VarChar(64)
+  bank_account_number String   @db.VarChar(64)
+  custom_field        String
+  status              Boolean
+  date_added          DateTime @db.DateTime(0)
+
+  @@map("oc_customer_affiliate")
+}
+
+/// oc_customer_approval
+model CustomerApproval {
+  customer_approval_id Int      @id @default(autoincrement())
+  customer_id          Int
+  type                 String   @db.VarChar(9)
+  date_added           DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_customer_approval")
+}
+
+/// oc_customer_group
+model CustomerGroup {
+  customer_group_id Int               @id @default(autoincrement())
+  approval          Int
+  sort_order        Int
+  customers         Customer[]        @relation
+  orders            Order[]           @relation
+  productDiscounts  ProductDiscount[] @relation
+  productRewards    ProductReward[]   @relation
+  productSpecials   ProductSpecial[]  @relation
+
+  @@map("oc_customer_group")
+}
+
+/// oc_customer_group_description
+model CustomerGroupDescription {
+  customer_group_id Int
+  language_id       Int
+  name              String @db.VarChar(32)
+  description       String
+
+  @@id([customer_group_id, language_id])
+  @@map("oc_customer_group_description")
+}
+
+/// oc_customer_history
+model CustomerHistory {
+  customer_history_id Int      @id @default(autoincrement())
+  customer_id         Int
+  comment             String
+  date_added          DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_customer_history")
+}
+
+/// oc_customer_ip
+model CustomerIp {
+  customer_ip_id Int      @id @default(autoincrement())
+  customer_id    Int
+  ip             String   @db.VarChar(40)
+  date_added     DateTime @db.DateTime(0)
+
+  @@index([ip], map: "ip")
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_customer_ip")
+}
+
+/// oc_customer_login
+model CustomerLogin {
+  customer_login_id Int      @id @default(autoincrement())
+  email             String   @db.VarChar(96)
+  ip                String   @db.VarChar(40)
+  total             Int
+  date_added        DateTime @db.DateTime(0)
+  date_modified     DateTime @db.DateTime(0)
+
+  @@index([email], map: "email")
+  @@index([ip], map: "ip")
+  @@map("oc_customer_login")
+}
+
+/// oc_customer_online
+model CustomerOnline {
+  ip          String   @id @db.VarChar(40)
+  customer_id Int
+  url         String
+  referer     String
+  date_added  DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_customer_online")
+}
+
+/// oc_customer_reward
+model CustomerReward {
+  customer_reward_id Int      @id @default(autoincrement())
+  customer_id        Int      @default(0)
+  order_id           Int      @default(0)
+  description        String
+  points             Int      @default(0)
+  date_added         DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@index([order_id], map: "order_id")
+  @@map("oc_customer_reward")
+}
+
+/// oc_customer_search
+model CustomerSearch {
+  customer_search_id Int      @id @default(autoincrement())
+  store_id           Int
+  language_id        Int
+  customer_id        Int
+  keyword            String   @db.VarChar(255)
+  category_id        Int?
+  sub_category       Boolean
+  description        Boolean
+  products           Int
+  ip                 String   @db.VarChar(40)
+  date_added         DateTime @db.DateTime(0)
+
+  @@index([store_id], map: "store_id")
+  @@index([language_id], map: "language_id")
+  @@index([customer_id], map: "customer_id")
+  @@index([category_id], map: "category_id")
+  @@map("oc_customer_search")
+}
+
+/// oc_customer_transaction
+model CustomerTransaction {
+  customer_transaction_id Int      @id @default(autoincrement())
+  customer_id             Int
+  order_id                Int
+  description             String
+  amount                  Decimal  @db.Decimal(15, 4)
+  date_added              DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@index([order_id], map: "order_id")
+  @@map("oc_customer_transaction")
+}
+
+/// oc_customer_wishlist
+model CustomerWishlist {
+  customer_id Int
+  product_id  Int
+  date_added  DateTime @db.DateTime(0)
+
+  @@id([customer_id, product_id])
+  @@map("oc_customer_wishlist")
+}
+
+/// oc_custom_field
+model CustomField {
+  custom_field_id Int     @id @default(autoincrement())
+  type            String  @db.VarChar(32)
+  value           String
+  validation      String  @db.VarChar(255)
+  location        String  @db.VarChar(10)
+  status          Boolean
+  sort_order      Int
+
+  @@map("oc_custom_field")
+}
+
+/// oc_custom_field_customer_group
+model CustomFieldCustomerGroup {
+  custom_field_id   Int
+  customer_group_id Int
+  required          Boolean
+
+  @@id([custom_field_id, customer_group_id])
+  @@map("oc_custom_field_customer_group")
+}
+
+/// oc_custom_field_description
+model CustomFieldDescription {
+  custom_field_id Int
+  language_id     Int
+  name            String @db.VarChar(128)
+
+  @@id([custom_field_id, language_id])
+  @@map("oc_custom_field_description")
+}
+
+/// oc_custom_field_value
+model CustomFieldValue {
+  custom_field_value_id Int @id @default(autoincrement())
+  custom_field_id       Int
+  sort_order            Int
+
+  @@index([custom_field_id], map: "custom_field_id")
+  @@map("oc_custom_field_value")
+}
+
+/// oc_custom_field_value_description
+model CustomFieldValueDescription {
+  custom_field_value_id Int
+  language_id           Int
+  custom_field_id       Int
+  name                  String @db.VarChar(128)
+
+  @@id([custom_field_value_id, language_id])
+  @@index([custom_field_id], map: "custom_field_id")
+  @@map("oc_custom_field_value_description")
+}
+
+/// oc_download
+model Download {
+  download_id Int      @id @default(autoincrement())
+  filename    String   @db.VarChar(160)
+  mask        String   @db.VarChar(128)
+  date_added  DateTime @db.DateTime(0)
+
+  @@map("oc_download")
+}
+
+/// oc_download_description
+model DownloadDescription {
+  download_id Int
+  language_id Int
+  name        String @db.VarChar(64)
+
+  @@id([download_id, language_id])
+  @@map("oc_download_description")
+}
+
+/// oc_d_validator
+model DValidator {
+  validator_id Int       @id @default(autoincrement())
+  codename     String    @db.VarChar(191)
+  date_show    DateTime  @db.DateTime(0)
+  date_created DateTime? @db.DateTime(0)
+
+  @@map("oc_d_validator")
+}
+
+/// oc_event
+model Event {
+  event_id   Int     @id @default(autoincrement())
+  code       String  @db.VarChar(64)
+  trigger    String
+  action     String
+  status     Boolean
+  sort_order Int
+
+  @@map("oc_event")
+}
+
+/// oc_extension
+model Extension {
+  extension_id Int     @id @default(autoincrement())
+  type         String  @db.VarChar(32)
+  code         String  @db.VarChar(32)
+  show_related Boolean @default(false)
+
+  @@map("oc_extension")
+}
+
+/// oc_extension_install
+model ExtensionInstall {
+  extension_install_id  Int      @id @default(autoincrement())
+  extension_download_id Int
+  filename              String   @db.VarChar(255)
+  date_added            DateTime @db.DateTime(0)
+
+  @@index([extension_download_id], map: "extension_download_id")
+  @@map("oc_extension_install")
+}
+
+/// oc_extension_path
+model ExtensionPath {
+  extension_path_id    Int      @id @default(autoincrement())
+  extension_install_id Int
+  path                 String   @db.VarChar(255)
+  date_added           DateTime @db.DateTime(0)
+
+  @@index([extension_install_id], map: "extension_install_id")
+  @@map("oc_extension_path")
+}
+
+/// oc_filter
+model Filter {
+  filter_id       Int @id @default(autoincrement())
+  filter_group_id Int
+  sort_order      Int
+
+  @@index([filter_group_id], map: "filter_group_id")
+  @@map("oc_filter")
+}
+
+/// oc_filter_description
+model FilterDescription {
+  filter_id       Int
+  language_id     Int
+  filter_group_id Int
+  name            String @db.VarChar(64)
+
+  @@id([filter_id, language_id])
+  @@index([filter_group_id], map: "filter_group_id")
+  @@map("oc_filter_description")
+}
+
+/// oc_filter_group
+model FilterGroup {
+  filter_group_id Int @id @default(autoincrement())
+  sort_order      Int
+
+  @@map("oc_filter_group")
+}
+
+/// oc_filter_group_description
+model FilterGroupDescription {
+  filter_group_id Int
+  language_id     Int
+  name            String @db.VarChar(64)
+
+  @@id([filter_group_id, language_id])
+  @@map("oc_filter_group_description")
+}
+
+/// oc_fraudlabspro
+model Fraudlabspro {
+  order_id                   String @id @db.VarChar(11)
+  is_country_match           String @db.Char(2)
+  is_high_risk_country       String @db.Char(2)
+  distance_in_km             String @db.VarChar(10)
+  distance_in_mile           String @db.VarChar(10)
+  ip_address                 String @db.VarChar(15)
+  ip_country                 String @db.VarChar(2)
+  ip_continent               String @db.VarChar(20)
+  ip_region                  String @db.VarChar(21)
+  ip_city                    String @db.VarChar(21)
+  ip_latitude                String @db.VarChar(21)
+  ip_longitude               String @db.VarChar(21)
+  ip_timezone                String @db.VarChar(10)
+  ip_elevation               String @db.VarChar(10)
+  ip_domain                  String @db.VarChar(50)
+  ip_mobile_mnc              String @db.VarChar(100)
+  ip_mobile_mcc              String @db.VarChar(100)
+  ip_mobile_brand            String @db.VarChar(100)
+  ip_netspeed                String @db.VarChar(10)
+  ip_isp_name                String @db.VarChar(50)
+  ip_usage_type              String @db.VarChar(30)
+  is_free_email              String @db.Char(2)
+  is_new_domain_name         String @db.Char(2)
+  is_proxy_ip_address        String @db.Char(2)
+  is_bin_found               String @db.Char(2)
+  is_bin_country_match       String @db.Char(2)
+  is_bin_name_match          String @db.Char(2)
+  is_bin_phone_match         String @db.Char(2)
+  is_bin_prepaid             String @db.Char(2)
+  is_address_ship_forward    String @db.Char(2)
+  is_bill_ship_city_match    String @db.Char(2)
+  is_bill_ship_state_match   String @db.Char(2)
+  is_bill_ship_country_match String @db.Char(2)
+  is_bill_ship_postal_match  String @db.Char(2)
+  is_ip_blacklist            String @db.Char(2)
+  is_email_blacklist         String @db.Char(2)
+  is_credit_card_blacklist   String @db.Char(2)
+  is_device_blacklist        String @db.Char(2)
+  is_user_blacklist          String @db.Char(2)
+  fraudlabspro_score         String @db.Char(3)
+  fraudlabspro_distribution  String @db.Char(3)
+  fraudlabspro_status        String @db.Char(10)
+  fraudlabspro_id            String @db.Char(15)
+  fraudlabspro_error         String @db.Char(3)
+  fraudlabspro_message       String @db.VarChar(50)
+  fraudlabspro_credits       String @db.VarChar(10)
+  api_key                    String @db.Char(32)
+
+  @@index([fraudlabspro_id], map: "fraudlabspro_id")
+  @@map("oc_fraudlabspro")
+}
+
+/// oc_geo_zone
+model GeoZone {
+  geo_zone_id              Int                       @id @default(autoincrement())
+  name                     String                    @db.VarChar(32)
+  description              String                    @db.VarChar(255)
+  date_added               DateTime                  @db.DateTime(0)
+  date_modified            DateTime                  @db.DateTime(0)
+  purpletreeVendorGeozones PurpletreeVendorGeozone[] @relation
+
+  @@map("oc_geo_zone")
+}
+
+/// oc_googleshopping_category
+model GoogleshoppingCategory {
+  google_product_category String @db.VarChar(10)
+  store_id                Int    @default(0)
+  category_id             Int
+
+  @@id([google_product_category, store_id])
+  @@index([category_id, store_id], map: "category_id_store_id")
+  @@map("oc_googleshopping_category")
+}
+
+/// oc_googleshopping_product
+model GoogleshoppingProduct {
+  product_advertise_google_id Int      @id @default(autoincrement()) @db.UnsignedInt
+  product_id                  Int?
+  store_id                    Int      @default(0)
+  has_issues                  Boolean?
+  /// enum values: 'pending','approved','disapproved'
+  destination_status          String   @default("pending")
+  impressions                 Int      @default(0)
+  clicks                      Int      @default(0)
+  conversions                 Int      @default(0)
+  cost                        Decimal  @default(0.0000) @db.Decimal(15, 4)
+  conversion_value            Decimal  @default(0.0000) @db.Decimal(15, 4)
+  google_product_category     String?  @db.VarChar(10)
+  /// enum values: 'new','refurbished','used'
+  condition                   String?
+  adult                       Boolean?
+  multipack                   Int?
+  is_bundle                   Boolean?
+  /// enum values: 'newborn','infant','toddler','kids','adult'
+  age_group                   String?
+  color                       Int?
+  /// enum values: 'male','female','unisex'
+  gender                      String?
+  /// enum values: 'regular','petite','plus','big and tall','maternity'
+  size_type                   String?
+  /// enum values: 'AU','BR','CN','DE','EU','FR','IT','JP','MEX','UK','US'
+  size_system                 String?
+  size                        Int?
+  is_modified                 Boolean  @default(false)
+
+  @@unique([product_id, store_id], map: "product_id_store_id")
+  @@map("oc_googleshopping_product")
+}
+
+/// oc_googleshopping_product_status
+model GoogleshoppingProductStatus {
+  product_id             Int    @default(0)
+  store_id               Int    @default(0)
+  product_variation_id   String @default("") @db.VarChar(64)
+  destination_statuses   String
+  data_quality_issues    String
+  item_level_issues      String
+  google_expiration_date Int    @default(0)
+
+  @@id([product_id, store_id, product_variation_id])
+  @@map("oc_googleshopping_product_status")
+}
+
+/// oc_googleshopping_product_target
+model GoogleshoppingProductTarget {
+  product_id                 Int
+  store_id                   Int @default(0)
+  advertise_google_target_id Int @db.UnsignedInt
+
+  @@id([product_id, advertise_google_target_id])
+  @@index([store_id], map: "store_id")
+  @@map("oc_googleshopping_product_target")
+}
+
+/// oc_googleshopping_target
+model GoogleshoppingTarget {
+  advertise_google_target_id Int       @id @db.UnsignedInt
+  store_id                   Int       @default(0)
+  campaign_name              String    @default("") @db.VarChar(255)
+  country                    String    @default("") @db.VarChar(2)
+  budget                     Decimal   @default(0.0000) @db.Decimal(15, 4)
+  feeds                      String
+  /// enum values: 'paused','active'
+  status                     String    @default("paused")
+  date_added                 DateTime?
+  roas                       Int       @default(0)
+
+  @@index([store_id], map: "store_id")
+  @@map("oc_googleshopping_target")
+}
+
+/// oc_google_base_category
+model GoogleBaseCategory {
+  google_base_category_id Int    @id @default(autoincrement())
+  name                    String @db.VarChar(255)
+
+  @@map("oc_google_base_category")
+}
+
+/// oc_google_base_category_to_category
+model GoogleBaseCategoryToCategory {
+  google_base_category_id Int
+  category_id             Int
+
+  @@id([google_base_category_id, category_id])
+  @@map("oc_google_base_category_to_category")
+}
+
+/// oc_information
+model Information {
+  information_id Int     @id @default(autoincrement())
+  bottom         Int     @default(0)
+  sort_order     Int     @default(0)
+  status         Boolean @default(true)
+
+  @@map("oc_information")
+}
+
+/// oc_information_description
+model InformationDescription {
+  information_id   Int
+  language_id      Int
+  title            String @db.VarChar(64)
+  description      String
+  meta_title       String @db.VarChar(255)
+  meta_description String @db.VarChar(255)
+  meta_keyword     String @db.VarChar(255)
+
+  @@id([information_id, language_id])
+  @@map("oc_information_description")
+}
+
+/// oc_information_to_layout
+model InformationToLayout {
+  information_id Int
+  store_id       Int
+  layout_id      Int
+
+  @@id([information_id, store_id])
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_information_to_layout")
+}
+
+/// oc_information_to_store
+model InformationToStore {
+  information_id Int
+  store_id       Int
+
+  @@id([information_id, store_id])
+  @@map("oc_information_to_store")
+}
+
+/// oc_journal3_blog_category
+model Journal3BlogCategory {
+  category_id Int      @id @default(autoincrement())
+  parent_id   Int?
+  image       String?  @db.VarChar(256)
+  status      Boolean?
+  sort_order  Int?
+
+  @@index([parent_id], map: "parent_id")
+  @@map("oc_journal3_blog_category")
+}
+
+/// oc_journal3_blog_category_description
+model Journal3BlogCategoryDescription {
+  category_id      Int
+  language_id      Int
+  name             String? @db.VarChar(256)
+  description      String?
+  meta_title       String? @db.VarChar(256)
+  meta_keywords    String? @db.VarChar(256)
+  meta_description String?
+  keyword          String? @db.VarChar(256)
+
+  @@id([category_id, language_id])
+  @@map("oc_journal3_blog_category_description")
+}
+
+/// oc_journal3_blog_category_to_layout
+model Journal3BlogCategoryToLayout {
+  category_id Int  @default(autoincrement())
+  store_id    Int
+  layout_id   Int?
+
+  @@id([category_id, store_id])
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_journal3_blog_category_to_layout")
+}
+
+/// oc_journal3_blog_category_to_store
+model Journal3BlogCategoryToStore {
+  category_id Int?
+  store_id    Int?
+
+  @@index([category_id], map: "category_id")
+  @@index([store_id], map: "store_id")
+  @@map("oc_journal3_blog_category_to_store")
+  @@ignore
+}
+
+/// oc_journal3_blog_comments
+model Journal3BlogComments {
+  comment_id  Int       @id @default(autoincrement())
+  parent_id   Int?
+  post_id     Int?
+  customer_id Int?
+  author_id   Int?
+  name        String?   @db.VarChar(256)
+  email       String?   @db.VarChar(256)
+  website     String?   @db.VarChar(256)
+  comment     String?
+  status      Boolean?
+  date        DateTime? @db.DateTime(0)
+
+  @@index([parent_id], map: "parent_id")
+  @@index([post_id], map: "post_id")
+  @@index([customer_id], map: "customer_id")
+  @@index([author_id], map: "author_id")
+  @@map("oc_journal3_blog_comments")
+}
+
+/// oc_journal3_blog_post
+model Journal3BlogPost {
+  post_id      Int       @id @default(autoincrement())
+  author_id    Int?
+  image        String?   @db.VarChar(256)
+  comments     Boolean?
+  status       Boolean?
+  sort_order   Int?
+  date_created DateTime? @db.DateTime(0)
+  date_updated DateTime? @db.DateTime(0)
+  views        Int?
+
+  @@index([author_id], map: "author_id")
+  @@map("oc_journal3_blog_post")
+}
+
+/// oc_journal3_blog_post_description
+model Journal3BlogPostDescription {
+  post_id          Int
+  language_id      Int
+  name             String? @db.VarChar(256)
+  description      String?
+  meta_title       String? @db.VarChar(256)
+  meta_keywords    String? @db.VarChar(256)
+  meta_description String?
+  keyword          String? @db.VarChar(256)
+  tags             String? @db.VarChar(256)
+
+  @@id([post_id, language_id])
+  @@map("oc_journal3_blog_post_description")
+}
+
+/// oc_journal3_blog_post_to_category
+model Journal3BlogPostToCategory {
+  post_id     Int
+  category_id Int
+
+  @@id([post_id, category_id])
+  @@map("oc_journal3_blog_post_to_category")
+}
+
+/// oc_journal3_blog_post_to_layout
+model Journal3BlogPostToLayout {
+  post_id   Int  @default(autoincrement())
+  store_id  Int
+  layout_id Int?
+
+  @@id([post_id, store_id])
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_journal3_blog_post_to_layout")
+}
+
+/// oc_journal3_blog_post_to_product
+model Journal3BlogPostToProduct {
+  post_id    Int
+  product_id Int
+
+  @@id([post_id, product_id])
+  @@map("oc_journal3_blog_post_to_product")
+}
+
+/// oc_journal3_blog_post_to_store
+model Journal3BlogPostToStore {
+  post_id  Int?
+  store_id Int?
+
+  @@index([post_id], map: "post_id")
+  @@index([store_id], map: "store_id")
+  @@map("oc_journal3_blog_post_to_store")
+  @@ignore
+}
+
+/// oc_journal3_layout
+model Journal3Layout {
+  layout_id   Int    @id @default(autoincrement())
+  layout_data String
+
+  @@map("oc_journal3_layout")
+}
+
+/// oc_journal3_message
+model Journal3Message {
+  message_id Int       @id @default(autoincrement())
+  name       String?   @db.VarChar(256)
+  email      String?   @db.VarChar(256)
+  fields     String
+  store_id   Int?
+  url        String?   @db.VarChar(256)
+  date       DateTime? @db.DateTime(0)
+
+  @@index([store_id], map: "store_id")
+  @@map("oc_journal3_message")
+}
+
+/// oc_journal3_module
+model Journal3Module {
+  module_id   Int    @id @default(autoincrement())
+  module_type String @db.VarChar(64)
+  module_name String @db.VarChar(128)
+  module_data String
+
+  @@map("oc_journal3_module")
+}
+
+/// oc_journal3_newsletter
+model Journal3Newsletter {
+  newsletter_id Int     @id @default(autoincrement())
+  name          String? @db.VarChar(256)
+  email         String? @db.VarChar(256)
+  ip            String? @db.VarChar(40)
+  store_id      Int?
+
+  @@index([store_id], map: "store_id")
+  @@map("oc_journal3_newsletter")
+}
+
+/// oc_journal3_product_attribute
+model Journal3ProductAttribute {
+  product_id   Int
+  attribute_id Int
+  language_id  Int
+  text         String @db.VarChar(256)
+  sort_order   Int    @default(0)
+
+  @@id([product_id, attribute_id, language_id, text])
+  @@map("oc_journal3_product_attribute")
+}
+
+/// oc_journal3_setting
+model Journal3Setting {
+  store_id      Int
+  setting_group String @db.VarChar(128)
+  setting_name  String @db.VarChar(128)
+  setting_value String
+  serialized    Int
+
+  @@id([store_id, setting_group, setting_name])
+  @@map("oc_journal3_setting")
+}
+
+/// oc_journal3_skin
+model Journal3Skin {
+  skin_id   Int    @id @default(autoincrement())
+  skin_name String @db.VarChar(128)
+
+  @@map("oc_journal3_skin")
+}
+
+/// oc_journal3_skin_setting
+model Journal3SkinSetting {
+  skin_id       Int
+  setting_name  String @db.VarChar(128)
+  setting_value String
+  serialized    Int
+
+  @@id([skin_id, setting_name])
+  @@map("oc_journal3_skin_setting")
+}
+
+/// oc_journal3_style
+model Journal3Style {
+  style_name  String @db.VarChar(64)
+  style_label String @db.VarChar(64)
+  style_type  String @db.VarChar(64)
+  style_value String
+  serialized  Int
+
+  @@id([style_name, style_type])
+  @@map("oc_journal3_style")
+}
+
+/// oc_journal3_variable
+model Journal3Variable {
+  variable_name  String @db.VarChar(64)
+  variable_label String @db.VarChar(64)
+  variable_type  String @db.VarChar(64)
+  variable_value String
+  serialized     Int
+
+  @@id([variable_name, variable_type])
+  @@map("oc_journal3_variable")
+}
+
+/// oc_ka_category_attribute_groups
+model KaCategoryAttributeGroups {
+  category_id        Int
+  attribute_group_id Int
+  category           Category @relation(fields: [category_id], references: [category_id])
+
+  @@id([category_id, attribute_group_id])
+  @@map("oc_ka_category_attribute_groups")
+}
+
+/// oc_ka_vendor
+model KaVendor {
+  customer_id          Int
+  vendor_custom_field  String
+  vendor_status        Boolean
+  product_limit        Int
+  store_commission     Decimal               @db.Decimal(6, 2)
+  vendor_logo          String                @db.VarChar(255)
+  customer             Customer              @relation(fields: [customer_id], references: [customer_id])
+  kaVendorDescriptions KaVendorDescription[] @relation("KaVendorDescriptionVendor")
+  kaVendorOrders       KaVendorOrder[]       @relation("KaVendorOrderVendor")
+
+  @@unique([customer_id], map: "customer_id")
+  @@map("oc_ka_vendor")
+}
+
+/// oc_ka_vendor_description
+model KaVendorDescription {
+  customer_id Int
+  language_id Int
+  name        String   @db.VarChar(255)
+  description String
+  language    Language @relation(fields: [language_id], references: [language_id])
+  customer    KaVendor @relation("KaVendorDescriptionVendor", fields: [customer_id], references: [customer_id])
+
+  @@id([customer_id, language_id])
+  @@index([name], map: "name")
+  @@map("oc_ka_vendor_description")
+}
+
+/// oc_ka_vendor_order
+model KaVendorOrder {
+  vendor_order_id    Int      @id @default(autoincrement())
+  vendor_id          Int
+  main_order_id      Int
+  delivery_status_id Int
+  shipping_method    String   @db.VarChar(128)
+  shipping_code      String   @db.VarChar(128)
+  total              Decimal  @db.Decimal(15, 4)
+  shipping_cost      Decimal  @db.Decimal(15, 4)
+  store_commission   Decimal  @db.Decimal(6, 2)
+  commission_total   Decimal  @db.Decimal(15, 4)
+  vendor             KaVendor @relation("KaVendorOrderVendor", fields: [vendor_id], references: [customer_id])
+  main_order         Order    @relation("KaVendorOrderMainOrder", fields: [main_order_id], references: [order_id])
+
+  @@index([vendor_id], map: "vendor_id")
+  @@index([main_order_id], map: "main_order_id")
+  @@index([delivery_status_id], map: "delivery_status_id")
+  @@map("oc_ka_vendor_order")
+}
+
+/// oc_language
+model Language {
+  language_id                         Int                                  @id @default(autoincrement())
+  name                                String                               @db.VarChar(32)
+  code                                String                               @db.VarChar(5)
+  locale                              String                               @db.VarChar(255)
+  image                               String                               @db.VarChar(64)
+  directory                           String                               @db.VarChar(32)
+  sort_order                          Int                                  @default(0)
+  status                              Boolean
+  categoryDescriptions                CategoryDescription[]                @relation
+  customers                           Customer[]                           @relation
+  kaVendorDescriptions                KaVendorDescription[]                @relation
+  orders                              Order[]                              @relation
+  orderStatus                         OrderStatus[]                        @relation
+  productAttributes                   ProductAttribute[]                   @relation
+  productDescriptions                 ProductDescription[]                 @relation
+  purpletreeVendorAreas               PurpletreeVendorArea[]               @relation
+  purpletreeVendorAreaDiscariptions   PurpletreeVendorAreaDiscaription[]   @relation
+  purpletreeVendorPlanDescriptions    PurpletreeVendorPlanDescription[]    @relation
+  purpletreeVendorPlanInvoiceStatusLs PurpletreeVendorPlanInvoiceStatusL[] @relation
+  stockStatus                         StockStatus[]                        @relation
+
+  @@index([name], map: "name")
+  @@map("oc_language")
+}
+
+/// oc_layout
+model Layout {
+  layout_id Int    @id @default(autoincrement())
+  name      String @db.VarChar(64)
+
+  @@map("oc_layout")
+}
+
+/// oc_layout_module
+model LayoutModule {
+  layout_module_id Int    @id @default(autoincrement())
+  layout_id        Int
+  code             String @db.VarChar(64)
+  position         String @db.VarChar(14)
+  sort_order       Int
+
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_layout_module")
+}
+
+/// oc_layout_route
+model LayoutRoute {
+  layout_route_id Int    @id @default(autoincrement())
+  layout_id       Int
+  store_id        Int
+  route           String @db.VarChar(64)
+
+  @@index([layout_id], map: "layout_id")
+  @@index([store_id], map: "store_id")
+  @@map("oc_layout_route")
+}
+
+/// oc_length_class
+model LengthClass {
+  length_class_id Int       @id @default(autoincrement())
+  value           Decimal   @db.Decimal(15, 8)
+  products        Product[] @relation
+
+  @@map("oc_length_class")
+}
+
+/// oc_length_class_description
+model LengthClassDescription {
+  length_class_id Int
+  language_id     Int
+  title           String @db.VarChar(32)
+  unit            String @db.VarChar(4)
+
+  @@id([length_class_id, language_id])
+  @@map("oc_length_class_description")
+}
+
+/// oc_location
+model Location {
+  location_id Int     @id @default(autoincrement())
+  name        String  @db.VarChar(32)
+  address     String
+  telephone   String  @db.VarChar(32)
+  fax         String  @db.VarChar(32)
+  geocode     String  @db.VarChar(32)
+  image       String? @db.VarChar(255)
+  open        String
+  comment     String
+
+  @@index([name], map: "name")
+  @@map("oc_location")
+}
+
+/// oc_manufacturer
+model Manufacturer {
+  manufacturer_id Int       @id @default(autoincrement())
+  name            String    @db.VarChar(64)
+  image           String?   @db.VarChar(255)
+  sort_order      Int
+  date_added      DateTime  @db.DateTime(0)
+  products        Product[] @relation
+
+  @@map("oc_manufacturer")
+}
+
+/// oc_manufacturer_to_store
+model ManufacturerToStore {
+  manufacturer_id Int
+  store_id        Int
+
+  @@id([manufacturer_id, store_id])
+  @@map("oc_manufacturer_to_store")
+}
+
+/// oc_marketing
+model Marketing {
+  marketing_id Int      @id @default(autoincrement())
+  name         String   @db.VarChar(32)
+  description  String
+  code         String   @db.VarChar(64)
+  clicks       Int      @default(0)
+  date_added   DateTime @db.DateTime(0)
+
+  @@map("oc_marketing")
+}
+
+/// oc_modification
+model Modification {
+  modification_id      Int      @id @default(autoincrement())
+  extension_install_id Int
+  name                 String   @db.VarChar(64)
+  code                 String   @db.VarChar(64)
+  author               String   @db.VarChar(64)
+  version              String   @db.VarChar(32)
+  link                 String   @db.VarChar(255)
+  xml                  String
+  status               Boolean
+  date_added           DateTime @db.DateTime(0)
+
+  @@index([extension_install_id], map: "extension_install_id")
+  @@map("oc_modification")
+}
+
+/// oc_module
+model Module {
+  module_id Int    @id @default(autoincrement())
+  name      String @db.VarChar(64)
+  code      String @db.VarChar(32)
+  setting   String
+
+  @@map("oc_module")
+}
+
+/// oc_option
+model Option {
+  option_id  Int    @id @default(autoincrement())
+  type       String @db.VarChar(32)
+  sort_order Int
+
+  @@map("oc_option")
+}
+
+/// oc_option_description
+model OptionDescription {
+  option_id   Int
+  language_id Int
+  name        String @db.VarChar(128)
+
+  @@id([option_id, language_id])
+  @@map("oc_option_description")
+}
+
+/// oc_option_value
+model OptionValue {
+  option_value_id Int    @id @default(autoincrement())
+  option_id       Int
+  image           String @db.VarChar(255)
+  sort_order      Int
+
+  @@index([option_id], map: "option_id")
+  @@map("oc_option_value")
+}
+
+/// oc_option_value_description
+model OptionValueDescription {
+  option_value_id Int
+  language_id     Int
+  option_id       Int
+  name            String @db.VarChar(128)
+
+  @@id([option_value_id, language_id])
+  @@index([option_id], map: "option_id")
+  @@map("oc_option_value_description")
+}
+
+/// oc_order
+model Order {
+  order_id                               Int                                      @id @default(autoincrement())
+  invoice_no                             Int                                      @default(0)
+  invoice_prefix                         String                                   @db.VarChar(26)
+  store_id                               Int                                      @default(0)
+  store_name                             String                                   @db.VarChar(64)
+  store_url                              String                                   @db.VarChar(255)
+  customer_id                            Int                                      @default(0)
+  customer_group_id                      Int                                      @default(0)
+  firstname                              String                                   @db.VarChar(32)
+  lastname                               String                                   @db.VarChar(32)
+  email                                  String                                   @db.VarChar(96)
+  telephone                              String                                   @db.VarChar(32)
+  fax                                    String                                   @db.VarChar(32)
+  custom_field                           String
+  payment_firstname                      String                                   @db.VarChar(32)
+  payment_lastname                       String                                   @db.VarChar(32)
+  payment_company                        String                                   @db.VarChar(60)
+  payment_address_1                      String                                   @db.VarChar(128)
+  payment_address_2                      String                                   @db.VarChar(1000)
+  payment_city                           String                                   @db.VarChar(128)
+  payment_postcode                       String                                   @db.VarChar(10)
+  payment_country                        String                                   @db.VarChar(128)
+  payment_country_id                     Int
+  payment_zone                           String                                   @db.VarChar(128)
+  payment_zone_id                        Int
+  payment_address_format                 String
+  payment_custom_field                   String
+  payment_method                         String                                   @db.VarChar(128)
+  payment_code                           String                                   @db.VarChar(128)
+  shipping_firstname                     String                                   @db.VarChar(32)
+  shipping_lastname                      String                                   @db.VarChar(32)
+  shipping_company                       String                                   @db.VarChar(40)
+  shipping_address_1                     String                                   @db.VarChar(128)
+  shipping_address_2                     String                                   @db.VarChar(1000)
+  shipping_city                          String                                   @db.VarChar(128)
+  shipping_postcode                      String                                   @db.VarChar(10)
+  shipping_country                       String                                   @db.VarChar(128)
+  shipping_country_id                    Int
+  shipping_zone                          String                                   @db.VarChar(128)
+  shipping_zone_id                       Int
+  shipping_address_format                String
+  shipping_custom_field                  String
+  shipping_method                        String                                   @db.VarChar(128)
+  shipping_code                          String                                   @db.VarChar(128)
+  comment                                String
+  total                                  Decimal                                  @default(0.0000) @db.Decimal(15, 4)
+  order_status_id                        Int                                      @default(0)
+  affiliate_id                           Int
+  commission                             Decimal                                  @db.Decimal(15, 4)
+  marketing_id                           Int
+  tracking                               String                                   @db.VarChar(64)
+  language_id                            Int
+  currency_id                            Int
+  currency_code                          String                                   @db.VarChar(3)
+  currency_value                         Decimal                                  @default(1.00000000) @db.Decimal(15, 8)
+  ip                                     String                                   @db.VarChar(40)
+  forwarded_ip                           String                                   @db.VarChar(40)
+  user_agent                             String                                   @db.VarChar(255)
+  accept_language                        String                                   @db.VarChar(255)
+  date_added                             DateTime                                 @db.DateTime(0)
+  date_modified                          DateTime                                 @db.DateTime(0)
+  abandoned                              Boolean                                  @default(false)
+  store                                  Store                                    @relation(fields: [store_id], references: [store_id])
+  customer                               Customer                                 @relation(fields: [customer_id], references: [customer_id])
+  customer_group                         CustomerGroup                            @relation(fields: [customer_group_id], references: [customer_group_id])
+  language                               Language                                 @relation(fields: [language_id], references: [language_id])
+  currency                               Currency                                 @relation(fields: [currency_id], references: [currency_id])
+  orderHistories                         OrderHistory[]                           @relation
+  orderOptions                           OrderOption[]                            @relation
+  orderProducts                          OrderProduct[]                           @relation
+  orderTotals                            OrderTotal[]                             @relation
+  purpletreeOrderTotals                  PurpletreeOrderTotal[]                   @relation
+  purpletreeVendorAdaptivePaykeys        PurpletreeVendorAdaptivePaykey[]         @relation
+  purpletreeVendorCommissions            PurpletreeVendorCommissions[]            @relation
+  purpletreeVendorCommissionInvoiceItems PurpletreeVendorCommissionInvoiceItems[] @relation
+  purpletreeVendorOrders                 PurpletreeVendorOrders[]                 @relation
+  purpletreeVendorOrdersHistories        PurpletreeVendorOrdersHistory[]          @relation
+  purpletreeVendorProductsReturns        PurpletreeVendorProductsReturn[]         @relation
+  returns                                Return[]                                 @relation
+  kaVendorOrders                         KaVendorOrder[]                          @relation("KaVendorOrderMainOrder")
+
+  @@index([store_id], map: "store_id")
+  @@index([customer_id], map: "customer_id")
+  @@index([customer_group_id], map: "customer_group_id")
+  @@index([payment_country_id], map: "payment_country_id")
+  @@index([payment_zone_id], map: "payment_zone_id")
+  @@index([shipping_country_id], map: "shipping_country_id")
+  @@index([shipping_zone_id], map: "shipping_zone_id")
+  @@index([order_status_id], map: "order_status_id")
+  @@index([affiliate_id], map: "affiliate_id")
+  @@index([marketing_id], map: "marketing_id")
+  @@index([language_id], map: "language_id")
+  @@index([currency_id], map: "currency_id")
+  @@map("oc_order")
+}
+
+/// oc_order_history
+model OrderHistory {
+  order_history_id Int      @id @default(autoincrement())
+  order_id         Int
+  order_status_id  Int
+  notify           Boolean  @default(false)
+  comment          String
+  user_id          String   @db.VarChar(11)
+  date_added       DateTime @db.DateTime(0)
+  vendor_order_id  String   @db.VarChar(500)
+  order            Order    @relation(fields: [order_id], references: [order_id])
+
+  @@index([order_id], map: "order_id")
+  @@index([order_status_id], map: "order_status_id")
+  @@index([user_id], map: "user_id")
+  @@index([vendor_order_id], map: "vendor_order_id")
+  @@map("oc_order_history")
+}
+
+/// oc_order_option
+model OrderOption {
+  order_option_id         Int                @id @default(autoincrement())
+  order_id                Int
+  order_product_id        Int
+  product_option_id       Int
+  product_option_value_id Int                @default(0)
+  name                    String             @db.VarChar(255)
+  value                   String
+  type                    String             @db.VarChar(32)
+  order                   Order              @relation(fields: [order_id], references: [order_id])
+  order_product           OrderProduct       @relation(fields: [order_product_id], references: [order_product_id])
+  product_option          ProductOption      @relation(fields: [product_option_id], references: [product_option_id])
+  product_option_value    ProductOptionValue @relation(fields: [product_option_value_id], references: [product_option_value_id])
+
+  @@index([order_id], map: "order_id")
+  @@index([order_product_id], map: "order_product_id")
+  @@index([product_option_id], map: "product_option_id")
+  @@index([product_option_value_id], map: "product_option_value_id")
+  @@map("oc_order_option")
+}
+
+/// oc_order_product
+model OrderProduct {
+  order_product_id Int           @id @default(autoincrement())
+  order_id         Int
+  product_id       Int
+  name             String        @db.VarChar(255)
+  model            String        @db.VarChar(64)
+  quantity         Int
+  price            Decimal       @default(0.0000) @db.Decimal(15, 4)
+  cost             String        @db.VarChar(60)
+  total            Decimal       @default(0.0000) @db.Decimal(15, 4)
+  tax              Decimal       @default(0.0000) @db.Decimal(15, 4)
+  reward           Int
+  vendor_id        String        @db.VarChar(50)
+  order            Order         @relation(fields: [order_id], references: [order_id])
+  product          Product       @relation(fields: [product_id], references: [product_id])
+  orderOptions     OrderOption[] @relation
+
+  @@index([order_id], map: "order_id")
+  @@index([product_id], map: "product_id")
+  @@index([vendor_id], map: "vendor_id")
+  @@map("oc_order_product")
+}
+
+/// oc_order_recurring
+model OrderRecurring {
+  order_recurring_id    Int      @id @default(autoincrement())
+  order_id              Int
+  reference             String   @db.VarChar(255)
+  product_id            Int
+  product_name          String   @db.VarChar(255)
+  product_quantity      Int
+  recurring_id          Int
+  recurring_name        String   @db.VarChar(255)
+  recurring_description String   @db.VarChar(255)
+  recurring_frequency   String   @db.VarChar(25)
+  recurring_cycle       Int      @db.SmallInt
+  recurring_duration    Int      @db.SmallInt
+  recurring_price       Decimal  @db.Decimal(10, 4)
+  trial                 Boolean
+  trial_frequency       String   @db.VarChar(25)
+  trial_cycle           Int      @db.SmallInt
+  trial_duration        Int      @db.SmallInt
+  trial_price           Decimal  @db.Decimal(10, 4)
+  status                Int      @db.TinyInt
+  date_added            DateTime @db.DateTime(0)
+
+  @@index([order_id], map: "order_id")
+  @@index([product_id], map: "product_id")
+  @@index([recurring_id], map: "recurring_id")
+  @@map("oc_order_recurring")
+}
+
+/// oc_order_recurring_transaction
+model OrderRecurringTransaction {
+  order_recurring_transaction_id Int      @id @default(autoincrement())
+  order_recurring_id             Int
+  reference                      String   @db.VarChar(255)
+  type                           String   @db.VarChar(255)
+  amount                         Decimal  @db.Decimal(10, 4)
+  date_added                     DateTime @db.DateTime(0)
+
+  @@index([order_recurring_id], map: "order_recurring_id")
+  @@map("oc_order_recurring_transaction")
+}
+
+/// oc_order_shipment
+model OrderShipment {
+  order_shipment_id   Int      @id @default(autoincrement())
+  order_id            Int
+  date_added          DateTime @db.DateTime(0)
+  shipping_courier_id String   @default("") @db.VarChar(255)
+  tracking_number     String   @default("") @db.VarChar(255)
+
+  @@index([order_id], map: "order_id")
+  @@index([shipping_courier_id], map: "shipping_courier_id")
+  @@map("oc_order_shipment")
+}
+
+/// oc_order_status
+model OrderStatus {
+  order_status_id Int      @default(autoincrement())
+  language_id     Int
+  name            String   @db.VarChar(32)
+  language        Language @relation(fields: [language_id], references: [language_id])
+
+  @@id([order_status_id, language_id])
+  @@map("oc_order_status")
+}
+
+/// oc_order_total
+model OrderTotal {
+  order_total_id        Int                    @id @default(autoincrement())
+  order_id              Int
+  code                  String                 @db.VarChar(32)
+  title                 String                 @db.VarChar(255)
+  value                 Decimal                @default(0.0000) @db.Decimal(15, 4)
+  sort_order            Int
+  order                 Order                  @relation(fields: [order_id], references: [order_id])
+  purpletreeOrderTotals PurpletreeOrderTotal[] @relation
+
+  @@index([order_id], map: "order_id")
+  @@map("oc_order_total")
+}
+
+/// oc_order_voucher
+model OrderVoucher {
+  order_voucher_id Int     @id @default(autoincrement())
+  order_id         Int
+  voucher_id       Int
+  description      String  @db.VarChar(255)
+  code             String  @db.VarChar(10)
+  from_name        String  @db.VarChar(64)
+  from_email       String  @db.VarChar(96)
+  to_name          String  @db.VarChar(64)
+  to_email         String  @db.VarChar(96)
+  voucher_theme_id Int
+  message          String
+  amount           Decimal @db.Decimal(15, 4)
+
+  @@index([order_id], map: "order_id")
+  @@index([voucher_id], map: "voucher_id")
+  @@index([voucher_theme_id], map: "voucher_theme_id")
+  @@map("oc_order_voucher")
+}
+
+/// oc_product
+model Product {
+  product_id                             Int                                      @id @default(autoincrement())
+  metal                                  Int                                      @default(0)
+  model                                  String                                   @db.VarChar(64)
+  sku                                    String                                   @db.VarChar(64)
+  upc                                    String                                   @db.VarChar(12)
+  ean                                    String                                   @db.VarChar(14)
+  jan                                    String                                   @db.VarChar(13)
+  isbn                                   String                                   @db.VarChar(17)
+  mpn                                    String                                   @db.VarChar(64)
+  location                               String                                   @db.VarChar(128)
+  quantity                               Int                                      @default(0)
+  stock_status_id                        Int
+  image                                  String?                                  @db.VarChar(255)
+  manufacturer_id                        Int
+  shipping                               Boolean                                  @default(true)
+  shipping_charge                        Float?
+  price                                  Decimal                                  @default(0.0000) @db.Decimal(15, 4)
+  price_extra_type                       Int                                      @default(0)
+  price_extra                            Decimal                                  @default(0.0000) @db.Decimal(15, 4)
+  auto_generate_seo                      String                                   @db.VarChar(250)
+  cost                                   String                                   @db.VarChar(250)
+  points                                 Int                                      @default(0)
+  tax_class_id                           Int
+  date_available                         DateTime?
+  weight                                 Decimal                                  @default(0.00000000) @db.Decimal(15, 8)
+  weight_class_id                        Int                                      @default(0)
+  length                                 Decimal                                  @default(0.00000000) @db.Decimal(15, 8)
+  width                                  Decimal                                  @default(0.00000000) @db.Decimal(15, 8)
+  height                                 Decimal                                  @default(0.00000000) @db.Decimal(15, 8)
+  length_class_id                        Int                                      @default(0)
+  subtract                               Boolean                                  @default(true)
+  minimum                                Int                                      @default(1)
+  maximum                                String                                   @db.VarChar(250)
+  sort_order                             Int                                      @default(0)
+  status                                 Boolean                                  @default(false)
+  viewed                                 Int                                      @default(0)
+  date_added                             DateTime                                 @db.DateTime(0)
+  date_modified                          DateTime                                 @db.DateTime(0)
+  qoyod_product_id                       String                                   @db.VarChar(250)
+  vendor_id                              Int
+  manufacturer                           Manufacturer                             @relation(fields: [manufacturer_id], references: [manufacturer_id])
+  tax_class                              TaxClass                                 @relation(fields: [tax_class_id], references: [tax_class_id])
+  weight_class                           WeightClass                              @relation(fields: [weight_class_id], references: [weight_class_id])
+  length_class                           LengthClass                              @relation(fields: [length_class_id], references: [length_class_id])
+  orderProducts                          OrderProduct[]                           @relation
+  productAttributes                      ProductAttribute[]                       @relation
+  productDescriptions                    ProductDescription[]                     @relation
+  productDiscounts                       ProductDiscount[]                        @relation
+  productFilters                         ProductFilter[]                          @relation
+  productImages                          ProductImage[]                           @relation
+  productOptions                         ProductOption[]                          @relation
+  productOptionValues                    ProductOptionValue[]                     @relation
+  productRelatedLinks                    ProductRelated[]                         @relation("ProductRelatedProductProduct")
+  productRewards                         ProductReward[]                          @relation
+  productSpecials                        ProductSpecial[]                         @relation
+  productToCategories                    ProductToCategory[]                      @relation
+  productToDownloads                     ProductToDownload[]                      @relation
+  productToLayouts                       ProductToLayout[]                        @relation
+  productToStores                        ProductToStore[]                         @relation
+  purpletreeTempProductOptions           PurpletreeTempProductOption[]            @relation
+  purpletreeTempProductOptionValues      PurpletreeTempProductOptionValue[]       @relation
+  purpletreeVendorCommissions            PurpletreeVendorCommissions[]            @relation
+  purpletreeVendorCommissionInvoiceItems PurpletreeVendorCommissionInvoiceItems[] @relation
+  purpletreeVendorOrders                 PurpletreeVendorOrders[]                 @relation
+  purpletreeVendorProducts               PurpletreeVendorProducts[]               @relation
+  purpletreeVendorProductsReturns        PurpletreeVendorProductsReturn[]         @relation
+  purpletreeVendorQuickOrderProducts     PurpletreeVendorQuickOrderProduct[]      @relation
+  purpletreeVendorSubscriptionProducts   PurpletreeVendorSubscriptionProducts[]   @relation
+  purpletreeVendorTemplates              PurpletreeVendorTemplate[]               @relation
+  returns                                Return[]                                 @relation
+  reviews                                Review[]                                 @relation
+  relatedProductLinks                    ProductRelated[]                         @relation("ProductRelatedRelated")
+
+  @@index([model], map: "model")
+  @@index([stock_status_id], map: "stock_status_id")
+  @@index([manufacturer_id], map: "manufacturer_id")
+  @@index([tax_class_id], map: "tax_class_id")
+  @@index([weight_class_id], map: "weight_class_id")
+  @@index([length_class_id], map: "length_class_id")
+  @@index([qoyod_product_id], map: "qoyod_product_id")
+  @@index([vendor_id], map: "vendor_id")
+  @@map("oc_product")
+}
+
+/// oc_product_attribute
+model ProductAttribute {
+  product_id   Int
+  attribute_id Int
+  language_id  Int
+  text         String
+  product      Product  @relation(fields: [product_id], references: [product_id])
+  language     Language @relation(fields: [language_id], references: [language_id])
+
+  @@id([product_id, attribute_id, language_id])
+  @@map("oc_product_attribute")
+}
+
+/// oc_product_description
+model ProductDescription {
+  product_id       Int
+  language_id      Int
+  name             String   @db.VarChar(255)
+  description      String
+  tag              String
+  meta_title       String   @db.VarChar(255)
+  meta_description String   @db.VarChar(255)
+  meta_keyword     String   @db.VarChar(255)
+  product          Product  @relation(fields: [product_id], references: [product_id])
+  language         Language @relation(fields: [language_id], references: [language_id])
+
+  @@id([product_id, language_id])
+  @@index([name], map: "name")
+  @@map("oc_product_description")
+}
+
+/// oc_product_discount
+model ProductDiscount {
+  product_discount_id Int           @id @default(autoincrement())
+  product_id          Int
+  customer_group_id   Int
+  quantity            Int           @default(0)
+  priority            Int           @default(1)
+  price               Decimal       @default(0.0000) @db.Decimal(15, 4)
+  date_start          DateTime      @default(now()) @db.DateTime(0)
+  date_end            DateTime?     @db.DateTime(0)
+  product             Product       @relation(fields: [product_id], references: [product_id])
+  customer_group      CustomerGroup @relation(fields: [customer_group_id], references: [customer_group_id])
+
+  @@index([product_id], map: "product_id")
+  @@index([customer_group_id], map: "customer_group_id")
+  @@index([product_id, customer_group_id, quantity, priority, price], map: "wdbi_product_id_customer_group_id_quantity_priority_a57a6a38c40c")
+  @@map("oc_product_discount")
+}
+
+/// oc_product_filter
+model ProductFilter {
+  product_id Int
+  filter_id  Int
+  product    Product @relation(fields: [product_id], references: [product_id])
+
+  @@id([product_id, filter_id])
+  @@map("oc_product_filter")
+}
+
+/// oc_product_image
+model ProductImage {
+  product_image_id Int     @id @default(autoincrement())
+  product_id       Int
+  image            String? @db.VarChar(255)
+  sort_order       Int     @default(0)
+  product          Product @relation(fields: [product_id], references: [product_id])
+
+  @@index([product_id], map: "product_id")
+  @@map("oc_product_image")
+}
+
+/// oc_product_option
+model ProductOption {
+  product_option_id                 Int                                @id @default(autoincrement())
+  product_id                        Int
+  option_id                         Int
+  value                             String
+  required                          Boolean
+  product                           Product                            @relation(fields: [product_id], references: [product_id])
+  orderOptions                      OrderOption[]                      @relation
+  productOptionValues               ProductOptionValue[]               @relation
+  purpletreeTempProductOptions      PurpletreeTempProductOption[]      @relation
+  purpletreeTempProductOptionValues PurpletreeTempProductOptionValue[] @relation
+
+  @@index([product_id], map: "product_id")
+  @@index([option_id], map: "option_id")
+  @@map("oc_product_option")
+}
+
+/// oc_product_option_value
+model ProductOptionValue {
+  product_option_value_id           Int                                @id @default(autoincrement())
+  product_option_id                 Int
+  product_id                        Int
+  option_id                         Int
+  option_value_id                   Int
+  quantity                          Int
+  upc                               String                             @db.VarChar(250)
+  sku                               String                             @db.VarChar(250)
+  option_barcode                    String                             @db.VarChar(250)
+  subtract                          Boolean
+  price                             Decimal                            @db.Decimal(15, 4)
+  price_prefix                      String                             @db.VarChar(1)
+  points                            Int
+  points_prefix                     String                             @db.VarChar(1)
+  weight                            Decimal                            @db.Decimal(15, 8)
+  weight_prefix                     String                             @db.VarChar(1)
+  product_option                    ProductOption                      @relation(fields: [product_option_id], references: [product_option_id])
+  product                           Product                            @relation(fields: [product_id], references: [product_id])
+  orderOptions                      OrderOption[]                      @relation
+  purpletreeTempProductOptionValues PurpletreeTempProductOptionValue[] @relation
+
+  @@index([product_option_id], map: "product_option_id")
+  @@index([product_id], map: "product_id")
+  @@index([option_id], map: "option_id")
+  @@index([option_value_id], map: "option_value_id")
+  @@map("oc_product_option_value")
+}
+
+/// oc_product_recurring
+model ProductRecurring {
+  product_id        Int
+  recurring_id      Int
+  customer_group_id Int
+
+  @@id([product_id, recurring_id, customer_group_id])
+  @@map("oc_product_recurring")
+}
+
+/// oc_product_related
+model ProductRelated {
+  product_id Int
+  related_id Int
+  product    Product @relation("ProductRelatedProductProduct", fields: [product_id], references: [product_id])
+  related    Product @relation("ProductRelatedRelated", fields: [related_id], references: [product_id])
+
+  @@id([product_id, related_id])
+  @@map("oc_product_related")
+}
+
+/// oc_product_reward
+model ProductReward {
+  product_reward_id Int           @id @default(autoincrement())
+  product_id        Int           @default(0)
+  customer_group_id Int           @default(0)
+  points            Int           @default(0)
+  product           Product       @relation(fields: [product_id], references: [product_id])
+  customer_group    CustomerGroup @relation(fields: [customer_group_id], references: [customer_group_id])
+
+  @@index([product_id], map: "product_id")
+  @@index([customer_group_id], map: "customer_group_id")
+  @@map("oc_product_reward")
+}
+
+/// oc_product_special
+model ProductSpecial {
+  product_special_id Int           @id @default(autoincrement())
+  product_id         Int
+  customer_group_id  Int
+  priority           Int           @default(1)
+  price              Decimal       @default(0.0000) @db.Decimal(15, 4)
+  date_start         DateTime?     @db.DateTime(0)
+  date_end           DateTime?     @db.DateTime(0)
+  discount_type      String        @db.VarChar(100)
+  percentage         String        @db.VarChar(100)
+  product            Product       @relation(fields: [product_id], references: [product_id])
+  customer_group     CustomerGroup @relation(fields: [customer_group_id], references: [customer_group_id])
+
+  @@index([product_id], map: "product_id")
+  @@index([customer_group_id], map: "customer_group_id")
+  @@index([product_id, customer_group_id, priority, price], map: "wdbi_product_id_customer_group_id_priority_price_b2706311e965")
+  @@map("oc_product_special")
+}
+
+/// oc_product_to_category
+model ProductToCategory {
+  product_id    Int
+  category_id   Int
+  main_category Boolean  @default(false)
+  product       Product  @relation(fields: [product_id], references: [product_id])
+  category      Category @relation(fields: [category_id], references: [category_id])
+
+  @@id([product_id, category_id])
+  @@index([category_id], map: "category_id")
+  @@map("oc_product_to_category")
+}
+
+/// oc_product_to_download
+model ProductToDownload {
+  product_id  Int
+  download_id Int
+  product     Product @relation(fields: [product_id], references: [product_id])
+
+  @@id([product_id, download_id])
+  @@map("oc_product_to_download")
+}
+
+/// oc_product_to_layout
+model ProductToLayout {
+  product_id Int
+  store_id   Int
+  layout_id  Int
+  product    Product @relation(fields: [product_id], references: [product_id])
+  store      Store   @relation(fields: [store_id], references: [store_id])
+
+  @@id([product_id, store_id])
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_product_to_layout")
+}
+
+/// oc_product_to_store
+model ProductToStore {
+  product_id Int
+  store_id   Int     @default(0)
+  product    Product @relation(fields: [product_id], references: [product_id])
+  store      Store   @relation(fields: [store_id], references: [store_id])
+
+  @@id([product_id, store_id])
+  @@map("oc_product_to_store")
+}
+
+/// oc_purpletree_customer_vendor_enquiries
+model PurpletreeCustomerVendorEnquiries {
+  id         Int    @id @default(autoincrement())
+  chat_id    Int
+  image_name String @db.VarChar(255)
+  image      String @db.VarChar(255)
+
+  @@index([chat_id], map: "chat_id")
+  @@map("oc_purpletree_customer_vendor_enquiries")
+}
+
+/// oc_purpletree_order_total
+model PurpletreeOrderTotal {
+  order_total_id Int        @id @default(autoincrement())
+  order_id       Int
+  seller_id      Int
+  code           String     @db.VarChar(32)
+  title          String     @db.VarChar(255)
+  value          Decimal    @db.Decimal(15, 4)
+  sort_order     Int
+  order_total    OrderTotal @relation(fields: [order_total_id], references: [order_total_id])
+  order          Order      @relation(fields: [order_id], references: [order_id])
+  seller         Customer   @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([order_id], map: "order_id")
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_order_total")
+}
+
+/// oc_purpletree_stripe_account
+model PurpletreeStripeAccount {
+  id           Int      @id @default(autoincrement())
+  seller_id    Int
+  account_id   String   @db.VarChar(100)
+  livemode     Boolean  @default(false)
+  scope        String   @db.VarChar(100)
+  created_date DateTime @db.DateTime(0)
+  seller       Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([account_id], map: "account_id")
+  @@map("oc_purpletree_stripe_account")
+}
+
+/// oc_purpletree_temp_product_option
+model PurpletreeTempProductOption {
+  product_option_id Int           @id @default(autoincrement())
+  product_id        Int
+  temp_product_id   Int
+  option_id         Int
+  value             String
+  product_option    ProductOption @relation(fields: [product_option_id], references: [product_option_id])
+  product           Product       @relation(fields: [product_id], references: [product_id])
+
+  @@index([product_id], map: "product_id")
+  @@index([temp_product_id], map: "temp_product_id")
+  @@index([option_id], map: "option_id")
+  @@map("oc_purpletree_temp_product_option")
+}
+
+/// oc_purpletree_temp_product_option_value
+model PurpletreeTempProductOptionValue {
+  product_option_value_id Int                @id @default(autoincrement())
+  product_option_id       Int
+  product_id              Int
+  temp_product_id         Int
+  seller_id               Int
+  option_id               Int
+  option_value_id         Int
+  quantity                Int
+  subtract                Boolean
+  price                   Float
+  price_prefix            String             @db.VarChar(1)
+  product_option_value    ProductOptionValue @relation(fields: [product_option_value_id], references: [product_option_value_id])
+  product_option          ProductOption      @relation(fields: [product_option_id], references: [product_option_id])
+  product                 Product            @relation(fields: [product_id], references: [product_id])
+  seller                  Customer           @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([product_option_id], map: "product_option_id")
+  @@index([product_id], map: "product_id")
+  @@index([temp_product_id], map: "temp_product_id")
+  @@index([seller_id], map: "seller_id")
+  @@index([option_id], map: "option_id")
+  @@index([option_value_id], map: "option_value_id")
+  @@map("oc_purpletree_temp_product_option_value")
+}
+
+/// oc_purpletree_vendor_adaptive_paykey
+model PurpletreeVendorAdaptivePaykey {
+  id          Int    @id @default(autoincrement())
+  order_id    Int
+  payment_key String @db.VarChar(50)
+  order       Order  @relation(fields: [order_id], references: [order_id])
+
+  @@index([order_id], map: "order_id")
+  @@map("oc_purpletree_vendor_adaptive_paykey")
+}
+
+/// oc_purpletree_vendor_allowed_category
+model PurpletreeVendorAllowedCategory {
+  id          Int      @id @default(autoincrement())
+  seller_id   Int
+  category_id String   @db.VarChar(255)
+  type        Boolean  @default(true)
+  seller      Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([category_id], map: "category_id")
+  @@map("oc_purpletree_vendor_allowed_category")
+}
+
+/// oc_purpletree_vendor_area
+model PurpletreeVendorArea {
+  area_id                           Int                                @id @default(autoincrement())
+  language_id                       Int
+  area_name                         String                             @db.VarChar(150)
+  sort_order                        Int
+  status                            Boolean
+  language                          Language                           @relation(fields: [language_id], references: [language_id])
+  purpletreeVendorAreaDiscariptions PurpletreeVendorAreaDiscaription[] @relation
+
+  @@index([language_id], map: "language_id")
+  @@map("oc_purpletree_vendor_area")
+}
+
+/// oc_purpletree_vendor_area_discaription
+model PurpletreeVendorAreaDiscaription {
+  id          Int                  @id @default(autoincrement())
+  area_id     Int
+  language_id Int
+  area_name   String               @db.VarChar(150)
+  area        PurpletreeVendorArea @relation(fields: [area_id], references: [area_id])
+  language    Language             @relation(fields: [language_id], references: [language_id])
+
+  @@index([area_id], map: "area_id")
+  @@index([language_id], map: "language_id")
+  @@map("oc_purpletree_vendor_area_discaription")
+}
+
+/// oc_purpletree_vendor_attribute
+model PurpletreeVendorAttribute {
+  id           Int      @id @default(autoincrement())
+  seller_id    Int
+  attribute_id Int
+  seller       Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([attribute_id], map: "attribute_id")
+  @@map("oc_purpletree_vendor_attribute")
+}
+
+/// oc_purpletree_vendor_attribute_group
+model PurpletreeVendorAttributeGroup {
+  id                 Int      @id @default(autoincrement())
+  seller_id          Int
+  attribute_group_id Int
+  seller             Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([attribute_group_id], map: "attribute_group_id")
+  @@map("oc_purpletree_vendor_attribute_group")
+}
+
+/// oc_purpletree_vendor_blog_post
+model PurpletreeVendorBlogPost {
+  blog_post_id                     Int                               @id @default(autoincrement())
+  seller_id                        Int
+  image                            String                            @db.VarChar(255)
+  author                           String                            @db.VarChar(150)
+  sort_order                       Int
+  status                           Boolean
+  created_at                       DateTime                          @db.DateTime(0)
+  updated_at                       DateTime                          @db.DateTime(0)
+  seller                           Customer                          @relation(fields: [seller_id], references: [customer_id])
+  purpletreeVendorBlogPostComments PurpletreeVendorBlogPostComment[] @relation
+
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_blog_post")
+}
+
+/// oc_purpletree_vendor_blog_post_comment
+model PurpletreeVendorBlogPostComment {
+  blog_comment_id Int                      @id @default(autoincrement())
+  blog_post_id    Int
+  name            String                   @db.VarChar(150)
+  email_id        String                   @db.VarChar(150)
+  text            String
+  status          Boolean
+  created_at      DateTime                 @db.DateTime(0)
+  updated_at      DateTime                 @db.DateTime(0)
+  blog_post       PurpletreeVendorBlogPost @relation(fields: [blog_post_id], references: [blog_post_id])
+
+  @@index([blog_post_id], map: "blog_post_id")
+  @@index([email_id], map: "email_id")
+  @@map("oc_purpletree_vendor_blog_post_comment")
+}
+
+/// oc_purpletree_vendor_blog_post_description
+model PurpletreeVendorBlogPostDescription {
+  blog_post_id     Int
+  language_id      Int
+  title            String @db.VarChar(255)
+  description      String
+  meta_title       String @db.VarChar(255)
+  meta_description String @db.VarChar(255)
+  meta_keyword     String @db.VarChar(255)
+  post_tags        String @db.VarChar(255)
+
+  @@index([blog_post_id], map: "blog_post_id")
+  @@index([language_id], map: "language_id")
+  @@map("oc_purpletree_vendor_blog_post_description")
+  @@ignore
+}
+
+/// oc_purpletree_vendor_cart
+model PurpletreeVendorCart {
+  id        Int      @id @default(autoincrement())
+  cart_id   Int
+  seller_id Int
+  seller    Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([cart_id], map: "cart_id")
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_cart")
+}
+
+/// oc_purpletree_vendor_categories_commission
+model PurpletreeVendorCategoriesCommission {
+  id             Int      @id @default(autoincrement())
+  category_id    Int
+  commission     Decimal  @db.Decimal(4, 2)
+  commison_fixed Float?
+  seller_group   Int      @default(1)
+  category       Category @relation(fields: [category_id], references: [category_id])
+
+  @@index([category_id], map: "category_id")
+  @@map("oc_purpletree_vendor_categories_commission")
+}
+
+/// oc_purpletree_vendor_commissions
+model PurpletreeVendorCommissions {
+  id                    Int                    @id @default(autoincrement())
+  seller_id             Int
+  order_id              Int
+  product_id            Int
+  vendor_order_table_id Int
+  commission_fixed      Float                  @default(0)
+  commission_percent    Decimal                @default(0.00) @db.Decimal(4, 2)
+  commission_shipping   Float                  @default(0.00)
+  invoice_status        Int                    @default(0)
+  commission            Decimal                @db.Decimal(10, 2)
+  status                String                 @db.VarChar(50)
+  created_at            DateTime
+  updated_at            DateTime
+  order                 Order                  @relation(fields: [order_id], references: [order_id])
+  product               Product                @relation(fields: [product_id], references: [product_id])
+  vendor_order_table    PurpletreeVendorOrders @relation(fields: [vendor_order_table_id], references: [id])
+  seller                Customer               @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([order_id], map: "order_id")
+  @@index([product_id], map: "product_id")
+  @@index([vendor_order_table_id], map: "vendor_order_table_id")
+  @@map("oc_purpletree_vendor_commissions")
+}
+
+/// oc_purpletree_vendor_commission_invoice
+model PurpletreeVendorCommissionInvoice {
+  id                   Int      @id @default(autoincrement())
+  total_amount         Decimal  @default(0.00) @db.Decimal(11, 2)
+  total_commission     Decimal  @default(0.00) @db.Decimal(11, 2)
+  total_pay_amount     Decimal  @default(0.00) @db.Decimal(11, 2)
+  seller_coupon_amount Decimal  @db.Decimal(11, 2)
+  created_at           DateTime
+
+  @@map("oc_purpletree_vendor_commission_invoice")
+}
+
+/// oc_purpletree_vendor_commission_invoice_items
+model PurpletreeVendorCommissionInvoiceItems {
+  id                  Int      @id @default(autoincrement())
+  commission_id       Int
+  link_id             Int
+  order_id            Int
+  product_id          Int
+  seller_id           Int
+  commission_fixed    Float    @default(0)
+  commission_percent  Decimal  @default(0.00) @db.Decimal(4, 2)
+  commission_shipping Decimal  @default(0.00) @db.Decimal(4, 2)
+  total_commission    Float
+  order               Order    @relation(fields: [order_id], references: [order_id])
+  product             Product  @relation(fields: [product_id], references: [product_id])
+  seller              Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([commission_id], map: "commission_id")
+  @@index([link_id], map: "link_id")
+  @@index([order_id], map: "order_id")
+  @@index([product_id], map: "product_id")
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_commission_invoice_items")
+}
+
+/// oc_purpletree_vendor_contact
+model PurpletreeVendorContact {
+  id               Int      @id @default(autoincrement())
+  seller_id        Int
+  customer_id      Int
+  contact_from     Int
+  customer_name    String   @db.VarChar(150)
+  customer_email   String   @db.VarChar(150)
+  customer_message String
+  created_at       DateTime @db.DateTime(0)
+  updated_at       DateTime @db.DateTime(0)
+  seen             Int      @default(1)
+  customer         Customer @relation("PurpletreeVendorContactCustomerCustomer", fields: [customer_id], references: [customer_id])
+  seller           Customer @relation("PurpletreeVendorContactSellerCustomer", fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_purpletree_vendor_contact")
+}
+
+/// oc_purpletree_vendor_coupons
+model PurpletreeVendorCoupons {
+  coupon_id Int      @id @default(autoincrement())
+  seller_id Int
+  seller    Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_coupons")
+}
+
+/// oc_purpletree_vendor_customfield
+model PurpletreeVendorCustomfield {
+  id              Int    @id @default(autoincrement())
+  custom_field_id Int
+  step_location   String @db.VarChar(30)
+
+  @@index([custom_field_id], map: "custom_field_id")
+  @@map("oc_purpletree_vendor_customfield")
+}
+
+/// oc_purpletree_vendor_downloads
+model PurpletreeVendorDownloads {
+  id          Int      @id @default(autoincrement())
+  download_id Int
+  seller_id   Int
+  seller      Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([download_id], map: "download_id")
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_downloads")
+}
+
+/// oc_purpletree_vendor_email
+model PurpletreeVendorEmail {
+  id            Int    @id @default(autoincrement())
+  language_code String @db.VarChar(256)
+  email_code    String @db.VarChar(256)
+  title         String @db.VarChar(256)
+  subject       String @db.VarChar(256)
+  new_subject   String @db.VarChar(256)
+  message       String
+  new_message   String
+  note          String @db.VarChar(256)
+  note_subject  String @db.VarChar(256)
+  type          String @db.VarChar(256)
+
+  @@map("oc_purpletree_vendor_email")
+}
+
+/// oc_purpletree_vendor_enquiries
+model PurpletreeVendorEnquiries {
+  id           Int      @id @default(autoincrement())
+  seller_id    Int
+  contact_from Int
+  message      String   @db.VarChar(3000)
+  created_at   DateTime @db.DateTime(0)
+  updated_at   DateTime @db.DateTime(0)
+  seen         Int      @default(1)
+  seller       Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_enquiries")
+}
+
+/// oc_purpletree_vendor_geozone
+model PurpletreeVendorGeozone {
+  id          Int      @id @default(autoincrement())
+  geo_zone_id Int
+  seller_id   Int
+  weight_from Decimal  @db.Decimal(15, 4)
+  weight_to   Decimal  @db.Decimal(15, 4)
+  price       Decimal  @db.Decimal(15, 4)
+  geo_zone    GeoZone  @relation(fields: [geo_zone_id], references: [geo_zone_id])
+  seller      Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([geo_zone_id], map: "geo_zone_id")
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_geozone")
+}
+
+/// oc_purpletree_vendor_holiday
+model PurpletreeVendorHoliday {
+  id       Int      @id @default(autoincrement())
+  store_id Int
+  date     DateTime
+  store    Store    @relation(fields: [store_id], references: [store_id])
+
+  @@index([store_id], map: "store_id")
+  @@map("oc_purpletree_vendor_holiday")
+}
+
+/// oc_purpletree_vendor_option
+model PurpletreeVendorOption {
+  id        Int      @id @default(autoincrement())
+  seller_id Int
+  option_id Int
+  seller    Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([option_id], map: "option_id")
+  @@map("oc_purpletree_vendor_option")
+}
+
+/// oc_purpletree_vendor_orders
+model PurpletreeVendorOrders {
+  id                          Int                           @id @default(autoincrement())
+  seller_id                   Int
+  product_id                  Int
+  order_id                    Int
+  shipping                    Decimal                       @db.Decimal(6, 2)
+  quantity                    Int
+  unit_price                  Decimal                       @db.Decimal(10, 2)
+  total_price                 Decimal                       @db.Decimal(10, 2)
+  order_status_id             Int
+  created_at                  DateTime
+  updated_at                  DateTime
+  seen                        Int                           @default(1)
+  product                     Product                       @relation(fields: [product_id], references: [product_id])
+  order                       Order                         @relation(fields: [order_id], references: [order_id])
+  seller                      Customer                      @relation(fields: [seller_id], references: [customer_id])
+  purpletreeVendorCommissions PurpletreeVendorCommissions[] @relation
+
+  @@index([seller_id], map: "seller_id")
+  @@index([product_id], map: "product_id")
+  @@index([order_id], map: "order_id")
+  @@index([order_status_id], map: "order_status_id")
+  @@map("oc_purpletree_vendor_orders")
+}
+
+/// oc_purpletree_vendor_orders_history
+model PurpletreeVendorOrdersHistory {
+  id              Int      @id @default(autoincrement())
+  seller_id       Int
+  order_id        Int
+  order_status_id Int
+  comment         String   @db.VarChar(250)
+  notify          Boolean
+  created_at      DateTime
+  order           Order    @relation(fields: [order_id], references: [order_id])
+  seller          Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([order_id], map: "order_id")
+  @@index([order_status_id], map: "order_status_id")
+  @@map("oc_purpletree_vendor_orders_history")
+}
+
+/// oc_purpletree_vendor_payments
+model PurpletreeVendorPayments {
+  id             Int                         @id @default(autoincrement())
+  invoice_id     Int
+  seller_id      Int
+  transaction_id String                      @db.VarChar(20)
+  amount         Decimal                     @db.Decimal(10, 2)
+  payment_mode   String                      @db.VarChar(50)
+  status         String                      @db.VarChar(50)
+  created_at     DateTime
+  updated_at     DateTime
+  invoice        PurpletreeVendorPlanInvoice @relation(fields: [invoice_id], references: [invoice_id])
+  seller         Customer                    @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([invoice_id], map: "invoice_id")
+  @@index([seller_id], map: "seller_id")
+  @@index([transaction_id], map: "transaction_id")
+  @@map("oc_purpletree_vendor_payments")
+}
+
+/// oc_purpletree_vendor_payment_settlement_history
+model PurpletreeVendorPaymentSettlementHistory {
+  id             Int                               @id @default(autoincrement())
+  invoice_id     Int
+  status_id      Int
+  payment_mode   String                            @db.VarChar(50)
+  transaction_id String                            @db.VarChar(50)
+  comment        String
+  created_date   DateTime                          @db.DateTime(0)
+  modified_date  DateTime                          @db.DateTime(0)
+  invoice        PurpletreeVendorPlanInvoice       @relation(fields: [invoice_id], references: [invoice_id])
+  status         PurpletreeVendorPlanInvoiceStatus @relation(fields: [status_id], references: [status_id])
+
+  @@index([invoice_id], map: "invoice_id")
+  @@index([status_id], map: "status_id")
+  @@index([transaction_id], map: "transaction_id")
+  @@map("oc_purpletree_vendor_payment_settlement_history")
+}
+
+/// oc_purpletree_vendor_plan
+model PurpletreeVendorPlan {
+  plan_id                          Int                               @id @default(autoincrement())
+  no_of_product                    Int
+  no_of_featured_product           Int
+  no_of_category_featured_product  Int
+  featured_store                   Int
+  joining_fee                      Decimal                           @db.Decimal(15, 4)
+  subscription_price               Decimal                           @db.Decimal(15, 4)
+  validity                         Int
+  default_subscription_plan        Int
+  status                           Int
+  created_date                     DateTime                          @db.DateTime(0)
+  modified_date                    DateTime                          @db.DateTime(0)
+  purpletreeVendorPlanDescriptions PurpletreeVendorPlanDescription[] @relation
+  purpletreeVendorPlanInvoices     PurpletreeVendorPlanInvoice[]     @relation
+  purpletreeVendorSellerPlans      PurpletreeVendorSellerPlan[]      @relation
+
+  @@map("oc_purpletree_vendor_plan")
+}
+
+/// oc_purpletree_vendor_plan_description
+model PurpletreeVendorPlanDescription {
+  id                     Int                  @id @default(autoincrement())
+  plan_id                Int
+  language_id            Int
+  plan_name              String               @db.VarChar(30)
+  plan_description       String
+  plan_short_description String
+  plan                   PurpletreeVendorPlan @relation(fields: [plan_id], references: [plan_id])
+  language               Language             @relation(fields: [language_id], references: [language_id])
+
+  @@index([plan_id], map: "plan_id")
+  @@index([language_id], map: "language_id")
+  @@map("oc_purpletree_vendor_plan_description")
+}
+
+/// oc_purpletree_vendor_plan_invoice
+model PurpletreeVendorPlanInvoice {
+  invoice_id                                 Int                                        @id @default(autoincrement())
+  seller_id                                  Int
+  plan_id                                    Int
+  payment_mode                               String                                     @db.VarChar(30)
+  status_id                                  Int
+  created_date                               DateTime                                   @db.DateTime(0)
+  plan                                       PurpletreeVendorPlan                       @relation(fields: [plan_id], references: [plan_id])
+  status                                     PurpletreeVendorPlanInvoiceStatus          @relation(fields: [status_id], references: [status_id])
+  seller                                     Customer                                   @relation(fields: [seller_id], references: [customer_id])
+  purpletreeVendorPayments                   PurpletreeVendorPayments[]                 @relation
+  purpletreeVendorPaymentSettlementHistories PurpletreeVendorPaymentSettlementHistory[] @relation
+  purpletreeVendorPlanInvoiceHistories       PurpletreeVendorPlanInvoiceHistory[]       @relation
+  purpletreeVendorPlanInvoiceItems           PurpletreeVendorPlanInvoiceItem[]          @relation
+  purpletreeVendorSellerPlans                PurpletreeVendorSellerPlan[]               @relation
+
+  @@index([plan_id], map: "plan_id")
+  @@index([status_id], map: "status_id")
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_plan_invoice")
+}
+
+/// oc_purpletree_vendor_plan_invoice_history
+model PurpletreeVendorPlanInvoiceHistory {
+  id             Int                               @id @default(autoincrement())
+  invoice_id     Int
+  status_id      Int
+  payment_mode   String                            @db.VarChar(30)
+  transaction_id String                            @db.VarChar(30)
+  comment        String
+  created_date   DateTime                          @db.DateTime(0)
+  modified_date  DateTime                          @db.DateTime(0)
+  invoice        PurpletreeVendorPlanInvoice       @relation(fields: [invoice_id], references: [invoice_id])
+  status         PurpletreeVendorPlanInvoiceStatus @relation(fields: [status_id], references: [status_id])
+
+  @@index([invoice_id], map: "invoice_id")
+  @@index([status_id], map: "status_id")
+  @@index([transaction_id], map: "transaction_id")
+  @@map("oc_purpletree_vendor_plan_invoice_history")
+}
+
+/// oc_purpletree_vendor_plan_invoice_item
+model PurpletreeVendorPlanInvoiceItem {
+  id         Int                         @id @default(autoincrement())
+  invoice_id Int
+  code       String                      @db.VarChar(30)
+  title      String                      @db.VarChar(30)
+  price      Decimal                     @db.Decimal(15, 4)
+  sort_order Int
+  invoice    PurpletreeVendorPlanInvoice @relation(fields: [invoice_id], references: [invoice_id])
+
+  @@index([invoice_id], map: "invoice_id")
+  @@map("oc_purpletree_vendor_plan_invoice_item")
+}
+
+/// oc_purpletree_vendor_plan_invoice_status
+model PurpletreeVendorPlanInvoiceStatus {
+  status_id                                  Int                                        @id @default(autoincrement())
+  created_date                               DateTime                                   @db.DateTime(0)
+  modified_date                              DateTime                                   @db.DateTime(0)
+  purpletreeVendorPaymentSettlementHistories PurpletreeVendorPaymentSettlementHistory[] @relation
+  purpletreeVendorPlanInvoices               PurpletreeVendorPlanInvoice[]              @relation
+  purpletreeVendorPlanInvoiceHistories       PurpletreeVendorPlanInvoiceHistory[]       @relation
+  purpletreeVendorPlanInvoiceStatusLs        PurpletreeVendorPlanInvoiceStatusL[]       @relation
+  purpletreeVendorPlanSubscriptions          PurpletreeVendorPlanSubscription[]         @relation
+
+  @@map("oc_purpletree_vendor_plan_invoice_status")
+}
+
+/// oc_purpletree_vendor_plan_invoice_status_l
+model PurpletreeVendorPlanInvoiceStatusL {
+  id          Int                               @id @default(autoincrement())
+  status_id   Int
+  language_id Int
+  status      String                            @db.VarChar(30)
+  statusRel   PurpletreeVendorPlanInvoiceStatus @relation(fields: [status_id], references: [status_id])
+  language    Language                          @relation(fields: [language_id], references: [language_id])
+
+  @@index([status_id], map: "status_id")
+  @@index([language_id], map: "language_id")
+  @@map("oc_purpletree_vendor_plan_invoice_status_l")
+}
+
+/// oc_purpletree_vendor_plan_subscription
+model PurpletreeVendorPlanSubscription {
+  id            Int                               @id @default(autoincrement())
+  seller_id     Int
+  status_id     Int
+  created_date  DateTime                          @db.DateTime(0)
+  modified_date DateTime                          @db.DateTime(0)
+  status        PurpletreeVendorPlanInvoiceStatus @relation(fields: [status_id], references: [status_id])
+  seller        Customer                          @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([status_id], map: "status_id")
+  @@map("oc_purpletree_vendor_plan_subscription")
+}
+
+/// oc_purpletree_vendor_products
+model PurpletreeVendorProducts {
+  id                   Int      @id @default(autoincrement())
+  seller_id            Int
+  product_id           Int
+  is_featured          Int
+  is_category_featured Int
+  delivery_address     String   @db.VarChar(255)
+  deliveraddresslat    String   @db.VarChar(255)
+  deliveraddresslon    String?  @db.VarChar(255)
+  is_approved          Boolean
+  created_at           DateTime
+  updated_at           DateTime
+  vacation             Boolean
+  product              Product  @relation(fields: [product_id], references: [product_id])
+  seller               Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([product_id], map: "product_id")
+  @@map("oc_purpletree_vendor_products")
+}
+
+/// oc_purpletree_vendor_products_return
+model PurpletreeVendorProductsReturn {
+  id            Int      @id @default(autoincrement())
+  return_id     Int
+  order_id      Int
+  product_id    Int
+  seller_id     Int
+  status        Boolean  @default(false)
+  created_date  DateTime @db.DateTime(0)
+  modified_date DateTime @db.DateTime(0)
+  return        Return   @relation(fields: [return_id], references: [return_id])
+  order         Order    @relation(fields: [order_id], references: [order_id])
+  product       Product  @relation(fields: [product_id], references: [product_id])
+  seller        Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([return_id], map: "return_id")
+  @@index([order_id], map: "order_id")
+  @@index([product_id], map: "product_id")
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_products_return")
+}
+
+/// oc_purpletree_vendor_quick_order_product
+model PurpletreeVendorQuickOrderProduct {
+  id         Int      @id @default(autoincrement())
+  seller_id  Int
+  product_id Int
+  status     Boolean
+  product    Product  @relation(fields: [product_id], references: [product_id])
+  seller     Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([product_id], map: "product_id")
+  @@map("oc_purpletree_vendor_quick_order_product")
+}
+
+/// oc_purpletree_vendor_reviews
+model PurpletreeVendorReviews {
+  id                 Int      @id @default(autoincrement())
+  seller_id          Int
+  customer_id        Int
+  review_title       String   @db.VarChar(150)
+  review_description String
+  rating             Int
+  status             Boolean
+  created_at         DateTime
+  updated_at         DateTime
+  customer           Customer @relation("PurpletreeVendorReviewsCustomerCustomer", fields: [customer_id], references: [customer_id])
+  seller             Customer @relation("PurpletreeVendorReviewsSellerCustomer", fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_purpletree_vendor_reviews")
+}
+
+/// oc_purpletree_vendor_seller_plan
+model PurpletreeVendorSellerPlan {
+  id            Int                         @id @default(autoincrement())
+  invoice_id    Int
+  plan_id       Int
+  seller_id     Int
+  reminder      Int
+  reminder1     Int
+  reminder2     Int
+  status        Int
+  new_status    Int
+  start_date    DateTime                    @db.DateTime(0)
+  end_date      DateTime                    @db.DateTime(0)
+  new_end_date  DateTime                    @db.DateTime(0)
+  created_date  DateTime                    @db.DateTime(0)
+  modified_date DateTime                    @db.DateTime(0)
+  invoice       PurpletreeVendorPlanInvoice @relation(fields: [invoice_id], references: [invoice_id])
+  plan          PurpletreeVendorPlan        @relation(fields: [plan_id], references: [plan_id])
+  seller        Customer                    @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([plan_id], map: "plan_id")
+  @@index([invoice_id], map: "invoice_id")
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_seller_plan")
+}
+
+/// oc_purpletree_vendor_shipping
+model PurpletreeVendorShipping {
+  id               Int      @id @default(autoincrement())
+  seller_id        Int
+  shipping_country Int
+  zipcode_from     String   @db.VarChar(11)
+  zipcode_to       String   @db.VarChar(11)
+  shipping_price   Decimal  @db.Decimal(15, 2)
+  weight_from      Decimal  @db.Decimal(15, 2)
+  weight_to        Decimal  @db.Decimal(15, 2)
+  max_days         Int
+  seller           Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@map("oc_purpletree_vendor_shipping")
+}
+
+/// oc_purpletree_vendor_social_links
+model PurpletreeVendorSocialLinks {
+  id             Int    @id @default(autoincrement())
+  store_id       Int
+  facebook_link  String @db.VarChar(255)
+  google_link    String @db.VarChar(255)
+  instagram_link String @db.VarChar(255)
+  twitter_link   String @db.VarChar(255)
+  pinterest_link String @db.VarChar(255)
+  wesbsite_link  String @db.VarChar(255)
+  whatsapp_link  String @db.VarChar(255)
+  store          Store  @relation(fields: [store_id], references: [store_id])
+
+  @@index([store_id], map: "store_id")
+  @@map("oc_purpletree_vendor_social_links")
+}
+
+/// oc_purpletree_vendor_stores
+model PurpletreeVendorStores {
+  id                        Int      @id @default(autoincrement())
+  seller_id                 Int
+  store_name                String   @db.VarChar(256)
+  store_logo                String   @db.VarChar(150)
+  store_email               String   @db.VarChar(200)
+  store_phone               String   @db.VarChar(32)
+  store_banner              String   @db.VarChar(150)
+  document                  String   @db.VarChar(150)
+  store_description         String
+  store_address             String
+  store_city                String   @db.VarChar(200)
+  store_country             Int
+  store_state               Int
+  store_zipcode             String   @db.VarChar(11)
+  store_area                String   @db.VarChar(255)
+  store_shipping_policy     String
+  store_return_policy       String
+  store_meta_keywords       String
+  store_meta_descriptions   String
+  store_bank_details        String   @db.VarChar(356)
+  store_tin                 String   @db.VarChar(50)
+  store_shipping_type       String   @db.VarChar(50)
+  store_shipping_order_type String   @db.VarChar(50)
+  store_shipping_charge     Decimal? @db.Decimal(6, 2)
+  store_live_chat_enable    Boolean
+  store_live_chat_code      String
+  store_status              Boolean
+  store_commission          Float?
+  is_removed                Boolean
+  store_created_at          DateTime
+  store_updated_at          DateTime
+  seller_paypal_id          String   @db.VarChar(50)
+  store_image               String   @db.VarChar(50)
+  store_video               String
+  google_map                String
+  google_map_link           String
+  store_timings             String
+  multi_store_id            String   @db.VarChar(100)
+  vacation                  Boolean
+  sort_order                Int
+  seller                    Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([seller_id], map: "seller_id")
+  @@index([seller_paypal_id], map: "seller_paypal_id")
+  @@index([multi_store_id], map: "multi_store_id")
+  @@map("oc_purpletree_vendor_stores")
+}
+
+/// oc_purpletree_vendor_store_time
+model PurpletreeVendorStoreTime {
+  id         Int      @id @default(autoincrement())
+  store_id   Int
+  day_id     Int
+  day_name   String   @db.VarChar(30)
+  open_time  DateTime @db.Time(0)
+  close_time DateTime @db.Time(0)
+  store      Store    @relation(fields: [store_id], references: [store_id])
+
+  @@index([store_id], map: "store_id")
+  @@index([day_id], map: "day_id")
+  @@map("oc_purpletree_vendor_store_time")
+}
+
+/// oc_purpletree_vendor_subscription_products
+model PurpletreeVendorSubscriptionProducts {
+  id                                Int     @id @default(autoincrement())
+  product_id                        Int
+  product_plan_id                   Int
+  featured_product_plan_id          Int
+  category_featured_product_plan_id String  @db.VarChar(255)
+  product                           Product @relation(fields: [product_id], references: [product_id])
+
+  @@index([product_id], map: "product_id")
+  @@index([product_plan_id], map: "product_plan_id")
+  @@index([featured_product_plan_id], map: "featured_product_plan_id")
+  @@index([category_featured_product_plan_id], map: "category_featured_product_plan_id")
+  @@map("oc_purpletree_vendor_subscription_products")
+}
+
+/// oc_purpletree_vendor_template
+model PurpletreeVendorTemplate {
+  id         Int     @id @default(autoincrement())
+  product_id Int
+  status     Boolean @default(false)
+  product    Product @relation(fields: [product_id], references: [product_id])
+
+  @@index([product_id], map: "product_id")
+  @@map("oc_purpletree_vendor_template")
+}
+
+/// oc_purpletree_vendor_template_products
+model PurpletreeVendorTemplateProducts {
+  id              Int      @id @default(autoincrement())
+  template_id     Int
+  seller_id       Int
+  quantity        Int      @default(0)
+  price           Decimal  @default(0.0000) @db.Decimal(15, 4)
+  stock_status_id Int
+  subtract        Boolean  @default(true)
+  t_description   String
+  comment         String
+  status          Boolean  @default(false)
+  seller          Customer @relation(fields: [seller_id], references: [customer_id])
+
+  @@index([template_id], map: "template_id")
+  @@index([seller_id], map: "seller_id")
+  @@index([stock_status_id], map: "stock_status_id")
+  @@map("oc_purpletree_vendor_template_products")
+}
+
+/// oc_recurring
+model Recurring {
+  recurring_id    Int     @id @default(autoincrement())
+  price           Decimal @db.Decimal(10, 4)
+  /// enum values: 'day','week','semi_month','month','year'
+  frequency       String
+  duration        Int     @db.UnsignedInt
+  cycle           Int     @db.UnsignedInt
+  trial_status    Int     @db.TinyInt
+  trial_price     Decimal @db.Decimal(10, 4)
+  /// enum values: 'day','week','semi_month','month','year'
+  trial_frequency String
+  trial_duration  Int     @db.UnsignedInt
+  trial_cycle     Int     @db.UnsignedInt
+  status          Int     @db.TinyInt
+  sort_order      Int
+
+  @@map("oc_recurring")
+}
+
+/// oc_recurring_description
+model RecurringDescription {
+  recurring_id Int
+  language_id  Int
+  name         String @db.VarChar(255)
+
+  @@id([recurring_id, language_id])
+  @@map("oc_recurring_description")
+}
+
+/// oc_return
+model Return {
+  return_id                       Int                              @id @default(autoincrement())
+  order_id                        Int
+  product_id                      Int
+  customer_id                     Int
+  firstname                       String                           @db.VarChar(32)
+  lastname                        String                           @db.VarChar(32)
+  email                           String                           @db.VarChar(96)
+  telephone                       String                           @db.VarChar(32)
+  product                         String                           @db.VarChar(255)
+  model                           String                           @db.VarChar(64)
+  quantity                        Int
+  opened                          Boolean
+  return_reason_id                Int
+  return_action_id                Int
+  return_status_id                Int
+  comment                         String?
+  date_ordered                    DateTime?                        @db.DateTime(0)
+  date_added                      DateTime                         @db.DateTime(0)
+  date_modified                   DateTime                         @db.DateTime(0)
+  order                           Order                            @relation(fields: [order_id], references: [order_id])
+  productRel                      Product                          @relation(fields: [product_id], references: [product_id])
+  customer                        Customer                         @relation(fields: [customer_id], references: [customer_id])
+  purpletreeVendorProductsReturns PurpletreeVendorProductsReturn[] @relation
+  returnHistories                 ReturnHistory[]                  @relation
+
+  @@index([order_id], map: "order_id")
+  @@index([product_id], map: "product_id")
+  @@index([customer_id], map: "customer_id")
+  @@index([return_reason_id], map: "return_reason_id")
+  @@index([return_action_id], map: "return_action_id")
+  @@index([return_status_id], map: "return_status_id")
+  @@map("oc_return")
+}
+
+/// oc_return_action
+model ReturnAction {
+  return_action_id Int    @default(autoincrement())
+  language_id      Int    @default(0)
+  name             String @db.VarChar(64)
+
+  @@id([return_action_id, language_id])
+  @@map("oc_return_action")
+}
+
+/// oc_return_history
+model ReturnHistory {
+  return_history_id Int      @id @default(autoincrement())
+  return_id         Int
+  seller_id         Int?
+  return_status_id  Int
+  notify            Boolean
+  comment           String
+  date_added        DateTime @db.DateTime(0)
+  return            Return   @relation(fields: [return_id], references: [return_id])
+
+  @@index([return_id], map: "return_id")
+  @@index([seller_id], map: "seller_id")
+  @@index([return_status_id], map: "return_status_id")
+  @@map("oc_return_history")
+}
+
+/// oc_return_reason
+model ReturnReason {
+  return_reason_id Int    @default(autoincrement())
+  language_id      Int    @default(0)
+  name             String @db.VarChar(128)
+
+  @@id([return_reason_id, language_id])
+  @@map("oc_return_reason")
+}
+
+/// oc_return_status
+model ReturnStatus {
+  return_status_id Int    @default(autoincrement())
+  language_id      Int    @default(0)
+  name             String @db.VarChar(32)
+
+  @@id([return_status_id, language_id])
+  @@map("oc_return_status")
+}
+
+/// oc_review
+model Review {
+  review_id     Int      @id @default(autoincrement())
+  product_id    Int
+  customer_id   Int
+  author        String   @db.VarChar(64)
+  text          String
+  rating        Int
+  status        Boolean  @default(false)
+  date_added    DateTime @db.DateTime(0)
+  date_modified DateTime @db.DateTime(0)
+  product       Product  @relation(fields: [product_id], references: [product_id])
+  customer      Customer @relation(fields: [customer_id], references: [customer_id])
+
+  @@index([product_id], map: "product_id")
+  @@index([customer_id], map: "customer_id")
+  @@index([product_id, status, rating], map: "wdbi_product_id_status_rating_07711f6ae65e")
+  @@map("oc_review")
+}
+
+/// oc_seo_url
+model SeoUrl {
+  seo_url_id  Int    @id @default(autoincrement())
+  store_id    Int
+  language_id Int
+  query       String @db.VarChar(255)
+  keyword     String @db.VarChar(255)
+
+  @@index([query], map: "query")
+  @@index([keyword], map: "keyword")
+  @@index([store_id], map: "store_id")
+  @@index([language_id], map: "language_id")
+  @@map("oc_seo_url")
+}
+
+/// oc_session
+model Session {
+  session_id String   @id @db.VarChar(32)
+  data       String
+  expire     DateTime @db.DateTime(0)
+
+  @@index([expire], map: "wdbi_expire_4a2cf6b21e15")
+  @@map("oc_session")
+}
+
+/// oc_setting
+model Setting {
+  setting_id Int     @id @default(autoincrement())
+  store_id   Int     @default(0)
+  code       String  @db.VarChar(128)
+  key        String  @db.VarChar(128)
+  value      String
+  serialized Boolean
+
+  @@index([store_id], map: "store_id")
+  @@index([store_id, code], map: "wdbi_store_id_code_5a29f11e5f80")
+  @@map("oc_setting")
+}
+
+/// oc_shipping_courier
+model ShippingCourier {
+  shipping_courier_id   Int    @id
+  shipping_courier_code String @default("") @db.VarChar(255)
+  shipping_courier_name String @default("") @db.VarChar(255)
+
+  @@map("oc_shipping_courier")
+}
+
+/// oc_statistics
+model Statistics {
+  statistics_id Int     @id @default(autoincrement())
+  code          String  @db.VarChar(64)
+  value         Decimal @db.Decimal(15, 4)
+
+  @@map("oc_statistics")
+}
+
+/// oc_stock_status
+model StockStatus {
+  stock_status_id Int      @default(autoincrement())
+  language_id     Int
+  name            String   @db.VarChar(32)
+  language        Language @relation(fields: [language_id], references: [language_id])
+
+  @@id([stock_status_id, language_id])
+  @@map("oc_stock_status")
+}
+
+/// oc_store
+model Store {
+  store_id                    Int                           @id @default(autoincrement())
+  name                        String                        @db.VarChar(64)
+  url                         String                        @db.VarChar(255)
+  ssl                         String                        @db.VarChar(255)
+  categoryToStores            CategoryToStore[]             @relation
+  customers                   Customer[]                    @relation
+  orders                      Order[]                       @relation
+  productToLayouts            ProductToLayout[]             @relation
+  productToStores             ProductToStore[]              @relation
+  purpletreeVendorHolidays    PurpletreeVendorHoliday[]     @relation
+  purpletreeVendorSocialLinks PurpletreeVendorSocialLinks[] @relation
+  purpletreeVendorStoreTimes  PurpletreeVendorStoreTime[]   @relation
+
+  @@map("oc_store")
+}
+
+/// oc_tax_class
+model TaxClass {
+  tax_class_id  Int       @id @default(autoincrement())
+  title         String    @db.VarChar(32)
+  description   String    @db.VarChar(255)
+  date_added    DateTime  @db.DateTime(0)
+  date_modified DateTime  @db.DateTime(0)
+  products      Product[] @relation
+
+  @@map("oc_tax_class")
+}
+
+/// oc_tax_rate
+model TaxRate {
+  tax_rate_id   Int      @id @default(autoincrement())
+  geo_zone_id   Int      @default(0)
+  name          String   @db.VarChar(32)
+  rate          Decimal  @default(0.0000) @db.Decimal(15, 4)
+  type          String   @db.Char(1)
+  date_added    DateTime @db.DateTime(0)
+  date_modified DateTime @db.DateTime(0)
+
+  @@index([geo_zone_id], map: "geo_zone_id")
+  @@map("oc_tax_rate")
+}
+
+/// oc_tax_rate_to_customer_group
+model TaxRateToCustomerGroup {
+  tax_rate_id       Int
+  customer_group_id Int
+
+  @@id([tax_rate_id, customer_group_id])
+  @@map("oc_tax_rate_to_customer_group")
+}
+
+/// oc_tax_rule
+model TaxRule {
+  tax_rule_id  Int    @id @default(autoincrement())
+  tax_class_id Int
+  tax_rate_id  Int
+  based        String @db.VarChar(10)
+  priority     Int    @default(1)
+
+  @@index([tax_class_id], map: "tax_class_id")
+  @@index([tax_rate_id], map: "tax_rate_id")
+  @@map("oc_tax_rule")
+}
+
+/// oc_theme
+model Theme {
+  theme_id   Int      @id @default(autoincrement())
+  store_id   Int
+  theme      String   @db.VarChar(64)
+  route      String   @db.VarChar(64)
+  code       String
+  date_added DateTime @db.DateTime(0)
+
+  @@index([store_id], map: "store_id")
+  @@map("oc_theme")
+}
+
+/// oc_translation
+model Translation {
+  translation_id Int      @id @default(autoincrement())
+  store_id       Int
+  language_id    Int
+  route          String   @db.VarChar(64)
+  key            String   @db.VarChar(64)
+  value          String
+  date_added     DateTime @db.DateTime(0)
+  is_html        Boolean  @default(false)
+
+  @@index([store_id], map: "store_id")
+  @@index([language_id], map: "language_id")
+  @@map("oc_translation")
+}
+
+/// oc_upload
+model Upload {
+  upload_id  Int      @id @default(autoincrement())
+  name       String   @db.VarChar(255)
+  filename   String   @db.VarChar(255)
+  code       String   @db.VarChar(255)
+  date_added DateTime @db.DateTime(0)
+
+  @@map("oc_upload")
+}
+
+/// oc_user
+model User {
+  user_id       Int      @id @default(autoincrement())
+  user_group_id Int
+  username      String   @db.VarChar(20)
+  password      String   @db.VarChar(40)
+  salt          String   @db.VarChar(9)
+  firstname     String   @db.VarChar(32)
+  lastname      String   @db.VarChar(32)
+  email         String   @db.VarChar(96)
+  image         String   @db.VarChar(255)
+  code          String   @db.VarChar(40)
+  ip            String   @db.VarChar(40)
+  status        Boolean
+  date_added    DateTime @db.DateTime(0)
+
+  @@index([user_group_id], map: "user_group_id")
+  @@map("oc_user")
+}
+
+/// oc_user_group
+model UserGroup {
+  user_group_id Int    @id @default(autoincrement())
+  name          String @db.VarChar(64)
+  permission    String
+
+  @@map("oc_user_group")
+}
+
+/// oc_voucher
+model Voucher {
+  voucher_id       Int      @id @default(autoincrement())
+  order_id         Int
+  code             String   @db.VarChar(10)
+  from_name        String   @db.VarChar(64)
+  from_email       String   @db.VarChar(96)
+  to_name          String   @db.VarChar(64)
+  to_email         String   @db.VarChar(96)
+  voucher_theme_id Int
+  message          String
+  amount           Decimal  @db.Decimal(15, 4)
+  status           Boolean
+  date_added       DateTime @db.DateTime(0)
+
+  @@index([order_id], map: "order_id")
+  @@index([voucher_theme_id], map: "voucher_theme_id")
+  @@map("oc_voucher")
+}
+
+/// oc_voucher_history
+model VoucherHistory {
+  voucher_history_id Int      @id @default(autoincrement())
+  voucher_id         Int
+  order_id           Int
+  amount             Decimal  @db.Decimal(15, 4)
+  date_added         DateTime @db.DateTime(0)
+
+  @@index([voucher_id], map: "voucher_id")
+  @@index([order_id], map: "order_id")
+  @@map("oc_voucher_history")
+}
+
+/// oc_voucher_theme
+model VoucherTheme {
+  voucher_theme_id Int    @id @default(autoincrement())
+  image            String @db.VarChar(255)
+
+  @@map("oc_voucher_theme")
+}
+
+/// oc_voucher_theme_description
+model VoucherThemeDescription {
+  voucher_theme_id Int
+  language_id      Int
+  name             String @db.VarChar(32)
+
+  @@id([voucher_theme_id, language_id])
+  @@map("oc_voucher_theme_description")
+}
+
+/// oc_waclient_history
+model WaclientHistory {
+  id                Int      @id @default(autoincrement())
+  customer_id       Int?
+  message           String
+  status            String   @default("pending") @db.VarChar(50)
+  date_added        DateTime @default(now()) @db.DateTime(0)
+  timestamp         DateTime @default(now()) @db.DateTime(0)
+  message_status    String   @default("pending") @db.VarChar(50)
+  message_text      String
+  type              String   @default("text") @db.VarChar(50)
+  file_url          String
+  remote_response   String
+  remote_message_id String   @db.VarChar(255)
+  phone             String   @db.VarChar(20)
+
+  @@index([customer_id], map: "customer_id")
+  @@index([remote_message_id], map: "remote_message_id")
+  @@map("oc_waclient_history")
+}
+
+/// oc_weight_class
+model WeightClass {
+  weight_class_id Int       @id @default(autoincrement())
+  value           Decimal   @default(0.00000000) @db.Decimal(15, 8)
+  products        Product[] @relation
+
+  @@map("oc_weight_class")
+}
+
+/// oc_weight_class_description
+model WeightClassDescription {
+  weight_class_id Int
+  language_id     Int
+  title           String @db.VarChar(32)
+  unit            String @db.VarChar(4)
+
+  @@id([weight_class_id, language_id])
+  @@map("oc_weight_class_description")
+}
+
+/// oc_zone
+model Zone {
+  zone_id      Int       @id @default(autoincrement())
+  country_id   Int
+  name         String    @db.VarChar(128)
+  code         String    @db.VarChar(32)
+  status       Boolean   @default(true)
+  smsa_city_id String    @db.VarChar(100)
+  country      Country   @relation(fields: [country_id], references: [country_id])
+  addresses    Address[] @relation
+
+  @@index([country_id], map: "country_id")
+  @@index([smsa_city_id], map: "smsa_city_id")
+  @@map("oc_zone")
+}
+
+/// oc_zone_to_geo_zone
+model ZoneToGeoZone {
+  zone_to_geo_zone_id Int      @id @default(autoincrement())
+  country_id          Int
+  zone_id             Int      @default(0)
+  geo_zone_id         Int
+  date_added          DateTime @db.DateTime(0)
+  date_modified       DateTime @db.DateTime(0)
+
+  @@index([country_id], map: "country_id")
+  @@index([zone_id], map: "zone_id")
+  @@index([geo_zone_id], map: "geo_zone_id")
+  @@map("oc_zone_to_geo_zone")
 }
