@@ -1,28 +1,35 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
-type ButtonVariant = "primary" | "outline" | "ghost";
+type Variant = "primary" | "secondary" | "outline" | "ghost";
+type Size = "sm" | "md" | "lg";
 
-const variants: Record<ButtonVariant, string> = {
-  primary: "bg-brand-700 text-white hover:bg-brand-800",
-  outline: "border border-zinc-300 text-zinc-900 hover:bg-zinc-50",
-  ghost: "text-zinc-700 hover:bg-zinc-100",
+const base =
+  "inline-flex select-none items-center justify-center gap-2 rounded-[var(--radius-control)] font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-45";
+
+const variants: Record<Variant, string> = {
+  primary: "bg-brand-700 text-white hover:bg-brand-800 active:bg-brand-900",
+  secondary: "bg-brand-50 text-brand-800 hover:bg-brand-100",
+  outline: "border border-line-strong bg-surface text-ink hover:border-ink-soft hover:bg-canvas",
+  ghost: "text-ink-soft hover:bg-brand-50 hover:text-brand-800",
 };
+
+const sizes: Record<Size, string> = {
+  sm: "h-9 px-3 text-sm",
+  md: "h-11 px-5 text-sm",
+  lg: "h-12 px-6 text-base",
+};
+
+export function buttonClasses(options?: { variant?: Variant; size?: Size; className?: string }) {
+  const { variant = "primary", size = "md", className } = options ?? {};
+  return cn(base, variants[variant], sizes[size], className);
+}
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: ButtonVariant;
+  variant?: Variant;
+  size?: Size;
 };
 
-/** Minimal shared button. UI primitives live in components/ui. */
-export function Button({ variant = "primary", className, ...props }: ButtonProps) {
-  return (
-    <button
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        variants[variant],
-        className,
-      )}
-      {...props}
-    />
-  );
+export function Button({ variant, size, className, type = "button", ...props }: ButtonProps) {
+  return <button type={type} className={buttonClasses({ variant, size, className })} {...props} />;
 }

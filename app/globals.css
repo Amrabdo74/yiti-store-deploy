@@ -2,30 +2,70 @@
 
 /*
  * Design tokens.
- * The brand palette is a placeholder until the new identity is decided;
- * change these values (and nothing else) to re-theme the whole store.
+ *
+ * One palette, one radius scale, one font stack. Components use these tokens
+ * only, so a re-theme is a change to this file and nothing else.
  */
 @theme {
-  --font-sans: "Cairo", "Tajawal", "Segoe UI", "Noto Naskh Arabic", "Helvetica Neue",
-    Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Cairo", "Tajawal", "Segoe UI", "Noto Naskh Arabic", "Helvetica Neue", Arial,
+    sans-serif;
 
-  --color-brand-50: #f7f5f0;
-  --color-brand-100: #ece7dc;
-  --color-brand-200: #d8cdb8;
-  --color-brand-300: #bfae8e;
-  --color-brand-400: #a68f68;
-  --color-brand-500: #8d754f;
-  --color-brand-600: #745e3f;
-  --color-brand-700: #5b4a32;
-  --color-brand-800: #423627;
-  --color-brand-900: #2b2319;
+  /* Brand: deep green. */
+  --color-brand-50: #eef6f2;
+  --color-brand-100: #d6ebe1;
+  --color-brand-200: #aed7c4;
+  --color-brand-300: #7cbba1;
+  --color-brand-400: #4c9b7d;
+  --color-brand-500: #2f7f63;
+  --color-brand-600: #1f6650;
+  --color-brand-700: #175041;
+  --color-brand-800: #123d33;
+  --color-brand-900: #0d2c26;
+
+  /* Neutrals: warm, paper-like. */
+  --color-canvas: #faf8f4;
+  --color-surface: #ffffff;
+  --color-line: #e8e3d9;
+  --color-line-strong: #d6cfc1;
+  --color-ink: #1b1917;
+  --color-ink-soft: #4a453f;
+  --color-muted: #7a736a;
+
+  /* Accent: copper, for sale prices and highlights. */
+  --color-accent-100: #f7e7da;
+  --color-accent-500: #b4643a;
+  --color-accent-600: #97502c;
+
+  --radius-card: 1rem;
+  --radius-control: 0.625rem;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: var(--font-sans);
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+::selection {
+  background-color: var(--color-brand-200);
+  color: var(--color-brand-900);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+/* Arabic text sits better with a little more line height. */
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.35;
+  letter-spacing: 0;
 }

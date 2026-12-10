@@ -20,3 +20,9 @@ export async function getLanguages(): Promise<Language[]> {
     isDefault: index === 0,
   }));
 }
+
+/** The store's default language, used when a page has no language context yet. */
+export async function getDefaultLanguage(): Promise<Language | null> {
+  const languages = await getLanguages();
+  return languages.find((language) => language.isDefault) ?? languages[0] ?? null;
+}

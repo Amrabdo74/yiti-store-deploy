@@ -9,6 +9,7 @@ export const siteConfig = {
   defaultLocale: "ar" as const,
   locales: ["ar", "en"] as const,
   currency: "OMR",
+  currencyLabel: "ر.ع.",
   locale: "ar-OM",
 } as const;
 

@@ -1,20 +1,36 @@
 import { PrismaClient } from "@prisma/client";
 
 /**
- * Prisma client singleton.
+ * Prisma client singleton, created lazily.
  *
- * Next.js re-evaluates modules on every hot reload in development, so a new
- * client per reload would exhaust database connections. In production the
- * module is evaluated once per server instance.
+ * Two reasons for the proxy: Next.js re-evaluates modules on hot reload (a
+ * client per reload would exhaust connections), and the client must not be
+ * constructed while the module is imported, so a missing DATABASE_URL fails
+ * the query — where the page can catch it — instead of the whole route.
  */
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-export const db =
-  globalForPrisma.prisma ??
-  new PrismaClient({
+function createClient(): PrismaClient {
+  if (!process.env.DATABASE_URL) {
+    throw new Error(
+      "DATABASE_URL is not set: this environment has no store database configured.",
+    );
+  }
+  return new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   });
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = db;
 }
+
+function getClient(): PrismaClient {
+  if (!globalForPrisma.prisma) {
+    globalForPrisma.prisma = createClient();
+  }
+  return globalForPrisma.prisma;
+}
+
+export const db = new Proxy({} as PrismaClient, {
+  get(_target, property, receiver) {
+    const value = Reflect.get(getClient(), property, receiver);
+    return typeof value === "function" ? value.bind(getClient()) : value;
+  },
+});
