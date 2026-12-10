@@ -8,23 +8,24 @@ const NAV = [
 ];
 
 /**
- * Store header: brand, a search field that submits to /search, and the main
- * links. On small screens the links become a scrollable chip row under the
- * search box, so nothing wraps or overflows at 390px.
+ * Store header: the store's own logo on a dark bar, a search field that
+ * submits to /search, and the main links. On small screens the links become a
+ * scrollable chip row under the search box, so nothing wraps at 390px.
  */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-brand-900/40 bg-brand-900 text-white">
       <div className="mx-auto w-full max-w-6xl px-4 py-3">
         <div className="flex items-center gap-3">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-700 text-sm font-semibold text-white">
-              {siteConfig.name.slice(0, 1)}
-            </span>
-            <span className="hidden flex-col leading-tight sm:flex">
-              <span className="text-base font-semibold text-ink">{siteConfig.name}</span>
-              <span className="text-[11px] text-muted">{siteConfig.nameEn}</span>
-            </span>
+          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={siteConfig.name}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={siteConfig.logo}
+              alt={siteConfig.name}
+              className="h-10 w-auto sm:h-11"
+              width={1200}
+              height={1400}
+            />
           </Link>
 
           <form action="/search" method="get" role="search" className="min-w-0 flex-1">
@@ -37,12 +38,12 @@ export function SiteHeader() {
                 type="search"
                 name="q"
                 placeholder="ابحث عن منتج أو كود…"
-                className="h-10 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface ps-3 pe-10 text-sm text-ink transition-colors placeholder:text-muted hover:border-ink-soft/60 focus:border-brand-500 focus:outline-none"
+                className="h-10 w-full rounded-[var(--radius-control)] border border-white/15 bg-white/10 ps-3 pe-10 text-sm text-white transition-colors placeholder:text-white/55 hover:bg-white/15 focus:border-white/40 focus:bg-white/15 focus:outline-none"
               />
               <button
                 type="submit"
                 aria-label="بحث"
-                className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-muted transition-colors hover:text-brand-800"
+                className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-white/70 transition-colors hover:text-white"
               >
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-4 w-4">
                   <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.6" />
@@ -57,7 +58,7 @@ export function SiteHeader() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="whitespace-nowrap rounded-[var(--radius-control)] px-3 py-2 text-ink-soft transition-colors hover:bg-brand-50 hover:text-brand-800"
+                className="whitespace-nowrap rounded-[var(--radius-control)] px-3 py-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
               >
                 {item.label}
               </Link>
@@ -70,7 +71,7 @@ export function SiteHeader() {
             <Link
               key={item.href}
               href={item.href}
-              className="whitespace-nowrap rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-ink-soft transition-colors hover:border-line-strong hover:text-brand-800"
+              className="whitespace-nowrap rounded-full border border-white/15 px-3 py-1.5 text-xs text-white/80 transition-colors hover:border-white/30 hover:text-white"
             >
               {item.label}
             </Link>

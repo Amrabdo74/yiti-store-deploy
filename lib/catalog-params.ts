@@ -14,6 +14,8 @@ export type CatalogFilters = {
   maxPrice?: number;
   inStock: boolean;
   q: string;
+  /** Manufacturer (brand) id, used by the brands page. */
+  brand?: number;
 };
 
 export type SearchParamsInput = Record<string, string | string[] | undefined>;
@@ -45,6 +47,7 @@ export function parseCatalogParams(input: SearchParamsInput): CatalogFilters {
   const minPrice = toPrice(firstValue(input.min));
   const maxPrice = toPrice(firstValue(input.max));
   const q = firstValue(input.q).trim().slice(0, 100);
+  const brandRaw = Number(firstValue(input.brand));
 
   return {
     page: Number.isFinite(pageRaw) && pageRaw >= 1 ? Math.trunc(pageRaw) : 1,
@@ -54,6 +57,7 @@ export function parseCatalogParams(input: SearchParamsInput): CatalogFilters {
     maxPrice: minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice ? minPrice : maxPrice,
     inStock: firstValue(input.stock) === "1",
     q,
+    brand: Number.isSafeInteger(brandRaw) && brandRaw > 0 ? brandRaw : undefined,
   };
 }
 
@@ -65,6 +69,7 @@ export function catalogQueryString(filters: Partial<CatalogFilters>): string {
   if (filters.minPrice !== undefined) params.set("min", String(filters.minPrice));
   if (filters.maxPrice !== undefined) params.set("max", String(filters.maxPrice));
   if (filters.inStock) params.set("stock", "1");
+  if (filters.brand !== undefined) params.set("brand", String(filters.brand));
   if (filters.page && filters.page > 1) params.set("page", String(filters.page));
   return params.toString();
 }

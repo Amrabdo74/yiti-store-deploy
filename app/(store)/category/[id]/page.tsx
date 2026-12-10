@@ -74,6 +74,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         minPrice: filters.minPrice,
         maxPrice: filters.maxPrice,
         inStock: filters.inStock,
+        manufacturerId: filters.brand,
         sort: filters.sort,
       }),
     ]);
