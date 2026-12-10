@@ -6,9 +6,13 @@
 // Tables: 47
 
 model Attribute {
-  attribute_id       Int @id @default(autoincrement())
-  attribute_group_id Int
-  sort_order         Int
+  attribute_id               Int                         @id @default(autoincrement())
+  attribute_group_id         Int
+  sort_order                 Int
+  attribute_group            AttributeGroup              @relation(fields: [attribute_group_id], references: [attribute_group_id])
+  attributeDescriptions      AttributeDescription[]      @relation
+  productAttributes          ProductAttribute[]          @relation
+  purpletreeVendorAttributes PurpletreeVendorAttribute[] @relation
 
   @@index([attribute_group_id], map: "attribute_group_id")
   @@map("oc_attribute")
@@ -17,15 +21,21 @@ model Attribute {
 model AttributeDescription {
   attribute_id Int
   language_id  Int
-  name         String @db.VarChar(64)
+  name         String    @db.VarChar(64)
+  attribute    Attribute @relation(fields: [attribute_id], references: [attribute_id])
+  language     Language  @relation(fields: [language_id], references: [language_id])
 
   @@id([attribute_id, language_id])
   @@map("oc_attribute_description")
 }
 
 model AttributeGroup {
-  attribute_group_id Int @id @default(autoincrement())
-  sort_order         Int
+  attribute_group_id              Int                              @id @default(autoincrement())
+  sort_order                      Int
+  attributes                      Attribute[]                      @relation
+  attributeGroupDescriptions      AttributeGroupDescription[]      @relation
+  kaCategoryAttributeGroups       KaCategoryAttributeGroups[]      @relation
+  purpletreeVendorAttributeGroups PurpletreeVendorAttributeGroup[] @relation
 
   @@map("oc_attribute_group")
 }
@@ -33,7 +43,9 @@ model AttributeGroup {
 model AttributeGroupDescription {
   attribute_group_id Int
   language_id        Int
-  name               String @db.VarChar(64)
+  name               String         @db.VarChar(64)
+  attribute_group    AttributeGroup @relation(fields: [attribute_group_id], references: [attribute_group_id])
+  language           Language       @relation(fields: [language_id], references: [language_id])
 
   @@id([attribute_group_id, language_id])
   @@map("oc_attribute_group_description")
@@ -112,10 +124,13 @@ model CategoryToStore {
 }
 
 model Download {
-  download_id Int      @id @default(autoincrement())
-  filename    String   @db.VarChar(160)
-  mask        String   @db.VarChar(128)
-  date_added  DateTime @db.DateTime(0)
+  download_id               Int                         @id @default(autoincrement())
+  filename                  String                      @db.VarChar(160)
+  mask                      String                      @db.VarChar(128)
+  date_added                DateTime                    @db.DateTime(0)
+  downloadDescriptions      DownloadDescription[]       @relation
+  productToDownloads        ProductToDownload[]         @relation
+  purpletreeVendorDownloads PurpletreeVendorDownloads[] @relation
 
   @@map("oc_download")
 }
@@ -123,16 +138,21 @@ model Download {
 model DownloadDescription {
   download_id Int
   language_id Int
-  name        String @db.VarChar(64)
+  name        String   @db.VarChar(64)
+  download    Download @relation(fields: [download_id], references: [download_id])
+  language    Language @relation(fields: [language_id], references: [language_id])
 
   @@id([download_id, language_id])
   @@map("oc_download_description")
 }
 
 model Filter {
-  filter_id       Int @id @default(autoincrement())
-  filter_group_id Int
-  sort_order      Int
+  filter_id          Int                 @id @default(autoincrement())
+  filter_group_id    Int
+  sort_order         Int
+  filter_group       FilterGroup         @relation(fields: [filter_group_id], references: [filter_group_id])
+  filterDescriptions FilterDescription[] @relation
+  productFilters     ProductFilter[]     @relation
 
   @@index([filter_group_id], map: "filter_group_id")
   @@map("oc_filter")
@@ -142,7 +162,10 @@ model FilterDescription {
   filter_id       Int
   language_id     Int
   filter_group_id Int
-  name            String @db.VarChar(64)
+  name            String      @db.VarChar(64)
+  filter          Filter      @relation(fields: [filter_id], references: [filter_id])
+  language        Language    @relation(fields: [language_id], references: [language_id])
+  filter_group    FilterGroup @relation(fields: [filter_group_id], references: [filter_group_id])
 
   @@id([filter_id, language_id])
   @@index([filter_group_id], map: "filter_group_id")
@@ -150,8 +173,11 @@ model FilterDescription {
 }
 
 model FilterGroup {
-  filter_group_id Int @id @default(autoincrement())
-  sort_order      Int
+  filter_group_id         Int                      @id @default(autoincrement())
+  sort_order              Int
+  filters                 Filter[]                 @relation
+  filterDescriptions      FilterDescription[]      @relation
+  filterGroupDescriptions FilterGroupDescription[] @relation
 
   @@map("oc_filter_group")
 }
@@ -159,16 +185,19 @@ model FilterGroup {
 model FilterGroupDescription {
   filter_group_id Int
   language_id     Int
-  name            String @db.VarChar(64)
+  name            String      @db.VarChar(64)
+  filter_group    FilterGroup @relation(fields: [filter_group_id], references: [filter_group_id])
+  language        Language    @relation(fields: [language_id], references: [language_id])
 
   @@id([filter_group_id, language_id])
   @@map("oc_filter_group_description")
 }
 
 model LengthClass {
-  length_class_id Int       @id @default(autoincrement())
-  value           Decimal   @db.Decimal(15, 8)
-  products        Product[] @relation
+  length_class_id         Int                      @id @default(autoincrement())
+  value                   Decimal                  @db.Decimal(15, 8)
+  lengthClassDescriptions LengthClassDescription[] @relation
+  products                Product[]                @relation
 
   @@map("oc_length_class")
 }
@@ -176,20 +205,23 @@ model LengthClass {
 model LengthClassDescription {
   length_class_id Int
   language_id     Int
-  title           String @db.VarChar(32)
-  unit            String @db.VarChar(4)
+  title           String      @db.VarChar(32)
+  unit            String      @db.VarChar(4)
+  length_class    LengthClass @relation(fields: [length_class_id], references: [length_class_id])
+  language        Language    @relation(fields: [language_id], references: [language_id])
 
   @@id([length_class_id, language_id])
   @@map("oc_length_class_description")
 }
 
 model Manufacturer {
-  manufacturer_id Int       @id @default(autoincrement())
-  name            String    @db.VarChar(64)
-  image           String?   @db.VarChar(255)
-  sort_order      Int
-  date_added      DateTime  @db.DateTime(0)
-  products        Product[] @relation
+  manufacturer_id      Int                   @id @default(autoincrement())
+  name                 String                @db.VarChar(64)
+  image                String?               @db.VarChar(255)
+  sort_order           Int
+  date_added           DateTime              @db.DateTime(0)
+  manufacturerToStores ManufacturerToStore[] @relation
+  products             Product[]             @relation
 
   @@map("oc_manufacturer")
 }
@@ -197,15 +229,25 @@ model Manufacturer {
 model ManufacturerToStore {
   manufacturer_id Int
   store_id        Int
+  manufacturer    Manufacturer @relation(fields: [manufacturer_id], references: [manufacturer_id])
+  store           Store        @relation(fields: [store_id], references: [store_id])
 
   @@id([manufacturer_id, store_id])
   @@map("oc_manufacturer_to_store")
 }
 
 model Option {
-  option_id  Int    @id @default(autoincrement())
-  type       String @db.VarChar(32)
-  sort_order Int
+  option_id                         Int                                @id @default(autoincrement())
+  type                              String                             @db.VarChar(32)
+  sort_order                        Int
+  optionDescriptions                OptionDescription[]                @relation
+  optionValues                      OptionValue[]                      @relation
+  optionValueDescriptions           OptionValueDescription[]           @relation
+  productOptions                    ProductOption[]                    @relation
+  productOptionValues               ProductOptionValue[]               @relation
+  purpletreeTempProductOptions      PurpletreeTempProductOption[]      @relation
+  purpletreeTempProductOptionValues PurpletreeTempProductOptionValue[] @relation
+  purpletreeVendorOptions           PurpletreeVendorOption[]           @relation
 
   @@map("oc_option")
 }
@@ -213,17 +255,23 @@ model Option {
 model OptionDescription {
   option_id   Int
   language_id Int
-  name        String @db.VarChar(128)
+  name        String   @db.VarChar(128)
+  option      Option   @relation(fields: [option_id], references: [option_id])
+  language    Language @relation(fields: [language_id], references: [language_id])
 
   @@id([option_id, language_id])
   @@map("oc_option_description")
 }
 
 model OptionValue {
-  option_value_id Int    @id @default(autoincrement())
-  option_id       Int
-  image           String @db.VarChar(255)
-  sort_order      Int
+  option_value_id                   Int                                @id @default(autoincrement())
+  option_id                         Int
+  image                             String                             @db.VarChar(255)
+  sort_order                        Int
+  option                            Option                             @relation(fields: [option_id], references: [option_id])
+  optionValueDescriptions           OptionValueDescription[]           @relation
+  productOptionValues               ProductOptionValue[]               @relation
+  purpletreeTempProductOptionValues PurpletreeTempProductOptionValue[] @relation
 
   @@index([option_id], map: "option_id")
   @@map("oc_option_value")
@@ -233,7 +281,10 @@ model OptionValueDescription {
   option_value_id Int
   language_id     Int
   option_id       Int
-  name            String @db.VarChar(128)
+  name            String      @db.VarChar(128)
+  option_value    OptionValue @relation(fields: [option_value_id], references: [option_value_id])
+  language        Language    @relation(fields: [language_id], references: [language_id])
+  option          Option      @relation(fields: [option_id], references: [option_id])
 
   @@id([option_value_id, language_id])
   @@index([option_id], map: "option_id")
@@ -330,8 +381,9 @@ model ProductAttribute {
   attribute_id Int
   language_id  Int
   text         String
-  product      Product  @relation(fields: [product_id], references: [product_id])
-  language     Language @relation(fields: [language_id], references: [language_id])
+  product      Product   @relation(fields: [product_id], references: [product_id])
+  attribute    Attribute @relation(fields: [attribute_id], references: [attribute_id])
+  language     Language  @relation(fields: [language_id], references: [language_id])
 
   @@id([product_id, attribute_id, language_id])
   @@map("oc_product_attribute")
@@ -376,6 +428,7 @@ model ProductFilter {
   product_id Int
   filter_id  Int
   product    Product @relation(fields: [product_id], references: [product_id])
+  filter     Filter  @relation(fields: [filter_id], references: [filter_id])
 
   @@id([product_id, filter_id])
   @@map("oc_product_filter")
@@ -399,6 +452,7 @@ model ProductOption {
   value                             String
   required                          Boolean
   product                           Product                            @relation(fields: [product_id], references: [product_id])
+  option                            Option                             @relation(fields: [option_id], references: [option_id])
   orderOptions                      OrderOption[]                      @relation
   productOptionValues               ProductOptionValue[]               @relation
   purpletreeTempProductOptions      PurpletreeTempProductOption[]      @relation
@@ -428,6 +482,8 @@ model ProductOptionValue {
   weight_prefix                     String                             @db.VarChar(1)
   product_option                    ProductOption                      @relation(fields: [product_option_id], references: [product_option_id])
   product                           Product                            @relation(fields: [product_id], references: [product_id])
+  option                            Option                             @relation(fields: [option_id], references: [option_id])
+  option_value                      OptionValue                        @relation(fields: [option_value_id], references: [option_value_id])
   orderOptions                      OrderOption[]                      @relation
   purpletreeTempProductOptionValues PurpletreeTempProductOptionValue[] @relation
 
@@ -504,7 +560,8 @@ model ProductToCategory {
 model ProductToDownload {
   product_id  Int
   download_id Int
-  product     Product @relation(fields: [product_id], references: [product_id])
+  product     Product  @relation(fields: [product_id], references: [product_id])
+  download    Download @relation(fields: [download_id], references: [download_id])
 
   @@id([product_id, download_id])
   @@map("oc_product_to_download")
@@ -521,20 +578,21 @@ model ProductToStore {
 }
 
 model Recurring {
-  recurring_id    Int     @id @default(autoincrement())
-  price           Decimal @db.Decimal(10, 4)
+  recurring_id          Int                    @id @default(autoincrement())
+  price                 Decimal                @db.Decimal(10, 4)
   /// enum values: 'day','week','semi_month','month','year'
-  frequency       String
-  duration        Int     @db.UnsignedInt
-  cycle           Int     @db.UnsignedInt
-  trial_status    Int     @db.TinyInt
-  trial_price     Decimal @db.Decimal(10, 4)
+  frequency             String
+  duration              Int                    @db.UnsignedInt
+  cycle                 Int                    @db.UnsignedInt
+  trial_status          Int                    @db.TinyInt
+  trial_price           Decimal                @db.Decimal(10, 4)
   /// enum values: 'day','week','semi_month','month','year'
-  trial_frequency String
-  trial_duration  Int     @db.UnsignedInt
-  trial_cycle     Int     @db.UnsignedInt
-  status          Int     @db.TinyInt
-  sort_order      Int
+  trial_frequency       String
+  trial_duration        Int                    @db.UnsignedInt
+  trial_cycle           Int                    @db.UnsignedInt
+  status                Int                    @db.TinyInt
+  sort_order            Int
+  recurringDescriptions RecurringDescription[] @relation
 
   @@map("oc_recurring")
 }
@@ -542,7 +600,9 @@ model Recurring {
 model RecurringDescription {
   recurring_id Int
   language_id  Int
-  name         String @db.VarChar(255)
+  name         String    @db.VarChar(255)
+  recurring    Recurring @relation(fields: [recurring_id], references: [recurring_id])
+  language     Language  @relation(fields: [language_id], references: [language_id])
 
   @@id([recurring_id, language_id])
   @@map("oc_recurring_description")
@@ -565,18 +625,22 @@ model TaxClass {
   date_added    DateTime  @db.DateTime(0)
   date_modified DateTime  @db.DateTime(0)
   products      Product[] @relation
+  taxRules      TaxRule[] @relation
 
   @@map("oc_tax_class")
 }
 
 model TaxRate {
-  tax_rate_id   Int      @id @default(autoincrement())
-  geo_zone_id   Int      @default(0)
-  name          String   @db.VarChar(32)
-  rate          Decimal  @default(0.0000) @db.Decimal(15, 4)
-  type          String   @db.Char(1)
-  date_added    DateTime @db.DateTime(0)
-  date_modified DateTime @db.DateTime(0)
+  tax_rate_id             Int                      @id @default(autoincrement())
+  geo_zone_id             Int                      @default(0)
+  name                    String                   @db.VarChar(32)
+  rate                    Decimal                  @default(0.0000) @db.Decimal(15, 4)
+  type                    String                   @db.Char(1)
+  date_added              DateTime                 @db.DateTime(0)
+  date_modified           DateTime                 @db.DateTime(0)
+  geo_zone                GeoZone                  @relation(fields: [geo_zone_id], references: [geo_zone_id])
+  taxRateToCustomerGroups TaxRateToCustomerGroup[] @relation
+  taxRules                TaxRule[]                @relation
 
   @@index([geo_zone_id], map: "geo_zone_id")
   @@map("oc_tax_rate")
@@ -585,17 +649,21 @@ model TaxRate {
 model TaxRateToCustomerGroup {
   tax_rate_id       Int
   customer_group_id Int
+  tax_rate          TaxRate       @relation(fields: [tax_rate_id], references: [tax_rate_id])
+  customer_group    CustomerGroup @relation(fields: [customer_group_id], references: [customer_group_id])
 
   @@id([tax_rate_id, customer_group_id])
   @@map("oc_tax_rate_to_customer_group")
 }
 
 model TaxRule {
-  tax_rule_id  Int    @id @default(autoincrement())
+  tax_rule_id  Int      @id @default(autoincrement())
   tax_class_id Int
   tax_rate_id  Int
-  based        String @db.VarChar(10)
-  priority     Int    @default(1)
+  based        String   @db.VarChar(10)
+  priority     Int      @default(1)
+  tax_class    TaxClass @relation(fields: [tax_class_id], references: [tax_class_id])
+  tax_rate     TaxRate  @relation(fields: [tax_rate_id], references: [tax_rate_id])
 
   @@index([tax_class_id], map: "tax_class_id")
   @@index([tax_rate_id], map: "tax_rate_id")
@@ -603,9 +671,10 @@ model TaxRule {
 }
 
 model WeightClass {
-  weight_class_id Int       @id @default(autoincrement())
-  value           Decimal   @default(0.00000000) @db.Decimal(15, 8)
-  products        Product[] @relation
+  weight_class_id         Int                      @id @default(autoincrement())
+  value                   Decimal                  @default(0.00000000) @db.Decimal(15, 8)
+  products                Product[]                @relation
+  weightClassDescriptions WeightClassDescription[] @relation
 
   @@map("oc_weight_class")
 }
@@ -613,8 +682,10 @@ model WeightClass {
 model WeightClassDescription {
   weight_class_id Int
   language_id     Int
-  title           String @db.VarChar(32)
-  unit            String @db.VarChar(4)
+  title           String      @db.VarChar(32)
+  unit            String      @db.VarChar(4)
+  weight_class    WeightClass @relation(fields: [weight_class_id], references: [weight_class_id])
+  language        Language    @relation(fields: [language_id], references: [language_id])
 
   @@id([weight_class_id, language_id])
   @@map("oc_weight_class_description")

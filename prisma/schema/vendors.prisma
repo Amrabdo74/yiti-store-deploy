@@ -8,7 +8,8 @@
 model KaCategoryAttributeGroups {
   category_id        Int
   attribute_group_id Int
-  category           Category @relation(fields: [category_id], references: [category_id])
+  category           Category       @relation(fields: [category_id], references: [category_id])
+  attribute_group    AttributeGroup @relation(fields: [attribute_group_id], references: [attribute_group_id])
 
   @@id([category_id, attribute_group_id])
   @@map("oc_ka_category_attribute_groups")
@@ -111,6 +112,7 @@ model PurpletreeTempProductOption {
   value             String
   product_option    ProductOption @relation(fields: [product_option_id], references: [product_option_id])
   product           Product       @relation(fields: [product_id], references: [product_id])
+  option            Option        @relation(fields: [option_id], references: [option_id])
 
   @@index([product_id], map: "product_id")
   @@index([temp_product_id], map: "temp_product_id")
@@ -133,6 +135,8 @@ model PurpletreeTempProductOptionValue {
   product_option_value    ProductOptionValue @relation(fields: [product_option_value_id], references: [product_option_value_id])
   product_option          ProductOption      @relation(fields: [product_option_id], references: [product_option_id])
   product                 Product            @relation(fields: [product_id], references: [product_id])
+  option                  Option             @relation(fields: [option_id], references: [option_id])
+  option_value            OptionValue        @relation(fields: [option_value_id], references: [option_value_id])
   seller                  Customer           @relation(fields: [seller_id], references: [customer_id])
 
   @@index([product_option_id], map: "product_option_id")
@@ -193,10 +197,11 @@ model PurpletreeVendorAreaDiscaription {
 }
 
 model PurpletreeVendorAttribute {
-  id           Int      @id @default(autoincrement())
+  id           Int       @id @default(autoincrement())
   seller_id    Int
   attribute_id Int
-  seller       Customer @relation(fields: [seller_id], references: [customer_id])
+  attribute    Attribute @relation(fields: [attribute_id], references: [attribute_id])
+  seller       Customer  @relation(fields: [seller_id], references: [customer_id])
 
   @@index([seller_id], map: "seller_id")
   @@index([attribute_id], map: "attribute_id")
@@ -204,10 +209,11 @@ model PurpletreeVendorAttribute {
 }
 
 model PurpletreeVendorAttributeGroup {
-  id                 Int      @id @default(autoincrement())
+  id                 Int            @id @default(autoincrement())
   seller_id          Int
   attribute_group_id Int
-  seller             Customer @relation(fields: [seller_id], references: [customer_id])
+  attribute_group    AttributeGroup @relation(fields: [attribute_group_id], references: [attribute_group_id])
+  seller             Customer       @relation(fields: [seller_id], references: [customer_id])
 
   @@index([seller_id], map: "seller_id")
   @@index([attribute_group_id], map: "attribute_group_id")
@@ -386,6 +392,7 @@ model PurpletreeVendorDownloads {
   id          Int      @id @default(autoincrement())
   download_id Int
   seller_id   Int
+  download    Download @relation(fields: [download_id], references: [download_id])
   seller      Customer @relation(fields: [seller_id], references: [customer_id])
 
   @@index([download_id], map: "download_id")
@@ -452,6 +459,7 @@ model PurpletreeVendorOption {
   id        Int      @id @default(autoincrement())
   seller_id Int
   option_id Int
+  option    Option   @relation(fields: [option_id], references: [option_id])
   seller    Customer @relation(fields: [seller_id], references: [customer_id])
 
   @@index([seller_id], map: "seller_id")

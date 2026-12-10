@@ -167,6 +167,13 @@ CORE = {
     'oc_order_status', 'oc_store', 'oc_language', 'oc_review', 'oc_return', 'oc_return_history',
     'oc_stock_status', 'oc_tax_class', 'oc_weight_class', 'oc_length_class',
     'oc_currency', 'oc_country', 'oc_zone', 'oc_geo_zone',
+    'oc_attribute', 'oc_attribute_description', 'oc_attribute_group', 'oc_attribute_group_description',
+    'oc_option', 'oc_option_description', 'oc_option_value', 'oc_option_value_description',
+    'oc_filter', 'oc_filter_description', 'oc_filter_group', 'oc_filter_group_description',
+    'oc_download', 'oc_download_description', 'oc_recurring', 'oc_recurring_description',
+    'oc_weight_class', 'oc_weight_class_description', 'oc_length_class', 'oc_length_class_description',
+    'oc_tax_class', 'oc_tax_rate', 'oc_tax_rule', 'oc_tax_rate_to_customer_group',
+    'oc_manufacturer_to_store', 'oc_category_to_store',
 }
 VENDOR = {t for t in order if t.startswith('oc_purpletree_') or t.startswith('oc_ka_')}
 REL_TABLES = CORE | VENDOR

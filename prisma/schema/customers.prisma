@@ -122,14 +122,15 @@ model CustomerApproval {
 }
 
 model CustomerGroup {
-  customer_group_id Int               @id @default(autoincrement())
-  approval          Int
-  sort_order        Int
-  customers         Customer[]        @relation
-  orders            Order[]           @relation
-  productDiscounts  ProductDiscount[] @relation
-  productRewards    ProductReward[]   @relation
-  productSpecials   ProductSpecial[]  @relation
+  customer_group_id       Int                      @id @default(autoincrement())
+  approval                Int
+  sort_order              Int
+  customers               Customer[]               @relation
+  orders                  Order[]                  @relation
+  productDiscounts        ProductDiscount[]        @relation
+  productRewards          ProductReward[]          @relation
+  productSpecials         ProductSpecial[]         @relation
+  taxRateToCustomerGroups TaxRateToCustomerGroup[] @relation
 
   @@map("oc_customer_group")
 }

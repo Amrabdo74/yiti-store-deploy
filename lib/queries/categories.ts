@@ -1,0 +1,160 @@
+import { db } from "@/lib/db";
+import type { CategoryDetail, CategoryNode, CategorySummary } from "./types";
+
+/**
+ * Category reads.
+ *
+ * OpenCart keeps category text in oc_category_description (one row per
+ * language) and the ancestor tree in oc_category_path (one row per ancestor,
+ * including the category itself at level 0). Everything here filters by
+ * status and by the language row, so no inactive or untranslated category
+ * reaches the storefront.
+ */
+
+/** Every active category as a tree, built in one query. */
+export async function getCategoryTree(params: { languageId: number }): Promise<CategoryNode[]> {
+  const rows = await db.category.findMany({
+    where: {
+      status: true,
+      categoryDescriptions: { some: { language_id: params.languageId } },
+    },
+    select: {
+      category_id: true,
+      parent_id: true,
+      image: true,
+      categoryDescriptions: {
+        where: { language_id: params.languageId },
+        select: { name: true },
+        take: 1,
+      },
+    },
+    orderBy: [{ sort_order: "asc" }, { category_id: "asc" }],
+  });
+
+  const nodes = new Map<number, CategoryNode>();
+  for (const row of rows) {
+    nodes.set(row.category_id, {
+      id: row.category_id,
+      name: row.categoryDescriptions[0]?.name ?? "",
+      image: row.image,
+      children: [],
+    });
+  }
+
+  const roots: CategoryNode[] = [];
+  for (const row of rows) {
+    const node = nodes.get(row.category_id);
+    if (!node) continue;
+    const parent = row.parent_id === 0 ? undefined : nodes.get(row.parent_id);
+    if (parent) parent.children.push(node);
+    else roots.push(node);
+  }
+  return roots;
+}
+
+/** Direct children of one category, for menus and category pages. */
+export async function getCategoryChildren(
+  parentId: number,
+  params: { languageId: number },
+): Promise<CategorySummary[]> {
+  const rows = await db.category.findMany({
+    where: { parent_id: parentId, status: true },
+    select: {
+      category_id: true,
+      categoryDescriptions: {
+        where: { language_id: params.languageId },
+        select: { name: true },
+        take: 1,
+      },
+    },
+    orderBy: [{ sort_order: "asc" }, { category_id: "asc" }],
+  });
+
+  return rows.map((row) => ({
+    id: row.category_id,
+    name: row.categoryDescriptions[0]?.name ?? "",
+  }));
+}
+
+export async function getCategory(
+  id: number,
+  params: { languageId: number },
+): Promise<CategoryDetail | null> {
+  const row = await db.category.findFirst({
+    where: { category_id: id, status: true },
+    select: {
+      category_id: true,
+      parent_id: true,
+      image: true,
+      categoryDescriptions: {
+        where: { language_id: params.languageId },
+        select: {
+          name: true,
+          description: true,
+          meta_title: true,
+          meta_description: true,
+          meta_keyword: true,
+        },
+        take: 1,
+      },
+    },
+  });
+  if (!row) return null;
+
+  const description = row.categoryDescriptions[0];
+  return {
+    id: row.category_id,
+    name: description?.name ?? "",
+    image: row.image,
+    description: description?.description ?? "",
+    parentId: row.parent_id,
+    meta: {
+      title: description?.meta_title ?? "",
+      description: description?.meta_description ?? "",
+      keywords: description?.meta_keyword ?? "",
+    },
+  };
+}
+
+/** Ancestors of a category, root first, for breadcrumbs. */
+export async function getCategoryBreadcrumb(
+  id: number,
+  params: { languageId: number },
+): Promise<CategorySummary[]> {
+  const paths = await db.categoryPath.findMany({
+    where: { category_id: id },
+    select: { path_id: true, level: true },
+    orderBy: { level: "asc" },
+  });
+  if (paths.length === 0) return [];
+
+  const rows = await db.category.findMany({
+    where: { category_id: { in: paths.map((p) => p.path_id) }, status: true },
+    select: {
+      category_id: true,
+      categoryDescriptions: {
+        where: { language_id: params.languageId },
+        select: { name: true },
+        take: 1,
+      },
+    },
+  });
+
+  const names = new Map(rows.map((r) => [r.category_id, r.categoryDescriptions[0]?.name ?? ""]));
+  return paths
+    .map((p) => ({ id: p.path_id, name: names.get(p.path_id) ?? "" }))
+    .filter((c) => c.name !== "");
+}
+
+/**
+ * The category plus every descendant, read from oc_category_path.
+ * Used to list products of a category including its subcategories.
+ */
+export async function getCategorySubtreeIds(id: number): Promise<number[]> {
+  const paths = await db.categoryPath.findMany({
+    where: { path_id: id },
+    select: { category_id: true },
+  });
+  if (paths.length === 0) return [id];
+  return paths.map((p) => p.category_id);
+}

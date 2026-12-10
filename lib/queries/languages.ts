@@ -1,0 +1,22 @@
+import { db } from "@/lib/db";
+import type { Language } from "./types";
+
+/**
+ * Languages configured in the store. Call this once per request and pass the
+ * resolved language id to the other queries; never hard-code language ids,
+ * because they depend on how the store was installed.
+ */
+export async function getLanguages(): Promise<Language[]> {
+  const rows = await db.language.findMany({
+    where: { status: true },
+    select: { language_id: true, code: true, name: true },
+    orderBy: [{ sort_order: "asc" }, { language_id: "asc" }],
+  });
+
+  return rows.map((row, index) => ({
+    id: row.language_id,
+    code: row.code,
+    name: row.name,
+    isDefault: index === 0,
+  }));
+}

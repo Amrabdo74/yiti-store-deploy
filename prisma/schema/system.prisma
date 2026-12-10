@@ -176,6 +176,7 @@ model GeoZone {
   date_added               DateTime                  @db.DateTime(0)
   date_modified            DateTime                  @db.DateTime(0)
   purpletreeVendorGeozones PurpletreeVendorGeozone[] @relation
+  taxRates                 TaxRate[]                 @relation
 
   @@map("oc_geo_zone")
 }
@@ -189,9 +190,17 @@ model Language {
   directory                           String                               @db.VarChar(32)
   sort_order                          Int                                  @default(0)
   status                              Boolean
+  attributeDescriptions               AttributeDescription[]               @relation
+  attributeGroupDescriptions          AttributeGroupDescription[]          @relation
   categoryDescriptions                CategoryDescription[]                @relation
   customers                           Customer[]                           @relation
+  downloadDescriptions                DownloadDescription[]                @relation
+  filterDescriptions                  FilterDescription[]                  @relation
+  filterGroupDescriptions             FilterGroupDescription[]             @relation
   kaVendorDescriptions                KaVendorDescription[]                @relation
+  lengthClassDescriptions             LengthClassDescription[]             @relation
+  optionDescriptions                  OptionDescription[]                  @relation
+  optionValueDescriptions             OptionValueDescription[]             @relation
   orders                              Order[]                              @relation
   orderStatus                         OrderStatus[]                        @relation
   productAttributes                   ProductAttribute[]                   @relation
@@ -200,7 +209,9 @@ model Language {
   purpletreeVendorAreaDiscariptions   PurpletreeVendorAreaDiscaription[]   @relation
   purpletreeVendorPlanDescriptions    PurpletreeVendorPlanDescription[]    @relation
   purpletreeVendorPlanInvoiceStatusLs PurpletreeVendorPlanInvoiceStatusL[] @relation
+  recurringDescriptions               RecurringDescription[]               @relation
   stockStatus                         StockStatus[]                        @relation
+  weightClassDescriptions             WeightClassDescription[]             @relation
 
   @@index([name], map: "name")
   @@map("oc_language")
@@ -301,6 +312,7 @@ model Store {
   ssl                         String                        @db.VarChar(255)
   categoryToStores            CategoryToStore[]             @relation
   customers                   Customer[]                    @relation
+  manufacturerToStores        ManufacturerToStore[]         @relation
   orders                      Order[]                       @relation
   productToLayouts            ProductToLayout[]             @relation
   productToStores             ProductToStore[]              @relation
