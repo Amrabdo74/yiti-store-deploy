@@ -152,15 +152,12 @@ export async function listProducts(params: ProductListParams): Promise<Paginated
   };
 }
 
-/** Product search: the same list, driven by a free-text term. */
-export async function searchProducts(params: {
-  term: string;
-  languageId: number;
-  page?: number;
-  perPage?: number;
-  sort?: ProductSort;
-}): Promise<Paginated<ProductCard>> {
-  return listProducts({ ...params, search: params.term });
+/** Product search: the same list and filters, driven by a free-text term. */
+export async function searchProducts(
+  params: Omit<ProductListParams, "search"> & { term: string },
+): Promise<Paginated<ProductCard>> {
+  const { term, ...rest } = params;
+  return listProducts({ ...rest, search: term });
 }
 
 /** One product with everything a product page shows. */

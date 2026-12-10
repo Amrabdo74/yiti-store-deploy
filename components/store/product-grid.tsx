@@ -2,9 +2,18 @@ import { ProductCard } from "./product-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ProductCard as ProductCardData } from "@/lib/queries";
 
-export function ProductGrid({ products }: { products: ProductCardData[] }) {
+const DEFAULT_COLUMNS = "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4";
+
+export function ProductGrid({
+  products,
+  columnsClassName = DEFAULT_COLUMNS,
+}: {
+  products: ProductCardData[];
+  /** Lets a listing with a filter column use fewer, wider cards. */
+  columnsClassName?: string;
+}) {
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <div className={`grid gap-4 ${columnsClassName}`}>
       {products.map((product) => (
         <ProductCard key={product.id} product={product} />
       ))}

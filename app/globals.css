@@ -69,3 +69,68 @@ h4 {
   line-height: 1.35;
   letter-spacing: 0;
 }
+
+/*
+ * Seller-authored product descriptions: only the tags allowed by
+ * lib/sanitize.ts reach the DOM, and they get readable defaults here.
+ */
+.rich-text > :first-child {
+  margin-top: 0;
+}
+.rich-text p {
+  margin-block: 0.75rem;
+}
+.rich-text ul,
+.rich-text ol {
+  margin-block: 0.75rem;
+  padding-inline-start: 1.25rem;
+}
+.rich-text ul {
+  list-style: disc;
+}
+.rich-text ol {
+  list-style: decimal;
+}
+.rich-text li {
+  margin-block: 0.25rem;
+}
+.rich-text h2,
+.rich-text h3,
+.rich-text h4 {
+  margin-block: 1.25rem 0.5rem;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.rich-text h2 {
+  font-size: 1.125rem;
+}
+.rich-text h3 {
+  font-size: 1rem;
+}
+.rich-text a {
+  color: var(--color-brand-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rich-text img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-control);
+}
+.rich-text table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-block: 1rem;
+  font-size: 0.875rem;
+}
+.rich-text th,
+.rich-text td {
+  border: 1px solid var(--color-line);
+  padding: 0.5rem 0.75rem;
+  text-align: start;
+}
+.rich-text blockquote {
+  border-inline-start: 3px solid var(--color-line-strong);
+  padding-inline-start: 1rem;
+  color: var(--color-muted);
+}

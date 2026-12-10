@@ -7,6 +7,6 @@ const IMAGE_BASE_URL = (process.env.NEXT_PUBLIC_IMAGE_BASE_URL ?? "").replace(/\
 
 export function productImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
-  if (/^https?:\/\//i.test(path)) return path;
+  if (/^(https?:)?\/\//i.test(path) || /^data:/i.test(path)) return path;
   return IMAGE_BASE_URL ? `${IMAGE_BASE_URL}/${path.replace(/^\/+/, "")}` : `/${path.replace(/^\/+/, "")}`;
 }
