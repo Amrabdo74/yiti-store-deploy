@@ -1,0 +1,388 @@
+// Prisma schema — System
+//
+// Store, language, currency, settings, sessions, users, geo data, extensions,
+// API access and other platform tables.
+
+// Tables: 24
+
+model Api {
+  api_id        Int      @id @default(autoincrement())
+  username      String   @db.VarChar(64)
+  key           String
+  status        Boolean
+  date_added    DateTime @db.DateTime(0)
+  date_modified DateTime @db.DateTime(0)
+
+  @@map("oc_api")
+}
+
+model ApiIp {
+  api_ip_id Int    @id @default(autoincrement())
+  api_id    Int
+  ip        String @db.VarChar(40)
+
+  @@index([api_id], map: "api_id")
+  @@map("oc_api_ip")
+}
+
+model ApiSession {
+  api_session_id Int      @id @default(autoincrement())
+  api_id         Int
+  session_id     String   @db.VarChar(32)
+  ip             String   @db.VarChar(40)
+  date_added     DateTime @db.DateTime(0)
+  date_modified  DateTime @db.DateTime(0)
+
+  @@index([api_id], map: "api_id")
+  @@index([session_id], map: "session_id")
+  @@map("oc_api_session")
+}
+
+model Country {
+  country_id        Int       @id @default(autoincrement())
+  name              String    @db.VarChar(128)
+  iso_code_2        String    @db.VarChar(2)
+  iso_code_3        String    @db.VarChar(3)
+  address_format    String
+  postcode_required Boolean
+  status            Boolean   @default(true)
+  addresses         Address[] @relation
+  zones             Zone[]    @relation
+
+  @@map("oc_country")
+}
+
+model Currency {
+  currency_id   Int      @id @default(autoincrement())
+  title         String   @db.VarChar(32)
+  code          String   @db.VarChar(3)
+  symbol_left   String   @db.VarChar(12)
+  symbol_right  String   @db.VarChar(12)
+  decimal_place String   @db.Char(1)
+  value         Float
+  status        Boolean
+  date_modified DateTime @db.DateTime(0)
+  orders        Order[]  @relation
+
+  @@map("oc_currency")
+}
+
+model DValidator {
+  validator_id Int       @id @default(autoincrement())
+  codename     String    @db.VarChar(191)
+  date_show    DateTime  @db.DateTime(0)
+  date_created DateTime? @db.DateTime(0)
+
+  @@map("oc_d_validator")
+}
+
+model Event {
+  event_id   Int     @id @default(autoincrement())
+  code       String  @db.VarChar(64)
+  trigger    String
+  action     String
+  status     Boolean
+  sort_order Int
+
+  @@map("oc_event")
+}
+
+model Extension {
+  extension_id Int     @id @default(autoincrement())
+  type         String  @db.VarChar(32)
+  code         String  @db.VarChar(32)
+  show_related Boolean @default(false)
+
+  @@map("oc_extension")
+}
+
+model ExtensionInstall {
+  extension_install_id  Int      @id @default(autoincrement())
+  extension_download_id Int
+  filename              String   @db.VarChar(255)
+  date_added            DateTime @db.DateTime(0)
+
+  @@index([extension_download_id], map: "extension_download_id")
+  @@map("oc_extension_install")
+}
+
+model ExtensionPath {
+  extension_path_id    Int      @id @default(autoincrement())
+  extension_install_id Int
+  path                 String   @db.VarChar(255)
+  date_added           DateTime @db.DateTime(0)
+
+  @@index([extension_install_id], map: "extension_install_id")
+  @@map("oc_extension_path")
+}
+
+model Fraudlabspro {
+  order_id                   String @id @db.VarChar(11)
+  is_country_match           String @db.Char(2)
+  is_high_risk_country       String @db.Char(2)
+  distance_in_km             String @db.VarChar(10)
+  distance_in_mile           String @db.VarChar(10)
+  ip_address                 String @db.VarChar(15)
+  ip_country                 String @db.VarChar(2)
+  ip_continent               String @db.VarChar(20)
+  ip_region                  String @db.VarChar(21)
+  ip_city                    String @db.VarChar(21)
+  ip_latitude                String @db.VarChar(21)
+  ip_longitude               String @db.VarChar(21)
+  ip_timezone                String @db.VarChar(10)
+  ip_elevation               String @db.VarChar(10)
+  ip_domain                  String @db.VarChar(50)
+  ip_mobile_mnc              String @db.VarChar(100)
+  ip_mobile_mcc              String @db.VarChar(100)
+  ip_mobile_brand            String @db.VarChar(100)
+  ip_netspeed                String @db.VarChar(10)
+  ip_isp_name                String @db.VarChar(50)
+  ip_usage_type              String @db.VarChar(30)
+  is_free_email              String @db.Char(2)
+  is_new_domain_name         String @db.Char(2)
+  is_proxy_ip_address        String @db.Char(2)
+  is_bin_found               String @db.Char(2)
+  is_bin_country_match       String @db.Char(2)
+  is_bin_name_match          String @db.Char(2)
+  is_bin_phone_match         String @db.Char(2)
+  is_bin_prepaid             String @db.Char(2)
+  is_address_ship_forward    String @db.Char(2)
+  is_bill_ship_city_match    String @db.Char(2)
+  is_bill_ship_state_match   String @db.Char(2)
+  is_bill_ship_country_match String @db.Char(2)
+  is_bill_ship_postal_match  String @db.Char(2)
+  is_ip_blacklist            String @db.Char(2)
+  is_email_blacklist         String @db.Char(2)
+  is_credit_card_blacklist   String @db.Char(2)
+  is_device_blacklist        String @db.Char(2)
+  is_user_blacklist          String @db.Char(2)
+  fraudlabspro_score         String @db.Char(3)
+  fraudlabspro_distribution  String @db.Char(3)
+  fraudlabspro_status        String @db.Char(10)
+  fraudlabspro_id            String @db.Char(15)
+  fraudlabspro_error         String @db.Char(3)
+  fraudlabspro_message       String @db.VarChar(50)
+  fraudlabspro_credits       String @db.VarChar(10)
+  api_key                    String @db.Char(32)
+
+  @@index([fraudlabspro_id], map: "fraudlabspro_id")
+  @@map("oc_fraudlabspro")
+}
+
+model GeoZone {
+  geo_zone_id              Int                       @id @default(autoincrement())
+  name                     String                    @db.VarChar(32)
+  description              String                    @db.VarChar(255)
+  date_added               DateTime                  @db.DateTime(0)
+  date_modified            DateTime                  @db.DateTime(0)
+  purpletreeVendorGeozones PurpletreeVendorGeozone[] @relation
+
+  @@map("oc_geo_zone")
+}
+
+model Language {
+  language_id                         Int                                  @id @default(autoincrement())
+  name                                String                               @db.VarChar(32)
+  code                                String                               @db.VarChar(5)
+  locale                              String                               @db.VarChar(255)
+  image                               String                               @db.VarChar(64)
+  directory                           String                               @db.VarChar(32)
+  sort_order                          Int                                  @default(0)
+  status                              Boolean
+  categoryDescriptions                CategoryDescription[]                @relation
+  customers                           Customer[]                           @relation
+  kaVendorDescriptions                KaVendorDescription[]                @relation
+  orders                              Order[]                              @relation
+  orderStatus                         OrderStatus[]                        @relation
+  productAttributes                   ProductAttribute[]                   @relation
+  productDescriptions                 ProductDescription[]                 @relation
+  purpletreeVendorAreas               PurpletreeVendorArea[]               @relation
+  purpletreeVendorAreaDiscariptions   PurpletreeVendorAreaDiscaription[]   @relation
+  purpletreeVendorPlanDescriptions    PurpletreeVendorPlanDescription[]    @relation
+  purpletreeVendorPlanInvoiceStatusLs PurpletreeVendorPlanInvoiceStatusL[] @relation
+  stockStatus                         StockStatus[]                        @relation
+
+  @@index([name], map: "name")
+  @@map("oc_language")
+}
+
+model Location {
+  location_id Int     @id @default(autoincrement())
+  name        String  @db.VarChar(32)
+  address     String
+  telephone   String  @db.VarChar(32)
+  fax         String  @db.VarChar(32)
+  geocode     String  @db.VarChar(32)
+  image       String? @db.VarChar(255)
+  open        String
+  comment     String
+
+  @@index([name], map: "name")
+  @@map("oc_location")
+}
+
+model Modification {
+  modification_id      Int      @id @default(autoincrement())
+  extension_install_id Int
+  name                 String   @db.VarChar(64)
+  code                 String   @db.VarChar(64)
+  author               String   @db.VarChar(64)
+  version              String   @db.VarChar(32)
+  link                 String   @db.VarChar(255)
+  xml                  String
+  status               Boolean
+  date_added           DateTime @db.DateTime(0)
+
+  @@index([extension_install_id], map: "extension_install_id")
+  @@map("oc_modification")
+}
+
+model Return {
+  return_id                       Int                              @id @default(autoincrement())
+  order_id                        Int
+  product_id                      Int
+  customer_id                     Int
+  firstname                       String                           @db.VarChar(32)
+  lastname                        String                           @db.VarChar(32)
+  email                           String                           @db.VarChar(96)
+  telephone                       String                           @db.VarChar(32)
+  product                         String                           @db.VarChar(255)
+  model                           String                           @db.VarChar(64)
+  quantity                        Int
+  opened                          Boolean
+  return_reason_id                Int
+  return_action_id                Int
+  return_status_id                Int
+  comment                         String?
+  date_ordered                    DateTime?                        @db.DateTime(0)
+  date_added                      DateTime                         @db.DateTime(0)
+  date_modified                   DateTime                         @db.DateTime(0)
+  order                           Order                            @relation(fields: [order_id], references: [order_id])
+  productRel                      Product                          @relation(fields: [product_id], references: [product_id])
+  customer                        Customer                         @relation(fields: [customer_id], references: [customer_id])
+  purpletreeVendorProductsReturns PurpletreeVendorProductsReturn[] @relation
+  returnHistories                 ReturnHistory[]                  @relation
+
+  @@index([order_id], map: "order_id")
+  @@index([product_id], map: "product_id")
+  @@index([customer_id], map: "customer_id")
+  @@index([return_reason_id], map: "return_reason_id")
+  @@index([return_action_id], map: "return_action_id")
+  @@index([return_status_id], map: "return_status_id")
+  @@map("oc_return")
+}
+
+model Session {
+  session_id String   @id @db.VarChar(32)
+  data       String
+  expire     DateTime @db.DateTime(0)
+
+  @@index([expire], map: "wdbi_expire_4a2cf6b21e15")
+  @@map("oc_session")
+}
+
+model Setting {
+  setting_id Int     @id @default(autoincrement())
+  store_id   Int     @default(0)
+  code       String  @db.VarChar(128)
+  key        String  @db.VarChar(128)
+  value      String
+  serialized Boolean
+
+  @@index([store_id], map: "store_id")
+  @@index([store_id, code], map: "wdbi_store_id_code_5a29f11e5f80")
+  @@map("oc_setting")
+}
+
+model Store {
+  store_id                    Int                           @id @default(autoincrement())
+  name                        String                        @db.VarChar(64)
+  url                         String                        @db.VarChar(255)
+  ssl                         String                        @db.VarChar(255)
+  categoryToStores            CategoryToStore[]             @relation
+  customers                   Customer[]                    @relation
+  orders                      Order[]                       @relation
+  productToLayouts            ProductToLayout[]             @relation
+  productToStores             ProductToStore[]              @relation
+  purpletreeVendorHolidays    PurpletreeVendorHoliday[]     @relation
+  purpletreeVendorSocialLinks PurpletreeVendorSocialLinks[] @relation
+  purpletreeVendorStoreTimes  PurpletreeVendorStoreTime[]   @relation
+
+  @@map("oc_store")
+}
+
+model User {
+  user_id       Int      @id @default(autoincrement())
+  user_group_id Int
+  username      String   @db.VarChar(20)
+  password      String   @db.VarChar(40)
+  salt          String   @db.VarChar(9)
+  firstname     String   @db.VarChar(32)
+  lastname      String   @db.VarChar(32)
+  email         String   @db.VarChar(96)
+  image         String   @db.VarChar(255)
+  code          String   @db.VarChar(40)
+  ip            String   @db.VarChar(40)
+  status        Boolean
+  date_added    DateTime @db.DateTime(0)
+
+  @@index([user_group_id], map: "user_group_id")
+  @@map("oc_user")
+}
+
+model UserGroup {
+  user_group_id Int    @id @default(autoincrement())
+  name          String @db.VarChar(64)
+  permission    String
+
+  @@map("oc_user_group")
+}
+
+model WaclientHistory {
+  id                Int      @id @default(autoincrement())
+  customer_id       Int?
+  message           String
+  status            String   @default("pending") @db.VarChar(50)
+  date_added        DateTime @default(now()) @db.DateTime(0)
+  timestamp         DateTime @default(now()) @db.DateTime(0)
+  message_status    String   @default("pending") @db.VarChar(50)
+  message_text      String
+  type              String   @default("text") @db.VarChar(50)
+  file_url          String
+  remote_response   String
+  remote_message_id String   @db.VarChar(255)
+  phone             String   @db.VarChar(20)
+
+  @@index([customer_id], map: "customer_id")
+  @@index([remote_message_id], map: "remote_message_id")
+  @@map("oc_waclient_history")
+}
+
+model Zone {
+  zone_id      Int       @id @default(autoincrement())
+  country_id   Int
+  name         String    @db.VarChar(128)
+  code         String    @db.VarChar(32)
+  status       Boolean   @default(true)
+  smsa_city_id String    @db.VarChar(100)
+  country      Country   @relation(fields: [country_id], references: [country_id])
+  addresses    Address[] @relation
+
+  @@index([country_id], map: "country_id")
+  @@index([smsa_city_id], map: "smsa_city_id")
+  @@map("oc_zone")
+}
+
+model ZoneToGeoZone {
+  zone_to_geo_zone_id Int      @id @default(autoincrement())
+  country_id          Int
+  zone_id             Int      @default(0)
+  geo_zone_id         Int
+  date_added          DateTime @db.DateTime(0)
+  date_modified       DateTime @db.DateTime(0)
+
+  @@index([country_id], map: "country_id")
+  @@index([zone_id], map: "zone_id")
+  @@index([geo_zone_id], map: "geo_zone_id")
+  @@map("oc_zone_to_geo_zone")
+}

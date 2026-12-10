@@ -1,0 +1,419 @@
+// Prisma schema — CMS
+//
+// Journal3 blog and theme tables, information pages, banners, layouts, modules,
+// translations, uploads and SEO urls.
+
+// Tables: 38
+
+model Banner {
+  banner_id Int     @id @default(autoincrement())
+  name      String  @db.VarChar(64)
+  status    Boolean
+
+  @@map("oc_banner")
+}
+
+model BannerImage {
+  banner_image_id Int    @id @default(autoincrement())
+  banner_id       Int
+  language_id     Int
+  title           String @db.VarChar(64)
+  link            String @db.VarChar(255)
+  image           String @db.VarChar(255)
+  sort_order      Int    @default(0)
+
+  @@index([banner_id], map: "banner_id")
+  @@index([language_id], map: "language_id")
+  @@map("oc_banner_image")
+}
+
+model BrowserNotification {
+  browser_notification_id Int       @id @default(autoincrement())
+  token                   String?   @db.VarChar(255)
+  date                    DateTime?
+
+  @@map("oc_browser_notification")
+}
+
+model CategoryToLayout {
+  category_id Int
+  store_id    Int
+  layout_id   Int
+
+  @@id([category_id, store_id])
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_category_to_layout")
+}
+
+model Information {
+  information_id Int     @id @default(autoincrement())
+  bottom         Int     @default(0)
+  sort_order     Int     @default(0)
+  status         Boolean @default(true)
+
+  @@map("oc_information")
+}
+
+model InformationDescription {
+  information_id   Int
+  language_id      Int
+  title            String @db.VarChar(64)
+  description      String
+  meta_title       String @db.VarChar(255)
+  meta_description String @db.VarChar(255)
+  meta_keyword     String @db.VarChar(255)
+
+  @@id([information_id, language_id])
+  @@map("oc_information_description")
+}
+
+model InformationToLayout {
+  information_id Int
+  store_id       Int
+  layout_id      Int
+
+  @@id([information_id, store_id])
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_information_to_layout")
+}
+
+model InformationToStore {
+  information_id Int
+  store_id       Int
+
+  @@id([information_id, store_id])
+  @@map("oc_information_to_store")
+}
+
+model Journal3BlogCategory {
+  category_id Int      @id @default(autoincrement())
+  parent_id   Int?
+  image       String?  @db.VarChar(256)
+  status      Boolean?
+  sort_order  Int?
+
+  @@index([parent_id], map: "parent_id")
+  @@map("oc_journal3_blog_category")
+}
+
+model Journal3BlogCategoryDescription {
+  category_id      Int
+  language_id      Int
+  name             String? @db.VarChar(256)
+  description      String?
+  meta_title       String? @db.VarChar(256)
+  meta_keywords    String? @db.VarChar(256)
+  meta_description String?
+  keyword          String? @db.VarChar(256)
+
+  @@id([category_id, language_id])
+  @@map("oc_journal3_blog_category_description")
+}
+
+model Journal3BlogCategoryToLayout {
+  category_id Int  @default(autoincrement())
+  store_id    Int
+  layout_id   Int?
+
+  @@id([category_id, store_id])
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_journal3_blog_category_to_layout")
+}
+
+model Journal3BlogCategoryToStore {
+  category_id Int?
+  store_id    Int?
+
+  @@index([category_id], map: "category_id")
+  @@index([store_id], map: "store_id")
+  @@map("oc_journal3_blog_category_to_store")
+  @@ignore
+}
+
+model Journal3BlogComments {
+  comment_id  Int       @id @default(autoincrement())
+  parent_id   Int?
+  post_id     Int?
+  customer_id Int?
+  author_id   Int?
+  name        String?   @db.VarChar(256)
+  email       String?   @db.VarChar(256)
+  website     String?   @db.VarChar(256)
+  comment     String?
+  status      Boolean?
+  date        DateTime? @db.DateTime(0)
+
+  @@index([parent_id], map: "parent_id")
+  @@index([post_id], map: "post_id")
+  @@index([customer_id], map: "customer_id")
+  @@index([author_id], map: "author_id")
+  @@map("oc_journal3_blog_comments")
+}
+
+model Journal3BlogPost {
+  post_id      Int       @id @default(autoincrement())
+  author_id    Int?
+  image        String?   @db.VarChar(256)
+  comments     Boolean?
+  status       Boolean?
+  sort_order   Int?
+  date_created DateTime? @db.DateTime(0)
+  date_updated DateTime? @db.DateTime(0)
+  views        Int?
+
+  @@index([author_id], map: "author_id")
+  @@map("oc_journal3_blog_post")
+}
+
+model Journal3BlogPostDescription {
+  post_id          Int
+  language_id      Int
+  name             String? @db.VarChar(256)
+  description      String?
+  meta_title       String? @db.VarChar(256)
+  meta_keywords    String? @db.VarChar(256)
+  meta_description String?
+  keyword          String? @db.VarChar(256)
+  tags             String? @db.VarChar(256)
+
+  @@id([post_id, language_id])
+  @@map("oc_journal3_blog_post_description")
+}
+
+model Journal3BlogPostToCategory {
+  post_id     Int
+  category_id Int
+
+  @@id([post_id, category_id])
+  @@map("oc_journal3_blog_post_to_category")
+}
+
+model Journal3BlogPostToLayout {
+  post_id   Int  @default(autoincrement())
+  store_id  Int
+  layout_id Int?
+
+  @@id([post_id, store_id])
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_journal3_blog_post_to_layout")
+}
+
+model Journal3BlogPostToProduct {
+  post_id    Int
+  product_id Int
+
+  @@id([post_id, product_id])
+  @@map("oc_journal3_blog_post_to_product")
+}
+
+model Journal3BlogPostToStore {
+  post_id  Int?
+  store_id Int?
+
+  @@index([post_id], map: "post_id")
+  @@index([store_id], map: "store_id")
+  @@map("oc_journal3_blog_post_to_store")
+  @@ignore
+}
+
+model Journal3Layout {
+  layout_id   Int    @id @default(autoincrement())
+  layout_data String
+
+  @@map("oc_journal3_layout")
+}
+
+model Journal3Message {
+  message_id Int       @id @default(autoincrement())
+  name       String?   @db.VarChar(256)
+  email      String?   @db.VarChar(256)
+  fields     String
+  store_id   Int?
+  url        String?   @db.VarChar(256)
+  date       DateTime? @db.DateTime(0)
+
+  @@index([store_id], map: "store_id")
+  @@map("oc_journal3_message")
+}
+
+model Journal3Module {
+  module_id   Int    @id @default(autoincrement())
+  module_type String @db.VarChar(64)
+  module_name String @db.VarChar(128)
+  module_data String
+
+  @@map("oc_journal3_module")
+}
+
+model Journal3Newsletter {
+  newsletter_id Int     @id @default(autoincrement())
+  name          String? @db.VarChar(256)
+  email         String? @db.VarChar(256)
+  ip            String? @db.VarChar(40)
+  store_id      Int?
+
+  @@index([store_id], map: "store_id")
+  @@map("oc_journal3_newsletter")
+}
+
+model Journal3ProductAttribute {
+  product_id   Int
+  attribute_id Int
+  language_id  Int
+  text         String @db.VarChar(256)
+  sort_order   Int    @default(0)
+
+  @@id([product_id, attribute_id, language_id, text])
+  @@map("oc_journal3_product_attribute")
+}
+
+model Journal3Setting {
+  store_id      Int
+  setting_group String @db.VarChar(128)
+  setting_name  String @db.VarChar(128)
+  setting_value String
+  serialized    Int
+
+  @@id([store_id, setting_group, setting_name])
+  @@map("oc_journal3_setting")
+}
+
+model Journal3Skin {
+  skin_id   Int    @id @default(autoincrement())
+  skin_name String @db.VarChar(128)
+
+  @@map("oc_journal3_skin")
+}
+
+model Journal3SkinSetting {
+  skin_id       Int
+  setting_name  String @db.VarChar(128)
+  setting_value String
+  serialized    Int
+
+  @@id([skin_id, setting_name])
+  @@map("oc_journal3_skin_setting")
+}
+
+model Journal3Style {
+  style_name  String @db.VarChar(64)
+  style_label String @db.VarChar(64)
+  style_type  String @db.VarChar(64)
+  style_value String
+  serialized  Int
+
+  @@id([style_name, style_type])
+  @@map("oc_journal3_style")
+}
+
+model Journal3Variable {
+  variable_name  String @db.VarChar(64)
+  variable_label String @db.VarChar(64)
+  variable_type  String @db.VarChar(64)
+  variable_value String
+  serialized     Int
+
+  @@id([variable_name, variable_type])
+  @@map("oc_journal3_variable")
+}
+
+model Layout {
+  layout_id Int    @id @default(autoincrement())
+  name      String @db.VarChar(64)
+
+  @@map("oc_layout")
+}
+
+model LayoutModule {
+  layout_module_id Int    @id @default(autoincrement())
+  layout_id        Int
+  code             String @db.VarChar(64)
+  position         String @db.VarChar(14)
+  sort_order       Int
+
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_layout_module")
+}
+
+model LayoutRoute {
+  layout_route_id Int    @id @default(autoincrement())
+  layout_id       Int
+  store_id        Int
+  route           String @db.VarChar(64)
+
+  @@index([layout_id], map: "layout_id")
+  @@index([store_id], map: "store_id")
+  @@map("oc_layout_route")
+}
+
+model Module {
+  module_id Int    @id @default(autoincrement())
+  name      String @db.VarChar(64)
+  code      String @db.VarChar(32)
+  setting   String
+
+  @@map("oc_module")
+}
+
+model ProductToLayout {
+  product_id Int
+  store_id   Int
+  layout_id  Int
+  product    Product @relation(fields: [product_id], references: [product_id])
+  store      Store   @relation(fields: [store_id], references: [store_id])
+
+  @@id([product_id, store_id])
+  @@index([layout_id], map: "layout_id")
+  @@map("oc_product_to_layout")
+}
+
+model SeoUrl {
+  seo_url_id  Int    @id @default(autoincrement())
+  store_id    Int
+  language_id Int
+  query       String @db.VarChar(255)
+  keyword     String @db.VarChar(255)
+
+  @@index([query], map: "query")
+  @@index([keyword], map: "keyword")
+  @@index([store_id], map: "store_id")
+  @@index([language_id], map: "language_id")
+  @@map("oc_seo_url")
+}
+
+model Theme {
+  theme_id   Int      @id @default(autoincrement())
+  store_id   Int
+  theme      String   @db.VarChar(64)
+  route      String   @db.VarChar(64)
+  code       String
+  date_added DateTime @db.DateTime(0)
+
+  @@index([store_id], map: "store_id")
+  @@map("oc_theme")
+}
+
+model Translation {
+  translation_id Int      @id @default(autoincrement())
+  store_id       Int
+  language_id    Int
+  route          String   @db.VarChar(64)
+  key            String   @db.VarChar(64)
+  value          String
+  date_added     DateTime @db.DateTime(0)
+  is_html        Boolean  @default(false)
+
+  @@index([store_id], map: "store_id")
+  @@index([language_id], map: "language_id")
+  @@map("oc_translation")
+}
+
+model Upload {
+  upload_id  Int      @id @default(autoincrement())
+  name       String   @db.VarChar(255)
+  filename   String   @db.VarChar(255)
+  code       String   @db.VarChar(255)
+  date_added DateTime @db.DateTime(0)
+
+  @@map("oc_upload")
+}

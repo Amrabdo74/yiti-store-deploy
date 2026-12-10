@@ -1,0 +1,288 @@
+// Prisma schema — Customers
+//
+// Customer accounts, groups, addresses, reviews and custom fields.
+
+// Tables: 18
+
+model Address {
+  address_id   Int        @id @default(autoincrement())
+  customer_id  Int
+  firstname    String     @db.VarChar(32)
+  lastname     String     @db.VarChar(32)
+  company      String     @db.VarChar(40)
+  address_1    String     @db.VarChar(128)
+  address_2    String     @db.VarChar(128)
+  city         String     @db.VarChar(128)
+  postcode     String     @db.VarChar(10)
+  country_id   Int        @default(0)
+  zone_id      Int        @default(0)
+  custom_field String
+  customer     Customer   @relation("AddressCustomerCustomer", fields: [customer_id], references: [customer_id])
+  country      Country    @relation(fields: [country_id], references: [country_id])
+  zone         Zone       @relation(fields: [zone_id], references: [zone_id])
+  customers    Customer[] @relation("CustomerAddressAddress")
+
+  @@index([customer_id], map: "customer_id")
+  @@index([country_id], map: "country_id")
+  @@index([zone_id], map: "zone_id")
+  @@map("oc_address")
+}
+
+model Customer {
+  customer_id                            Int                                      @id @default(autoincrement())
+  customer_group_id                      Int
+  store_id                               Int                                      @default(0)
+  language_id                            Int
+  firstname                              String                                   @db.VarChar(32)
+  lastname                               String                                   @db.VarChar(32)
+  email                                  String                                   @db.VarChar(96)
+  telephone                              String                                   @db.VarChar(32)
+  fax                                    String                                   @db.VarChar(32)
+  password                               String                                   @db.VarChar(40)
+  salt                                   String                                   @db.VarChar(9)
+  cart                                   String?
+  wishlist                               String?
+  newsletter                             Boolean                                  @default(false)
+  address_id                             Int                                      @default(0)
+  custom_field                           String
+  ip                                     String                                   @db.VarChar(40)
+  status                                 Boolean
+  safe                                   Boolean
+  token                                  String
+  code                                   String                                   @db.VarChar(40)
+  date_added                             DateTime                                 @db.DateTime(0)
+  customer_group                         CustomerGroup                            @relation(fields: [customer_group_id], references: [customer_group_id])
+  store                                  Store                                    @relation(fields: [store_id], references: [store_id])
+  language                               Language                                 @relation(fields: [language_id], references: [language_id])
+  address                                Address                                  @relation("CustomerAddressAddress", fields: [address_id], references: [address_id])
+  addresses                              Address[]                                @relation("AddressCustomerCustomer")
+  kaVendors                              KaVendor[]                               @relation
+  orders                                 Order[]                                  @relation
+  purpletreeVendorContacts               PurpletreeVendorContact[]                @relation("PurpletreeVendorContactCustomerCustomer")
+  purpletreeVendorReviews                PurpletreeVendorReviews[]                @relation("PurpletreeVendorReviewsCustomerCustomer")
+  returns                                Return[]                                 @relation
+  reviews                                Review[]                                 @relation
+  purpletreeOrderTotals                  PurpletreeOrderTotal[]                   @relation
+  purpletreeStripeAccounts               PurpletreeStripeAccount[]                @relation
+  purpletreeTempProductOptionValues      PurpletreeTempProductOptionValue[]       @relation
+  purpletreeVendorAllowedCategories      PurpletreeVendorAllowedCategory[]        @relation
+  purpletreeVendorAttributes             PurpletreeVendorAttribute[]              @relation
+  purpletreeVendorAttributeGroups        PurpletreeVendorAttributeGroup[]         @relation
+  purpletreeVendorBlogPosts              PurpletreeVendorBlogPost[]               @relation
+  purpletreeVendorCarts                  PurpletreeVendorCart[]                   @relation
+  purpletreeVendorCommissionInvoiceItems PurpletreeVendorCommissionInvoiceItems[] @relation
+  purpletreeVendorCommissions            PurpletreeVendorCommissions[]            @relation
+  purpletreeVendorContactsList           PurpletreeVendorContact[]                @relation("PurpletreeVendorContactSellerCustomer")
+  purpletreeVendorCoupons                PurpletreeVendorCoupons[]                @relation
+  purpletreeVendorDownloads              PurpletreeVendorDownloads[]              @relation
+  purpletreeVendorEnquiries              PurpletreeVendorEnquiries[]              @relation
+  purpletreeVendorGeozones               PurpletreeVendorGeozone[]                @relation
+  purpletreeVendorOptions                PurpletreeVendorOption[]                 @relation
+  purpletreeVendorOrders                 PurpletreeVendorOrders[]                 @relation
+  purpletreeVendorOrdersHistories        PurpletreeVendorOrdersHistory[]          @relation
+  purpletreeVendorPayments               PurpletreeVendorPayments[]               @relation
+  purpletreeVendorPlanInvoices           PurpletreeVendorPlanInvoice[]            @relation
+  purpletreeVendorPlanSubscriptions      PurpletreeVendorPlanSubscription[]       @relation
+  purpletreeVendorProducts               PurpletreeVendorProducts[]               @relation
+  purpletreeVendorProductsReturns        PurpletreeVendorProductsReturn[]         @relation
+  purpletreeVendorQuickOrderProducts     PurpletreeVendorQuickOrderProduct[]      @relation
+  purpletreeVendorReviewsList            PurpletreeVendorReviews[]                @relation("PurpletreeVendorReviewsSellerCustomer")
+  purpletreeVendorSellerPlans            PurpletreeVendorSellerPlan[]             @relation
+  purpletreeVendorShippings              PurpletreeVendorShipping[]               @relation
+  purpletreeVendorStores                 PurpletreeVendorStores[]                 @relation
+  purpletreeVendorTemplateProducts       PurpletreeVendorTemplateProducts[]       @relation
+
+  @@index([customer_group_id], map: "customer_group_id")
+  @@index([store_id], map: "store_id")
+  @@index([language_id], map: "language_id")
+  @@index([address_id], map: "address_id")
+  @@map("oc_customer")
+}
+
+model CustomerActivity {
+  customer_activity_id Int      @id @default(autoincrement())
+  customer_id          Int
+  key                  String   @db.VarChar(64)
+  data                 String
+  ip                   String   @db.VarChar(40)
+  date_added           DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_customer_activity")
+}
+
+model CustomerApproval {
+  customer_approval_id Int      @id @default(autoincrement())
+  customer_id          Int
+  type                 String   @db.VarChar(9)
+  date_added           DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_customer_approval")
+}
+
+model CustomerGroup {
+  customer_group_id Int               @id @default(autoincrement())
+  approval          Int
+  sort_order        Int
+  customers         Customer[]        @relation
+  orders            Order[]           @relation
+  productDiscounts  ProductDiscount[] @relation
+  productRewards    ProductReward[]   @relation
+  productSpecials   ProductSpecial[]  @relation
+
+  @@map("oc_customer_group")
+}
+
+model CustomerGroupDescription {
+  customer_group_id Int
+  language_id       Int
+  name              String @db.VarChar(32)
+  description       String
+
+  @@id([customer_group_id, language_id])
+  @@map("oc_customer_group_description")
+}
+
+model CustomerHistory {
+  customer_history_id Int      @id @default(autoincrement())
+  customer_id         Int
+  comment             String
+  date_added          DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_customer_history")
+}
+
+model CustomerIp {
+  customer_ip_id Int      @id @default(autoincrement())
+  customer_id    Int
+  ip             String   @db.VarChar(40)
+  date_added     DateTime @db.DateTime(0)
+
+  @@index([ip], map: "ip")
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_customer_ip")
+}
+
+model CustomerLogin {
+  customer_login_id Int      @id @default(autoincrement())
+  email             String   @db.VarChar(96)
+  ip                String   @db.VarChar(40)
+  total             Int
+  date_added        DateTime @db.DateTime(0)
+  date_modified     DateTime @db.DateTime(0)
+
+  @@index([email], map: "email")
+  @@index([ip], map: "ip")
+  @@map("oc_customer_login")
+}
+
+model CustomerOnline {
+  ip          String   @id @db.VarChar(40)
+  customer_id Int
+  url         String
+  referer     String
+  date_added  DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_customer_online")
+}
+
+model CustomerSearch {
+  customer_search_id Int      @id @default(autoincrement())
+  store_id           Int
+  language_id        Int
+  customer_id        Int
+  keyword            String   @db.VarChar(255)
+  category_id        Int?
+  sub_category       Boolean
+  description        Boolean
+  products           Int
+  ip                 String   @db.VarChar(40)
+  date_added         DateTime @db.DateTime(0)
+
+  @@index([store_id], map: "store_id")
+  @@index([language_id], map: "language_id")
+  @@index([customer_id], map: "customer_id")
+  @@index([category_id], map: "category_id")
+  @@map("oc_customer_search")
+}
+
+model CustomerWishlist {
+  customer_id Int
+  product_id  Int
+  date_added  DateTime @db.DateTime(0)
+
+  @@id([customer_id, product_id])
+  @@map("oc_customer_wishlist")
+}
+
+model CustomField {
+  custom_field_id Int     @id @default(autoincrement())
+  type            String  @db.VarChar(32)
+  value           String
+  validation      String  @db.VarChar(255)
+  location        String  @db.VarChar(10)
+  status          Boolean
+  sort_order      Int
+
+  @@map("oc_custom_field")
+}
+
+model CustomFieldCustomerGroup {
+  custom_field_id   Int
+  customer_group_id Int
+  required          Boolean
+
+  @@id([custom_field_id, customer_group_id])
+  @@map("oc_custom_field_customer_group")
+}
+
+model CustomFieldDescription {
+  custom_field_id Int
+  language_id     Int
+  name            String @db.VarChar(128)
+
+  @@id([custom_field_id, language_id])
+  @@map("oc_custom_field_description")
+}
+
+model CustomFieldValue {
+  custom_field_value_id Int @id @default(autoincrement())
+  custom_field_id       Int
+  sort_order            Int
+
+  @@index([custom_field_id], map: "custom_field_id")
+  @@map("oc_custom_field_value")
+}
+
+model CustomFieldValueDescription {
+  custom_field_value_id Int
+  language_id           Int
+  custom_field_id       Int
+  name                  String @db.VarChar(128)
+
+  @@id([custom_field_value_id, language_id])
+  @@index([custom_field_id], map: "custom_field_id")
+  @@map("oc_custom_field_value_description")
+}
+
+model Review {
+  review_id     Int      @id @default(autoincrement())
+  product_id    Int
+  customer_id   Int
+  author        String   @db.VarChar(64)
+  text          String
+  rating        Int
+  status        Boolean  @default(false)
+  date_added    DateTime @db.DateTime(0)
+  date_modified DateTime @db.DateTime(0)
+  product       Product  @relation(fields: [product_id], references: [product_id])
+  customer      Customer @relation(fields: [customer_id], references: [customer_id])
+
+  @@index([product_id], map: "product_id")
+  @@index([customer_id], map: "customer_id")
+  @@index([product_id, status, rating], map: "wdbi_product_id_status_rating_07711f6ae65e")
+  @@map("oc_review")
+}

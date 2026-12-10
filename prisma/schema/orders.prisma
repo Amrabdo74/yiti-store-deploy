@@ -1,0 +1,374 @@
+// Prisma schema — Orders
+//
+// Orders, order lines, totals, statuses, history, vouchers, returns and shipping couriers.
+
+// Tables: 20
+
+model Cart {
+  cart_id      Int      @id @default(autoincrement()) @db.UnsignedInt
+  api_id       Int
+  customer_id  Int
+  session_id   String   @db.VarChar(32)
+  product_id   Int
+  recurring_id Int
+  option       String
+  quantity     Int
+  date_added   DateTime @db.DateTime(0)
+
+  @@index([api_id, customer_id, session_id, product_id, recurring_id], map: "cart_id")
+  @@index([customer_id], map: "wdbi_customer_id_519f44517245")
+  @@map("oc_cart")
+}
+
+model Order {
+  order_id                               Int                                      @id @default(autoincrement())
+  invoice_no                             Int                                      @default(0)
+  invoice_prefix                         String                                   @db.VarChar(26)
+  store_id                               Int                                      @default(0)
+  store_name                             String                                   @db.VarChar(64)
+  store_url                              String                                   @db.VarChar(255)
+  customer_id                            Int                                      @default(0)
+  customer_group_id                      Int                                      @default(0)
+  firstname                              String                                   @db.VarChar(32)
+  lastname                               String                                   @db.VarChar(32)
+  email                                  String                                   @db.VarChar(96)
+  telephone                              String                                   @db.VarChar(32)
+  fax                                    String                                   @db.VarChar(32)
+  custom_field                           String
+  payment_firstname                      String                                   @db.VarChar(32)
+  payment_lastname                       String                                   @db.VarChar(32)
+  payment_company                        String                                   @db.VarChar(60)
+  payment_address_1                      String                                   @db.VarChar(128)
+  payment_address_2                      String                                   @db.VarChar(1000)
+  payment_city                           String                                   @db.VarChar(128)
+  payment_postcode                       String                                   @db.VarChar(10)
+  payment_country                        String                                   @db.VarChar(128)
+  payment_country_id                     Int
+  payment_zone                           String                                   @db.VarChar(128)
+  payment_zone_id                        Int
+  payment_address_format                 String
+  payment_custom_field                   String
+  payment_method                         String                                   @db.VarChar(128)
+  payment_code                           String                                   @db.VarChar(128)
+  shipping_firstname                     String                                   @db.VarChar(32)
+  shipping_lastname                      String                                   @db.VarChar(32)
+  shipping_company                       String                                   @db.VarChar(40)
+  shipping_address_1                     String                                   @db.VarChar(128)
+  shipping_address_2                     String                                   @db.VarChar(1000)
+  shipping_city                          String                                   @db.VarChar(128)
+  shipping_postcode                      String                                   @db.VarChar(10)
+  shipping_country                       String                                   @db.VarChar(128)
+  shipping_country_id                    Int
+  shipping_zone                          String                                   @db.VarChar(128)
+  shipping_zone_id                       Int
+  shipping_address_format                String
+  shipping_custom_field                  String
+  shipping_method                        String                                   @db.VarChar(128)
+  shipping_code                          String                                   @db.VarChar(128)
+  comment                                String
+  total                                  Decimal                                  @default(0.0000) @db.Decimal(15, 4)
+  order_status_id                        Int                                      @default(0)
+  affiliate_id                           Int
+  commission                             Decimal                                  @db.Decimal(15, 4)
+  marketing_id                           Int
+  tracking                               String                                   @db.VarChar(64)
+  language_id                            Int
+  currency_id                            Int
+  currency_code                          String                                   @db.VarChar(3)
+  currency_value                         Decimal                                  @default(1.00000000) @db.Decimal(15, 8)
+  ip                                     String                                   @db.VarChar(40)
+  forwarded_ip                           String                                   @db.VarChar(40)
+  user_agent                             String                                   @db.VarChar(255)
+  accept_language                        String                                   @db.VarChar(255)
+  date_added                             DateTime                                 @db.DateTime(0)
+  date_modified                          DateTime                                 @db.DateTime(0)
+  abandoned                              Boolean                                  @default(false)
+  store                                  Store                                    @relation(fields: [store_id], references: [store_id])
+  customer                               Customer                                 @relation(fields: [customer_id], references: [customer_id])
+  customer_group                         CustomerGroup                            @relation(fields: [customer_group_id], references: [customer_group_id])
+  language                               Language                                 @relation(fields: [language_id], references: [language_id])
+  currency                               Currency                                 @relation(fields: [currency_id], references: [currency_id])
+  orderHistories                         OrderHistory[]                           @relation
+  orderOptions                           OrderOption[]                            @relation
+  orderProducts                          OrderProduct[]                           @relation
+  orderTotals                            OrderTotal[]                             @relation
+  purpletreeOrderTotals                  PurpletreeOrderTotal[]                   @relation
+  purpletreeVendorAdaptivePaykeys        PurpletreeVendorAdaptivePaykey[]         @relation
+  purpletreeVendorCommissions            PurpletreeVendorCommissions[]            @relation
+  purpletreeVendorCommissionInvoiceItems PurpletreeVendorCommissionInvoiceItems[] @relation
+  purpletreeVendorOrders                 PurpletreeVendorOrders[]                 @relation
+  purpletreeVendorOrdersHistories        PurpletreeVendorOrdersHistory[]          @relation
+  purpletreeVendorProductsReturns        PurpletreeVendorProductsReturn[]         @relation
+  returns                                Return[]                                 @relation
+  kaVendorOrders                         KaVendorOrder[]                          @relation("KaVendorOrderMainOrder")
+
+  @@index([store_id], map: "store_id")
+  @@index([customer_id], map: "customer_id")
+  @@index([customer_group_id], map: "customer_group_id")
+  @@index([payment_country_id], map: "payment_country_id")
+  @@index([payment_zone_id], map: "payment_zone_id")
+  @@index([shipping_country_id], map: "shipping_country_id")
+  @@index([shipping_zone_id], map: "shipping_zone_id")
+  @@index([order_status_id], map: "order_status_id")
+  @@index([affiliate_id], map: "affiliate_id")
+  @@index([marketing_id], map: "marketing_id")
+  @@index([language_id], map: "language_id")
+  @@index([currency_id], map: "currency_id")
+  @@map("oc_order")
+}
+
+model OrderHistory {
+  order_history_id Int      @id @default(autoincrement())
+  order_id         Int
+  order_status_id  Int
+  notify           Boolean  @default(false)
+  comment          String
+  user_id          String   @db.VarChar(11)
+  date_added       DateTime @db.DateTime(0)
+  vendor_order_id  String   @db.VarChar(500)
+  order            Order    @relation(fields: [order_id], references: [order_id])
+
+  @@index([order_id], map: "order_id")
+  @@index([order_status_id], map: "order_status_id")
+  @@index([user_id], map: "user_id")
+  @@index([vendor_order_id], map: "vendor_order_id")
+  @@map("oc_order_history")
+}
+
+model OrderOption {
+  order_option_id         Int                @id @default(autoincrement())
+  order_id                Int
+  order_product_id        Int
+  product_option_id       Int
+  product_option_value_id Int                @default(0)
+  name                    String             @db.VarChar(255)
+  value                   String
+  type                    String             @db.VarChar(32)
+  order                   Order              @relation(fields: [order_id], references: [order_id])
+  order_product           OrderProduct       @relation(fields: [order_product_id], references: [order_product_id])
+  product_option          ProductOption      @relation(fields: [product_option_id], references: [product_option_id])
+  product_option_value    ProductOptionValue @relation(fields: [product_option_value_id], references: [product_option_value_id])
+
+  @@index([order_id], map: "order_id")
+  @@index([order_product_id], map: "order_product_id")
+  @@index([product_option_id], map: "product_option_id")
+  @@index([product_option_value_id], map: "product_option_value_id")
+  @@map("oc_order_option")
+}
+
+model OrderProduct {
+  order_product_id Int           @id @default(autoincrement())
+  order_id         Int
+  product_id       Int
+  name             String        @db.VarChar(255)
+  model            String        @db.VarChar(64)
+  quantity         Int
+  price            Decimal       @default(0.0000) @db.Decimal(15, 4)
+  cost             String        @db.VarChar(60)
+  total            Decimal       @default(0.0000) @db.Decimal(15, 4)
+  tax              Decimal       @default(0.0000) @db.Decimal(15, 4)
+  reward           Int
+  vendor_id        String        @db.VarChar(50)
+  order            Order         @relation(fields: [order_id], references: [order_id])
+  product          Product       @relation(fields: [product_id], references: [product_id])
+  orderOptions     OrderOption[] @relation
+
+  @@index([order_id], map: "order_id")
+  @@index([product_id], map: "product_id")
+  @@index([vendor_id], map: "vendor_id")
+  @@map("oc_order_product")
+}
+
+model OrderRecurring {
+  order_recurring_id    Int      @id @default(autoincrement())
+  order_id              Int
+  reference             String   @db.VarChar(255)
+  product_id            Int
+  product_name          String   @db.VarChar(255)
+  product_quantity      Int
+  recurring_id          Int
+  recurring_name        String   @db.VarChar(255)
+  recurring_description String   @db.VarChar(255)
+  recurring_frequency   String   @db.VarChar(25)
+  recurring_cycle       Int      @db.SmallInt
+  recurring_duration    Int      @db.SmallInt
+  recurring_price       Decimal  @db.Decimal(10, 4)
+  trial                 Boolean
+  trial_frequency       String   @db.VarChar(25)
+  trial_cycle           Int      @db.SmallInt
+  trial_duration        Int      @db.SmallInt
+  trial_price           Decimal  @db.Decimal(10, 4)
+  status                Int      @db.TinyInt
+  date_added            DateTime @db.DateTime(0)
+
+  @@index([order_id], map: "order_id")
+  @@index([product_id], map: "product_id")
+  @@index([recurring_id], map: "recurring_id")
+  @@map("oc_order_recurring")
+}
+
+model OrderRecurringTransaction {
+  order_recurring_transaction_id Int      @id @default(autoincrement())
+  order_recurring_id             Int
+  reference                      String   @db.VarChar(255)
+  type                           String   @db.VarChar(255)
+  amount                         Decimal  @db.Decimal(10, 4)
+  date_added                     DateTime @db.DateTime(0)
+
+  @@index([order_recurring_id], map: "order_recurring_id")
+  @@map("oc_order_recurring_transaction")
+}
+
+model OrderShipment {
+  order_shipment_id   Int      @id @default(autoincrement())
+  order_id            Int
+  date_added          DateTime @db.DateTime(0)
+  shipping_courier_id String   @default("") @db.VarChar(255)
+  tracking_number     String   @default("") @db.VarChar(255)
+
+  @@index([order_id], map: "order_id")
+  @@index([shipping_courier_id], map: "shipping_courier_id")
+  @@map("oc_order_shipment")
+}
+
+model OrderStatus {
+  order_status_id Int      @default(autoincrement())
+  language_id     Int
+  name            String   @db.VarChar(32)
+  language        Language @relation(fields: [language_id], references: [language_id])
+
+  @@id([order_status_id, language_id])
+  @@map("oc_order_status")
+}
+
+model OrderTotal {
+  order_total_id        Int                    @id @default(autoincrement())
+  order_id              Int
+  code                  String                 @db.VarChar(32)
+  title                 String                 @db.VarChar(255)
+  value                 Decimal                @default(0.0000) @db.Decimal(15, 4)
+  sort_order            Int
+  order                 Order                  @relation(fields: [order_id], references: [order_id])
+  purpletreeOrderTotals PurpletreeOrderTotal[] @relation
+
+  @@index([order_id], map: "order_id")
+  @@map("oc_order_total")
+}
+
+model OrderVoucher {
+  order_voucher_id Int     @id @default(autoincrement())
+  order_id         Int
+  voucher_id       Int
+  description      String  @db.VarChar(255)
+  code             String  @db.VarChar(10)
+  from_name        String  @db.VarChar(64)
+  from_email       String  @db.VarChar(96)
+  to_name          String  @db.VarChar(64)
+  to_email         String  @db.VarChar(96)
+  voucher_theme_id Int
+  message          String
+  amount           Decimal @db.Decimal(15, 4)
+
+  @@index([order_id], map: "order_id")
+  @@index([voucher_id], map: "voucher_id")
+  @@index([voucher_theme_id], map: "voucher_theme_id")
+  @@map("oc_order_voucher")
+}
+
+model ReturnAction {
+  return_action_id Int    @default(autoincrement())
+  language_id      Int    @default(0)
+  name             String @db.VarChar(64)
+
+  @@id([return_action_id, language_id])
+  @@map("oc_return_action")
+}
+
+model ReturnHistory {
+  return_history_id Int      @id @default(autoincrement())
+  return_id         Int
+  seller_id         Int?
+  return_status_id  Int
+  notify            Boolean
+  comment           String
+  date_added        DateTime @db.DateTime(0)
+  return            Return   @relation(fields: [return_id], references: [return_id])
+
+  @@index([return_id], map: "return_id")
+  @@index([seller_id], map: "seller_id")
+  @@index([return_status_id], map: "return_status_id")
+  @@map("oc_return_history")
+}
+
+model ReturnReason {
+  return_reason_id Int    @default(autoincrement())
+  language_id      Int    @default(0)
+  name             String @db.VarChar(128)
+
+  @@id([return_reason_id, language_id])
+  @@map("oc_return_reason")
+}
+
+model ReturnStatus {
+  return_status_id Int    @default(autoincrement())
+  language_id      Int    @default(0)
+  name             String @db.VarChar(32)
+
+  @@id([return_status_id, language_id])
+  @@map("oc_return_status")
+}
+
+model ShippingCourier {
+  shipping_courier_id   Int    @id
+  shipping_courier_code String @default("") @db.VarChar(255)
+  shipping_courier_name String @default("") @db.VarChar(255)
+
+  @@map("oc_shipping_courier")
+}
+
+model Voucher {
+  voucher_id       Int      @id @default(autoincrement())
+  order_id         Int
+  code             String   @db.VarChar(10)
+  from_name        String   @db.VarChar(64)
+  from_email       String   @db.VarChar(96)
+  to_name          String   @db.VarChar(64)
+  to_email         String   @db.VarChar(96)
+  voucher_theme_id Int
+  message          String
+  amount           Decimal  @db.Decimal(15, 4)
+  status           Boolean
+  date_added       DateTime @db.DateTime(0)
+
+  @@index([order_id], map: "order_id")
+  @@index([voucher_theme_id], map: "voucher_theme_id")
+  @@map("oc_voucher")
+}
+
+model VoucherHistory {
+  voucher_history_id Int      @id @default(autoincrement())
+  voucher_id         Int
+  order_id           Int
+  amount             Decimal  @db.Decimal(15, 4)
+  date_added         DateTime @db.DateTime(0)
+
+  @@index([voucher_id], map: "voucher_id")
+  @@index([order_id], map: "order_id")
+  @@map("oc_voucher_history")
+}
+
+model VoucherTheme {
+  voucher_theme_id Int    @id @default(autoincrement())
+  image            String @db.VarChar(255)
+
+  @@map("oc_voucher_theme")
+}
+
+model VoucherThemeDescription {
+  voucher_theme_id Int
+  language_id      Int
+  name             String @db.VarChar(32)
+
+  @@id([voucher_theme_id, language_id])
+  @@map("oc_voucher_theme_description")
+}

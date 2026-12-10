@@ -10,10 +10,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "prisma generate",
-    "db:generate": "prisma generate",
-    "db:pull": "prisma db pull",
-    "db:format": "prisma format"
+    "postinstall": "prisma generate --schema prisma/schema",
+    "db:generate": "prisma generate --schema prisma/schema",
+    "db:pull": "prisma db pull --schema prisma/schema",
+    "db:format": "prisma format --schema prisma/schema",
+    "db:validate": "prisma validate --schema prisma/schema"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",

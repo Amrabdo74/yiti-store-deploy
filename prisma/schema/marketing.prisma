@@ -1,0 +1,224 @@
+// Prisma schema — Marketing
+//
+// Coupons, affiliate data, reward points, store credit, statistics and the
+// Google Shopping / Google Base feeds.
+
+// Tables: 16
+
+model Coupon {
+  coupon_id       Int      @id @default(autoincrement())
+  name            String   @db.VarChar(128)
+  code            String   @db.VarChar(20)
+  type            String   @db.Char(1)
+  discount        Decimal  @db.Decimal(15, 4)
+  logged          Boolean
+  shipping        Boolean
+  total           Decimal  @db.Decimal(15, 4)
+  exclude_product String   @db.VarChar(100)
+  date_start      DateTime @default(dbgenerated("'0000-00-00'"))
+  date_end        DateTime @default(dbgenerated("'0000-00-00'"))
+  uses_total      Int
+  uses_customer   String   @db.VarChar(11)
+  status          Boolean
+  is_abandoned    String   @db.VarChar(80)
+  date_added      DateTime @db.DateTime(0)
+
+  @@map("oc_coupon")
+}
+
+model CouponCategory {
+  coupon_id   Int
+  category_id Int
+
+  @@id([coupon_id, category_id])
+  @@map("oc_coupon_category")
+}
+
+model CouponHistory {
+  coupon_history_id Int      @id @default(autoincrement())
+  coupon_id         Int
+  order_id          Int
+  customer_id       Int
+  amount            Decimal  @db.Decimal(15, 4)
+  date_added        DateTime @db.DateTime(0)
+
+  @@index([coupon_id], map: "coupon_id")
+  @@index([order_id], map: "order_id")
+  @@index([customer_id], map: "customer_id")
+  @@map("oc_coupon_history")
+}
+
+model CouponProduct {
+  coupon_product_id Int @id @default(autoincrement())
+  coupon_id         Int
+  product_id        Int
+
+  @@index([coupon_id], map: "coupon_id")
+  @@index([product_id], map: "product_id")
+  @@map("oc_coupon_product")
+}
+
+model CustomerAffiliate {
+  customer_id         Int      @id
+  company             String   @db.VarChar(40)
+  website             String   @db.VarChar(255)
+  tracking            String   @db.VarChar(64)
+  commission          Decimal  @default(0.00) @db.Decimal(4, 2)
+  tax                 String   @db.VarChar(64)
+  payment             String   @db.VarChar(6)
+  cheque              String   @db.VarChar(100)
+  paypal              String   @db.VarChar(64)
+  bank_name           String   @db.VarChar(64)
+  bank_branch_number  String   @db.VarChar(64)
+  bank_swift_code     String   @db.VarChar(64)
+  bank_account_name   String   @db.VarChar(64)
+  bank_account_number String   @db.VarChar(64)
+  custom_field        String
+  status              Boolean
+  date_added          DateTime @db.DateTime(0)
+
+  @@map("oc_customer_affiliate")
+}
+
+model CustomerReward {
+  customer_reward_id Int      @id @default(autoincrement())
+  customer_id        Int      @default(0)
+  order_id           Int      @default(0)
+  description        String
+  points             Int      @default(0)
+  date_added         DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@index([order_id], map: "order_id")
+  @@map("oc_customer_reward")
+}
+
+model CustomerTransaction {
+  customer_transaction_id Int      @id @default(autoincrement())
+  customer_id             Int
+  order_id                Int
+  description             String
+  amount                  Decimal  @db.Decimal(15, 4)
+  date_added              DateTime @db.DateTime(0)
+
+  @@index([customer_id], map: "customer_id")
+  @@index([order_id], map: "order_id")
+  @@map("oc_customer_transaction")
+}
+
+model GoogleshoppingCategory {
+  google_product_category String @db.VarChar(10)
+  store_id                Int    @default(0)
+  category_id             Int
+
+  @@id([google_product_category, store_id])
+  @@index([category_id, store_id], map: "category_id_store_id")
+  @@map("oc_googleshopping_category")
+}
+
+model GoogleshoppingProduct {
+  product_advertise_google_id Int      @id @default(autoincrement()) @db.UnsignedInt
+  product_id                  Int?
+  store_id                    Int      @default(0)
+  has_issues                  Boolean?
+  /// enum values: 'pending','approved','disapproved'
+  destination_status          String   @default("pending")
+  impressions                 Int      @default(0)
+  clicks                      Int      @default(0)
+  conversions                 Int      @default(0)
+  cost                        Decimal  @default(0.0000) @db.Decimal(15, 4)
+  conversion_value            Decimal  @default(0.0000) @db.Decimal(15, 4)
+  google_product_category     String?  @db.VarChar(10)
+  /// enum values: 'new','refurbished','used'
+  condition                   String?
+  adult                       Boolean?
+  multipack                   Int?
+  is_bundle                   Boolean?
+  /// enum values: 'newborn','infant','toddler','kids','adult'
+  age_group                   String?
+  color                       Int?
+  /// enum values: 'male','female','unisex'
+  gender                      String?
+  /// enum values: 'regular','petite','plus','big and tall','maternity'
+  size_type                   String?
+  /// enum values: 'AU','BR','CN','DE','EU','FR','IT','JP','MEX','UK','US'
+  size_system                 String?
+  size                        Int?
+  is_modified                 Boolean  @default(false)
+
+  @@unique([product_id, store_id], map: "product_id_store_id")
+  @@map("oc_googleshopping_product")
+}
+
+model GoogleshoppingProductStatus {
+  product_id             Int    @default(0)
+  store_id               Int    @default(0)
+  product_variation_id   String @default("") @db.VarChar(64)
+  destination_statuses   String
+  data_quality_issues    String
+  item_level_issues      String
+  google_expiration_date Int    @default(0)
+
+  @@id([product_id, store_id, product_variation_id])
+  @@map("oc_googleshopping_product_status")
+}
+
+model GoogleshoppingProductTarget {
+  product_id                 Int
+  store_id                   Int @default(0)
+  advertise_google_target_id Int @db.UnsignedInt
+
+  @@id([product_id, advertise_google_target_id])
+  @@index([store_id], map: "store_id")
+  @@map("oc_googleshopping_product_target")
+}
+
+model GoogleshoppingTarget {
+  advertise_google_target_id Int       @id @db.UnsignedInt
+  store_id                   Int       @default(0)
+  campaign_name              String    @default("") @db.VarChar(255)
+  country                    String    @default("") @db.VarChar(2)
+  budget                     Decimal   @default(0.0000) @db.Decimal(15, 4)
+  feeds                      String
+  /// enum values: 'paused','active'
+  status                     String    @default("paused")
+  date_added                 DateTime?
+  roas                       Int       @default(0)
+
+  @@index([store_id], map: "store_id")
+  @@map("oc_googleshopping_target")
+}
+
+model GoogleBaseCategory {
+  google_base_category_id Int    @id @default(autoincrement())
+  name                    String @db.VarChar(255)
+
+  @@map("oc_google_base_category")
+}
+
+model GoogleBaseCategoryToCategory {
+  google_base_category_id Int
+  category_id             Int
+
+  @@id([google_base_category_id, category_id])
+  @@map("oc_google_base_category_to_category")
+}
+
+model Marketing {
+  marketing_id Int      @id @default(autoincrement())
+  name         String   @db.VarChar(32)
+  description  String
+  code         String   @db.VarChar(64)
+  clicks       Int      @default(0)
+  date_added   DateTime @db.DateTime(0)
+
+  @@map("oc_marketing")
+}
+
+model Statistics {
+  statistics_id Int     @id @default(autoincrement())
+  code          String  @db.VarChar(64)
+  value         Decimal @db.Decimal(15, 4)
+
+  @@map("oc_statistics")
+}
