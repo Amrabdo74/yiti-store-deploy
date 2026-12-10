@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens.
+ * The brand palette is a placeholder until the new identity is decided;
+ * change these values (and nothing else) to re-theme the whole store.
+ */
+@theme {
+  --font-sans: "Cairo", "Tajawal", "Segoe UI", "Noto Naskh Arabic", "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-brand-50: #f7f5f0;
+  --color-brand-100: #ece7dc;
+  --color-brand-200: #d8cdb8;
+  --color-brand-300: #bfae8e;
+  --color-brand-400: #a68f68;
+  --color-brand-500: #8d754f;
+  --color-brand-600: #745e3f;
+  --color-brand-700: #5b4a32;
+  --color-brand-800: #423627;
+  --color-brand-900: #2b2319;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+}

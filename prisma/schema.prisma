@@ -1,0 +1,14 @@
+// Prisma schema for the new yiti-store database (MySQL / MariaDB).
+//
+// No models yet on purpose: the data model will be derived from the old
+// OpenCart database (MariaDB 12.3.4) with `npx prisma db pull` once the new
+// database is reachable, then reviewed and trimmed by hand.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
