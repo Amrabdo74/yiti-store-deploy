@@ -51,7 +51,7 @@ export function ProductCard({ product, locale }: { product: ProductCardData; loc
         <div className="absolute end-2 top-2 z-10">
           <SaveButtons productId={product.id} />
         </div>
-        <div className="absolute inset-x-2 bottom-2 z-10 flex justify-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+        <div className="absolute inset-x-2 bottom-2 z-10 flex justify-center transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
           <QuickView product={product} locale={locale} />
         </div>
       </div>
