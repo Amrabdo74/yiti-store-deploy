@@ -61,8 +61,12 @@ const priceFormatter = new Intl.NumberFormat("en-US", {
  */
 export function currencyLabelFor(locale?: string | null): string {
   const override = process.env.NEXT_PUBLIC_CURRENCY_LABEL?.trim();
-  if (override) return override;
-  return locale && locale !== "ar" ? currencyCode : currencyLabel;
+  const english = Boolean(locale && locale !== "ar");
+  // The configured label replaces the Arabic one only: an English page prints
+  // the currency code, which is what the old store does ("5.000 OMR") and what
+  // an English reader expects, whatever label the Arabic pages were given.
+  if (override) return english ? currencyCode : override;
+  return english ? currencyCode : currencyLabel;
 }
 
 export function formatPrice(value: number, locale?: string | null): string {
