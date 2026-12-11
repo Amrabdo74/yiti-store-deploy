@@ -98,9 +98,10 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
   }
 
   const v = settings.values;
-  const completeStatuses = (v.config_complete_status ?? "")
-    .split(",")
-    .map((part) => Number(part.trim()))
+  // The old store keeps this one serialized (["1"]), so the ids are read the
+  // same way the order code reads them: every number in the value.
+  const completeStatuses = [...(v.config_complete_status ?? "").matchAll(/\d+/g)]
+    .map((match) => Number(match[0]))
     .filter((id) => Number.isInteger(id) && id > 0);
 
   const cardNote = (name: string) =>
