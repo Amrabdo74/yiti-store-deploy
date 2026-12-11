@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "pnpm --filter @yiti/api build",
+    "build:web": "pnpm --filter @yiti/web build",
     "build:all": "pnpm -r build",
     "dev:web": "pnpm --filter @yiti/web dev",
     "dev:api": "pnpm --filter @yiti/api dev",
