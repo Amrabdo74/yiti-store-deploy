@@ -10,11 +10,13 @@ import { db } from "../common/db";
  * amount is compared before an order is marked paid.
  *
  * The store's own settings are the only source of truth (oc_setting, group
- * payment_thawani): the switch, the keys and the status a paid order moves to.
- * The old store works the same way, and the host panel has proved it does not
- * keep an environment variable, so nothing here depends on one. THAWANI_ENABLED
- * is left as an optional kill switch: an explicit `false` turns payment off, and
- * anything else (or nothing at all) leaves the database in charge.
+ * payment_thawani): the switch, the keys and the status a paid order moves to,
+ * the way the old store works.
+ *
+ * The host panel does not keep an environment variable, and it still carries an
+ * old THAWANI_ENABLED=false from an earlier deploy that nobody can change, so
+ * the kill switch is a separate variable, THAWANI_DISABLED: only an explicit
+ * `true` turns payment off. Absent, which is how it ships, the database decides.
  */
 export type ThawaniConfig = {
   enabled: boolean;
@@ -26,11 +28,8 @@ export type ThawaniConfig = {
   hasPublishableKey: boolean;
   /** Why payment is off, in the order it was checked. Empty when it is on. */
   blockedBy: ("status_off" | "no_secret_key" | "no_publishable_key" | "env_switch_off")[];
-  /**
-   * What the optional kill switch looks like, without its value: a host panel
-   * that drops a variable, or a value typed `FALSE`, is worth being able to see.
-   */
-  envFlag: "unset" | "true" | "false" | "other";
+  /** The optional kill switch (THAWANI_DISABLED), and what it currently says. */
+  killSwitch: { name: string; state: "unset" | "true" | "false" | "other" };
   baseUrl: string;
   /** "uat" for the test gateway, "live" for the real one. */
   mode: "uat" | "live";
@@ -43,7 +42,7 @@ export type ThawaniConfig = {
  * Reads the optional kill switch. Host panels store what people type, so the
  * value is trimmed and unquoted first: `TRUE`, `1` and `yes` all mean on.
  */
-function readEnvSwitch(raw: string | undefined): ThawaniConfig["envFlag"] {
+function readEnvSwitch(raw: string | undefined): ThawaniConfig["killSwitch"]["state"] {
   if (raw === undefined) return "unset";
   const value = raw.trim().replace(/^["']|["']$/g, "").trim().toLowerCase();
   if (value === "") return "unset";
@@ -67,24 +66,24 @@ export async function getThawaniConfig(): Promise<ThawaniConfig> {
   const publishableKey = values.get("payment_thawani_publishable_key") ?? "";
   const hasSecretKey = secretKey !== "";
   const hasPublishableKey = publishableKey !== "";
-  const envFlag = readEnvSwitch(process.env.THAWANI_ENABLED);
+  const killState = readEnvSwitch(process.env.THAWANI_DISABLED);
 
   const blockedBy: ThawaniConfig["blockedBy"] = [];
   if (!configured) blockedBy.push("status_off");
   if (!hasSecretKey) blockedBy.push("no_secret_key");
   if (!hasPublishableKey) blockedBy.push("no_publishable_key");
-  if (envFlag === "false") blockedBy.push("env_switch_off");
+  if (killState === "true") blockedBy.push("env_switch_off");
 
   const enabledFromDb = configured && hasSecretKey && hasPublishableKey;
 
   return {
-    enabled: enabledFromDb && envFlag !== "false",
+    enabled: enabledFromDb && killState !== "true",
     configured,
     enabledFromDb,
     hasSecretKey,
     hasPublishableKey,
     blockedBy,
-    envFlag,
+    killSwitch: { name: "THAWANI_DISABLED", state: killState },
     mode,
     baseUrl: mode === "uat" ? "https://uatcheckout.thawani.om" : "https://checkout.thawani.om",
     secretKey,

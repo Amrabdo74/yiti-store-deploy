@@ -46,8 +46,8 @@ export type PaymentState = {
   hasPublishableKey: boolean;
   /** Why payment is off, when it is: status_off | no_secret_key | no_publishable_key | env_switch_off. */
   blockedBy?: string[];
-  /** What the optional kill switch looks like: "unset" | "true" | "false" | "other". */
-  envFlag?: "unset" | "true" | "false" | "other";
+  /** The optional environment kill switch (THAWANI_DISABLED) and what it says. */
+  killSwitch?: { name: string; state: "unset" | "true" | "false" | "other" };
   mode?: "uat" | "live";
   paidStatusId?: number | null;
 };

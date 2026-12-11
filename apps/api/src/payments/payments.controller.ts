@@ -16,7 +16,7 @@ const sessionBody = z.object({
 });
 
 /**
- * Card payment through Thawani, behind THAWANI_ENABLED.
+ * Card payment through Thawani, on when the store's own settings say so.
  *
  * The order total is read from the database, never from the request, and a
  * payment is only accepted after the session is read back from Thawani and its
@@ -33,10 +33,9 @@ export class PaymentsController {
    * whether the store's own settings carry the keys. Presence only: no key
    * value is ever returned.
    *
-   * `envFlag` says whether the switch variable reached this process at all
-   * ("unset" / "true" / "other"), and `paidStatusId` the status a paid order
-   * moves to. Both are there so a host panel that drops or mistypes a variable
-   * can be diagnosed from outside without reading the server's environment.
+   * `blockedBy` names what is holding payment off, `enabledFromDb` says whether
+   * the store's own settings are enough, `killSwitch` shows the optional
+   * environment switch, and `paidStatusId` the status a paid order moves to.
    */
   @Get("state")
   async state() {
@@ -49,7 +48,7 @@ export class PaymentsController {
       hasSecretKey: config.hasSecretKey,
       hasPublishableKey: config.hasPublishableKey,
       blockedBy: config.blockedBy,
-      envFlag: config.envFlag,
+      killSwitch: config.killSwitch,
       mode: config.mode,
       paidStatusId: config.paidStatusId,
     };
