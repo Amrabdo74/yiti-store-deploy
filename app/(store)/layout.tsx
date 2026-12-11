@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/store/site-header";
 export default function StoreLayout({ children }: LayoutProps<"/">) {
   return (
     <CartProvider>
-      <div className="flex min-h-full flex-col">
+      <div className="flex flex-1 flex-col">
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <SiteFooter />

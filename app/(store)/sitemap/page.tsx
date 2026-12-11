@@ -8,7 +8,6 @@ import { INFO_PAGE_SLUGS, getInfoPage } from "@/content/pages";
 import { loadStoreData, type LoadState } from "@/lib/catalog-load";
 import { getCategoryTree } from "@/lib/queries/categories";
 import type { CategoryNode } from "@/lib/queries/types";
-import { footerLinks } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Site Map" };
 
@@ -54,9 +53,6 @@ export default function SitemapPage() {
         </section>
       </div>
 
-      <p className="mt-10 text-xs text-muted">
-        صفحات المتجر: {footerLinks.length} — القائمة في الفوتر.
-      </p>
     </div>
   );
 }

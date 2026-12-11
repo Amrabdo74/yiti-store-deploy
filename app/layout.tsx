@@ -17,7 +17,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={siteConfig.defaultLocale} dir="rtl" className="h-full antialiased">
-      <body className="flex min-h-full flex-col bg-white text-zinc-900">
+      <body className="flex min-h-dvh flex-col bg-white text-zinc-900">
         {children}
       </body>
     </html>
