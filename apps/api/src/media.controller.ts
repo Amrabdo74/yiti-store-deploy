@@ -45,7 +45,7 @@ export class MediaController {
 }
 
 /** The bulk import, run in pages from the dashboard or a script. */
-@Controller("api/admin/media")
+@Controller("admin/media")
 export class MediaAdminController {
   private async guard(token: string | undefined): Promise<void> {
     const adminId = readAdminToken(token);
