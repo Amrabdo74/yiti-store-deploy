@@ -15,6 +15,8 @@ import {
   getOrder,
   listOrders,
   listProducts,
+  listCustomers,
+  getCustomer,
   createProduct as createProductRow,
   deleteReview as deleteReviewRow,
   getProduct,
@@ -317,6 +319,20 @@ export class AdminService {
     const product = await getProduct(productId, language.id);
     if (!product) throw apiError(404, "not_found", "المنتج مش موجود.");
     return product;
+  }
+
+  async customers(token: string | undefined, query: { q?: string; page?: string }) {
+    await this.requireAdmin(token);
+    const page = Number(query.page ?? "1");
+    return listCustomers({ query: query.q, page: Number.isFinite(page) ? page : 1 });
+  }
+
+  async customer(token: string | undefined, customerId: number) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    const customer = await getCustomer(customerId, language.id);
+    if (!customer) throw apiError(404, "not_found", "العميل مش موجود.");
+    return customer;
   }
 
   async categories(token: string | undefined) {

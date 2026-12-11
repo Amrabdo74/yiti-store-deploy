@@ -789,3 +789,188 @@ export async function updateProduct(
   });
   return true;
 }
+
+export type AdminCustomerRow = {
+  id: number;
+  name: string;
+  email: string;
+  telephone: string;
+  status: boolean;
+  dateAdded: string;
+  orders: number;
+  spent: number;
+};
+
+/** Customers as the admin lists them: who they are, how many orders, how much they spent. */
+export async function listCustomers(params: {
+  query?: string;
+  page?: number;
+  perPage?: number;
+}): Promise<{ rows: AdminCustomerRow[]; total: number }> {
+  const perPage = Math.min(100, Math.max(10, params.perPage ?? 25));
+  const page = Math.max(1, params.page ?? 1);
+  const query = params.query?.trim();
+
+  const where = query
+    ? {
+        OR: [
+          ...(Number.isInteger(Number(query)) && Number(query) > 0 ? [{ customer_id: Number(query) }] : []),
+          { firstname: { contains: query } },
+          { lastname: { contains: query } },
+          { email: { contains: query } },
+          { telephone: { contains: query } },
+        ],
+      }
+    : {};
+
+  const [rows, total] = await Promise.all([
+    db.customer.findMany({
+      where,
+      select: {
+        customer_id: true,
+        firstname: true,
+        lastname: true,
+        email: true,
+        telephone: true,
+        status: true,
+        date_added: true,
+        _count: { select: { orders: true } },
+      },
+      orderBy: { customer_id: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+    }),
+    db.customer.count({ where }),
+  ]);
+
+  const ids = rows.map((row) => row.customer_id);
+  const sums = ids.length
+    ? await db.order.groupBy({
+        by: ["customer_id"],
+        where: { customer_id: { in: ids } },
+        _sum: { total: true },
+      })
+    : [];
+  const spent = new Map(sums.map((row) => [row.customer_id, Number(row._sum.total ?? 0)]));
+
+  return {
+    total,
+    rows: rows.map((row) => ({
+      id: row.customer_id,
+      name: `${row.firstname} ${row.lastname}`.trim(),
+      email: row.email,
+      telephone: row.telephone,
+      status: row.status,
+      dateAdded: row.date_added.toISOString(),
+      orders: row._count.orders,
+      spent: spent.get(row.customer_id) ?? 0,
+    })),
+  };
+}
+
+export type AdminCustomerAddress = {
+  id: number;
+  name: string;
+  company: string;
+  line1: string;
+  line2: string;
+  city: string;
+  postcode: string;
+  country: string;
+  zone: string;
+};
+
+export type AdminCustomerDetail = {
+  id: number;
+  name: string;
+  email: string;
+  telephone: string;
+  status: boolean;
+  newsletter: boolean;
+  dateAdded: string;
+  orders: number;
+  spent: number;
+  addresses: AdminCustomerAddress[];
+  recentOrders: { id: number; dateAdded: string; total: number; currencyCode: string; statusId: number; statusName: string }[];
+};
+
+/** One customer with the addresses and orders the admin needs to answer a question. */
+export async function getCustomer(customerId: number, languageId: number): Promise<AdminCustomerDetail | null> {
+  const row = await db.customer.findUnique({
+    where: { customer_id: customerId },
+    select: {
+      customer_id: true,
+      firstname: true,
+      lastname: true,
+      email: true,
+      telephone: true,
+      status: true,
+      newsletter: true,
+      date_added: true,
+      addresses: {
+        select: {
+          address_id: true,
+          firstname: true,
+          lastname: true,
+          company: true,
+          address_1: true,
+          address_2: true,
+          city: true,
+          postcode: true,
+          country: { select: { name: true } },
+          zone: { select: { name: true } },
+        },
+        orderBy: { address_id: "asc" },
+      },
+      orders: {
+        select: {
+          order_id: true,
+          date_added: true,
+          total: true,
+          currency_code: true,
+          order_status_id: true,
+        },
+        orderBy: { order_id: "desc" },
+        take: 20,
+      },
+      _count: { select: { orders: true } },
+    },
+  });
+  if (!row) return null;
+
+  const [sum, statuses] = await Promise.all([
+    db.order.aggregate({ where: { customer_id: customerId }, _sum: { total: true } }),
+    adminStatusNames(languageId),
+  ]);
+
+  return {
+    id: row.customer_id,
+    name: `${row.firstname} ${row.lastname}`.trim(),
+    email: row.email,
+    telephone: row.telephone,
+    status: row.status,
+    newsletter: row.newsletter,
+    dateAdded: row.date_added.toISOString(),
+    orders: row._count.orders,
+    spent: Number(sum._sum.total ?? 0),
+    addresses: row.addresses.map((address) => ({
+      id: address.address_id,
+      name: `${address.firstname} ${address.lastname}`.trim(),
+      company: address.company,
+      line1: address.address_1,
+      line2: address.address_2,
+      city: address.city,
+      postcode: address.postcode,
+      country: address.country?.name ?? "",
+      zone: address.zone?.name ?? "",
+    })),
+    recentOrders: row.orders.map((order) => ({
+      id: order.order_id,
+      dateAdded: order.date_added.toISOString(),
+      total: Number(order.total),
+      currencyCode: order.currency_code,
+      statusId: order.order_status_id,
+      statusName: statuses.get(order.order_status_id) ?? "",
+    })),
+  };
+}

@@ -160,6 +160,24 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  @Get("customers")
+  customers(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.customers(this.token(authorization), { q: query.q, page: query.page });
+  }
+
+  @Get("customers/:id")
+  customer(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+  ) {
+    const customerId = num(id);
+    if (customerId === undefined) throw apiError(404, "not_found", "العميل مش موجود.");
+    return this.admin.customer(this.token(authorization), customerId);
+  }
+
   @Get("products")
   products(
     @Headers("authorization") authorization: string | undefined,
