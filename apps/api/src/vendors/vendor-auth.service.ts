@@ -6,6 +6,11 @@ import { createOtp, normalisePhone, resendAllowed, sendWhatsAppOtp, verifyOtp } 
 import { apiError } from "../common/errors";
 import { logFailure } from "../common/log";
 import { parseWith } from "../common/zod";
+import { dbWritesEnabled } from "../common/flags";
+import { hashOcPassword, makeSalt } from "../auth/password";
+import { LanguageService } from "../catalog/language.service";
+import { createSellerAccount, sellerGroupId } from "../queries/vendors";
+import { emailExists } from "../queries/customers";
 import { findSellerByEmail, findSellerByPhone, getSellerProfile, type SellerProfile } from "../queries/vendors";
 
 const loginSchema = z.object({
@@ -27,8 +32,32 @@ export type VendorSession = { token: string; seller: SellerProfile };
  * (OpenCart's hash). What makes it a seller session is the role inside the
  * token, not a second account.
  */
+const registerSchema = z
+  .object({
+    firstname: z.string().trim().min(2).max(32),
+    lastname: z.string().trim().min(2).max(32),
+    email: z.string().trim().toLowerCase().min(3).max(96),
+    password: z.string().min(6).max(200),
+    confirm: z.string().min(6).max(200),
+    telephone: z.string().trim().min(8).max(32),
+    storeName: z.string().trim().min(2).max(256),
+    storePhone: z.string().trim().min(6).max(32),
+    storeAddress: z.string().trim().max(255).default(""),
+    storeCity: z.string().trim().max(200).default(""),
+    storeCountry: z.coerce.number().int().min(0).max(9999),
+    storeState: z.coerce.number().int().min(0).max(9999),
+    storeZipcode: z.string().trim().max(11).default(""),
+    bankDetails: z.string().trim().max(356).default(""),
+  })
+  .refine((value) => value.password === value.confirm, {
+    message: "كلمة السر وتأكيدها مش متطابقين.",
+    path: ["confirm"],
+  });
+
 @Injectable()
 export class VendorAuthService {
+  constructor(private readonly language: LanguageService) {}
+
   async login(body: unknown): Promise<VendorSession> {
     const input = parseWith(loginSchema, body);
 
@@ -117,6 +146,58 @@ export class VendorAuthService {
       throw apiError(503, "no-secret", "إعدادات الجلسة مش مكتملة على السيرفر (AUTH_SECRET).");
     }
     return { token: sessionToken, seller: profile };
+  }
+
+  /**
+   * Seller registration, the old store's flow.
+   *
+   * It creates the customer and an unpublished shop, so the applicant can sign
+   * in straight away while the shop waits for the admin's approval.
+   */
+  async register(body: unknown): Promise<{ sellerId: number; storeId: number; pending: boolean }> {
+    if (!dbWritesEnabled()) {
+      throw apiError(503, "writes_disabled", "التسجيل مقفول مؤقتًا. جرّب بعد شوية.");
+    }
+    const input = parseWith(registerSchema, body);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(input.email)) {
+      throw apiError(400, "invalid_email", "البريد الإلكتروني مش صحيح.");
+    }
+    if (await emailExists(input.email)) {
+      throw apiError(409, "email_taken", "البريد ده مستخدم في حساب تاني.");
+    }
+
+    const salt = makeSalt();
+    const resolved = await this.language.resolve();
+    const groupId = await sellerGroupId(resolved.id);
+
+    let created: { sellerId: number; storeId: number };
+    try {
+      created = await createSellerAccount(
+        {
+          firstname: input.firstname,
+          lastname: input.lastname,
+          email: input.email,
+          telephone: input.telephone,
+          passwordHash: hashOcPassword(input.password, salt),
+          salt,
+          languageId: resolved.id,
+          storeName: input.storeName,
+          storePhone: input.storePhone,
+          storeAddress: input.storeAddress,
+          storeCity: input.storeCity,
+          storeCountry: input.storeCountry,
+          storeState: input.storeState,
+          storeZipcode: input.storeZipcode,
+          bankDetails: input.bankDetails,
+        },
+        groupId,
+      );
+    } catch (error) {
+      logFailure("vendor:register", error);
+      throw apiError(502, "register_failed", "تعذّر إنشاء حساب البائع الآن. جرّب تاني.");
+    }
+
+    return { ...created, pending: true };
   }
 
   /** The signed-in seller, read fresh so a suspension takes effect at once. */

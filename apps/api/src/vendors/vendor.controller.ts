@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Query, UseGuards } from "@nestjs/common";
 import { num, str } from "../common/query";
 import { LanguageService } from "../catalog/language.service";
-import { listSellerOrders, listSellerPayments, listSellerProducts } from "../queries/vendors";
+import { listSellerOrders, listSellerPayments, listSellerProducts, registrationOptions } from "../queries/vendors";
 import { CurrentSeller, VendorGuard } from "./vendor.guard";
 import { VendorAuthService } from "./vendor-auth.service";
 
@@ -18,6 +18,17 @@ export class VendorController {
     private readonly auth: VendorAuthService,
     private readonly language: LanguageService,
   ) {}
+
+  @Post("register")
+  register(@Body() body: unknown) {
+    return this.auth.register(body);
+  }
+
+  /** Countries, and the zones of one country, for the registration form. */
+  @Get("register/options")
+  options(@Query() query: Record<string, string>) {
+    return registrationOptions(num(query.country));
+  }
 
   @Post("auth/login")
   login(@Body() body: unknown) {

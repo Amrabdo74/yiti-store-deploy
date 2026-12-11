@@ -103,3 +103,41 @@ export async function sellerPaymentsRequest(
     { token, query: { ...params } },
   );
 }
+
+export type SellerRegistration = {
+  firstname: string;
+  lastname: string;
+  email: string;
+  password: string;
+  confirm: string;
+  telephone: string;
+  storeName: string;
+  storePhone: string;
+  storeAddress: string;
+  storeCity: string;
+  storeCountry: number;
+  storeState: number;
+  storeZipcode: string;
+  bankDetails: string;
+};
+
+export async function sellerRegisterRequest(payload: SellerRegistration): Promise<{
+  sellerId: number;
+  storeId: number;
+  pending: boolean;
+}> {
+  return apiFetch<{ sellerId: number; storeId: number; pending: boolean }>("/api/seller/register", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function registrationOptionsRequest(country?: number): Promise<{
+  countries: { id: number; name: string }[];
+  zones: { id: number; name: string }[];
+}> {
+  return apiFetch<{ countries: { id: number; name: string }[]; zones: { id: number; name: string }[] }>(
+    "/api/seller/register/options",
+    { query: { country } },
+  );
+}

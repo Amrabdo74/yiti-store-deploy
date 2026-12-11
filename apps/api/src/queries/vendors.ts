@@ -773,3 +773,150 @@ export async function listSellerPayments(
     to,
   };
 }
+
+export type NewSellerAccount = {
+  firstname: string;
+  lastname: string;
+  email: string;
+  telephone: string;
+  passwordHash: string;
+  salt: string;
+  languageId: number;
+  storeName: string;
+  storePhone: string;
+  storeAddress: string;
+  storeCity: string;
+  storeCountry: number;
+  storeState: number;
+  storeZipcode: string;
+  bankDetails: string;
+};
+
+/** The customer group the old store puts sellers in, by name, not by id. */
+export async function sellerGroupId(languageId: number): Promise<number> {
+  const group = await db.customerGroupDescription.findFirst({
+    where: { name: { contains: "shopkeeper" }, language_id: languageId },
+    select: { customer_group_id: true },
+  });
+  if (group) return group.customer_group_id;
+
+  // The old store names the group in its own language row; when that row is
+  // missing, the first group is the store's default and is what OpenCart uses.
+  const fallback = await db.customerGroup.findFirst({
+    orderBy: { customer_group_id: "asc" },
+    select: { customer_group_id: true },
+  });
+  return fallback?.customer_group_id ?? 1;
+}
+
+/**
+ * A seller account, the way the old registration ends.
+ *
+ * It creates the customer the storefront already understands and one shop row
+ * that starts unpublished, exactly as PurpleTree leaves a new seller: the admin
+ * publishes the shop once the application is reviewed.
+ */
+export async function createSellerAccount(
+  input: NewSellerAccount,
+  groupId: number,
+): Promise<{ sellerId: number; storeId: number }> {
+  return db.$transaction(async (tx) => {
+    const customer = await tx.customer.create({
+      data: {
+        customer_group_id: groupId,
+        store_id: 0,
+        firstname: input.firstname,
+        lastname: input.lastname,
+        email: input.email,
+        telephone: input.telephone,
+        password: input.passwordHash,
+        salt: input.salt,
+        language_id: input.languageId,
+        fax: "",
+        newsletter: false,
+        address_id: 0,
+        safe: false,
+        ip: "",
+        status: true,
+        token: "",
+        date_added: new Date(),
+        custom_field: "",
+        code: "",
+      },
+      select: { customer_id: true },
+    });
+
+    const now = new Date();
+    const store = await tx.purpletreeVendorStores.create({
+      data: {
+        seller_id: customer.customer_id,
+        store_name: input.storeName,
+        store_logo: "",
+        store_email: input.email,
+        store_phone: input.storePhone,
+        store_banner: "",
+        document: "",
+        store_description: "",
+        store_address: input.storeAddress,
+        store_city: input.storeCity,
+        store_country: input.storeCountry,
+        store_state: input.storeState,
+        store_zipcode: input.storeZipcode,
+        store_area: "",
+        store_shipping_policy: "",
+        store_return_policy: "",
+        store_meta_keywords: "",
+        store_meta_descriptions: "",
+        store_bank_details: input.bankDetails,
+        store_tin: "",
+        store_shipping_type: "",
+        store_shipping_order_type: "",
+        store_live_chat_enable: false,
+        store_live_chat_code: "",
+        // A new shop waits for the admin, like PurpleTree's own registration.
+        store_status: false,
+        is_removed: false,
+        store_created_at: now,
+        store_updated_at: now,
+        seller_paypal_id: "",
+        store_image: "",
+        store_video: "",
+        google_map: "",
+        google_map_link: "",
+        store_timings: "",
+        multi_store_id: "0",
+        vacation: false,
+        sort_order: 0,
+      },
+      select: { id: true },
+    });
+
+    return { sellerId: customer.customer_id, storeId: store.id };
+  });
+}
+
+/** Countries and their zones, for the registration form. */
+export async function registrationOptions(countryId?: number): Promise<{
+  countries: { id: number; name: string }[];
+  zones: { id: number; name: string }[];
+}> {
+  const [countries, zones] = await Promise.all([
+    db.country.findMany({
+      where: { status: true },
+      orderBy: { name: "asc" },
+      select: { country_id: true, name: true },
+    }),
+    countryId === undefined
+      ? Promise.resolve([])
+      : db.zone.findMany({
+          where: { country_id: countryId, status: true },
+          orderBy: { name: "asc" },
+          select: { zone_id: true, name: true },
+        }),
+  ]);
+
+  return {
+    countries: countries.map((row) => ({ id: row.country_id, name: row.name })),
+    zones: zones.map((row) => ({ id: row.zone_id, name: row.name })),
+  };
+}

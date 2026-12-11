@@ -69,6 +69,12 @@ export default async function SellerLoginPage({ searchParams }: Props) {
         </form>
       </div>
       <p className="mt-4 text-center text-xs text-muted">
+        بائع جديد؟{" "}
+        <a className="text-brand-700 hover:underline" href="/seller/register">
+          سجّل هنا
+        </a>
+      </p>
+      <p className="mt-2 text-center text-xs text-muted">
         مش بائع؟ <a className="text-brand-700 hover:underline" href="/">رجوع للمتجر</a>
       </p>
     </div>
