@@ -25,11 +25,9 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
       <div className="mt-4">
         <WhatsAppLogin />
       </div>
-      {/* There is no reset email yet, so the way back into an account is a
-          person, not a form that would silently do nothing. */}
       <p className="mt-4 text-center text-sm text-muted">
-        <LocaleLink href="/contact" className="text-brand-700 hover:underline">
-          {t("نسيت كلمة السر؟ تواصل معنا")}
+        <LocaleLink href="/account/forgot" className="text-brand-700 hover:underline">
+          {t("نسيت كلمة السر؟")}
         </LocaleLink>
       </p>
       <p className="mt-2 text-center text-sm text-muted">

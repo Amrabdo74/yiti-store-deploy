@@ -34,6 +34,24 @@ export class AuthController {
     return this.auth.verifyOtpAndSignIn(token, code);
   }
 
+  @Post("reset/request")
+  requestReset(@Body() body: unknown) {
+    const { email } = parseWith(
+      z.object({ email: z.string().trim().min(3).max(96) }),
+      body,
+    );
+    return this.auth.requestReset(email);
+  }
+
+  @Post("reset/confirm")
+  confirmReset(@Body() body: unknown) {
+    const { token, password } = parseWith(
+      z.object({ token: z.string().min(10).max(4000), password: z.string().min(6).max(200) }),
+      body,
+    );
+    return this.auth.confirmReset(token, password);
+  }
+
   @Get("me")
   @UseGuards(SessionGuard)
   me(@CurrentCustomer() customerId: number) {

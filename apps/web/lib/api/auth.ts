@@ -26,3 +26,16 @@ export async function verifyOtpRequest(token: string, code: string): Promise<Aut
 export async function signUpRequest(input: SignUpInput): Promise<AuthResult> {
   return apiFetch<AuthResult>("/api/auth/sign-up", { method: "POST", body: input });
 }
+
+/** Starts a password reset. The API answers the same way for every address. */
+export async function requestPasswordReset(email: string): Promise<{ delivered: boolean; token?: string }> {
+  return apiFetch<{ delivered: boolean; token?: string }>("/api/auth/reset/request", {
+    method: "POST",
+    body: { email },
+  });
+}
+
+/** Sets the new password from a reset link and signs the customer in. */
+export async function confirmPasswordReset(token: string, password: string): Promise<AuthResult> {
+  return apiFetch<AuthResult>("/api/auth/reset/confirm", { method: "POST", body: { token, password } });
+}

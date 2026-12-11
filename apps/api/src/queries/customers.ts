@@ -278,3 +278,15 @@ export async function findCustomerByPhone(telephone: string): Promise<LoginCandi
     status: row.status,
   };
 }
+
+/** Sets a new password on a customer, keeping the old store's hash scheme. */
+export async function updateCustomerPassword(
+  customerId: number,
+  passwordHash: string,
+  salt: string,
+): Promise<void> {
+  await db.customer.update({
+    where: { customer_id: customerId },
+    data: { password: passwordHash, salt },
+  });
+}

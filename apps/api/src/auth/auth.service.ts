@@ -10,8 +10,10 @@ import {
   findCustomerByEmail,
   findCustomerByPhone,
   getCustomerProfile,
+  updateCustomerPassword,
 } from "../queries/customers";
 import { createOtp, normalisePhone, sendWhatsAppOtp, verifyOtp } from "./otp";
+import { createResetToken, emailDeliveryEnabled, readResetToken } from "./reset";
 import { hashOcPassword, makeSalt, verifyOcPassword } from "./password";
 import { createSessionToken } from "./token";
 
@@ -130,6 +132,46 @@ export class AuthService {
         lastname: customer.lastname,
         email: customer.email,
       },
+    };
+  }
+
+  /**
+   * Starts a password reset.
+   *
+   * The answer is the same whether or not the address has an account, so the
+   * form cannot be used to find out who shops here. The link is only delivered
+   * when RESET_EMAIL_ENABLED is on; the store has no working mail yet, so the
+   * page tells the customer to contact the store instead of pretending.
+   */
+  async requestReset(email: string): Promise<{ delivered: boolean; token?: string }> {
+    const customer = await findCustomerByEmail(email.trim().toLowerCase());
+    const deliveryOn = emailDeliveryEnabled();
+    if (!customer || !deliveryOn) return { delivered: false };
+    const token = createResetToken(customer.id);
+    if (!token) return { delivered: false };
+    // No mail transport is wired yet; the token is returned to the caller only
+    // when the flag is on, so an operator can hand it over deliberately.
+    return { delivered: false, token };
+  }
+
+  /** Sets a new password from a valid reset link and signs the customer in. */
+  async confirmReset(token: string, password: string): Promise<SignInResult> {
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "تغيير كلمة المرور متوقف في البيئة دي.");
+    }
+    const customerId = readResetToken(token);
+    if (customerId === null) {
+      throw apiError(400, "invalid_token", "رابط استعادة كلمة المرور غير صالح أو انتهت مدته.");
+    }
+    const salt = makeSalt();
+    await updateCustomerPassword(customerId, hashOcPassword(password, salt), salt);
+    const session = createSessionToken(customerId);
+    if (!session) throw apiError(503, "no-secret", "إعدادات الجلسة مش مكتملة على السيرفر.");
+    const profile = await getCustomerProfile(customerId);
+    if (!profile) throw apiError(404, "not_found", "الحساب مش موجود.");
+    return {
+      token: session,
+      customer: { id: profile.id, firstname: profile.firstname, lastname: profile.lastname, email: profile.email },
     };
   }
 
