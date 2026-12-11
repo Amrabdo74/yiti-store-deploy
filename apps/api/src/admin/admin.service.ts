@@ -20,6 +20,7 @@ import {
   listStatuses,
   orderExists,
   statusExists,
+  updateOrder,
 } from "../queries/admin";
 
 const setupSchema = z.object({
@@ -34,6 +35,14 @@ const changeStatusSchema = z.object({
   statusId: z.number().int().positive(),
   comment: z.string().max(500).default(""),
   notify: z.boolean().default(false),
+});
+
+const editOrderSchema = z.object({
+  email: z.string().trim().max(96).default(""),
+  telephone: z.string().trim().max(32).default(""),
+  paymentMethod: z.string().trim().max(128).default(""),
+  shippingMethod: z.string().trim().max(128).default(""),
+  comment: z.string().trim().max(1000).default(""),
 });
 
 const loginSchema = z.object({
@@ -156,6 +165,21 @@ export class AdminService {
       query: query.q,
       page: Number.isFinite(page) ? page : 1,
     });
+  }
+
+  /**
+   * Edits the contact and method fields of an order. It never touches the
+   * customer's account, the products or the totals.
+   */
+  async editOrder(token: string | undefined, orderId: number, body: unknown) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "تعديل الطلبات متوقف في البيئة دي.");
+    }
+    const input = parseWith(editOrderSchema, body);
+    const updated = await updateOrder(orderId, input);
+    if (!updated) throw apiError(404, "not_found", "الطلب مش موجود.");
+    return { ok: true, orderId };
   }
 
   /** Deletes one order. It takes the order's own rows and never a real customer. */

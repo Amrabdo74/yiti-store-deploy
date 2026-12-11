@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { adminChangeStatus, adminDeleteOrder, adminOrder, adminState, adminStatuses } from "@/lib/api/admin";
+import { adminChangeStatus, adminDeleteOrder, adminEditOrder, adminOrder, adminState, adminStatuses } from "@/lib/api/admin";
 import { DeleteOrderButton } from "./delete-order";
 
 export const metadata: Metadata = { title: "تفاصيل الطلب" };
@@ -32,6 +32,23 @@ export default async function AdminOrderPage({ params }: Props) {
     if (error instanceof ApiError && error.status === 404) notFound();
     if (error instanceof ApiError && error.status === 401) redirect("/admin/login");
     throw error;
+  }
+
+  async function editOrder(formData: FormData) {
+    "use server";
+    try {
+      await adminEditOrder(orderId, {
+        email: String(formData.get("email") ?? "").trim(),
+        telephone: String(formData.get("telephone") ?? "").trim(),
+        paymentMethod: String(formData.get("paymentMethod") ?? "").trim(),
+        shippingMethod: String(formData.get("shippingMethod") ?? "").trim(),
+        comment: String(formData.get("comment") ?? "").trim(),
+      });
+    } catch (failure) {
+      if (failure instanceof ApiError) redirect(`/admin/orders/${orderId}?error=edit`);
+      throw failure;
+    }
+    redirect(`/admin/orders/${orderId}?saved=1`);
   }
 
   async function removeOrder() {
@@ -146,6 +163,40 @@ export default async function AdminOrderPage({ params }: Props) {
           )}
         </section>
       </div>
+
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="text-sm font-semibold text-ink">تعديل بيانات الطلب</h2>
+        <p className="mt-1 text-xs text-muted">
+          بيتغيّر في الطلب نفسه بس — حساب العميل والمنتجات والإجماليات ما بتتلمسش.
+        </p>
+        <form action={editOrder} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm">
+            <span className="text-ink-soft">البريد</span>
+            <input name="email" defaultValue={order.email} className="mt-1 w-full rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2" />
+          </label>
+          <label className="block text-sm">
+            <span className="text-ink-soft">الهاتف</span>
+            <input name="telephone" defaultValue={order.telephone} className="mt-1 w-full rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2" />
+          </label>
+          <label className="block text-sm">
+            <span className="text-ink-soft">طريقة الدفع</span>
+            <input name="paymentMethod" defaultValue={order.paymentMethod} className="mt-1 w-full rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2" />
+          </label>
+          <label className="block text-sm">
+            <span className="text-ink-soft">طريقة الشحن</span>
+            <input name="shippingMethod" defaultValue={order.shippingMethod} className="mt-1 w-full rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2" />
+          </label>
+          <label className="block text-sm sm:col-span-2">
+            <span className="text-ink-soft">ملاحظة الطلب</span>
+            <textarea name="comment" rows={2} defaultValue={order.comment} className="mt-1 w-full rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2" />
+          </label>
+          <div className="sm:col-span-2">
+            <button type="submit" className="rounded-[var(--radius-card)] bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800">
+              حفظ التعديل
+            </button>
+          </div>
+        </form>
+      </section>
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
         <h2 className="text-sm font-semibold text-ink">تغيير الحالة</h2>

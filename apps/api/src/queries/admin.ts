@@ -173,6 +173,7 @@ export async function listOrders(params: {
 export type AdminOrderDetail = AdminOrderRow & {
   invoiceNo: number;
   invoicePrefix: string;
+  comment: string;
   telephone: string;
   shippingMethod: string;
   lines: { id: number; productId: number; name: string; model: string; quantity: number; price: number; total: number }[];
@@ -197,6 +198,7 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
       order_status_id: true,
       invoice_no: true,
       invoice_prefix: true,
+      comment: true,
       orderProducts: {
         select: {
           order_product_id: true,
@@ -237,6 +239,7 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
     shippingMethod: row.shipping_method,
     invoiceNo: row.invoice_no,
     invoicePrefix: row.invoice_prefix,
+    comment: row.comment,
     statusId: row.order_status_id,
     statusName: statuses.get(row.order_status_id) ?? "",
     lines: row.orderProducts.map((line) => ({
@@ -411,4 +414,28 @@ export async function listCategories(languageId: number): Promise<{ id: number; 
     name: row.categoryDescriptions[0]?.name ?? "",
     parentId: row.parent_id,
   }));
+}
+
+export type OrderEdit = {
+  email: string;
+  telephone: string;
+  paymentMethod: string;
+  shippingMethod: string;
+  comment: string;
+};
+
+/** Updates the order fields the old admin lets a shop edit, and only those. */
+export async function updateOrder(orderId: number, input: OrderEdit): Promise<boolean> {
+  const result = await db.order.updateMany({
+    where: { order_id: orderId },
+    data: {
+      email: input.email,
+      telephone: input.telephone,
+      payment_method: input.paymentMethod,
+      shipping_method: input.shippingMethod,
+      comment: input.comment,
+      date_modified: new Date(),
+    },
+  });
+  return result.count === 1;
 }

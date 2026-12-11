@@ -49,6 +49,17 @@ export class AdminController {
     return this.admin.order(this.token(authorization), orderId);
   }
 
+  @Post("orders/:id/edit")
+  editOrder(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const orderId = num(id);
+    if (orderId === undefined) throw apiError(404, "not_found", "الطلب مش موجود.");
+    return this.admin.editOrder(this.token(authorization), orderId, body);
+  }
+
   @Post("orders/:id/delete")
   deleteOrder(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
     const orderId = num(id);
