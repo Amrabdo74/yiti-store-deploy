@@ -63,9 +63,9 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             />
           </LocaleLink>
 
-          <SearchBox variant="header" />
+          <SearchBox variant="header" className="min-w-0 flex-1 md:min-w-[180px]" />
 
-          <nav aria-label={t("التنقل الرئيسي")} className="hidden items-center gap-1 text-sm md:flex">
+          <nav aria-label={t("التنقل الرئيسي")} className="hidden items-center gap-1 text-sm lg:flex">
             {NAV.map((item) => (
               <LocaleLink
                 key={item.href}
