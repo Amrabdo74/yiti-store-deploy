@@ -171,6 +171,8 @@ export async function listOrders(params: {
 }
 
 export type AdminOrderDetail = AdminOrderRow & {
+  invoiceNo: number;
+  invoicePrefix: string;
   telephone: string;
   shippingMethod: string;
   lines: { id: number; productId: number; name: string; model: string; quantity: number; price: number; total: number }[];
@@ -193,6 +195,8 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
       payment_method: true,
       shipping_method: true,
       order_status_id: true,
+      invoice_no: true,
+      invoice_prefix: true,
       orderProducts: {
         select: {
           order_product_id: true,
@@ -231,6 +235,8 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
     currencyCode: row.currency_code,
     paymentMethod: row.payment_method,
     shippingMethod: row.shipping_method,
+    invoiceNo: row.invoice_no,
+    invoicePrefix: row.invoice_prefix,
     statusId: row.order_status_id,
     statusName: statuses.get(row.order_status_id) ?? "",
     lines: row.orderProducts.map((line) => ({

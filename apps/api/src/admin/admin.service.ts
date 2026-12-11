@@ -6,7 +6,7 @@ import { parseWith } from "../common/zod";
 import { hashOcPassword, makeSalt, verifyOcPassword } from "../auth/password";
 import { createAdminToken, readAdminToken } from "../auth/token";
 import { LanguageService } from "../catalog/language.service";
-import { setOrderStatus } from "../queries/orders";
+import { deleteOrder as deleteOrderRow, setOrderStatus } from "../queries/orders";
 import {
   countAdmins,
   createAdmin,
@@ -156,6 +156,17 @@ export class AdminService {
       query: query.q,
       page: Number.isFinite(page) ? page : 1,
     });
+  }
+
+  /** Deletes one order. It takes the order's own rows and never a real customer. */
+  async deleteOrder(token: string | undefined, orderId: number) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "حذف الطلبات متوقف في البيئة دي.");
+    }
+    const removed = await deleteOrderRow(orderId);
+    if (!removed) throw apiError(404, "not_found", "الطلب مش موجود.");
+    return { ok: true, orderId };
   }
 
   async product(token: string | undefined, productId: number) {

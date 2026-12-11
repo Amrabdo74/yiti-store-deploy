@@ -20,6 +20,8 @@ export type AdminOrderRow = {
 };
 
 export type AdminOrderDetail = AdminOrderRow & {
+  invoiceNo: number;
+  invoicePrefix: string;
   telephone: string;
   shippingMethod: string;
   lines: { id: number; productId: number; name: string; model: string; quantity: number; price: number; total: number }[];
@@ -94,6 +96,13 @@ export async function adminChangeStatus(
   return apiFetch<{ ok: boolean; orderId: number; statusId: number }>(`/api/admin/orders/${orderId}/status`, {
     method: "POST",
     body,
+    token: await adminToken(),
+  });
+}
+
+export async function adminDeleteOrder(orderId: number) {
+  return apiFetch<{ ok: boolean; orderId: number }>(`/api/admin/orders/${orderId}/delete`, {
+    method: "POST",
     token: await adminToken(),
   });
 }

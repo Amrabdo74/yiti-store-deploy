@@ -50,6 +50,23 @@ export async function getCatalogRows(
  * does: one row in oc_order_history per change, order.date_modified refreshed.
  * Status ids come from the store's own settings, never from a guess.
  */
+/**
+ * The store's "complete" statuses and invoice prefix, read from oc_setting.
+ *
+ * The old admin gives an order its invoice number the first time it reaches one
+ * of those statuses, so the number is assigned here and never re-used.
+ */
+async function invoiceSettings(): Promise<{ completeStatuses: number[]; prefix: string }> {
+  const rows = await db.setting.findMany({
+    where: { code: { in: ["config", "config_complete_status", "config_invoice_prefix"] } },
+    select: { key: true, value: true },
+  });
+  const values = new Map(rows.map((row) => [row.key, row.value]));
+  const raw = values.get("config_complete_status") ?? "";
+  const completeStatuses = [...raw.matchAll(/\d+/g)].map((match) => Number(match[0]));
+  return { completeStatuses, prefix: values.get("config_invoice_prefix") ?? "" };
+}
+
 export async function setOrderStatus(
   orderId: number,
   orderStatusId: number,
@@ -64,10 +81,31 @@ export async function setOrderStatus(
   }
 
   const now = new Date();
+
+  // An order gets its invoice number the first time it reaches a "complete"
+  // status, the way the old admin does it, and never a second time.
+  const { completeStatuses, prefix } = await invoiceSettings();
+  const needsInvoice = completeStatuses.includes(orderStatusId);
+  const current = needsInvoice
+    ? await db.order.findUnique({ where: { order_id: orderId }, select: { invoice_no: true } })
+    : null;
+  const invoice =
+    current && current.invoice_no === 0
+      ? {
+          invoice_prefix: prefix,
+          invoice_no:
+            (await db.order.aggregate({ _max: { invoice_no: true } }))._max.invoice_no ?? 0,
+        }
+      : null;
+
   await db.$transaction([
     db.order.update({
       where: { order_id: orderId },
-      data: { order_status_id: orderStatusId, date_modified: now },
+      data: {
+        order_status_id: orderStatusId,
+        date_modified: now,
+        ...(invoice ? { invoice_prefix: invoice.invoice_prefix, invoice_no: invoice.invoice_no + 1 } : {}),
+      },
     }),
     db.orderHistory.create({
       data: {
@@ -363,4 +401,17 @@ export async function createOrder(order: NewOrder): Promise<number> {
 
     return created.order_id;
   });
+}
+
+/** Deletes an order and the rows that belong to it, and nothing else. */
+export async function deleteOrder(orderId: number): Promise<boolean> {
+  const exists = await db.order.findUnique({ where: { order_id: orderId }, select: { order_id: true } });
+  if (!exists) return false;
+  await db.$transaction([
+    db.orderHistory.deleteMany({ where: { order_id: orderId } }),
+    db.orderTotal.deleteMany({ where: { order_id: orderId } }),
+    db.orderProduct.deleteMany({ where: { order_id: orderId } }),
+    db.order.delete({ where: { order_id: orderId } }),
+  ]);
+  return true;
 }

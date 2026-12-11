@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { adminChangeStatus, adminOrder, adminState, adminStatuses } from "@/lib/api/admin";
+import { adminChangeStatus, adminDeleteOrder, adminOrder, adminState, adminStatuses } from "@/lib/api/admin";
+import { DeleteOrderButton } from "./delete-order";
 
 export const metadata: Metadata = { title: "تفاصيل الطلب" };
 export const instant = false;
@@ -31,6 +32,17 @@ export default async function AdminOrderPage({ params }: Props) {
     if (error instanceof ApiError && error.status === 404) notFound();
     if (error instanceof ApiError && error.status === 401) redirect("/admin/login");
     throw error;
+  }
+
+  async function removeOrder() {
+    "use server";
+    try {
+      await adminDeleteOrder(orderId);
+    } catch (failure) {
+      if (failure instanceof ApiError) redirect(`/admin/orders/${orderId}?error=delete`);
+      throw failure;
+    }
+    redirect("/admin/orders?deleted=1");
   }
 
   async function changeStatus(formData: FormData) {
@@ -68,6 +80,11 @@ export default async function AdminOrderPage({ params }: Props) {
           <div className="text-lg font-semibold text-ink">{money(order.total)}</div>
           <div className={order.statusId > 0 ? "text-sm text-ink-soft" : "text-sm text-muted"}>
             {order.statusName || "لم تُحدَّد الحالة"}
+          </div>
+          <div className="mt-1 text-xs text-muted">
+            {order.invoiceNo > 0
+              ? `فاتورة: ${order.invoicePrefix}${order.invoiceNo}`
+              : "لسه مفيش رقم فاتورة — بيتحدد لما الحالة تبقى مكتملة"}
           </div>
         </div>
       </div>
@@ -161,9 +178,17 @@ export default async function AdminOrderPage({ params }: Props) {
         </form>
       </section>
 
-      <p className="text-sm">
-        <Link href="/admin/orders" className="text-brand-700 hover:underline">رجوع لكل الطلبات</Link>
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <Link href="/admin/orders" className="text-sm text-brand-700 hover:underline">رجوع لكل الطلبات</Link>
+        <div className="flex items-center gap-2">
+          <Link href={`/admin/orders/${order.id}/print`} className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm hover:bg-canvas">
+            فاتورة / طباعة
+          </Link>
+          <form action={removeOrder}>
+            <DeleteOrderButton />
+          </form>
+        </div>
+      </div>
     </div>
   );
 }
