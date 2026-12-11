@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { RequestMethod } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
@@ -13,7 +14,11 @@ import { UPLOAD_DIR, ensureUploadDir } from "./admin/product-images";
  */
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  app.setGlobalPrefix("api");
+  // The uploads route serves pictures at /uploads/... and is registered
+  // outside the API prefix; everything else stays under /api.
+  app.setGlobalPrefix("api", {
+    exclude: [{ path: "uploads/(.*)", method: RequestMethod.GET }],
+  });
   app.useGlobalFilters(new AllExceptionsFilter());
   // Product pictures the dashboard uploaded, served next to the API.
   ensureUploadDir();

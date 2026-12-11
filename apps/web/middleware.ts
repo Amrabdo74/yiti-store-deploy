@@ -36,7 +36,7 @@ const KNOWN_TOP_LEVEL = new Set([
   "account", "product", "category", "order", "admin", "login", "register",
 ]);
 
-const MISSING = "/__not-found__/page";
+const MISSING = "/__missing__";
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

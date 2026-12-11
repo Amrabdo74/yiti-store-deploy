@@ -21,8 +21,9 @@ export function productImageUrl(path: string | null | undefined): string | null 
   if (!path) return null;
   if (/^(https?:)?\/\//i.test(path) || /^data:/i.test(path)) return path;
   const clean = path.replace(/^\/+/, "");
-  if (clean.startsWith("uploads/")) {
-    return UPLOAD_BASE_URL ? `${UPLOAD_BASE_URL}/${clean}` : `/${clean}`;
-  }
+  // Everything the store shows comes from our own server: an uploaded picture
+  // is already there, and a catalogue picture is pulled there on first request.
+  if (UPLOAD_BASE_URL) return `${UPLOAD_BASE_URL}/uploads/${clean}`;
+  if (clean.startsWith("uploads/")) return `/${clean}`;
   return IMAGE_BASE_URL ? `${IMAGE_BASE_URL}/${clean}` : `/${clean}`;
 }

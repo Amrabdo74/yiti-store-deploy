@@ -17,7 +17,15 @@ import { apiError } from "../common/errors";
  * always gets a new file name, and a delete only removes files this endpoint
  * created (paths under uploads/).
  */
-export const UPLOAD_DIR = (process.env.UPLOAD_DIR ?? join(process.cwd(), "uploads")).replace(/\/+$/, "");
+/**
+ * Where the store's pictures live.
+ *
+ * The host keeps a folder outside the release directory, because a release is
+ * replaced on every deploy and anything written inside it would be lost. The
+ * panel refuses new environment variables past its own limit, so the path is
+ * the default here and an environment variable can still override it.
+ */
+export const UPLOAD_DIR = (process.env.UPLOAD_DIR ?? "/home/u278707806/uploads").replace(/\/+$/, "");
 const PRODUCT_DIR = "uploads/products";
 
 const ALLOWED = new Map<string, string>([
