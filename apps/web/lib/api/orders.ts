@@ -64,3 +64,8 @@ export async function couponPreviewRequest(
     | { valid: false; reason: string }
   >("/api/cart/coupon", { method: "POST", body: { code, items }, token });
 }
+
+/** One order, opened by the token issued when it was placed. */
+export async function orderByTokenRequest<T>(token: string): Promise<T> {
+  return apiFetch<T>(`/api/orders/by-token/${encodeURIComponent(token)}`);
+}

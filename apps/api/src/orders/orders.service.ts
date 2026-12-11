@@ -16,7 +16,7 @@ import {
 } from "../queries/coupons";
 import { applyCoupon } from "./coupon";
 import { OutOfStockError, createOrder, getCatalogRows } from "../queries/orders";
-import { createOrderToken } from "../payments/order-token";
+import { createOrderToken, readOrderToken } from "../payments/order-token";
 import { parseCartRequest, priceCart, type PricedOrder } from "./pricing";
 
 export type PricedCart = {
@@ -227,6 +227,24 @@ export class OrdersService {
   async listForCustomer(customerId: number, limit?: number): Promise<OrderSummary[]> {
     const language = await this.language.resolve();
     return listOrdersForCustomer(customerId, { languageId: language.id, limit });
+  }
+
+  /**
+   * One order, read with the token issued when it was placed.
+   *
+   * A guest has no session, so this is how they get back to their own order:
+   * the token names the order and the customer it belongs to, and anything else
+   * is answered as a missing order.
+   */
+  async getByToken(token: string): Promise<OrderDetail> {
+    const payload = readOrderToken(token);
+    if (!payload) throw apiError(404, "not_found", "الطلب مش موجود.");
+    const language = await this.language.resolve();
+    const order = await getOrderForCustomer(payload.customerId, payload.orderId, {
+      languageId: language.id,
+    });
+    if (!order) throw apiError(404, "not_found", "الطلب مش موجود.");
+    return order;
   }
 
   async getForCustomer(customerId: number, orderId: number): Promise<OrderDetail> {

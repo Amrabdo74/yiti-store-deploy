@@ -36,6 +36,13 @@ export class OrdersController {
     return this.orders.placeOrder(input, customerId);
   }
 
+  /** A guest's own order, opened with the token issued when it was placed. */
+  @Get("orders/by-token/:token")
+  byToken(@Param("token") token: string) {
+    if (!token || token.length > 300) throw apiError(404, "not_found", "الطلب مش موجود.");
+    return this.orders.getByToken(token);
+  }
+
   @Get("account/orders")
   @UseGuards(SessionGuard)
   list(@CurrentCustomer() customerId: number, @Query() query: Record<string, string>) {

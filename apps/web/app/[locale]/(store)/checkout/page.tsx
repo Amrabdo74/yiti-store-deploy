@@ -167,6 +167,14 @@ export default function CheckoutPage() {
                 {paying ? t("بيتم تحويلك للدفع…") : t("ادفع الآن")}
               </Button>
             ) : null}
+            {state.orderToken ? (
+              <LocaleLink
+                href={`/order/${state.orderToken}`}
+                className={buttonClasses({ variant: canPay ? "ghost" : "outline", size: "lg" })}
+              >
+                {t("تفاصيل الطلب")}
+              </LocaleLink>
+            ) : null}
             <LocaleLink href="/products" className={buttonClasses({ variant: canPay ? "outline" : "primary", size: "lg" })}>
               {t("رجوع للمتجر")}
             </LocaleLink>
