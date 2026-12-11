@@ -1,0 +1,35 @@
+import { Body, Controller, Get, Param, Post, UseGuards } from "@nestjs/common";
+import { apiError } from "../common/errors";
+import { num } from "../common/query";
+import { CurrentCustomer, SessionGuard } from "../auth/session.guard";
+import { AccountService } from "./account.service";
+
+@Controller()
+export class AccountController {
+  constructor(private readonly account: AccountService) {}
+
+  @Get("account/addresses")
+  @UseGuards(SessionGuard)
+  list(@CurrentCustomer() customerId: number) {
+    return this.account.addresses(customerId);
+  }
+
+  @Post("account/addresses")
+  @UseGuards(SessionGuard)
+  add(@CurrentCustomer() customerId: number, @Body() body: unknown) {
+    return this.account.add(customerId, body);
+  }
+
+  @Post("account/addresses/:id/delete")
+  @UseGuards(SessionGuard)
+  remove(@CurrentCustomer() customerId: number, @Param("id") id: string) {
+    const addressId = num(id);
+    if (addressId === undefined) throw apiError(404, "not_found", "العنوان مش موجود.");
+    return this.account.remove(customerId, addressId);
+  }
+
+  @Get("countries")
+  countries() {
+    return this.account.countries();
+  }
+}
