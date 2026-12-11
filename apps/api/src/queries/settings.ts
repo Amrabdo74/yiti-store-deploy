@@ -31,7 +31,9 @@ export async function getFlatShippingQuote(languageId: number): Promise<Shipping
     values.get(`shipping_flat_title_${languageId}`) ??
     values.get("shipping_flat_title") ??
     (titleKeys.length > 0 ? values.get(titleKeys[0]) : undefined) ??
-    "الشحن";
+    // The module keeps no title row here; this is the label the old checkout
+    // quotes for the same method ("شحن بواسطة يتي").
+    "شحن بواسطة يتي";
 
   if (!enabled || !Number.isFinite(cost) || cost <= 0) {
     return { enabled: false, code: "flat.flat", title, cost: 0 };
