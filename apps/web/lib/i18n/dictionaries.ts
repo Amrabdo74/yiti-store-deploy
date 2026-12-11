@@ -8,6 +8,9 @@ import type { Locale } from "./config";
  * which keeps a half-translated screen honest instead of blank.
  */
 const en: Record<string, string> = {
+  "منتج في المتجر": "products in the store",
+  "الات القهوة": "Coffee machines",
+  "العروض والخصومات": "Offers and discounts",
   "مفيش حساب؟": "No account yet?",
   "إنشاء حساب": "Create an account",
   "عندك حساب؟": "Already have an account?",

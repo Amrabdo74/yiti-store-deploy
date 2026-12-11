@@ -8,6 +8,7 @@ import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { HeroSlider } from "@/components/store/hero-slider";
 import { Testimonials } from "@/components/store/testimonials";
+import { OffersTabs, type OfferTab } from "@/components/store/offers-tabs";
 import { ProductGrid, ProductGridSkeleton } from "@/components/store/product-grid";
 import { homeSlidesFor } from "@/content/home";
 import { getTopLevelCategories, type TopCategory } from "@/lib/api/categories";
@@ -60,11 +61,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </section>
 
       <Suspense fallback={null}>
-        <CatalogCount />
+        <CatalogCount t={t} />
       </Suspense>
 
       <Suspense fallback={<RowsSkeleton />}>
         <CategoryRows t={t} />
+      </Suspense>
+
+      <Suspense fallback={<ProductGridSkeleton count={4} />}>
+        <OffersSection t={t} />
       </Suspense>
 
       <Testimonials t={t} />
@@ -79,6 +84,36 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </section>
     </>
   );
+}
+
+/**
+ * Two categories the old store put in a tabbed row on its home page: the
+ * coffee machines and the discounts shelf. Both come from the catalogue, and
+ * an empty tab is dropped rather than shown blank.
+ */
+const OFFER_TABS: { id: number; label: string }[] = [
+  { id: 347, label: "الات القهوة" },
+  { id: 332, label: "العروض والخصومات" },
+];
+
+async function OffersSection({ t }: { t: Translate }) {
+  const state = await loadStoreData<OfferTab[]>("home:offers", async ({ languageId, lang }) => {
+    const tabs: OfferTab[] = [];
+    for (const tab of OFFER_TABS) {
+      const { items } = await listProducts({
+        lang,
+        languageId,
+        categoryId: tab.id,
+        perPage: 4,
+        sort: "newest",
+      });
+      if (items.length > 0) tabs.push({ key: String(tab.id), label: t(tab.label), products: items });
+    }
+    return tabs.length > 0 ? { status: "ready", data: tabs } : { status: "empty" };
+  });
+
+  if (state.status !== "ready") return null;
+  return <OffersTabs tabs={state.data} />;
 }
 
 function SectionTitle({
@@ -125,7 +160,7 @@ async function CategoryTilesSection({ t }: { t: Translate }) {
  * catalogue is not attached to any, so the page states the number instead of
  * letting the rows imply it.
  */
-async function CatalogCount() {
+async function CatalogCount({ t }: { t: Translate }) {
   const state = await loadStoreData<number>("home:count", async ({ languageId, lang }) => {
     const { total } = await listProducts({
           lang, languageId, perPage: 1 });
@@ -136,8 +171,8 @@ async function CatalogCount() {
 
   return (
     <p className={`${SECTION} mt-4 text-xs text-muted`}>
-      <span className="font-medium text-ink-soft">{state.data.toLocaleString("en-US")}</span> منتج في
-      المتجر
+      <span className="font-medium text-ink-soft">{state.data.toLocaleString("en-US")}</span>{" "}
+      {t("منتج في المتجر")}
     </p>
   );
 }
