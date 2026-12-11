@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { sellerProductsRequest } from "@/lib/api/vendor";
 import { getVendorProfile, vendorToken } from "@/lib/vendor-session";
-import { EmptyState, PageHeader, StatusPill, btnSecondary, input, tableHead, tableWrap, td, th, trHover } from "../../admin/ui";
+import { EmptyState, PageHeader, StatusPill, btnPrimary, btnSecondary, input, tableHead, tableWrap, td, th, trHover } from "../../admin/ui";
 
 export const metadata: Metadata = { title: "منتجاتي" };
 export const instant = false;
@@ -44,7 +44,12 @@ export default async function SellerProductsPage({ searchParams }: Props) {
       <PageHeader
         title="منتجاتي"
         meta={data ? `${data.total.toLocaleString("en-OM")} منتج` : undefined}
-        action={<Link href="/seller" className={btnSecondary}>متجري</Link>}
+        action={
+          <span className="flex items-center gap-2">
+            <Link href="/seller/products/new" className={btnPrimary}>منتج جديد</Link>
+            <Link href="/seller" className={btnSecondary}>متجري</Link>
+          </span>
+        }
       />
 
       <form className="flex flex-wrap items-end gap-2" action="/seller/products">
