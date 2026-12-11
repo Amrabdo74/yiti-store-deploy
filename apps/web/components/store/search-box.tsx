@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
+import { Price } from "./price";
 import { useLocale, useT } from "@/lib/i18n/context";
 import { localeHref } from "@/lib/i18n/config";
 import { LocaleLink } from "@/lib/i18n/link";
@@ -9,7 +10,6 @@ import { SafeImage } from "./safe-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/cn";
-import { formatPrice } from "@/lib/format";
 
 /**
  * The store's search field, in two shapes.
@@ -292,11 +292,11 @@ function HeaderSearch({ className }: { className?: string }) {
                     <span className="block truncate text-sm text-ink">{item.name}</span>
                     <span className="mt-0.5 flex items-baseline gap-2">
                       <span className="text-sm font-semibold text-brand-800">
-                        {formatPrice(item.price)}
+                        <Price value={item.price} />
                       </span>
                       {item.compareAt && item.compareAt > item.price ? (
                         <span className="text-xs text-muted line-through">
-                          {formatPrice(item.compareAt)}
+                          <Price value={item.compareAt} />
                         </span>
                       ) : null}
                     </span>

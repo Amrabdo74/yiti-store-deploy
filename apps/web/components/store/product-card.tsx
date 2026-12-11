@@ -1,7 +1,7 @@
 import { LocaleLink } from "@/lib/i18n/link";
+import { Price } from "./price";
 import { SafeImage } from "./safe-image";
 import { Badge } from "@/components/ui/badge";
-import { formatPrice } from "@/lib/format";
 import { productImageUrl } from "@/lib/images";
 import type { ProductCard as ProductCardData } from "@yiti/shared";
 
@@ -59,9 +59,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           </LocaleLink>
         </h3>
         <p className="mt-auto flex items-baseline gap-2">
-          <span className="text-base font-semibold text-brand-800">{formatPrice(product.price)}</span>
+          <span className="text-base font-semibold text-brand-800"><Price value={product.price} /></span>
           {product.compareAt ? (
-            <span className="text-xs text-ink-soft line-through">{formatPrice(product.compareAt)}</span>
+            <span className="text-xs text-ink-soft line-through"><Price value={product.compareAt} /></span>
           ) : null}
         </p>
       </div>

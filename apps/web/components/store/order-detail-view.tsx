@@ -1,6 +1,7 @@
 import { LocaleLink } from "@/lib/i18n/link";
+import { Price } from "./price";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, formatPrice } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import type { OrderDetail } from "@yiti/shared";
 
 /** One order: status, lines and totals. Presentational only. */
@@ -39,8 +40,8 @@ export function OrderDetailView({ order }: { order: OrderDetail }) {
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{line.model}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{line.quantity}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{formatPrice(line.price)}</td>
-                <td className="whitespace-nowrap px-4 py-3 font-medium text-ink">{formatPrice(line.total)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-ink-soft"><Price value={line.price} /></td>
+                <td className="whitespace-nowrap px-4 py-3 font-medium text-ink"><Price value={line.total} /></td>
               </tr>
             ))}
           </tbody>
@@ -56,9 +57,9 @@ export function OrderDetailView({ order }: { order: OrderDetail }) {
             {line.model ? <p className="mt-0.5 text-xs text-muted">كود: {line.model}</p> : null}
             <div className="mt-2 flex items-center justify-between text-sm">
               <span className="text-ink-soft">
-                {line.quantity} × {formatPrice(line.price)}
+                {line.quantity} × <Price value={line.price} />
               </span>
-              <span className="font-semibold text-brand-800">{formatPrice(line.total)}</span>
+              <span className="font-semibold text-brand-800"><Price value={line.total} /></span>
             </div>
           </li>
         ))}
@@ -89,7 +90,7 @@ export function OrderDetailView({ order }: { order: OrderDetail }) {
                     {total.title}
                   </dt>
                   <dd className={isGrandTotal ? "font-semibold text-brand-800" : "text-ink-soft"}>
-                    {formatPrice(total.value)}
+                    <Price value={total.value} />
                   </dd>
                 </div>
               );

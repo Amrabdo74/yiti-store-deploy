@@ -1,5 +1,6 @@
 import { LocaleLink } from "@/lib/i18n/link";
-import { formatDate, formatPrice } from "@/lib/format";
+import { Price } from "./price";
+import { formatDate } from "@/lib/format";
 import type { OrderSummary } from "@yiti/shared";
 
 /** Order list table, shared by the account overview and the orders page. */
@@ -28,7 +29,7 @@ export function OrderTable({ orders }: { orders: OrderSummary[] }) {
               <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{formatDate(order.dateAdded)}</td>
               <td className="px-4 py-3 text-ink-soft">{order.statusName}</td>
               <td className="px-4 py-3 text-ink-soft">{order.itemCount}</td>
-              <td className="px-4 py-3 font-medium text-ink">{formatPrice(order.total)}</td>
+              <td className="px-4 py-3 font-medium text-ink"><Price value={order.total} /></td>
             </tr>
           ))}
         </tbody>
@@ -42,7 +43,7 @@ export function OrderTable({ orders }: { orders: OrderSummary[] }) {
               <LocaleLink href={`/account/orders/${order.id}`} className="text-sm font-medium text-brand-700">
                 طلب رقم {order.id}
               </LocaleLink>
-              <span className="text-sm font-semibold text-ink">{formatPrice(order.total)}</span>
+              <span className="text-sm font-semibold text-ink"><Price value={order.total} /></span>
             </div>
             <div className="mt-1.5 flex items-center justify-between text-xs text-muted">
               <span>{formatDate(order.dateAdded)}</span>

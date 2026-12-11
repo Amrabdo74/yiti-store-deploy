@@ -1,13 +1,13 @@
 "use client";
 
 import { LocaleLink } from "@/lib/i18n/link";
+import { Price } from "@/components/store/price";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/store/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/components/store/cart-provider";
 import { useT } from "@/lib/i18n/context";
 import { MAX_QUANTITY, clampQuantity } from "@yiti/shared";
-import { formatPrice } from "@/lib/format";
 import { productImageUrl } from "@/lib/images";
 
 export default function CartPage() {
@@ -77,7 +77,7 @@ export default function CartPage() {
                     {item.name}
                   </LocaleLink>
                   {item.model ? <p className="mt-0.5 text-xs text-muted">{t("كود:")} {item.model}</p> : null}
-                  <p className="mt-1 text-sm text-ink-soft">{formatPrice(item.price)}</p>
+                  <p className="mt-1 text-sm text-ink-soft"><Price value={item.price} /></p>
 
                   <div className="mt-2 flex flex-wrap items-center gap-3">
                     <div className="flex items-center rounded-[var(--radius-control)] border border-line-strong">
@@ -111,7 +111,7 @@ export default function CartPage() {
                     </button>
 
                     <span className="ms-auto text-sm font-semibold text-brand-800">
-                      {formatPrice(item.price * item.quantity)}
+                      <Price value={item.price * item.quantity} />
                     </span>
                   </div>
                 </div>
@@ -125,11 +125,11 @@ export default function CartPage() {
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex items-center justify-between">
               <dt className="text-muted">{t("الإجمالي الفرعي")}</dt>
-              <dd className="text-ink-soft">{formatPrice(totals.subtotal)}</dd>
+              <dd className="text-ink-soft"><Price value={totals.subtotal} /></dd>
             </div>
             <div className="flex items-center justify-between border-t border-line pt-2 text-base">
               <dt className="font-semibold text-ink">{t("الإجمالي")}</dt>
-              <dd className="font-semibold text-brand-800">{formatPrice(totals.subtotal)}</dd>
+              <dd className="font-semibold text-brand-800"><Price value={totals.subtotal} /></dd>
             </div>
           </dl>
           <LocaleLink href="/checkout" className={buttonClasses({ size: "lg", className: "mt-5 w-full" })}>

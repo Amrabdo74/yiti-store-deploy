@@ -1,6 +1,7 @@
 import { LocaleLink } from "@/lib/i18n/link";
+import { Price } from "./price";
 import { Badge } from "@/components/ui/badge";
-import { formatDate, formatPrice, plainText } from "@/lib/format";
+import { formatDate, plainText  } from "@/lib/format";
 import { sanitizeDescription } from "@/lib/sanitize";
 import type { Paginated, ProductDetail, ReviewItem } from "@yiti/shared";
 import { AddToCart } from "./add-to-cart";
@@ -73,10 +74,10 @@ export async function ProductView({
           </div>
 
           <div className="flex flex-wrap items-end gap-3 border-y border-line py-5">
-            <p className="text-2xl font-semibold text-brand-800">{formatPrice(price)}</p>
+            <p className="text-2xl font-semibold text-brand-800"><Price value={price} /></p>
             {hasDiscount ? (
               <>
-                <p className="text-sm text-muted line-through">{formatPrice(product.price)}</p>
+                <p className="text-sm text-muted line-through"><Price value={product.price} /></p>
                 <Badge tone="accent">{t("خصم")} {discountPercent}%</Badge>
               </>
             ) : null}
@@ -119,7 +120,7 @@ export async function ProductView({
                         {value.priceDelta > 0 ? (
                           <span className="text-xs text-muted">
                             {value.pricePrefix === "-" ? "-" : "+"}
-                            {formatPrice(value.priceDelta)}
+                            <Price value={value.priceDelta} />
                           </span>
                         ) : null}
                         {value.quantity <= 0 ? (
@@ -142,7 +143,7 @@ export async function ProductView({
                     <span className="text-ink-soft">
                       {discount.quantity} {t("قطعة أو أكثر")}
                     </span>
-                    <span className="font-medium text-brand-800">{formatPrice(discount.price)}</span>
+                    <span className="font-medium text-brand-800"><Price value={discount.price} /></span>
                   </li>
                 ))}
               </ul>

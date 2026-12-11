@@ -1,6 +1,7 @@
 "use client";
 
 import { LocaleLink } from "@/lib/i18n/link";
+import { Price } from "@/components/store/price";
 import { useT } from "@/lib/i18n/context";
 import { useActionState, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -15,7 +16,6 @@ import {
   type CheckoutErrors,
   type CheckoutFields,
 } from "@yiti/shared";
-import { formatPrice } from "@/lib/format";
 import { placeOrder, type CheckoutState } from "./actions";
 
 const FIELDS: {
@@ -188,18 +188,18 @@ export default function CheckoutPage() {
                   <span className="line-clamp-2">{item.name}</span>
                   <span className="mt-0.5 block text-xs text-muted">× {item.quantity}</span>
                 </span>
-                <span className="shrink-0 text-ink-soft">{formatPrice(item.price * item.quantity)}</span>
+                <span className="shrink-0 text-ink-soft"><Price value={item.price * item.quantity} /></span>
               </li>
             ))}
           </ul>
           <dl className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
             <div className="flex items-center justify-between">
               <dt className="text-muted">{t("الإجمالي الفرعي")}</dt>
-              <dd className="text-ink-soft">{formatPrice(totals.subtotal)}</dd>
+              <dd className="text-ink-soft"><Price value={totals.subtotal} /></dd>
             </div>
             <div className="flex items-center justify-between text-base">
               <dt className="font-semibold text-ink">{t("الإجمالي")}</dt>
-              <dd className="font-semibold text-brand-800">{formatPrice(totals.subtotal)}</dd>
+              <dd className="font-semibold text-brand-800"><Price value={totals.subtotal} /></dd>
             </div>
           </dl>
           <LocaleLink

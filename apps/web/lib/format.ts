@@ -53,8 +53,20 @@ const priceFormatter = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: fractionDigits,
 });
 
-export function formatPrice(value: number): string {
-  return `${priceFormatter.format(value)} ${currencyLabel}`;
+/**
+ * The currency label for a locale. The old store prints the code on its English
+ * pages ("5.000 OMR") and the Arabic label on its Arabic ones ("5.000 ر.ع.").
+ * An explicit NEXT_PUBLIC_CURRENCY_LABEL still wins for both, because that is
+ * how the currency is switched from the environment.
+ */
+export function currencyLabelFor(locale?: string | null): string {
+  const override = process.env.NEXT_PUBLIC_CURRENCY_LABEL?.trim();
+  if (override) return override;
+  return locale && locale !== "ar" ? currencyCode : currencyLabel;
+}
+
+export function formatPrice(value: number, locale?: string | null): string {
+  return `${priceFormatter.format(value)} ${currencyLabelFor(locale)}`;
 }
 
 export function formatDate(value: Date | string): string {
