@@ -2,11 +2,11 @@
 
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { signInRequest, signUpRequest } from "@/lib/api/auth";
+import { requestOtpRequest, signInRequest, signUpRequest, verifyOtpRequest } from "@/lib/api/auth";
 import { logFailure } from "@/lib/log";
 import { endSession, startSession } from "@/lib/session";
 
-export type AuthState = { error?: string };
+export type AuthState = { error?: string; notice?: string; otpToken?: string };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -40,6 +40,41 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   }
 
   await startSession(token);
+  redirect("/account");
+}
+
+/**
+ * WhatsApp sign-in, step one: the API sends a code to the phone on the account.
+ * The token it returns proves which phone the code was issued for; the code
+ * itself never reaches this server.
+ */
+export async function requestOtp(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const phone = text(formData, "phone").replace(/[^\d+]/g, "");
+  if (phone.length < 8) return { error: "اكتب رقم الواتساب كامل مع كود الدولة." };
+
+  try {
+    const challenge = await requestOtpRequest(phone);
+    return { otpToken: challenge.token, notice: "بعتنالك رمز على الواتساب. اكتبه تحت." };
+  } catch (error) {
+    return { error: messageFor(error, "تعذّر إرسال الرمز. جرّب تاني.") };
+  }
+}
+
+/** Step two: the code becomes a session. */
+export async function verifyOtp(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const token = text(formData, "otpToken");
+  const code = text(formData, "code");
+  if (token === "") return { error: "اطلب رمز الواتساب الأول." };
+  if (code.length < 4) return { error: "اكتب الرمز اللي وصلك." };
+
+  let session: string;
+  try {
+    session = (await verifyOtpRequest(token, code)).token;
+  } catch (error) {
+    return { otpToken: token, error: messageFor(error, "تعذّر التحقق من الرمز.") };
+  }
+
+  await startSession(session);
   redirect("/account");
 }
 

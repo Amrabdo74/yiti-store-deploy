@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { signIn, signUp, type AuthState } from "@/app/[locale]/(store)/account/actions";
+import { requestOtp, signIn, signUp, verifyOtp, type AuthState } from "@/app/[locale]/(store)/account/actions";
 
 const initial: AuthState = {};
 
@@ -34,6 +34,60 @@ export function LoginForm() {
         {pending ? "بيتم الدخول…" : "دخول"}
       </Button>
     </form>
+  );
+}
+
+/**
+ * WhatsApp sign-in, the way the old store offers it: the number on the account
+ * gets a code, and the code signs the customer in. The wording of the labels is
+ * the old page's own ("رقم الواتساب", "إعادة إرسال رمز التحقق").
+ */
+export function WhatsAppLogin() {
+  const [requestState, requestAction, requesting] = useActionState(requestOtp, initial);
+  const [verifyState, verifyAction, verifying] = useActionState(verifyOtp, initial);
+  const [open, setOpen] = useState(false);
+
+  if (!open) {
+    return (
+      <Button type="button" variant="outline" size="lg" className="w-full" onClick={() => setOpen(true)}>
+        الدخول بواسطة الواتساب
+      </Button>
+    );
+  }
+
+  return (
+    <div className="space-y-4 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
+      <form action={requestAction} className="space-y-3" noValidate>
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-ink-soft">رقم الواتساب</span>
+          <Input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="968XXXXXXXX" dir="ltr" required />
+        </label>
+        <ErrorNote message={requestState.error} />
+        <Button type="submit" size="md" className="w-full" disabled={requesting}>
+          {requesting ? "بيتبعت…" : "إرسال رمز التحقق"}
+        </Button>
+      </form>
+
+      {requestState.otpToken ? (
+        <form action={verifyAction} className="space-y-3 border-t border-line pt-3" noValidate>
+          <input type="hidden" name="otpToken" value={requestState.otpToken} />
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-ink-soft">رمز التحقق</span>
+            <Input name="code" type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" required />
+          </label>
+          {requestState.notice ? <p className="text-xs text-brand-700">{requestState.notice}</p> : null}
+          <ErrorNote message={verifyState.error} />
+          <Button type="submit" size="md" className="w-full" disabled={verifying}>
+            {verifying ? "بيتحقق…" : "دخول"}
+          </Button>
+          <p className="text-center text-xs text-muted">
+            <button type="submit" className="underline-offset-4 hover:underline">
+              إعادة إرسال رمز التحقق
+            </button>
+          </p>
+        </form>
+      ) : null}
+    </div>
   );
 }
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { translator } from "@/lib/i18n/dictionaries";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { LocaleLink } from "@/lib/i18n/link";
-import { LoginForm } from "@/components/store/account-forms";
+import { LoginForm, WhatsAppLogin } from "@/components/store/account-forms";
 
 export async function generateMetadata({
   params,
@@ -20,6 +20,10 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
       <p className="mt-1 text-sm text-muted">{t("ادخل بنفس البريد وكلمة السر بتاعت حسابك في المتجر.")}</p>
       <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5">
         <LoginForm />
+      </div>
+
+      <div className="mt-4">
+        <WhatsAppLogin />
       </div>
       {/* There is no reset email yet, so the way back into an account is a
           person, not a form that would silently do nothing. */}
