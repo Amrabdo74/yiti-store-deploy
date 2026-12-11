@@ -3,6 +3,22 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminOrders, adminState } from "@/lib/api/admin";
+import {
+  EmptyState,
+  ErrorNote,
+  MobileRow,
+  PageHeader,
+  StatusPill,
+  btnPrimary,
+  btnSecondary,
+  input,
+  orderTone,
+  tableHead,
+  tableWrap,
+  td,
+  th,
+  trHover,
+} from "../ui";
 
 export const metadata: Metadata = { title: "الطلبات" };
 export const instant = false;
@@ -14,7 +30,14 @@ function money(value: number, currency: string) {
 }
 
 function when(iso: string) {
-  return new Date(iso).toISOString().slice(0, 16).replace("T", " ");
+  const value = new Date(iso);
+  const date = value.toISOString().slice(0, 10);
+  const time = value.toISOString().slice(11, 16);
+  return `${date} ${time}`;
+}
+
+function statusName(row: { statusId: number; statusName: string }) {
+  return row.statusName || "لم تُحدَّد الحالة";
 }
 
 export default async function AdminOrdersPage({ searchParams }: Props) {
@@ -37,89 +60,115 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
 
   const perPage = 25;
   const pages = data ? Math.max(1, Math.ceil(data.total / perPage)) : 1;
+  const rows = data?.rows ?? [];
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">الطلبات</h1>
-          <p className="mt-1 text-sm text-muted">{data ? `${data.total} طلب` : "تعذّر قراءة الطلبات"}</p>
-        </div>
-        <form action="/admin/orders" className="flex items-center gap-2">
-          <input
-            name="q"
-            defaultValue={q ?? ""}
-            placeholder="رقم الطلب أو اسم العميل أو بريده"
-            className="w-64 rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm"
-          />
-          <button type="submit" className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm hover:bg-canvas">
-            بحث
-          </button>
-        </form>
-      </div>
+      <PageHeader
+        title="الطلبات"
+        meta={data ? `${data.total} طلب` : "—"}
+        action={
+          <form action="/admin/orders" className="flex w-full items-center gap-2 sm:w-auto">
+            <input
+              name="q"
+              defaultValue={q ?? ""}
+              placeholder="رقم الطلب أو اسم العميل أو بريده"
+              className={`${input} sm:w-72`}
+            />
+            <button type="submit" className={btnSecondary}>
+              بحث
+            </button>
+          </form>
+        }
+      />
 
-      {failed ? (
-        <p className="rounded-[var(--radius-card)] border border-accent-100 bg-accent-100/40 px-3 py-2 text-sm text-accent-600">
-          تعذّر تحميل الطلبات. جرّب تحديث الصفحة.
-        </p>
+      {failed ? <ErrorNote>تعذّر تحميل الطلبات. جرّب تحديث الصفحة.</ErrorNote> : null}
+
+      {data && rows.length === 0 ? (
+        <EmptyState>{q ? `مفيش طلبات مطابقة لـ«${q}».` : "مفيش طلبات لسه."}</EmptyState>
       ) : null}
 
-      <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface">
-        <table className="w-full min-w-[760px] text-sm">
-          <thead className="bg-canvas text-xs text-muted">
-            <tr>
-              <th className="px-4 py-2.5 text-start font-medium">رقم الطلب</th>
-              <th className="px-4 py-2.5 text-start font-medium">التاريخ</th>
-              <th className="px-4 py-2.5 text-start font-medium">العميل</th>
-              <th className="px-4 py-2.5 text-start font-medium">الإجمالي</th>
-              <th className="px-4 py-2.5 text-start font-medium">الدفع</th>
-              <th className="px-4 py-2.5 text-start font-medium">الحالة</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {(data?.rows ?? []).map((row) => (
-              <tr key={row.id}>
-                <td className="px-4 py-2.5">
-                  <Link href={`/admin/orders/${row.id}`} className="font-medium text-brand-700 hover:underline">
-                    #{row.id}
-                  </Link>
-                </td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-ink-soft">{when(row.dateAdded)}</td>
-                <td className="px-4 py-2.5 text-ink-soft">
-                  <span className="block text-ink">{row.customer || "—"}</span>
-                  <span className="block text-xs text-muted">{row.email}</span>
-                </td>
-                <td className="whitespace-nowrap px-4 py-2.5 font-medium text-ink">{money(row.total, row.currencyCode)}</td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-ink-soft">{row.paymentMethod || "—"}</td>
-                <td className="whitespace-nowrap px-4 py-2.5">
-                  <span className={row.statusId > 0 ? "text-ink-soft" : "text-muted"}>
-                    {row.statusName || "لم تُحدَّد الحالة"}
-                  </span>
-                </td>
-              </tr>
+      {rows.length > 0 ? (
+        <>
+          <ul className="grid gap-2 md:hidden">
+            {rows.map((row) => (
+              <MobileRow
+                key={row.id}
+                href={`/admin/orders/${row.id}`}
+                title={`طلب ${row.id}`}
+                right={money(row.total, row.currencyCode)}
+                fields={[
+                  { label: "العميل", value: row.customer || "—" },
+                  { label: "التاريخ", value: <span dir="ltr">{when(row.dateAdded)}</span> },
+                  { label: "الدفع", value: row.paymentMethod || "—" },
+                  {
+                    label: "الحالة",
+                    value: (
+                      <StatusPill tone={orderTone(row.statusId, row.statusName)}>
+                        {statusName(row)}
+                      </StatusPill>
+                    ),
+                  },
+                ]}
+              />
             ))}
-            {data && data.rows.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-sm text-muted">
-                  مفيش طلبات مطابقة.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+
+          <div className={`hidden md:block ${tableWrap}`}>
+            <table className="w-full text-sm">
+              <thead className={tableHead}>
+                <tr>
+                  <th className={th}>الطلب</th>
+                  <th className={th}>التاريخ</th>
+                  <th className={th}>العميل</th>
+                  <th className={`${th} text-start`}>الإجمالي</th>
+                  <th className={th}>الدفع</th>
+                  <th className={th}>الحالة</th>
+                  <th className={`${th} w-16`} />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rows.map((row) => (
+                  <tr key={row.id} className={trHover}>
+                    <td className={`${td} font-medium text-brand-700`}>{row.id}</td>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr">{when(row.dateAdded)}</td>
+                    <td className={td}>
+                      <span className="block text-ink">{row.customer || "—"}</span>
+                      <span className="block text-xs text-muted">{row.email}</span>
+                    </td>
+                    <td className={`${td} whitespace-nowrap font-medium text-ink`}>
+                      {money(row.total, row.currencyCode)}
+                    </td>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`}>{row.paymentMethod || "—"}</td>
+                    <td className={td}>
+                      <StatusPill tone={orderTone(row.statusId, row.statusName)}>{statusName(row)}</StatusPill>
+                    </td>
+                    <td className={td}>
+                      <Link href={`/admin/orders/${row.id}`} className="text-xs text-brand-700 hover:underline">
+                        عرض
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
 
       {pages > 1 ? (
         <div className="flex items-center justify-between text-sm text-ink-soft">
-          <span>صفحة {current} من {pages}</span>
+          <span className="text-xs text-muted">
+            صفحة {current} من {pages}
+          </span>
           <div className="flex gap-2">
             {current > 1 ? (
-              <Link className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-1.5" href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), page: String(current - 1) }).toString()}`}>
+              <Link className={btnSecondary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), page: String(current - 1) }).toString()}`}>
                 السابق
               </Link>
             ) : null}
             {current < pages ? (
-              <Link className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-1.5" href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), page: String(current + 1) }).toString()}`}>
+              <Link className={btnPrimary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), page: String(current + 1) }).toString()}`}>
                 التالي
               </Link>
             ) : null}

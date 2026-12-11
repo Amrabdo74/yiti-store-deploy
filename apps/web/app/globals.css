@@ -36,6 +36,16 @@
   --color-accent-500: #b4643a;
   --color-accent-600: #97502c;
 
+  /* Semantic status colours, one pair per meaning. */
+  --color-ok-100: #e3f2e9;
+  --color-ok-700: #14653f;
+  --color-warn-100: #fbeed2;
+  --color-warn-700: #7d5300;
+  --color-info-100: #e4ecfa;
+  --color-info-700: #1f4b8f;
+  --color-danger-100: #fbe5e2;
+  --color-danger-700: #96302a;
+
   --radius-card: 1rem;
   --radius-control: 0.625rem;
 }
