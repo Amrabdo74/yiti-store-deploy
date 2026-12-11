@@ -77,14 +77,8 @@ export default async function CouponsPage({ searchParams }: Props) {
             <span className={`mb-1 block ${fieldLabel}`}>عدد الاستخدامات</span>
             <input name="usesTotal" type="number" min="0" defaultValue="0" dir="ltr" className={input} />
           </label>
-          <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>من تاريخ</span>
-            <DateField name="dateStart" label="من تاريخ" />
-          </label>
-          <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>إلى تاريخ</span>
-            <DateField name="dateEnd" label="إلى تاريخ" />
-          </label>
+          <DateField name="dateStart" label="من تاريخ" />
+          <DateField name="dateEnd" label="إلى تاريخ" />
           <div className="flex flex-wrap items-center gap-4 border-t border-line pt-3 sm:col-span-2 lg:col-span-3">
             <label className="flex items-center gap-2 text-sm text-ink-soft">
               <input type="checkbox" name="status" defaultChecked className="size-4" />
