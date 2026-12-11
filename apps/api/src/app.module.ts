@@ -7,9 +7,10 @@ import { HealthController } from "./common/health.controller";
 import { OrdersModule } from "./orders/orders.module";
 import { PaymentsController } from "./payments/payments.controller";
 import { MediaController } from "./media.controller";
+import { StoreFormsController } from "./store/store.controller";
 
 @Module({
   imports: [CatalogModule, AuthModule, OrdersModule, AdminModule, AccountModule],
-  controllers: [HealthController, PaymentsController, MediaController],
+  controllers: [HealthController, PaymentsController, MediaController, StoreFormsController],
 })
 export class AppModule {}

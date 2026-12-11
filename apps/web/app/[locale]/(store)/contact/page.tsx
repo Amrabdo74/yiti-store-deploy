@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
+import { ContactForm } from "@/components/store/contact-form";
 import { siteConfig } from "@/lib/site";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { translator } from "@/lib/i18n/dictionaries";
@@ -17,8 +18,8 @@ const { contact } = siteConfig;
 
 /**
  * Contact page: the same details the old store publishes, under its own
- * heading. The old page also carries a message form; there is no mail delivery
- * behind it yet, so the page shows the ways to reach the store instead.
+ * heading, and the message form the old page carries. A message is stored in
+ * the store's own database and read from the dashboard.
  */
 export default async function ContactPage({ params }: { params: Promise<{ locale: string }> }) {
   const t = translator(normalizeLocale((await params).locale));
@@ -66,6 +67,22 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
           </section>
         </div>
       </div>
+
+        <section className="mt-8 max-w-2xl rounded-[var(--radius-card)] border border-line bg-surface p-5">
+          <h2 className="text-sm font-semibold text-ink">{t("ابعت لنا رسالة")}</h2>
+          <div className="mt-3">
+            <ContactForm
+              labels={{
+                name: t("الاسم"),
+                email: t("البريد الإلكتروني"),
+                phone: t("رقم الهاتف"),
+                message: t("رسالتك"),
+                send: t("إرسال"),
+                done: t("وصلتنا رسالتك، وهنرد عليك في أقرب وقت."),
+              }}
+            />
+          </div>
+        </section>
     </div>
   );
 }

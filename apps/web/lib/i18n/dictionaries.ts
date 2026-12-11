@@ -8,6 +8,14 @@ import type { Locale } from "./config";
  * which keeps a half-translated screen honest instead of blank.
  */
 const en: Record<string, string> = {
+  "بريدك الإلكتروني": "Your email",
+  "اشترك": "Subscribe",
+  "تم الاشتراك. شكراً!": "Subscribed. Thank you!",
+  "البريد ده مشترك عندنا بالفعل.": "This address is already on our list.",
+  "ابعت لنا رسالة": "Send us a message",
+  "رسالتك": "Your message",
+  "إرسال": "Send",
+  "وصلتنا رسالتك، وهنرد عليك في أقرب وقت.": "We received your message and will get back to you soon.",
   "تعديل بيانات الحساب": "Edit account details",
   "غيّر اسمك أو بريدك أو رقم هاتفك.": "Change your name, email or phone number.",
   "تم حفظ بياناتك.": "Your details were saved.",

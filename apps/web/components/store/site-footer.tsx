@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { LanguageSwitcher } from "./language-switcher";
 import { LocaleLink } from "@/lib/i18n/link";
+import { NewsletterForm } from "./newsletter-form";
 import { translator } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { footerLinks, siteConfig } from "@/lib/site";
@@ -30,19 +31,19 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         </div>
 
         <div className="space-y-3">
-          {/* The old store had a newsletter form here. There is no mailing list
-              behind it yet, so this points at the contact page instead of
-              collecting an address nothing would read. */}
+          {/* The old store's own newsletter block, writing to its own list. */}
           <p className="text-sm font-semibold text-white">{t("النشرة البريدية")}</p>
           <p className="max-w-xs text-xs leading-6 text-white/60">
             {t("تابع آخر الأخبار والعروض الترويجية عن طريق الاشتراك في نشرتنا الإخبارية")}
           </p>
-          <LocaleLink
-            href="/contact"
-            className="inline-block rounded-[var(--radius-control)] border border-white/30 px-3 py-1.5 text-xs text-white/90 transition-colors hover:bg-white/10"
-          >
-            {t("تواصل معنا")}
-          </LocaleLink>
+          <NewsletterForm
+            labels={{
+              placeholder: t("بريدك الإلكتروني"),
+              button: t("اشترك"),
+              done: t("تم الاشتراك. شكراً!"),
+              already: t("البريد ده مشترك عندنا بالفعل."),
+            }}
+          />
         </div>
 
         <div className="space-y-3">
