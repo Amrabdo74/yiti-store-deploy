@@ -214,6 +214,8 @@ export type NewOrder = {
     totalFils: number;
   }[];
   subtotalFils: number;
+  /** Coupon discount in fils; 0 when no coupon was used. */
+  discountFils: number;
   /** Flat shipping taken from the store's settings, in fils. */
   shippingFils: number;
   shippingTitle: string;
@@ -334,7 +336,7 @@ export async function createOrder(order: NewOrder): Promise<number> {
         shipping_method: order.shippingTitle,
         shipping_code: order.shippingCode,
         comment: text(order.notes),
-        total: (order.subtotalFils + order.shippingFils) / 1000,
+        total: (order.subtotalFils - order.discountFils + order.shippingFils) / 1000,
         affiliate_id: 0,
         commission: 0,
         marketing_id: 0,
@@ -378,6 +380,17 @@ export async function createOrder(order: NewOrder): Promise<number> {
           value: order.subtotalFils / 1000,
           sort_order: 1,
         },
+        ...(order.discountFils > 0
+          ? [
+              {
+                order_id: created.order_id,
+                code: "coupon",
+                title: "الخصم",
+                value: -order.discountFils / 1000,
+                sort_order: 2,
+              },
+            ]
+          : []),
         ...(order.shippingFils > 0
           ? [
               {
@@ -385,7 +398,7 @@ export async function createOrder(order: NewOrder): Promise<number> {
                 code: "shipping",
                 title: order.shippingTitle,
                 value: order.shippingFils / 1000,
-                sort_order: 2,
+                sort_order: 3,
               },
             ]
           : []),
@@ -393,7 +406,7 @@ export async function createOrder(order: NewOrder): Promise<number> {
           order_id: created.order_id,
           code: "total",
           title: "الإجمالي",
-          value: (order.subtotalFils + order.shippingFils) / 1000,
+          value: (order.subtotalFils - order.discountFils + order.shippingFils) / 1000,
           sort_order: 9,
         },
       ],

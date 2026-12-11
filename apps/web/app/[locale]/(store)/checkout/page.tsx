@@ -3,7 +3,7 @@
 import { LocaleLink } from "@/lib/i18n/link";
 import { Price } from "@/components/store/price";
 import { useT } from "@/lib/i18n/context";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/store/empty-state";
@@ -17,7 +17,7 @@ import {
   type CheckoutErrors,
   type CheckoutFields,
 } from "@yiti/shared";
-import { placeOrder, type CheckoutState } from "./actions";
+import { placeOrder, previewCoupon, type CheckoutState, type CouponPreview } from "./actions";
 
 const FIELDS: {
   name: keyof CheckoutFields;
@@ -57,7 +57,15 @@ export default function CheckoutPage() {
     };
   }, [locale]);
 
-  const orderTotal = totals.subtotal + (shipping?.cost ?? 0);
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState<CouponPreview | null>(null);
+  const [couponPending, startCoupon] = useTransition();
+
+  // The discount only ever comes back from the API, which reads the coupon and
+  // the catalogue prices itself.
+  const discount = coupon?.valid ? coupon.discount : 0;
+  const shippingCost = coupon?.valid ? coupon.shipping : shipping?.cost ?? 0;
+  const orderTotal = totals.subtotal + shippingCost - discount;
   const [fields, setFields] = useState<CheckoutFields>(emptyCheckout);
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const [state, submit, pending] = useActionState<CheckoutState, FormData>(placeOrder, {});
@@ -118,6 +126,7 @@ export default function CheckoutPage() {
           className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5"
         >
           <input type="hidden" name="items" value={itemsPayload} />
+          <input type="hidden" name="couponCode" value={coupon?.valid ? coupon.code : ""} />
           <div className="grid gap-4 sm:grid-cols-2">
             {FIELDS.map((field) => (
               <label
@@ -219,10 +228,16 @@ export default function CheckoutPage() {
               <dt className="text-muted">{t("الإجمالي الفرعي")}</dt>
               <dd className="text-ink-soft"><Price value={totals.subtotal} /></dd>
             </div>
-            {shipping ? (
+            {shipping || coupon?.valid ? (
               <div className="flex items-center justify-between">
-                <dt className="text-muted">{t(shipping.title)}</dt>
-                <dd className="text-ink-soft"><Price value={shipping.cost} /></dd>
+                <dt className="text-muted">{t(shipping?.title ?? "الشحن")}</dt>
+                <dd className="text-ink-soft"><Price value={shippingCost} /></dd>
+              </div>
+            ) : null}
+            {coupon?.valid ? (
+              <div className="flex items-center justify-between">
+                <dt className="text-muted">{t("خصم الكوبون")} ({coupon.code})</dt>
+                <dd className="text-brand-800">-<Price value={coupon.discount} /></dd>
               </div>
             ) : null}
             <div className="flex items-center justify-between text-base">
@@ -230,6 +245,41 @@ export default function CheckoutPage() {
               <dd className="font-semibold text-brand-800"><Price value={orderTotal} /></dd>
             </div>
           </dl>
+          <div className="mt-4 border-t border-line pt-3">
+            <label className="block text-xs font-medium text-ink-soft" htmlFor="coupon-code">
+              {t("كود الخصم")}
+            </label>
+            <div className="mt-1.5 flex gap-2">
+              <Input
+                id="coupon-code"
+                value={couponCode}
+                onChange={(event) => setCouponCode(event.target.value)}
+                placeholder={t("اكتب الكود")}
+                className="min-w-0 flex-1"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={couponPending || couponCode.trim() === ""}
+                onClick={() =>
+                  startCoupon(async () => {
+                    const result = await previewCoupon(couponCode.trim(), itemsPayload);
+                    setCoupon(result);
+                  })
+                }
+              >
+                {couponPending ? t("بيتحقق…") : t("تطبيق")}
+              </Button>
+            </div>
+            {coupon && !coupon.valid ? (
+              <p className="mt-1.5 text-xs text-accent-600">{coupon.reason}</p>
+            ) : null}
+            {coupon?.valid ? (
+              <p className="mt-1.5 text-xs text-brand-800">{t("تم تطبيق الكوبون.")}</p>
+            ) : null}
+          </div>
+
           <LocaleLink
             href="/cart"
             className="mt-4 block text-center text-xs text-muted underline-offset-4 hover:text-ink hover:underline"

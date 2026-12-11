@@ -7,6 +7,14 @@ import { dbWritesEnabled } from "../common/flags";
 import { logFailure } from "../common/log";
 import { getCustomerProfile, getOrderForCustomer, listOrdersForCustomer } from "../queries/customers";
 import { getFlatShippingQuote } from "../queries/settings";
+import {
+  couponUses,
+  findCouponByCode,
+  productCategoryMap,
+  recordCouponUse,
+  type CouponRecord,
+} from "../queries/coupons";
+import { applyCoupon } from "./coupon";
 import { OutOfStockError, createOrder, getCatalogRows } from "../queries/orders";
 import { parseCartRequest, priceCart, type PricedOrder } from "./pricing";
 
@@ -53,7 +61,78 @@ export class OrdersService {
     };
   }
 
-  async placeOrder(input: PlaceOrderInput, customerId: number | null): Promise<{ orderId: number }> {
+  /**
+   * Checks a coupon against the current cart and returns what it would take off.
+   *
+   * The discount is computed here from the catalogue prices, never from
+   * anything the browser sends, and the same call runs again when the order is
+   * placed so a stale preview cannot be spent.
+   */
+  async couponPreview(code: string, items: unknown, customerId: number | null) {
+    const requests = parseCartRequest(items);
+    const priced = await this.price(requests);
+    const language = await this.language.resolve();
+    const shipping = await getFlatShippingQuote(language.id);
+    const shippingFils = shipping.enabled ? Math.round(shipping.cost * 1000) : 0;
+
+    const resolved = await this.resolveCoupon(code, priced, shippingFils, customerId);
+    if (!resolved.ok) return { valid: false, reason: resolved.reason };
+
+    return {
+      valid: true,
+      code: resolved.coupon.code,
+      discount: toRials(resolved.discountFils),
+      freeShipping: resolved.freeShipping,
+      shipping: toRials(resolved.shippingFils),
+      subtotal: toRials(priced.subtotalFils),
+      total: toRials(priced.subtotalFils - resolved.discountFils + resolved.shippingFils),
+    };
+  }
+
+  /** Reads the coupon, applies the rules to this cart, and returns the result. */
+  private async resolveCoupon(
+    code: string,
+    priced: PricedOrder,
+    shippingFils: number,
+    customerId: number | null,
+  ): Promise<
+    | { ok: true; coupon: CouponRecord; discountFils: number; freeShipping: boolean; shippingFils: number }
+    | { ok: false; reason: string }
+  > {
+    const coupon = await findCouponByCode(code);
+    if (!coupon) return { ok: false, reason: "الكوبون مش موجود." };
+
+    const [uses, categoryMap] = await Promise.all([
+      couponUses(coupon.id, customerId),
+      productCategoryMap(priced.lines.map((line) => line.productId)),
+    ]);
+
+    const result = applyCoupon(coupon, {
+      lines: priced.lines.map((line) => ({
+        productId: line.productId,
+        categoryIds: categoryMap.get(line.productId) ?? [],
+        totalFils: line.totalFils,
+      })),
+      subtotalFils: priced.subtotalFils,
+      shippingFils,
+      customerId,
+      usesSoFar: uses,
+    });
+
+    if (!result.ok) return result;
+    return {
+      ok: true,
+      coupon,
+      discountFils: result.discountFils,
+      freeShipping: result.freeShipping,
+      shippingFils: result.shippingFils,
+    };
+  }
+
+  async placeOrder(
+    input: PlaceOrderInput & { couponCode?: string },
+    customerId: number | null,
+  ): Promise<{ orderId: number }> {
     const errors = validateCheckout(input.fields);
     if (!isValid(errors)) {
       throw apiError(400, "invalid_fields", Object.values(errors)[0] ?? "راجع بيانات الطلب.");
@@ -78,8 +157,20 @@ export class OrdersService {
       }
 
       const shipping = await getFlatShippingQuote(language.id);
-      const shippingFils = shipping.enabled ? Math.round(shipping.cost * 1000) : 0;
+      let shippingFils = shipping.enabled ? Math.round(shipping.cost * 1000) : 0;
       const profile = customerId === null ? null : await getCustomerProfile(customerId);
+
+      // The coupon is checked again here, against the same catalogue prices, so
+      // a preview from an earlier cart cannot be spent.
+      let discountFils = 0;
+      let couponId: number | null = null;
+      if (input.couponCode && input.couponCode.trim() !== "") {
+        const resolved = await this.resolveCoupon(input.couponCode, priced, shippingFils, profile?.id ?? null);
+        if (!resolved.ok) throw apiError(400, "invalid_coupon", resolved.reason);
+        discountFils = resolved.discountFils;
+        shippingFils = resolved.shippingFils;
+        couponId = resolved.coupon.id;
+      }
       const [firstname, ...rest] = input.fields.name.split(/\s+/);
       const lastname = rest.join(" ") || firstname;
 
@@ -99,10 +190,20 @@ export class OrdersService {
         userAgent: "",
         lines: priced.lines,
         subtotalFils: priced.subtotalFils,
+        discountFils,
         shippingFils,
         shippingTitle: shipping.title,
         shippingCode: shipping.code,
       });
+
+      if (couponId !== null) {
+        await recordCouponUse({
+          couponId,
+          orderId,
+          customerId: profile?.id ?? 0,
+          amount: discountFils / 1000,
+        });
+      }
 
       return { orderId };
     } catch (error) {

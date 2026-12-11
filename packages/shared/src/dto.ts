@@ -40,6 +40,8 @@ export const checkoutFieldsSchema = z.object({
 export const placeOrderSchema = z.object({
   items: cartItemsSchema,
   fields: checkoutFieldsSchema,
+  /** Optional coupon code; the API checks it again before it is applied. */
+  couponCode: z.string().trim().max(20).optional(),
 });
 
 export const productSortSchema = z.enum(["newest", "price-asc", "price-desc", "popular"]);

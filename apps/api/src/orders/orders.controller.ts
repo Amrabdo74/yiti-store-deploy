@@ -19,6 +19,16 @@ export class OrdersController {
     return this.orders.priceCartFor(items);
   }
 
+  @Post("cart/coupon")
+  @UseGuards(OptionalSessionGuard)
+  coupon(@Body() body: unknown, @CurrentCustomer() customerId: number | null) {
+    const input = parseWith(
+      z.object({ code: z.string().trim().min(1).max(20), items: cartItemsSchema }),
+      body,
+    );
+    return this.orders.couponPreview(input.code, input.items, customerId);
+  }
+
   @Post("orders")
   @UseGuards(OptionalSessionGuard)
   place(@Body() body: unknown, @CurrentCustomer() customerId: number | null) {

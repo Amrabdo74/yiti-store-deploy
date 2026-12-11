@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { isValid, validateCheckout, type CheckoutFields } from "@yiti/shared";
 import { ApiError } from "@/lib/api/client";
-import { placeOrderRequest } from "@/lib/api/orders";
+import { couponPreviewRequest, placeOrderRequest } from "@/lib/api/orders";
 import { logFailure } from "@/lib/log";
 import { authToken } from "@/lib/session";
 
@@ -46,9 +46,11 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
 
   const token = await authToken();
 
+  const couponCode = text(formData, "couponCode");
+
   let orderId: number;
   try {
-    ({ orderId } = await placeOrderRequest({ items, fields }, token));
+    ({ orderId } = await placeOrderRequest({ items, fields, ...(couponCode ? { couponCode } : {}) }, token));
   } catch (error) {
     if (error instanceof ApiError) {
       if (error.problems && error.problems.length > 0) return { problems: error.problems };
@@ -60,4 +62,28 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
 
   if (token) redirect(`/account/orders/${orderId}`);
   return { orderId };
+}
+
+export type CouponPreview =
+  | { valid: true; code: string; discount: number; shipping: number; total: number; freeShipping: boolean }
+  | { valid: false; reason: string };
+
+/** Checks a coupon against the current cart; the order re-checks it again. */
+export async function previewCoupon(code: string, items: string): Promise<CouponPreview> {
+  let parsed: { productId: number; quantity: number }[];
+  try {
+    const raw: unknown = JSON.parse(items || "[]");
+    parsed = Array.isArray(raw) ? (raw as { productId: number; quantity: number }[]) : [];
+  } catch {
+    return { valid: false, reason: "السلة مش مقروءة." };
+  }
+  if (parsed.length === 0) return { valid: false, reason: "السلة فاضية." };
+
+  try {
+    return await couponPreviewRequest(code, parsed, await authToken());
+  } catch (error) {
+    if (error instanceof ApiError) return { valid: false, reason: error.message };
+    logFailure("checkout:coupon", error);
+    return { valid: false, reason: "تعذّر التحقق من الكوبون. جرّب تاني." };
+  }
 }
