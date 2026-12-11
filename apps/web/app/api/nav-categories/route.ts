@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { connection } from "next/server";
 import { getDefaultLanguage } from "@/lib/api/languages";
 import { getTopLevelCategories } from "@/lib/api/categories";
 import { logFailure } from "@/lib/log";
@@ -9,9 +10,10 @@ import { logFailure } from "@/lib/log";
  * Read on demand from the page's own API rather than at build time, so the
  * drawer always shows the live catalogue and the header stays static.
  */
-export const dynamic = "force-dynamic";
-
 export async function GET() {
+  // Per-request data: this route must not be cached at build time.
+  await connection();
+
   try {
     const language = await getDefaultLanguage();
     if (!language) return NextResponse.json({ categories: [] });

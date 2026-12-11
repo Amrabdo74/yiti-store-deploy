@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CartLink } from "./cart-link";
 
@@ -23,17 +22,15 @@ const LINKS = [
  * and on any route change, and it locks the page scroll while it is open.
  */
 export function MobileNav() {
-  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [categories, setCategories] = useState<NavCategory[] | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
 
-  // Any navigation closes the drawer and the search field.
-  useEffect(() => {
+  const closeAll = () => {
     setMenuOpen(false);
     setSearchOpen(false);
-  }, [pathname]);
+  };
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -108,7 +105,7 @@ export function MobileNav() {
         </svg>
       </button>
 
-      <Link href="/account" aria-label="حسابي" className={iconClass}>
+      <Link href="/account" aria-label="حسابي" onClick={closeAll} className={iconClass}>
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
           <circle cx="10" cy="7" r="3.2" stroke="currentColor" strokeWidth="1.6" />
           <path d="M4 17c0-3 2.7-4.6 6-4.6s6 1.6 6 4.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -122,6 +119,7 @@ export function MobileNav() {
           action="/search"
           method="get"
           role="search"
+          onSubmit={closeAll}
           className="absolute inset-x-0 top-full border-b border-brand-900/40 bg-brand-900 px-4 py-3"
         >
           <label htmlFor="mobile-search" className="sr-only">
@@ -189,6 +187,7 @@ export function MobileNav() {
                     <li key={category.id}>
                       <Link
                         href={`/category/${category.id}`}
+                        onClick={closeAll}
                         className="block rounded-[var(--radius-control)] px-2 py-2 text-sm text-ink-soft hover:bg-canvas hover:text-ink"
                       >
                         {category.name}
@@ -205,6 +204,7 @@ export function MobileNav() {
                     <li key={link.href}>
                       <Link
                         href={link.href}
+                        onClick={closeAll}
                         className="block rounded-[var(--radius-control)] px-2 py-2 text-sm text-ink-soft hover:bg-canvas hover:text-ink"
                       >
                         {link.label}
