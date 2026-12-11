@@ -15,6 +15,8 @@ import {
   getOrder,
   listOrders,
   listProducts,
+  getProduct,
+  listCategories,
   listStatuses,
   orderExists,
   statusExists,
@@ -154,6 +156,20 @@ export class AdminService {
       query: query.q,
       page: Number.isFinite(page) ? page : 1,
     });
+  }
+
+  async product(token: string | undefined, productId: number) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    const product = await getProduct(productId, language.id);
+    if (!product) throw apiError(404, "not_found", "المنتج مش موجود.");
+    return product;
+  }
+
+  async categories(token: string | undefined) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    return listCategories(language.id);
   }
 
   private async requireAdmin(token: string | undefined): Promise<void> {

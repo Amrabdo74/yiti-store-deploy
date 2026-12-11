@@ -342,3 +342,67 @@ export async function orderExists(orderId: number): Promise<boolean> {
   const row = await db.order.findUnique({ where: { order_id: orderId }, select: { order_id: true } });
   return row !== null;
 }
+
+export type AdminProductDetail = {
+  id: number;
+  name: string;
+  description: string;
+  model: string;
+  sku: string;
+  price: number;
+  quantity: number;
+  status: boolean;
+  image: string | null;
+  categoryIds: number[];
+  dateAdded: string;
+};
+
+/** One product, as the edit form needs it. */
+export async function getProduct(productId: number, languageId: number): Promise<AdminProductDetail | null> {
+  const row = await db.product.findUnique({
+    where: { product_id: productId },
+    select: {
+      product_id: true,
+      model: true,
+      sku: true,
+      price: true,
+      quantity: true,
+      status: true,
+      image: true,
+      date_added: true,
+      productDescriptions: { where: { language_id: languageId }, select: { name: true, description: true }, take: 1 },
+      productToCategories: { select: { category_id: true } },
+    },
+  });
+  if (!row) return null;
+  return {
+    id: row.product_id,
+    name: row.productDescriptions[0]?.name ?? "",
+    description: row.productDescriptions[0]?.description ?? "",
+    model: row.model,
+    sku: row.sku,
+    price: Number(row.price),
+    quantity: row.quantity,
+    status: row.status,
+    image: row.image,
+    categoryIds: row.productToCategories.map((entry) => entry.category_id),
+    dateAdded: row.date_added?.toISOString() ?? "",
+  };
+}
+
+/** The category tree names, for the product form's picker. */
+export async function listCategories(languageId: number): Promise<{ id: number; name: string; parentId: number }[]> {
+  const rows = await db.category.findMany({
+    select: {
+      category_id: true,
+      parent_id: true,
+      categoryDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
+    },
+    orderBy: { category_id: "asc" },
+  });
+  return rows.map((row) => ({
+    id: row.category_id,
+    name: row.categoryDescriptions[0]?.name ?? "",
+    parentId: row.parent_id,
+  }));
+}

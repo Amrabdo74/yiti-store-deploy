@@ -65,6 +65,18 @@ export class AdminController {
     return this.admin.changeStatus(this.token(authorization), orderId, body);
   }
 
+  @Get("products/:id")
+  product(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    const productId = num(id);
+    if (productId === undefined) throw apiError(404, "not_found", "المنتج مش موجود.");
+    return this.admin.product(this.token(authorization), productId);
+  }
+
+  @Get("categories")
+  categories(@Headers("authorization") authorization?: string) {
+    return this.admin.categories(this.token(authorization));
+  }
+
   @Get("products")
   products(
     @Headers("authorization") authorization: string | undefined,
