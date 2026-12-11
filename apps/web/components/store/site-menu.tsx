@@ -121,33 +121,34 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
 
                     return (
                       <li key={category.id} className="border-b border-line/60 last:border-0">
-                        <div className="flex items-center">
+                        {/* The whole row is the control: the name opens a parent and
+                            navigates a leaf, the chevron is only its indicator. */}
+                        {hasChildren ? (
+                          <button
+                            type="button"
+                            onClick={() => setExpanded(isOpen ? null : category.id)}
+                            aria-expanded={isOpen}
+                            className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-2 py-2.5 text-start text-sm text-ink-soft transition-colors hover:bg-canvas hover:text-ink active:bg-canvas"
+                          >
+                            <span>{category.name}</span>
+                            <svg
+                              viewBox="0 0 20 20"
+                              fill="none"
+                              aria-hidden="true"
+                              className={`h-4 w-4 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                            >
+                              <path d="M5 8l5 5 5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </button>
+                        ) : (
                           <Link
                             href={`/category/${category.id}`}
                             onClick={() => setOpen(false)}
-                            className="flex-1 px-2 py-2.5 text-sm text-ink-soft hover:text-ink"
+                            className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-2 py-2.5 text-sm text-ink-soft transition-colors hover:bg-canvas hover:text-ink active:bg-canvas"
                           >
-                            {category.name}
+                            <span>{category.name}</span>
                           </Link>
-                          {hasChildren ? (
-                            <button
-                              type="button"
-                              onClick={() => setExpanded(isOpen ? null : category.id)}
-                              aria-label={isOpen ? `إغلاق ${category.name}` : `فتح ${category.name}`}
-                              aria-expanded={isOpen}
-                              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-ink-soft hover:bg-canvas"
-                            >
-                              <svg
-                                viewBox="0 0 20 20"
-                                fill="none"
-                                aria-hidden="true"
-                                className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
-                              >
-                                <path d="M5 8l5 5 5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                              </svg>
-                            </button>
-                          ) : null}
-                        </div>
+                        )}
 
                         {hasChildren && isOpen ? (
                           <ul className="pb-2 ps-4">
