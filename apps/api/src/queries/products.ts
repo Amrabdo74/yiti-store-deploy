@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { db } from "../common/db";
 import { getCategorySubtreeIds } from "./categories";
 import { decodeEntitiesOnce } from "../common/html";
@@ -54,23 +54,85 @@ function cardSelect(languageId: number): Prisma.ProductSelect {
     date_added: true,
     manufacturer_id: true,
     productDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
-    // The running specials, so a card can show the old price next to the new
-    // one. OpenCart keeps one row per special with its own date window.
-    productSpecials: {
-      select: { price: true, date_start: true, date_end: true },
-      orderBy: { priority: "asc" },
-    },
   };
 }
 
+type SpecialRow = {
+  product_id: number;
+  price: Prisma.Decimal | string;
+  date_start: string | null;
+  date_end: string | null;
+};
+
+type Special = { price: number; dateStart: Date | null; dateEnd: Date | null };
+
+/**
+ * A date as the old catalogue stores it.
+ *
+ * oc_product_special is full of zero dates ("0000-00-00 00:00:00"). Reading
+ * that column through Prisma as a DateTime throws P2020 and fails the whole
+ * listing, so the value is read as text and parsed here. Anything that is not a
+ * real calendar date means "no bound", which is what the old store showed.
+ */
+function parseLegacyDate(value: string | null): Date | null {
+  if (!value) return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1970 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Specials for a set of products, read in one query.
+ *
+ * Raw SQL on purpose: the date columns cannot be read through Prisma without
+ * the zero-date rows taking down the request, and one bad row must never fail a
+ * page. A row that cannot be read is simply not a special.
+ */
+async function specialsFor(productIds: number[]): Promise<Map<number, Special[]>> {
+  const ids = [...new Set(productIds.filter((id) => id > 0))];
+  if (ids.length === 0) return new Map();
+
+  let rows: SpecialRow[] = [];
+  try {
+    rows = await db.$queryRaw<SpecialRow[]>`
+      SELECT product_id,
+             price,
+             CAST(date_start AS CHAR) AS date_start,
+             CAST(date_end AS CHAR) AS date_end
+      FROM oc_product_special
+      WHERE product_id IN (${Prisma.join(ids)})
+      ORDER BY priority ASC, product_special_id ASC
+    `;
+  } catch {
+    // A specials read is an enhancement, never a reason to lose the product.
+    return new Map();
+  }
+
+  const byProduct = new Map<number, Special[]>();
+  for (const row of rows) {
+    const list = byProduct.get(row.product_id) ?? [];
+    list.push({
+      price: toNumber(row.price),
+      dateStart: parseLegacyDate(row.date_start),
+      dateEnd: parseLegacyDate(row.date_end),
+    });
+    byProduct.set(row.product_id, list);
+  }
+  return byProduct;
+}
+
 /** The first special that is running right now, or null. */
-function activeSpecial(
-  specials: { price: Prisma.Decimal; date_start: Date | null; date_end: Date | null }[],
-  now: Date,
-): { price: Prisma.Decimal } | null {
-  for (const special of specials) {
-    const started = !special.date_start || special.date_start <= now;
-    const running = !special.date_end || special.date_end >= now;
+function activeSpecial(specials: Special[] | undefined, now: Date): Special | null {
+  for (const special of specials ?? []) {
+    const started = !special.dateStart || special.dateStart <= now;
+    const running = !special.dateEnd || special.dateEnd >= now;
     if (started && running) return special;
   }
   return null;
@@ -109,6 +171,57 @@ async function categoryNames(ids: number[], languageId: number): Promise<Map<num
     },
   });
   return new Map(rows.map((row) => [row.category_id, row.categoryDescriptions[0]?.name ?? ""]));
+}
+
+/** Option names and types, read separately for the same reason as manufacturers. */
+async function optionInfoFor(
+  ids: number[],
+  languageId: number,
+): Promise<Map<number, { name: string; type: string }>> {
+  const wanted = [...new Set(ids.filter((id) => id > 0))];
+  if (wanted.length === 0) return new Map();
+
+  const rows = await db.option.findMany({
+    where: { option_id: { in: wanted } },
+    select: {
+      option_id: true,
+      type: true,
+      optionDescriptions: {
+        where: { language_id: languageId },
+        select: { name: true },
+        take: 1,
+      },
+    },
+  });
+
+  return new Map(
+    rows.map((row) => [
+      row.option_id,
+      { name: row.optionDescriptions[0]?.name ?? "", type: row.type },
+    ]),
+  );
+}
+
+/** Option value names, same pattern: a missing row means no name, not a failure. */
+async function optionValueInfo(ids: number[], languageId: number): Promise<Map<number, string>> {
+  const wanted = [...new Set(ids.filter((id) => id > 0))];
+  if (wanted.length === 0) return new Map();
+
+  const rows = await db.optionValue.findMany({
+    where: { option_value_id: { in: wanted } },
+    select: {
+      option_value_id: true,
+      optionValueDescriptions: {
+        where: { language_id: languageId },
+        select: { name: true },
+        take: 1,
+      },
+    },
+  });
+
+  return new Map(
+    rows.map((row) => [row.option_value_id, row.optionValueDescriptions[0]?.name ?? ""]),
+  );
 }
 
 /** Attribute group names and order, read separately for the same reason as manufacturers. */
@@ -208,14 +321,14 @@ function toCard(
     date_added: Date;
     manufacturer_id: number;
     productDescriptions: { name: string }[];
-    productSpecials: { price: Prisma.Decimal; date_start: Date | null; date_end: Date | null }[];
   },
   manufacturer: string | null,
+  specials: Special[] | undefined,
   now: Date,
 ): ProductCard {
   const regular = toNumber(row.price);
-  const special = activeSpecial(row.productSpecials, now);
-  const specialPrice = special ? toNumber(special.price) : null;
+  const special = activeSpecial(specials, now);
+  const specialPrice = special ? special.price : null;
   // A special only counts when it is actually cheaper; the old store keeps
   // expired and zero-value rows around.
   const price = specialPrice !== null && specialPrice > 0 && specialPrice < regular ? specialPrice : regular;
@@ -250,11 +363,16 @@ export async function listProducts(params: ProductListParams): Promise<Paginated
     db.product.count({ where }),
   ]);
 
-  const names = await manufacturerNames(rows.map((row) => row.manufacturer_id));
+  const [names, specials] = await Promise.all([
+    manufacturerNames(rows.map((row) => row.manufacturer_id)),
+    specialsFor(rows.map((row) => row.product_id)),
+  ]);
   const now = new Date();
 
   return {
-    items: rows.map((row) => toCard(row, names.get(row.manufacturer_id) ?? null, now)),
+    items: rows.map((row) =>
+      toCard(row, names.get(row.manufacturer_id) ?? null, specials.get(row.product_id), now),
+    ),
     page,
     perPage,
     total,
@@ -330,42 +448,19 @@ export async function getProduct(
         select: {
           product_option_id: true,
           required: true,
-          option: {
-            select: {
-              option_id: true,
-              type: true,
-              optionDescriptions: {
-                where: { language_id: languageId },
-                select: { name: true },
-                take: 1,
-              },
-            },
-          },
+          option_id: true,
           productOptionValues: {
             select: {
               product_option_value_id: true,
+              option_value_id: true,
               price: true,
               price_prefix: true,
               quantity: true,
-              option_value: {
-                select: {
-                  option_value_id: true,
-                  optionValueDescriptions: {
-                    where: { language_id: languageId },
-                    select: { name: true },
-                    take: 1,
-                  },
-                },
-              },
             },
             orderBy: { product_option_value_id: "asc" },
           },
         },
         orderBy: { product_option_id: "asc" },
-      },
-      productSpecials: {
-        select: { price: true, date_end: true },
-        orderBy: { priority: "asc" },
       },
       productDiscounts: {
         select: { quantity: true, price: true },
@@ -380,7 +475,7 @@ export async function getProduct(
   // Both lookups stay separate from the product row: a 0 manufacturer id or a
   // deleted category has no parent row, and a relation select would turn that
   // into a failed product page instead of a missing label.
-  const [manufacturer, names] = await Promise.all([
+  const [manufacturer, names, productSpecials] = await Promise.all([
     row.manufacturer_id > 0
       ? db.manufacturer.findUnique({
           where: { manufacturer_id: row.manufacturer_id },
@@ -391,6 +486,7 @@ export async function getProduct(
       row.productToCategories.map((link) => link.category_id),
       languageId,
     ),
+    specialsFor([row.product_id]),
   ]);
 
   // Attributes are grouped for display, ordered by the group's sort_order.
@@ -422,19 +518,43 @@ export async function getProduct(
     groups.set(groupId, group);
   }
 
-  const options: ProductOption[] = row.productOptions.map((option) => ({
-    id: option.product_option_id,
-    name: option.option.optionDescriptions[0]?.name ?? "",
-    type: option.option.type,
-    required: option.required,
-    values: option.productOptionValues.map((value) => ({
-      id: value.product_option_value_id,
-      name: value.option_value.optionValueDescriptions[0]?.name ?? "",
-      priceDelta: toNumber(value.price),
-      pricePrefix: value.price_prefix,
-      quantity: value.quantity,
-    })),
-  }));
+  // Options are read as separate lookups. oc_product_option_value carries rows
+  // whose option_value points at nothing, and Prisma fails the whole product
+  // ("Field option_value is required to return data, got null") when the
+  // relation is selected. Here a missing name just drops that value.
+  const [optionInfo, optionValueNames] = await Promise.all([
+    optionInfoFor(row.productOptions.map((option) => option.option_id), languageId),
+    optionValueInfo(
+      row.productOptions.flatMap((option) =>
+        option.productOptionValues.map((value) => value.option_value_id),
+      ),
+      languageId,
+    ),
+  ]);
+
+  const options: ProductOption[] = row.productOptions
+    .map((option) => {
+      const info = optionInfo.get(option.option_id);
+      const values = option.productOptionValues
+        .map((value) => ({
+          id: value.product_option_value_id,
+          name: optionValueNames.get(value.option_value_id) ?? "",
+          priceDelta: toNumber(value.price),
+          pricePrefix: value.price_prefix,
+          quantity: value.quantity,
+        }))
+        .filter((value) => value.name !== "");
+
+      return {
+        id: option.product_option_id,
+        name: info?.name ?? "",
+        type: info?.type ?? "select",
+        required: option.required,
+        values,
+      } satisfies ProductOption;
+    })
+    // An option with no readable value has nothing to pick.
+    .filter((option) => option.values.length > 0);
 
   return {
     id: row.product_id,
@@ -465,9 +585,9 @@ export async function getProduct(
         attributes: group.attributes,
       })),
     options,
-    specials: row.productSpecials.map((special) => ({
-      price: toNumber(special.price),
-      dateEnd: special.date_end ? special.date_end.toISOString() : null,
+    specials: (productSpecials.get(row.product_id) ?? []).map((special) => ({
+      price: special.price,
+      dateEnd: special.dateEnd ? special.dateEnd.toISOString() : null,
     })),
     discounts: row.productDiscounts.map((discount) => ({
       quantity: discount.quantity,
