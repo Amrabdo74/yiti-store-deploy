@@ -50,3 +50,40 @@ export async function deleteAddress(addressId: number): Promise<{ ok: boolean }>
 export async function listCountries(): Promise<CountryRow[]> {
   return apiFetch<CountryRow[]>("/api/countries");
 }
+
+export type ReturnRow = {
+  id: number;
+  orderId: number;
+  productId: number;
+  product: string;
+  quantity: number;
+  opened: boolean;
+  statusName: string;
+  comment: string;
+  dateAdded: string;
+};
+
+export async function listReturns(): Promise<ReturnRow[]> {
+  const token = await authToken();
+  if (!token) return [];
+  return apiFetch<ReturnRow[]>("/api/account/returns", { token });
+}
+
+export async function listReturnReasons(): Promise<{ id: number; name: string }[]> {
+  return apiFetch<{ id: number; name: string }[]>("/api/return-reasons");
+}
+
+export async function createReturnRequest(body: {
+  orderId: number;
+  productId: number;
+  quantity: number;
+  opened: boolean;
+  reasonId: number;
+  comment: string;
+}): Promise<{ returnId: number }> {
+  return apiFetch<{ returnId: number }>("/api/account/returns", {
+    method: "POST",
+    body,
+    token: await authToken(),
+  });
+}
