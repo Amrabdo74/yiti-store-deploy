@@ -63,7 +63,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             />
           </LocaleLink>
 
-          <SearchBox variant="header" className="min-w-0 flex-1 md:min-w-[180px]" />
+          <SearchBox variant="header" className="min-w-0 flex-1 md:min-w-[140px]" />
 
           <nav aria-label={t("التنقل الرئيسي")} className="hidden items-center gap-1 text-sm lg:flex">
             {NAV.map((item) => (
@@ -81,19 +81,19 @@ export function SiteHeader({ locale }: { locale: Locale }) {
 
           <LocaleLink
             href="/account"
-            className="hidden items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white md:flex"
+            className="hidden items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white lg:flex"
           >
             {t("حسابي")}
           </LocaleLink>
           <LocaleLink
             href="/account/login"
-            className="hidden whitespace-nowrap px-2 py-2 text-sm text-white/80 transition-colors hover:text-white md:block"
+            className="hidden whitespace-nowrap px-2 py-2 text-sm text-white/80 transition-colors hover:text-white lg:block"
           >
             {t("تسجيل الدخول")}
           </LocaleLink>
           <LocaleLink
             href="/account/register"
-            className="hidden whitespace-nowrap rounded-[var(--radius-control)] border border-white/30 px-3 py-1.5 text-sm text-white/90 transition-colors hover:bg-white/10 md:block"
+            className="hidden whitespace-nowrap rounded-[var(--radius-control)] border border-white/30 px-3 py-1.5 text-sm text-white/90 transition-colors hover:bg-white/10 lg:block"
           >
             {t("إنشاء حساب")}
           </LocaleLink>
