@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/client";
 import { adminCoupons, adminState } from "@/lib/api/admin";
 import { EmptyState, Notice, PageHeader, StatusPill, btnPrimary, btnSecondary, fieldLabel, input } from "../ui";
 import { createCoupon } from "./actions";
+import { DateField } from "../date-field";
 
 export const metadata: Metadata = { title: "الكوبونات" };
 export const instant = false;
@@ -78,11 +79,11 @@ export default async function CouponsPage({ searchParams }: Props) {
           </label>
           <label className="block">
             <span className={`mb-1 block ${fieldLabel}`}>من تاريخ</span>
-            <input name="dateStart" type="date" dir="ltr" className={input} />
+            <DateField name="dateStart" label="من تاريخ" />
           </label>
           <label className="block">
             <span className={`mb-1 block ${fieldLabel}`}>إلى تاريخ</span>
-            <input name="dateEnd" type="date" dir="ltr" className={input} />
+            <DateField name="dateEnd" label="إلى تاريخ" />
           </label>
           <div className="flex flex-wrap items-end gap-3 sm:col-span-2 lg:col-span-4">
             <label className="flex items-center gap-2 text-sm text-ink-soft">
