@@ -72,11 +72,15 @@ export async function adminSetup(body: {
   );
 }
 
-export async function adminOrders(query: { q?: string; page?: number }) {
+export async function adminOrders(query: { q?: string; page?: number; status?: string }) {
   return apiFetch<{ rows: AdminOrderRow[]; total: number }>("/api/admin/orders", {
     token: await adminToken(),
-    query: { q: query.q, page: query.page },
+    query: { q: query.q, page: query.page, status: query.status },
   });
+}
+
+export async function adminStatuses() {
+  return apiFetch<{ id: number; name: string }[]>("/api/admin/statuses", { token: await adminToken() });
 }
 
 export async function adminOrder(orderId: number) {
@@ -88,10 +92,6 @@ export async function adminProducts(query: { q?: string; page?: number }) {
     token: await adminToken(),
     query: { q: query.q, page: query.page },
   });
-}
-
-export async function adminStatuses() {
-  return apiFetch<{ id: number; name: string }[]>("/api/admin/statuses", { token: await adminToken() });
 }
 
 export async function adminChangeStatus(

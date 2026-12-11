@@ -234,6 +234,16 @@ export type NewOrder = {
  * the order status is 0 ("no status yet") because those ids differ per
  * installation and are not guessed.
  */
+/**
+ * The status a brand new order starts in.
+ *
+ * The old store wrote 0 here from 2023 on, and 0 is not a row in
+ * oc_order_status: 61% of its orders ended up with no status at all. A new order
+ * now starts in "pending" (1) and gets its first history row, the way the old
+ * admin's own orders did.
+ */
+const NEW_ORDER_STATUS_ID = 1;
+
 export async function createOrder(order: NewOrder): Promise<number> {
   const [store, currency, country] = await Promise.all([
     db.store.findFirst({ select: { name: true, url: true } }),
@@ -352,11 +362,23 @@ export async function createOrder(order: NewOrder): Promise<number> {
         forwarded_ip: "",
         user_agent: order.userAgent,
         accept_language: "",
-        order_status_id: 0,
+        order_status_id: NEW_ORDER_STATUS_ID,
         date_added: now,
         date_modified: now,
       },
       select: { order_id: true },
+    });
+
+    await tx.orderHistory.create({
+      data: {
+        order_id: created.order_id,
+        order_status_id: NEW_ORDER_STATUS_ID,
+        notify: false,
+        comment: "",
+        user_id: "",
+        vendor_order_id: "",
+        date_added: now,
+      },
     });
 
     await tx.orderProduct.createMany({

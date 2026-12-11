@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminChangeStatus, adminDeleteOrder, adminEditOrder, adminOrder, adminState, adminStatuses } from "@/lib/api/admin";
 import { DeleteOrderButton } from "./delete-order";
+import { statusLabel } from "../../ui";
 
 export const metadata: Metadata = { title: "تفاصيل الطلب" };
 export const instant = false;
@@ -96,7 +97,7 @@ export default async function AdminOrderPage({ params }: Props) {
         <div className="text-end">
           <div className="text-lg font-semibold text-ink">{money(order.total)}</div>
           <div className={order.statusId > 0 ? "text-sm text-ink-soft" : "text-sm text-muted"}>
-            {order.statusName || "لم تُحدَّد الحالة"}
+            {statusLabel(order.statusId, order.statusName)}
           </div>
           <div className="mt-1 text-xs text-muted">
             {order.invoiceNo > 0
@@ -165,7 +166,7 @@ export default async function AdminOrderPage({ params }: Props) {
               {order.history.map((entry) => (
                 <li key={entry.id} className="border-b border-line pb-2 last:border-0 last:pb-0">
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-ink">{entry.statusName || "لم تُحدَّد الحالة"}</span>
+                    <span className="font-medium text-ink">{statusLabel(entry.statusId, entry.statusName)}</span>
                     <span className="text-xs text-muted">{new Date(entry.dateAdded).toISOString().slice(0, 16).replace("T", " ")}</span>
                   </div>
                   {entry.comment ? <p className="mt-1 text-ink-soft">{entry.comment}</p> : null}

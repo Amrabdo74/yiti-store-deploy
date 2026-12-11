@@ -67,6 +67,16 @@ export function orderTone(statusId: number, name: string): Tone {
   return "neutral";
 }
 
+/**
+ * The name an order's status shows. Status 0 is the old store's own bucket of
+ * orders that never got a status — its admin calls it "missing orders" — and it
+ * is named that way instead of reading as an unknown status.
+ */
+export function statusLabel(statusId: number, name: string): string {
+  if (statusId === 0) return "طلبات مفقودة";
+  return name || "لم تُحدَّد الحالة";
+}
+
 /** A pill for a yes/no flag, such as a product or review being live. */
 export function flagTone(on: boolean): Tone {
   return on ? "ok" : "neutral";

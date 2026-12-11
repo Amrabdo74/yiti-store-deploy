@@ -33,7 +33,7 @@ function Glyph({ name, className = "size-5" }: { name: keyof typeof ICONS; class
  * The admin's navigation: a bar with the sections on a wide screen, and on a
  * phone a menu button that slides the same sections in from the right.
  */
-export function AdminNav({ username }: { username: string }) {
+export function AdminNav() {
   const pathname = usePathname() ?? "";
   const bare = pathname.startsWith("/admin/login") || pathname.startsWith("/admin/setup");
   const [open, setOpen] = useState(false);
@@ -101,19 +101,17 @@ export function AdminNav({ username }: { username: string }) {
                 })}
               </nav>
 
-              <div className="ms-auto flex items-center gap-2">
-                {username ? (
-                  <span className="flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-ink-soft">
-                    <span className="size-1.5 rounded-full bg-brand-500" aria-hidden />
-                    {username}
-                  </span>
-                ) : null}
-                <form action={logout} className="hidden md:block">
-                  <button type="submit" className="rounded-[var(--radius-control)] px-2 py-1.5 text-xs text-muted hover:bg-canvas hover:text-danger-700">
-                    خروج
-                  </button>
-                </form>
-              </div>
+              <form action={logout} className="ms-auto">
+                <button
+                  type="submit"
+                  className="flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line px-2.5 py-1.5 text-xs text-ink-soft hover:border-danger-100 hover:bg-danger-100 hover:text-danger-700"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-4">
+                    <path d="M15 12H4m0 0 3.5-3.5M4 12l3.5 3.5M10 5h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8" />
+                  </svg>
+                  خروج
+                </button>
+              </form>
             </>
           )}
         </div>
@@ -173,12 +171,6 @@ export function AdminNav({ username }: { username: string }) {
             </nav>
 
             <div className="border-t border-line p-3">
-              {username ? (
-                <p className="mb-2 flex items-center gap-1.5 px-1 text-xs text-muted">
-                  <span className="size-1.5 rounded-full bg-brand-500" aria-hidden />
-                  {username}
-                </p>
-              ) : null}
               <form action={logout}>
                 <button type="submit" className="w-full rounded-[var(--radius-control)] border border-line px-3 py-2 text-sm text-danger-700 hover:bg-danger-100">
                   خروج

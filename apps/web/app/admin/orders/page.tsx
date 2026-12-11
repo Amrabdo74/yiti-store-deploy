@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { adminOrders, adminState } from "@/lib/api/admin";
+import { adminOrders, adminState, adminStatuses } from "@/lib/api/admin";
 import {
   EmptyState,
   ErrorNote,
@@ -13,6 +13,7 @@ import {
   btnSecondary,
   input,
   orderTone,
+  statusLabel,
   tableHead,
   tableWrap,
   td,
@@ -23,7 +24,7 @@ import {
 export const metadata: Metadata = { title: "الطلبات" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ q?: string; page?: string }> };
+type Props = { searchParams: Promise<{ q?: string; page?: string; status?: string }> };
 
 function money(value: number, currency: string) {
   return `${value.toFixed(3)} ${currency === "OMR" ? "ر.ع." : currency}`;
@@ -37,7 +38,7 @@ function when(iso: string) {
 }
 
 function statusName(row: { statusId: number; statusName: string }) {
-  return row.statusName || "لم تُحدَّد الحالة";
+  return statusLabel(row.statusId, row.statusName);
 }
 
 export default async function AdminOrdersPage({ searchParams }: Props) {
@@ -46,13 +47,17 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
   if (state.setupRequired) redirect("/admin/setup");
   if (!state.signedIn) redirect("/admin/login");
 
-  const { q, page } = await searchParams;
+  const { q, page, status } = await searchParams;
   const current = Math.max(1, Number(page ?? "1") || 1);
 
   let data: { rows: Awaited<ReturnType<typeof adminOrders>>["rows"]; total: number } | null = null;
+  let statuses: { id: number; name: string }[] = [];
   let failed = false;
   try {
-    data = await adminOrders({ q, page: current });
+    [data, statuses] = await Promise.all([
+      adminOrders({ q, page: current, status }),
+      adminStatuses().catch(() => []),
+    ]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) redirect("/admin/login");
     failed = true;
@@ -68,13 +73,22 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
         title="الطلبات"
         meta={data ? `${data.total} طلب` : "—"}
         action={
-          <form action="/admin/orders" className="flex w-full items-center gap-2 sm:w-auto">
+          <form action="/admin/orders" className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <input
               name="q"
               defaultValue={q ?? ""}
               placeholder="رقم الطلب أو اسم العميل أو بريده"
-              className={`${input} sm:w-72`}
+              className={`${input} sm:w-64`}
             />
+            <select name="status" defaultValue={status ?? ""} className={`${input} sm:w-44`}>
+              <option value="">كل الحالات</option>
+              <option value="0">طلبات مفقودة</option>
+              {statuses.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name}
+                </option>
+              ))}
+            </select>
             <button type="submit" className={btnSecondary}>
               بحث
             </button>
@@ -85,7 +99,9 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
       {failed ? <ErrorNote>تعذّر تحميل الطلبات. جرّب تحديث الصفحة.</ErrorNote> : null}
 
       {data && rows.length === 0 ? (
-        <EmptyState>{q ? `مفيش طلبات مطابقة لـ«${q}».` : "مفيش طلبات لسه."}</EmptyState>
+        <EmptyState>
+          {q || status ? "مفيش طلبات مطابقة للفلتر ده." : "مفيش طلبات لسه."}
+        </EmptyState>
       ) : null}
 
       {rows.length > 0 ? (
@@ -163,12 +179,12 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
           </span>
           <div className="flex gap-2">
             {current > 1 ? (
-              <Link className={btnSecondary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), page: String(current - 1) }).toString()}`}>
+              <Link className={btnSecondary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), page: String(current - 1) }).toString()}`}>
                 السابق
               </Link>
             ) : null}
             {current < pages ? (
-              <Link className={btnPrimary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), page: String(current + 1) }).toString()}`}>
+              <Link className={btnPrimary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), page: String(current + 1) }).toString()}`}>
                 التالي
               </Link>
             ) : null}
