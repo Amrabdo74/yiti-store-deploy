@@ -95,6 +95,23 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
 
   if (submission) rememberSubmission(submission, { orderId, orderToken });
 
+  // Card payment: the shopper goes straight to the gateway from here. The
+  // confirmation screen is only for cash on delivery, because a card order is
+  // not finished until it is paid.
+  if (paymentCode === "thawani") {
+    let payUrl: string | null = null;
+    try {
+      const session = await createPaymentSession(orderId, orderToken);
+      payUrl = session.payUrl;
+    } catch (failure) {
+      logFailure("checkout:pay-session", failure);
+      // The API removes the order and returns the stock when the gateway
+      // refuses, so the shopper is left with nothing half-done.
+      return { error: "تعذّر بدء الدفع بالبطاقة، ومفيش طلب اتسجل. جرّب تاني." };
+    }
+    redirect(payUrl);
+  }
+
   if (token) redirect(`/account/orders/${orderId}`);
   return { orderId, orderToken };
 }

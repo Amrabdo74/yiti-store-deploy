@@ -87,6 +87,8 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       // Store data is per-request; a cached copy would show stale prices.
       cache: "no-store",
+      // A call that never answers must not leave a button spinning forever.
+      signal: AbortSignal.timeout(15_000),
     });
   } catch (error) {
     // The path, never the query: a search term is the visitor's own text.

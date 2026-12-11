@@ -121,6 +121,8 @@ export default function CheckoutPage() {
     );
   }
 
+  // A card order never stops here: the action has already sent the shopper to
+  // the gateway, so this screen is only the cash-on-delivery confirmation.
   if (placedOrderId !== null) {
     return (
       <div className="mx-auto w-full max-w-2xl px-4 py-10">

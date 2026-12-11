@@ -1,4 +1,5 @@
-import { Controller, Get, Headers, Post, Body, Query, UseGuards } from "@nestjs/common";
+import { Controller, Get, Headers, Post, Body, Query, Res, UseGuards } from "@nestjs/common";
+import type { Response } from "express";
 import { z } from "zod";
 import { apiError } from "../common/errors";
 import { logFailure } from "../common/log";
@@ -6,7 +7,7 @@ import { readAdminToken } from "../auth/token";
 import { num, str } from "../common/query";
 import { parseWith } from "../common/zod";
 import { CurrentCustomer, OptionalSessionGuard } from "../auth/session.guard";
-import { readOrderToken } from "./order-token";
+import { createOrderToken, readOrderToken } from "./order-token";
 import { deleteOrder, getOrderForPayment, getOrderLines, releaseOrderStock, setOrderStatus } from "../queries/orders";
 import { createThawaniSession, fetchThawaniSession, getThawaniConfig, paymentFailures } from "./thawani";
 
@@ -175,7 +176,7 @@ export class PaymentsController {
   }
 
   @Get("callback")
-  async callback(@Query() query: Record<string, string>) {
+  async callback(@Query() query: Record<string, string>, @Res() response: Response) {
     const config = await getThawaniConfig();
     if (!config.enabled || config.secretKey === "") throw this.disabled();
 
@@ -208,6 +209,17 @@ export class PaymentsController {
     }
 
     await setOrderStatus(orderId, config.paidStatusId, `Payment made with Thawani, session ${sessionId}`, false);
+
+    // Back to the store, on the order's own page, where the shopper sees the
+    // real status rather than a page of JSON.
+    const token = createOrderToken(order.id, order.customerId);
+    const origin = storefrontOrigin(undefined, undefined, undefined);
+    if (token) {
+      // The shopper is sent back to the order's own page, which shows the real
+      // status, instead of leaving them on a page of JSON.
+      response.redirect(302, `${origin}/order/${token}`);
+      return;
+    }
     return { orderId, paid: true };
   }
 }
