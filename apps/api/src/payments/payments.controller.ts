@@ -4,11 +4,16 @@ import { apiError } from "../common/errors";
 import { logFailure } from "../common/log";
 import { num, str } from "../common/query";
 import { parseWith } from "../common/zod";
-import { CurrentCustomer, SessionGuard } from "../auth/session.guard";
+import { CurrentCustomer, OptionalSessionGuard } from "../auth/session.guard";
+import { readOrderToken } from "./order-token";
 import { getOrderForPayment, getOrderLines, releaseOrderStock, setOrderStatus } from "../queries/orders";
 import { createThawaniSession, fetchThawaniSession, getThawaniConfig } from "./thawani";
 
-const sessionBody = z.object({ orderId: z.number().int().positive() });
+const sessionBody = z.object({
+  orderId: z.number().int().positive(),
+  /** The order token a guest got when placing the order. */
+  token: z.string().trim().max(300).optional(),
+});
 
 /**
  * Card payment through Thawani, behind THAWANI_ENABLED.
@@ -23,6 +28,13 @@ export class PaymentsController {
     return apiError(503, "payments_disabled", "الدفع بالبطاقة غير مفعّل في البيئة دي.");
   }
 
+  /** Whether card payment is available, for the storefront to offer it. */
+  @Get("state")
+  async state() {
+    const config = await getThawaniConfig();
+    return { thawaniEnabled: config.enabled && config.secretKey !== "" };
+  }
+
   /**
    * Starts a payment session for an order.
    *
@@ -32,15 +44,21 @@ export class PaymentsController {
    * way, because nothing would prove the payer owns it.
    */
   @Post("session")
-  @UseGuards(SessionGuard)
-  async create(@Body() body: unknown, @CurrentCustomer() customerId: number) {
+  @UseGuards(OptionalSessionGuard)
+  async create(@Body() body: unknown, @CurrentCustomer() customerId: number | null) {
     // Ownership is settled before anything else, so the answer never depends on
     // whether payments happen to be switched on.
-    const { orderId } = parseWith(sessionBody, body);
+    const { orderId, token } = parseWith(sessionBody, body);
     const order = await getOrderForPayment(orderId);
-    // The same answer whether the order is missing or belongs to someone else,
-    // so the endpoint cannot be used to discover other people's orders.
-    if (!order || order.customerId !== customerId) {
+
+    // Two ways to prove the order is yours: the session of the customer it
+    // belongs to, or the signed token issued when the order was placed (which
+    // is how a guest pays). Anything else gets the same answer as a missing
+    // order, so the endpoint cannot be used to discover other people's orders.
+    const owns = customerId !== null && order?.customerId === customerId;
+    const tokenPayload = owns ? null : readOrderToken(token);
+    const tokenOwns = order !== null && tokenPayload !== null && tokenPayload.orderId === order.id;
+    if (!order || (!owns && !tokenOwns)) {
       throw apiError(404, "not_found", "الطلب مش موجود.");
     }
 
@@ -54,7 +72,9 @@ export class PaymentsController {
         config,
         { id: order.id, total: order.total, customerName: order.customerName, lines },
         {
-          success: `${origin}/api/payments/thawani/callback?session_id={session_id}`,
+          // Thawani substitutes only the session id, so the order travels in
+          // the url we hand it — the callback refuses to guess which order paid.
+          success: `${origin}/api/payments/thawani/callback?session_id={session_id}&order_id=${order.id}`,
           cancel: `${origin}/checkout/failure`,
         },
       );

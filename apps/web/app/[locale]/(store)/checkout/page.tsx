@@ -17,7 +17,7 @@ import {
   type CheckoutErrors,
   type CheckoutFields,
 } from "@yiti/shared";
-import { placeOrder, previewCoupon, type CheckoutState, type CouponPreview } from "./actions";
+import { payOrder, placeOrder, previewCoupon, type CheckoutState, type CouponPreview } from "./actions";
 
 const FIELDS: {
   name: keyof CheckoutFields;
@@ -69,12 +69,109 @@ export default function CheckoutPage() {
   const [fields, setFields] = useState<CheckoutFields>(emptyCheckout);
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const [state, submit, pending] = useActionState<CheckoutState, FormData>(placeOrder, {});
+  // One id per render of the form: the server places one order per id, so a
+  // double tap or a reload of the response cannot make a second order.
+  const [submission, setSubmission] = useState("");
+
+  useEffect(() => {
+    // A fresh id per visit: the server places one order per id.
+    setSubmission(
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    );
+  }, []);
+  const [canPay, setCanPay] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  const placedOrderId = state.orderId ?? null;
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/payments/state`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value: { thawaniEnabled?: boolean } | null) => {
+        if (!cancelled) setCanPay(Boolean(value?.thawaniEnabled));
+      })
+      .catch(() => {
+        if (!cancelled) setCanPay(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // The order is placed: the cart has done its job and is emptied for real.
+  useEffect(() => {
+    if (placedOrderId !== null) clear();
+  }, [placedOrderId, clear]);
 
   if (!ready) {
     return (
       <div className="mx-auto w-full max-w-5xl px-4 py-10">
         <Skeleton className="h-8 w-40" />
         <Skeleton className="mt-6 h-72 w-full rounded-[var(--radius-card)]" />
+      </div>
+    );
+  }
+
+  if (placedOrderId !== null) {
+    return (
+      <div className="mx-auto w-full max-w-2xl px-4 py-10">
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 text-center sm:p-8">
+          <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-6">
+              <path d="m5 13 4 4L19 7" />
+            </svg>
+          </span>
+          <h1 className="mt-4 text-xl font-semibold text-ink sm:text-2xl">{t("تم استلام طلبك")}</h1>
+          <p className="mt-2 text-sm text-ink-soft">
+            {t("رقم الطلب")} <span className="font-semibold text-ink" dir="ltr">{placedOrderId}</span>
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            {canPay
+              ? t("طلبك اتسجل. تقدر تكمل الدفع أونلاين دلوقتي.")
+              : t("طلبك اتسجل وهنبدأ تجهيزه.")}
+          </p>
+
+          {payError ? (
+            <p role="alert" className="mx-auto mt-4 max-w-md rounded-[var(--radius-control)] border border-accent-500/40 bg-accent-100 px-3 py-2 text-xs leading-6 text-accent-600">
+              {payError}
+            </p>
+          ) : null}
+
+          <div className="mt-6 flex flex-col items-stretch justify-center gap-2 sm:flex-row">
+            {canPay ? (
+              <Button
+                type="button"
+                size="lg"
+                disabled={paying}
+                onClick={() => {
+                  setPaying(true);
+                  setPayError(null);
+                  payOrder(placedOrderId, state.orderToken ?? null)
+                    .then((result) => {
+                      if (result.payUrl) {
+                        window.location.href = result.payUrl;
+                        return;
+                      }
+                      setPayError(result.error ?? t("تعذّر بدء الدفع. جرّب تاني."));
+                      setPaying(false);
+                    })
+                    .catch(() => {
+                      setPayError(t("تعذّر بدء الدفع. جرّب تاني."));
+                      setPaying(false);
+                    });
+                }}
+              >
+                {paying ? t("بيتم تحويلك للدفع…") : t("ادفع الآن")}
+              </Button>
+            ) : null}
+            <LocaleLink href="/products" className={buttonClasses({ variant: canPay ? "outline" : "primary", size: "lg" })}>
+              {t("رجوع للمتجر")}
+            </LocaleLink>
+          </div>
+        </div>
       </div>
     );
   }
@@ -127,6 +224,7 @@ export default function CheckoutPage() {
         >
           <input type="hidden" name="items" value={itemsPayload} />
           <input type="hidden" name="couponCode" value={coupon?.valid ? coupon.code : ""} />
+          <input type="hidden" name="submission" value={submission} />
           <div className="grid gap-4 sm:grid-cols-2">
             {FIELDS.map((field) => (
               <label
@@ -192,22 +290,6 @@ export default function CheckoutPage() {
             </ul>
           ) : null}
 
-          {state.orderId ? (
-            <div role="status" className="rounded-[var(--radius-card)] border border-line bg-canvas p-4 text-sm leading-6 text-ink-soft">
-              <p className="font-medium text-ink">{t("تم تسجيل طلبك رقم")} #{state.orderId}.</p>
-              <p className="mt-1">{t("هنكلمك على رقم الهاتف لتأكيد التوصيل.")}</p>
-              <button
-                type="button"
-                onClick={() => {
-                  clear();
-                  setFields(emptyCheckout);
-                }}
-                className="mt-3 text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
-              >
-                {t("تفريغ السلة")}
-              </button>
-            </div>
-          ) : null}
         </form>
 
         <aside className="h-fit rounded-[var(--radius-card)] border border-line bg-surface p-5">

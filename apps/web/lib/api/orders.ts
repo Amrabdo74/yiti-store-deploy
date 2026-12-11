@@ -29,8 +29,28 @@ export async function priceCartRequest(
 export async function placeOrderRequest(
   input: PlaceOrderInput,
   token: string | null,
-): Promise<{ orderId: number }> {
-  return apiFetch<{ orderId: number }>("/api/orders", { method: "POST", body: input, token });
+): Promise<{ orderId: number; orderToken: string | null }> {
+  return apiFetch<{ orderId: number; orderToken: string | null }>("/api/orders", {
+    method: "POST",
+    body: input,
+    token,
+  });
+}
+
+/** Whether card payment is switched on, so the storefront only offers it then. */
+export async function paymentState(): Promise<{ thawaniEnabled: boolean }> {
+  return apiFetch<{ thawaniEnabled: boolean }>("/api/payments/state");
+}
+
+/** Starts a card payment for an order the caller holds the token for. */
+export async function createPaymentSession(
+  orderId: number,
+  orderToken: string | null,
+): Promise<{ orderId: number; payUrl: string }> {
+  return apiFetch<{ orderId: number; payUrl: string }>("/api/payments/thawani/session", {
+    method: "POST",
+    body: { orderId, ...(orderToken ? { token: orderToken } : {}) },
+  });
 }
 
 /** Checks a coupon against a cart without placing anything. */

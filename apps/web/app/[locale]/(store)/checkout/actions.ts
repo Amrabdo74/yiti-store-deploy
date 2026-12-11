@@ -3,11 +3,34 @@
 import { redirect } from "next/navigation";
 import { isValid, validateCheckout, type CheckoutFields } from "@yiti/shared";
 import { ApiError } from "@/lib/api/client";
-import { couponPreviewRequest, placeOrderRequest } from "@/lib/api/orders";
+import { couponPreviewRequest, createPaymentSession, paymentState, placeOrderRequest } from "@/lib/api/orders";
 import { logFailure } from "@/lib/log";
 import { authToken } from "@/lib/session";
 
-export type CheckoutState = { error?: string; problems?: string[]; orderId?: number };
+export type CheckoutState = {
+  error?: string;
+  problems?: string[];
+  orderId?: number;
+  orderToken?: string | null;
+};
+
+/**
+ * Orders already placed from a given submission id.
+ *
+ * A shopper who double-taps confirm, or reloads the response, must not get two
+ * orders. The form sends one id per render; the second arrival returns the
+ * order the first one made instead of placing another.
+ */
+const placed = new Map<string, { orderId: number; orderToken: string | null; at: number }>();
+const PLACED_TTL_MS = 30 * 60 * 1000;
+
+function rememberSubmission(id: string, value: { orderId: number; orderToken: string | null }) {
+  const now = Date.now();
+  for (const [key, entry] of placed) {
+    if (now - entry.at > PLACED_TTL_MS) placed.delete(key);
+  }
+  placed.set(id, { ...value, at: now });
+}
 
 function text(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -45,12 +68,21 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   if (items.length === 0) return { error: "السلة فاضية." };
 
   const token = await authToken();
+  const submission = text(formData, "submission");
+  if (submission) {
+    const seen = placed.get(submission);
+    if (seen) return { orderId: seen.orderId, orderToken: seen.orderToken };
+  }
 
   const couponCode = text(formData, "couponCode");
 
   let orderId: number;
+  let orderToken: string | null = null;
   try {
-    ({ orderId } = await placeOrderRequest({ items, fields, ...(couponCode ? { couponCode } : {}) }, token));
+    ({ orderId, orderToken } = await placeOrderRequest(
+      { items, fields, ...(couponCode ? { couponCode } : {}) },
+      token,
+    ));
   } catch (error) {
     if (error instanceof ApiError) {
       if (error.problems && error.problems.length > 0) return { problems: error.problems };
@@ -60,8 +92,35 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     return { error: "تعذّر تسجيل الطلب. جرّب تاني أو كلّم خدمة العملاء." };
   }
 
+  if (submission) rememberSubmission(submission, { orderId, orderToken });
+
   if (token) redirect(`/account/orders/${orderId}`);
-  return { orderId };
+  return { orderId, orderToken };
+}
+
+/** Whether the storefront should offer card payment. */
+export async function paymentAvailability(): Promise<boolean> {
+  try {
+    const state = await paymentState();
+    return state.thawaniEnabled;
+  } catch {
+    return false;
+  }
+}
+
+/** Starts a card payment for the order the shopper just placed. */
+export async function payOrder(
+  orderId: number,
+  orderToken: string | null,
+): Promise<{ payUrl?: string; error?: string }> {
+  try {
+    const session = await createPaymentSession(orderId, orderToken);
+    return { payUrl: session.payUrl };
+  } catch (error) {
+    if (error instanceof ApiError) return { error: error.message };
+    logFailure("checkout:pay", error);
+    return { error: "تعذّر بدء الدفع. جرّب تاني." };
+  }
 }
 
 export type CouponPreview =

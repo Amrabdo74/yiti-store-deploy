@@ -16,6 +16,7 @@ import {
 } from "../queries/coupons";
 import { applyCoupon } from "./coupon";
 import { OutOfStockError, createOrder, getCatalogRows } from "../queries/orders";
+import { createOrderToken } from "../payments/order-token";
 import { parseCartRequest, priceCart, type PricedOrder } from "./pricing";
 
 export type PricedCart = {
@@ -132,7 +133,7 @@ export class OrdersService {
   async placeOrder(
     input: PlaceOrderInput & { couponCode?: string },
     customerId: number | null,
-  ): Promise<{ orderId: number }> {
+  ): Promise<{ orderId: number; orderToken: string | null }> {
     const errors = validateCheckout(input.fields);
     if (!isValid(errors)) {
       throw apiError(400, "invalid_fields", Object.values(errors)[0] ?? "راجع بيانات الطلب.");
@@ -205,7 +206,9 @@ export class OrdersService {
         });
       }
 
-      return { orderId };
+      // The token is what lets a guest pay for the order they just placed: the
+      // order id alone is guessable and proves nothing.
+      return { orderId, orderToken: createOrderToken(orderId, profile?.id ?? 0) };
     } catch (error) {
       if (error instanceof OutOfStockError) {
         throw apiError(
