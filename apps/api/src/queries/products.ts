@@ -51,9 +51,44 @@ function cardSelect(languageId: number): Prisma.ProductSelect {
     price: true,
     quantity: true,
     date_added: true,
-    manufacturer: { select: { name: true } },
+    manufacturer_id: true,
     productDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
   };
+}
+
+/**
+ * Manufacturer names for a set of product rows.
+ *
+ * Read as a separate query, not as a relation. `manufacturer_id` is a required
+ * column in the old schema and 0 means "no manufacturer", but no manufacturer
+ * row has id 0 — so selecting the relation makes Prisma fail the entire page
+ * with "Field manufacturer is required to return data, got `null` instead".
+ * Resolved here, a missing row is simply a product with no vendor name.
+ */
+async function manufacturerNames(ids: number[]): Promise<Map<number, string>> {
+  const wanted = [...new Set(ids.filter((id) => id > 0))];
+  if (wanted.length === 0) return new Map();
+
+  const rows = await db.manufacturer.findMany({
+    where: { manufacturer_id: { in: wanted } },
+    select: { manufacturer_id: true, name: true },
+  });
+  return new Map(rows.map((row) => [row.manufacturer_id, row.name]));
+}
+
+/** Category names for a set of category ids, same reason as `manufacturerNames`. */
+async function categoryNames(ids: number[], languageId: number): Promise<Map<number, string>> {
+  const wanted = [...new Set(ids.filter((id) => id > 0))];
+  if (wanted.length === 0) return new Map();
+
+  const rows = await db.category.findMany({
+    where: { category_id: { in: wanted } },
+    select: {
+      category_id: true,
+      categoryDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
+    },
+  });
+  return new Map(rows.map((row) => [row.category_id, row.categoryDescriptions[0]?.name ?? ""]));
 }
 
 function orderByFor(sort: ProductSort | undefined): Prisma.ProductOrderByWithRelationInput[] {
@@ -105,22 +140,25 @@ function buildWhere(
   };
 }
 
-function toCard(row: {
-  product_id: number;
-  image: string | null;
-  price: Prisma.Decimal;
-  quantity: number;
-  date_added: Date;
-  manufacturer: { name: string } | null;
-  productDescriptions: { name: string }[];
-}): ProductCard {
+function toCard(
+  row: {
+    product_id: number;
+    image: string | null;
+    price: Prisma.Decimal;
+    quantity: number;
+    date_added: Date;
+    manufacturer_id: number;
+    productDescriptions: { name: string }[];
+  },
+  manufacturer: string | null,
+): ProductCard {
   return {
     id: row.product_id,
     name: row.productDescriptions[0]?.name ?? "",
     image: row.image,
     price: toNumber(row.price),
     inStock: row.quantity > 0,
-    manufacturer: row.manufacturer?.name ?? null,
+    manufacturer,
     addedAt: row.date_added.toISOString(),
   };
 }
@@ -143,8 +181,10 @@ export async function listProducts(params: ProductListParams): Promise<Paginated
     db.product.count({ where }),
   ]);
 
+  const names = await manufacturerNames(rows.map((row) => row.manufacturer_id));
+
   return {
-    items: rows.map(toCard),
+    items: rows.map((row) => toCard(row, names.get(row.manufacturer_id) ?? null)),
     page,
     perPage,
     total,
@@ -181,7 +221,7 @@ export async function getProduct(
       image: true,
       price: true,
       quantity: true,
-      manufacturer: { select: { manufacturer_id: true, name: true, image: true } },
+      manufacturer_id: true,
       productDescriptions: {
         where: { language_id: languageId },
         select: {
@@ -197,20 +237,7 @@ export async function getProduct(
         select: { product_image_id: true, image: true },
         orderBy: [{ sort_order: "asc" }, { product_image_id: "asc" }],
       },
-      productToCategories: {
-        select: {
-          category: {
-            select: {
-              category_id: true,
-              categoryDescriptions: {
-                where: { language_id: languageId },
-                select: { name: true },
-                take: 1,
-              },
-            },
-          },
-        },
-      },
+      productToCategories: { select: { category_id: true } },
       productAttributes: {
         where: { language_id: languageId },
         select: {
@@ -290,6 +317,22 @@ export async function getProduct(
 
   const description = row.productDescriptions[0];
 
+  // Both lookups stay separate from the product row: a 0 manufacturer id or a
+  // deleted category has no parent row, and a relation select would turn that
+  // into a failed product page instead of a missing label.
+  const [manufacturer, names] = await Promise.all([
+    row.manufacturer_id > 0
+      ? db.manufacturer.findUnique({
+          where: { manufacturer_id: row.manufacturer_id },
+          select: { manufacturer_id: true, name: true, image: true },
+        })
+      : Promise.resolve(null),
+    categoryNames(
+      row.productToCategories.map((link) => link.category_id),
+      languageId,
+    ),
+  ]);
+
   // Attributes are grouped for display, ordered by the group's sort_order.
   const groups = new Map<number, ProductAttributeGroup & { order: number }>();
   for (const link of row.productAttributes) {
@@ -336,16 +379,12 @@ export async function getProduct(
     price: toNumber(row.price),
     quantity: row.quantity,
     inStock: row.quantity > 0,
-    manufacturer: row.manufacturer
-      ? {
-          id: row.manufacturer.manufacturer_id,
-          name: row.manufacturer.name,
-          image: row.manufacturer.image,
-        }
+    manufacturer: manufacturer
+      ? { id: manufacturer.manufacturer_id, name: manufacturer.name, image: manufacturer.image }
       : null,
     categories: row.productToCategories.map((link) => ({
-      id: link.category.category_id,
-      name: link.category.categoryDescriptions[0]?.name ?? "",
+      id: link.category_id,
+      name: names.get(link.category_id) ?? "",
     })),
     attributes: [...groups.values()]
       .sort((a, b) => a.order - b.order)
