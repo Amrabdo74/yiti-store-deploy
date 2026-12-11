@@ -1,3 +1,4 @@
+import { STORE_NAME } from "@yiti/shared";
 import { db } from "../common/db";
 import type { CatalogRow } from "../orders/pricing";
 import { toNumber } from "./money";
@@ -200,17 +201,26 @@ export async function createOrder(order: NewOrder): Promise<number> {
     throw new Error("store currency or country is missing from the database");
   }
 
+  // oc_store is empty in this installation (the old store's is empty too), so
+  // there is no row to read the name and url from: fall back to the store's own
+  // name and the site url the app already runs on rather than writing blanks.
+  const storeName = store?.name || STORE_NAME;
+  const storeUrl = store?.url || (process.env.PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+
   const now = new Date();
+  // Prisma rejects `undefined` for a required column, so every value that can
+  // come in empty from the form is written as a string here.
+  const text = (value: string | undefined | null) => value ?? "";
   const common = {
-    firstname: order.firstname,
-    lastname: order.lastname,
-    email: order.email,
-    telephone: order.telephone,
+    firstname: text(order.firstname),
+    lastname: text(order.lastname),
+    email: text(order.email),
+    telephone: text(order.telephone),
     fax: "",
     company: "",
-    address_1: order.address,
+    address_1: text(order.address),
     address_2: "",
-    city: order.city,
+    city: text(order.city),
     postcode: "",
     country: country.name,
     country_id: country.country_id,
@@ -242,8 +252,8 @@ export async function createOrder(order: NewOrder): Promise<number> {
       data: {
         invoice_prefix: "",
         store_id: 0,
-        store_name: store?.name ?? "",
-        store_url: store?.url ?? "",
+        store_name: storeName,
+        store_url: storeUrl,
         customer_id: order.customerId,
         customer_group_id: order.customerGroupId,
         ...common,
@@ -277,7 +287,7 @@ export async function createOrder(order: NewOrder): Promise<number> {
         shipping_custom_field: common.custom_field,
         shipping_method: order.shippingTitle,
         shipping_code: order.shippingCode,
-        comment: order.notes,
+        comment: text(order.notes),
         total: (order.subtotalFils + order.shippingFils) / 1000,
         affiliate_id: 0,
         commission: 0,

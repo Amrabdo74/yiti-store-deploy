@@ -37,9 +37,28 @@ const CONNECTION_MESSAGE_LIMIT = 600;
 export function logFailure(label: string, error: unknown): void {
   const name = error instanceof Error ? error.name : "Error";
   const limit = isConnectionFailure(error) ? CONNECTION_MESSAGE_LIMIT : MESSAGE_LIMIT;
-  const message =
-    error instanceof Error ? error.message.replace(/\s+/g, " ").slice(0, limit) : "unknown failure";
+  const raw = error instanceof Error ? error.message : "unknown failure";
   const code = codeOf(error);
 
-  console.error(`[${label}] ${name}${code ? ` ${code}` : ""}: ${message}`);
+  console.error(`[${label}] ${name}${code ? ` ${code}` : ""}: ${pickLine(raw, limit)}`);
+}
+
+/**
+ * The line worth keeping out of an error message.
+ *
+ * Prisma validation errors echo the whole data object, and a log that cuts the
+ * message at a fixed length loses the one line that names the problem
+ * ("Argument `comment` is missing.") because the echo comes first. So that line
+ * is what gets logged.
+ */
+const DIAGNOSTIC_RE = /^(Argument|Unknown argument|Invalid value|Missing required|Expected)/;
+
+function pickLine(message: string, limit: number): string {
+  const lines = message
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith("Invalid `"));
+  const diagnostic = lines.find((line) => DIAGNOSTIC_RE.test(line));
+  const chosen = diagnostic ?? lines[0] ?? "unknown failure";
+  return chosen.replace(/\s+/g, " ").slice(0, limit);
 }
