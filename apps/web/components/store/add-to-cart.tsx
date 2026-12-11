@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useRouter } from "next/navigation";
 import { useCart } from "./cart-provider";
+import { useLocale } from "@/lib/i18n/context";
+import { localeHref } from "@/lib/i18n/config";
 import { MAX_QUANTITY, clampQuantity } from "@yiti/shared";
 
 /**
@@ -17,6 +20,8 @@ export function AddToCart({
   product: { id: number; name: string; image: string | null; model: string; price: number; inStock: boolean };
 }) {
   const t = useT();
+  const locale = useLocale();
+  const router = useRouter();
   const { add } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
@@ -70,6 +75,28 @@ export function AddToCart({
           className="min-w-40 flex-1 sm:flex-none"
         >
           {product.inStock ? t("أضف للسلة") : t("غير متوفر")}
+        </Button>
+
+        {/* The old product page offers this next to the cart button: add the
+            item and go straight to checkout. */}
+        <Button
+          variant="outline"
+          size="lg"
+          disabled={!product.inStock}
+          onClick={() => {
+            add({
+              productId: product.id,
+              name: product.name,
+              image: product.image,
+              model: product.model,
+              price: product.price,
+              quantity,
+            });
+            router.push(localeHref(locale, "/checkout"));
+          }}
+          className="min-w-36 flex-1 sm:flex-none"
+        >
+          {t("أشترى الأن")}
         </Button>
       </div>
 

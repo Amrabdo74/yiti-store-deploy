@@ -8,6 +8,7 @@ import { AddToCart } from "./add-to-cart";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 import { ProductGallery } from "./product-gallery";
 import { ProductGrid } from "./product-grid";
+import { ProductShare } from "./product-share";
 import { RatingStars } from "./rating-stars";
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
@@ -104,6 +105,10 @@ export async function ProductView({
               inStock: product.inStock,
             }}
           />
+
+          <div className="pt-1">
+            <ProductShare title={product.name} />
+          </div>
 
           {product.options.length > 0 ? (
             <div className="space-y-4">
