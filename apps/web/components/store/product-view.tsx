@@ -3,10 +3,11 @@ import { Price } from "./price";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, plainText  } from "@/lib/format";
 import { sanitizeDescription } from "@/lib/sanitize";
-import type { Paginated, ProductDetail, ReviewItem } from "@yiti/shared";
+import type { Paginated, ProductCard as ProductCardData, ProductDetail, ReviewItem } from "@yiti/shared";
 import { AddToCart } from "./add-to-cart";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 import { ProductGallery } from "./product-gallery";
+import { ProductGrid } from "./product-grid";
 import { RatingStars } from "./rating-stars";
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
@@ -21,10 +22,13 @@ export async function ProductView({
   product,
   reviews,
   breadcrumbs,
+  related = [],
 }: {
   product: ProductDetail;
   reviews: Paginated<ReviewItem>;
   breadcrumbs: Crumb[];
+  /** The store's own related products, in its own order. */
+  related?: ProductCardData[];
 }) {
   const t = await getT();
   const now = new Date();
@@ -224,6 +228,13 @@ export async function ProductView({
           </ul>
         )}
       </section>
+
+      {related.length > 0 ? (
+        <section className="mt-12 border-t border-line pt-8">
+          <h2 className="mb-6 text-lg font-semibold text-ink">{t("المنتجات الجانبية")}</h2>
+          <ProductGrid products={related} />
+        </section>
+      ) : null}
     </div>
   );
 }
