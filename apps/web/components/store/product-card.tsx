@@ -12,6 +12,7 @@ function discountPercent(price: number, compareAt: number): number | null {
   return percent > 0 ? percent : null;
 }
 
+/** Price prints in the page language, passed in by the listing. */
 export function ProductCard({ product, locale }: { product: ProductCardData; locale: string }) {
   const image = productImageUrl(product.image);
   const discount = product.compareAt ? discountPercent(product.price, product.compareAt) : null;
