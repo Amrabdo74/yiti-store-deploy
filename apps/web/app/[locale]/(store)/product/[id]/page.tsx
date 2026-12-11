@@ -7,8 +7,8 @@ import type { Crumb } from "@/components/store/breadcrumbs";
 import { loadStoreData, parseId, type LoadState } from "@/lib/catalog-load";
 import { plainText } from "@/lib/format";
 import { getCategoryBreadcrumb } from "@/lib/api/categories";
-import { getProduct, getProductReviews } from "@/lib/api/products";
-import type { Paginated, ProductDetail, ReviewItem } from "@yiti/shared";
+import { getProduct, getProductReviews, getRelatedProducts } from "@/lib/api/products";
+import type { Paginated, ProductCard, ProductDetail, ReviewItem } from "@yiti/shared";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { translator } from "@/lib/i18n/dictionaries";
 
@@ -19,6 +19,7 @@ type ProductPageData = {
   product: ProductDetail;
   reviews: Paginated<ReviewItem>;
   breadcrumbs: Crumb[];
+  related: ProductCard[];
 };
 
 type Props = { params: Promise<{ id: string; locale: string }> };
@@ -63,8 +64,9 @@ export default async function ProductPage({ params }: Props) {
     if (!product) return { status: "empty" };
 
     const primaryCategory = product.categories[0];
-    const [reviews, categoryTrail] = await Promise.all([
+    const [reviews, related, categoryTrail] = await Promise.all([
       getProductReviews(id, { perPage: 10 }),
+      getRelatedProducts(id, { languageId, lang, limit: 8 }),
       primaryCategory
         ? getCategoryBreadcrumb(primaryCategory.id, { languageId, lang })
         : Promise.resolve([]),
@@ -76,7 +78,7 @@ export default async function ProductPage({ params }: Props) {
       { label: product.name },
     ];
 
-    return { status: "ready", data: { product, reviews, breadcrumbs } };
+    return { status: "ready", data: { product, reviews, breadcrumbs, related } };
   });
 
   if (state.status === "empty") notFound();
@@ -103,6 +105,7 @@ export default async function ProductPage({ params }: Props) {
       product={state.data.product}
       reviews={state.data.reviews}
       breadcrumbs={state.data.breadcrumbs}
+      related={state.data.related}
     />
   );
 }

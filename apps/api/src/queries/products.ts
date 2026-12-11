@@ -407,6 +407,49 @@ export async function listProducts(params: ProductListParams): Promise<Paginated
   };
 }
 
+/**
+ * The products the store links to this one (oc_product_related), in the order
+ * the store lists them. The old product page shows the same block beside the
+ * product; a disabled or missing product is skipped rather than shown empty.
+ */
+export async function listRelatedProducts(
+  productId: number,
+  params: { languageId: number; limit?: number },
+): Promise<ProductCard[]> {
+  const languageIds = await languagePreference(params.languageId);
+  const limit = Math.min(Math.max(params.limit ?? 8, 1), 24);
+
+  const links = await withRetry(() =>
+    db.productRelated.findMany({
+      where: { product_id: productId },
+      select: { related_id: true },
+      take: limit,
+    }),
+  );
+  const ids = links.map((link) => link.related_id);
+  if (ids.length === 0) return [];
+
+  const rows = await withRetry(() =>
+    db.product.findMany({
+      where: { product_id: { in: ids }, status: true },
+      select: cardSelect(languageIds),
+    }),
+  );
+  const [names, specials] = await Promise.all([
+    manufacturerNames(rows.map((row) => row.manufacturer_id)),
+    specialsFor(rows.map((row) => row.product_id)),
+  ]);
+  const now = new Date();
+  const byId = new Map(rows.map((row) => [row.product_id, row]));
+
+  return ids
+    .map((id) => byId.get(id))
+    .filter((row): row is NonNullable<typeof row> => row !== undefined)
+    .map((row) =>
+      toCard(row, names.get(row.manufacturer_id) ?? null, specials.get(row.product_id), languageIds, now),
+    );
+}
+
 /** Product search: the same list and filters, driven by a free-text term. */
 export async function searchProducts(
   params: Omit<ProductListParams, "search"> & { term: string },

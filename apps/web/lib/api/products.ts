@@ -41,6 +41,20 @@ export async function getProduct(
   }
 }
 
+/** The products the store links to this one, in the store's own order. */
+export async function getRelatedProducts(
+  productId: number,
+  params: { languageId: number; lang?: string; limit?: number },
+): Promise<ProductCard[]> {
+  try {
+    return await apiFetch<ProductCard[]>(`/api/products/${productId}/related`, { query: { ...params } });
+  } catch (error) {
+    // The block is an extra: a failure there must not take the product down.
+    if (error instanceof ApiError) return [];
+    throw error;
+  }
+}
+
 export async function getProductReviews(
   productId: number,
   params: { page?: number; perPage?: number } = {},
