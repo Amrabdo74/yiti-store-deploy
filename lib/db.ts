@@ -16,9 +16,9 @@ function createClient(): PrismaClient {
       "DATABASE_URL is not set: this environment has no store database configured.",
     );
   }
-  return new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
-  });
+  // No query or row logging: this database holds real customer data, and
+  // Prisma's error output can include the values it tried to write.
+  return new PrismaClient({ log: [] });
 }
 
 function getClient(): PrismaClient {

@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { logFailure } from "./log";
 import { getDefaultLanguage } from "./queries/languages";
 
 /**
@@ -29,7 +30,7 @@ export async function loadStoreData<T>(
     if (!language) return { status: "no-language" };
     return await load({ languageId: language.id });
   } catch (error) {
-    console.error(`[${label}] load failed`, error);
+    logFailure(label, error);
     return { status: "error" };
   }
 }

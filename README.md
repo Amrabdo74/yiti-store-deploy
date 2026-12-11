@@ -84,11 +84,11 @@ npm run db:pull       # prisma db pull (سحب schema من داتابيز موج
 
 ### إزاي الـschema اتولد
 
-الملف الخام لهيكل الداتابيز محفوظ في `prisma/_generator/opencart-structure.sql`، والسكربتات جنبه:
+الملف الخام لهيكل الداتابيز **مش محفوظ في الريبو** (الريبو عام، وأي dump أو نسخة داتا ممنوعة فيه؛ راجع `prisma/_generator/README.md`). السكربتات محفوظة كسجل للطريقة، وتشغيلها يحتاج نسخة محلية من ملف الهيكل خارج git:
 
 ```bash
-python3 prisma/_generator/parse_sql.py prisma/_generator/opencart-structure.sql /tmp/parsed.json
-python3 prisma/_generator/gen_prisma.py prisma/_generator/opencart-structure.sql /tmp/schema.prisma
+python3 prisma/_generator/parse_sql.py /path/outside/git/structure.sql /tmp/parsed.json
+python3 prisma/_generator/gen_prisma.py /path/outside/git/structure.sql /tmp/schema.prisma
 python3 prisma/_generator/split_schema.py /tmp/schema.prisma prisma/schema
 npm run db:format && npm run db:validate
 ```
