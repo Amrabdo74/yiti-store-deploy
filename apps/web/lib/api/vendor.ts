@@ -141,3 +141,25 @@ export async function registrationOptionsRequest(country?: number): Promise<{
     { query: { country } },
   );
 }
+
+export type SellerCommissionRow = {
+  id: number;
+  orderId: number;
+  productId: number;
+  productName: string;
+  commission: number;
+  percent: number;
+  fixed: number;
+  status: string;
+  createdAt: string;
+};
+
+export async function sellerCommissionsRequest(
+  token: string,
+  params: { page?: number },
+): Promise<{ items: SellerCommissionRow[]; total: number; totalCommission: number }> {
+  return apiFetch<{ items: SellerCommissionRow[]; total: number; totalCommission: number }>(
+    "/api/seller/commissions",
+    { token, query: { ...params } },
+  );
+}

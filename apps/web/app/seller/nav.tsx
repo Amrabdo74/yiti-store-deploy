@@ -35,6 +35,9 @@ export function SellerNav({ signedIn }: { signedIn: boolean }) {
           <Link href="/seller/payments" className="rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-canvas hover:text-brand-800">
             المدفوعات
           </Link>
+          <Link href="/seller/commissions" className="rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-canvas hover:text-brand-800">
+            عمولتي
+          </Link>
         </nav>
         ) : null}
         {signedIn ? (

@@ -920,3 +920,79 @@ export async function registrationOptions(countryId?: number): Promise<{
     zones: zones.map((row) => ({ id: row.zone_id, name: row.name })),
   };
 }
+
+export type SellerCommissionRow = {
+  id: number;
+  orderId: number;
+  productId: number;
+  productName: string;
+  commission: number;
+  percent: number;
+  fixed: number;
+  status: string;
+  createdAt: string;
+};
+
+/**
+ * The commission the store took on this seller's lines.
+ *
+ * PurpleTree writes one row per order line in oc_purpletree_vendor_commissions,
+ * with the rate it applied, so the screen reports what the data says rather
+ * than a rate of our own.
+ */
+export async function listSellerCommissions(
+  sellerId: number,
+  params: { languageId: number; page?: number; perPage?: number },
+): Promise<{ items: SellerCommissionRow[]; total: number; totalCommission: number }> {
+  const perPage = Math.min(100, Math.max(10, Math.trunc(params.perPage ?? 25)));
+  const page = Math.max(1, Math.trunc(params.page ?? 1));
+
+  const [rows, total, sum] = await Promise.all([
+    db.purpletreeVendorCommissions.findMany({
+      where: { seller_id: sellerId },
+      orderBy: { id: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+      select: {
+        id: true,
+        order_id: true,
+        product_id: true,
+        commission: true,
+        commission_percent: true,
+        commission_fixed: true,
+        status: true,
+        created_at: true,
+        product: {
+          select: {
+            productDescriptions: {
+              where: { language_id: params.languageId },
+              select: { name: true },
+              take: 1,
+            },
+          },
+        },
+      },
+    }),
+    db.purpletreeVendorCommissions.count({ where: { seller_id: sellerId } }),
+    db.purpletreeVendorCommissions.aggregate({
+      where: { seller_id: sellerId },
+      _sum: { commission: true },
+    }),
+  ]);
+
+  return {
+    items: rows.map((row) => ({
+      id: row.id,
+      orderId: row.order_id,
+      productId: row.product_id,
+      productName: row.product.productDescriptions[0]?.name ?? "",
+      commission: toNumber(row.commission),
+      percent: toNumber(row.commission_percent),
+      fixed: row.commission_fixed,
+      status: row.status,
+      createdAt: row.created_at.toISOString(),
+    })),
+    total,
+    totalCommission: toNumber(sum._sum.commission ?? 0),
+  };
+}
