@@ -185,7 +185,7 @@ export async function listOrders(params: {
       email: row.email,
       total: Number(row.total),
       currencyCode: row.currency_code,
-      paymentMethod: row.payment_method,
+      paymentMethod: cleanMethod(row.payment_method),
       statusId: row.order_status_id,
       statusName: statuses.get(row.order_status_id) ?? "",
     })),
