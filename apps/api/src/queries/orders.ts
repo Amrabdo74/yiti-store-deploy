@@ -256,7 +256,15 @@ export async function createOrder(order: NewOrder): Promise<number> {
         store_url: storeUrl,
         customer_id: order.customerId,
         customer_group_id: order.customerGroupId,
-        ...common,
+        // oc_order has no plain address columns: only the payment_ and shipping_
+        // copies exist, so the shared address object is mapped field by field
+        // rather than spread (a spread sends arguments the model does not have).
+        firstname: common.firstname,
+        lastname: common.lastname,
+        email: common.email,
+        telephone: common.telephone,
+        fax: common.fax,
+        custom_field: common.custom_field,
         payment_firstname: common.firstname,
         payment_lastname: common.lastname,
         payment_company: common.company,

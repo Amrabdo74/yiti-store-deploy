@@ -13,9 +13,10 @@
 const API = (process.env.API_BASE ?? "http://localhost:4000").replace(/\/$/, "");
 const productId = Number(process.argv[2] ?? 5539);
 const stamp = Date.now();
-const email = `e2e.test.${stamp}@example.com`;
-const phone = "+201000000001";
-const password = `E2eTest!${stamp}`;
+// Re-runs reuse the same test account so the cleanup list stays short.
+const email = process.env.E2E_EMAIL ?? `e2e.test.${stamp}@example.com`;
+const phone = process.env.E2E_PHONE ?? "+201000000001";
+const password = process.env.E2E_PASSWORD ?? `E2eTest!${stamp}`;
 
 const steps = [];
 function note(step, value) {
@@ -63,15 +64,20 @@ async function main() {
   const health = await call("GET", "/api/health");
   note("health", health);
 
-  const signUp = await call("POST", "/api/auth/sign-up", {
-    firstname: "اختبار",
-    lastname: "ييتي",
-    email,
-    telephone: phone,
-    password,
-  });
-  const customerId = signUp.customer?.id ?? signUp.id;
-  note("sign-up", { customerId, email, response: signUp.customer ?? signUp });
+  let customerId = null;
+  if (process.env.E2E_SKIP_SIGNUP === "true") {
+    note("sign-up", "skipped (E2E_SKIP_SIGNUP)");
+  } else {
+    const signUp = await call("POST", "/api/auth/sign-up", {
+      firstname: "اختبار",
+      lastname: "ييتي",
+      email,
+      telephone: phone,
+      password,
+    });
+    customerId = signUp.customer?.id ?? signUp.id;
+    note("sign-up", { customerId, email, response: signUp.customer ?? signUp });
+  }
 
   const signIn = await call("POST", "/api/auth/sign-in", { email, password });
   const token = signIn.token;
