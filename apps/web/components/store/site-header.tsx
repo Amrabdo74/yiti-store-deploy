@@ -89,7 +89,9 @@ export function SiteHeader({ locale }: { locale: Locale }) {
               />
             </LocaleLink>
 
-            <SearchBox variant="header" className="min-w-0 flex-1 md:min-w-[140px]" />
+            <div className="min-w-0 flex-1">
+              <SearchBox variant="header" />
+            </div>
 
             <AccountMenu />
             <CartMenu />
