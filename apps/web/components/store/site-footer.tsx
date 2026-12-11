@@ -12,7 +12,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const t = translator(locale);
   return (
     <footer className="mt-16 bg-brand-900 text-white">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-12 sm:grid-cols-3 lg:grid-cols-5 lg:gap-10">
         <div className="space-y-4">
           <LocaleLink href="/" aria-label={siteConfig.name}>
             {/* eslint-disable-next-line @next/next/no-img-element */}

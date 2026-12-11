@@ -32,7 +32,7 @@ export default async function ForgotPasswordPage({ params, searchParams }: Props
   }
 
   return (
-    <div className="mx-auto flex min-h-[58vh] w-full max-w-md flex-col justify-center px-4 py-10 sm:py-14">
+    <div className="mx-auto w-full max-w-md px-4 pt-6 pb-12 sm:pt-8">
       <h1 className="text-2xl font-semibold text-ink">{t("استعادة كلمة السر")}</h1>
       <p className="mt-1 text-sm text-muted">
         {t("اكتب بريدك اللي سجلت بيه، وهنراجع طلبك.")}
