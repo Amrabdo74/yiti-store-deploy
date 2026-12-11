@@ -8,7 +8,7 @@ import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { HeroSlider } from "@/components/store/hero-slider";
 import { ProductGrid, ProductGridSkeleton } from "@/components/store/product-grid";
-import { homeSlides } from "@/content/home";
+import { homeSlidesFor } from "@/content/home";
 import { getTopLevelCategories, type TopCategory } from "@/lib/api/categories";
 import { listProducts } from "@/lib/api/products";
 import { loadStoreData } from "@/lib/catalog-load";
@@ -43,10 +43,11 @@ const ROW_CONCURRENCY = 3;
 const ROW_CANDIDATES = 10;
 
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
-  const t = translator(normalizeLocale((await params).locale));
+  const locale = normalizeLocale((await params).locale);
+  const t = translator(locale);
   return (
     <>
-      <HeroSlider slides={homeSlides} />
+      <HeroSlider slides={homeSlidesFor(locale)} />
 
       <section id="categories" className={`${SECTION} scroll-mt-20 pt-10`}>
         <SectionTitle title={t("الأقسام")} href="/products" linkLabel={t("كل المنتجات")} />
