@@ -24,7 +24,7 @@ import {
 export const metadata: Metadata = { title: "الطلبات" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ q?: string; page?: string; status?: string }> };
+type Props = { searchParams: Promise<{ q?: string; page?: string; status?: string; payment?: string }> };
 
 function money(value: number, currency: string) {
   return `${value.toFixed(3)} ${currency === "OMR" ? "ر.ع." : currency}`;
@@ -47,7 +47,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
   if (state.setupRequired) redirect("/admin/setup");
   if (!state.signedIn) redirect("/admin/login");
 
-  const { q, page, status } = await searchParams;
+  const { q, page, status, payment } = await searchParams;
   const current = Math.max(1, Number(page ?? "1") || 1);
 
   let data: { rows: Awaited<ReturnType<typeof adminOrders>>["rows"]; total: number } | null = null;
@@ -55,7 +55,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
   let failed = false;
   try {
     [data, statuses] = await Promise.all([
-      adminOrders({ q, page: current, status }),
+      adminOrders({ q, page: current, status, payment }),
       adminStatuses().catch(() => []),
     ]);
   } catch (error) {
@@ -89,6 +89,11 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                 </option>
               ))}
             </select>
+            <select name="payment" defaultValue={payment ?? ""} className={`${input} sm:w-40`}>
+              <option value="">كل طرق الدفع</option>
+              <option value="thawani">أونلاين بالبطاقة</option>
+              <option value="cod">عند الاستلام</option>
+            </select>
             <button type="submit" className={btnSecondary}>
               بحث
             </button>
@@ -100,7 +105,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
 
       {data && rows.length === 0 ? (
         <EmptyState>
-          {q || status ? "مفيش طلبات مطابقة للفلتر ده." : "مفيش طلبات لسه."}
+          {q || status || payment ? "مفيش طلبات مطابقة للفلتر ده." : "مفيش طلبات لسه."}
         </EmptyState>
       ) : null}
 
@@ -179,12 +184,12 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
           </span>
           <div className="flex gap-2">
             {current > 1 ? (
-              <Link className={btnSecondary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), page: String(current - 1) }).toString()}`}>
+              <Link className={btnSecondary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), ...(payment ? { payment } : {}), page: String(current - 1) }).toString()}`}>
                 السابق
               </Link>
             ) : null}
             {current < pages ? (
-              <Link className={btnPrimary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), page: String(current + 1) }).toString()}`}>
+              <Link className={btnPrimary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), ...(payment ? { payment } : {}), page: String(current + 1) }).toString()}`}>
                 التالي
               </Link>
             ) : null}

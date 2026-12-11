@@ -140,6 +140,8 @@ export async function listOrders(params: {
   page?: number;
   perPage?: number;
   statusId?: number;
+  /** "thawani" or "cod": the method the shopper chose. */
+  paymentCode?: string;
   /** Inclusive day bounds, as yyyy-mm-dd. */
   from?: string;
   to?: string;
@@ -160,6 +162,9 @@ export async function listOrders(params: {
   }
   if (params.statusId !== undefined && params.statusId >= 0) {
     where.order_status_id = params.statusId;
+  }
+  if (params.paymentCode) {
+    where.payment_code = params.paymentCode;
   }
   if (params.from || params.to) {
     const range: Record<string, Date> = {};

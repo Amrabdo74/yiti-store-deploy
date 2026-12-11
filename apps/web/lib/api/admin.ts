@@ -72,10 +72,10 @@ export async function adminSetup(body: {
   );
 }
 
-export async function adminOrders(query: { q?: string; page?: number; status?: string }) {
+export async function adminOrders(query: { q?: string; page?: number; status?: string; payment?: string }) {
   return apiFetch<{ rows: AdminOrderRow[]; total: number }>("/api/admin/orders", {
     token: await adminToken(),
-    query: { q: query.q, page: query.page, status: query.status },
+    query: { q: query.q, page: query.page, status: query.status, payment: query.payment },
   });
 }
 

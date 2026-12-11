@@ -17,6 +17,7 @@ import {
 import { applyCoupon } from "./coupon";
 import { OutOfStockError, createOrder, getCatalogRows } from "../queries/orders";
 import { createOrderToken, readOrderToken } from "../payments/order-token";
+import { getThawaniConfig } from "../payments/thawani";
 import { parseCartRequest, priceCart, type PricedOrder } from "./pricing";
 
 export type PricedCart = {
@@ -175,7 +176,16 @@ export class OrdersService {
       const [firstname, ...rest] = input.fields.name.split(/\s+/);
       const lastname = rest.join(" ") || firstname;
 
+      // The shopper's choice is written on the order; card payment is only
+      // offered when the store has it switched on, and anything else is cash
+      // on delivery.
+      const wantsCard = input.paymentCode === "thawani" && (await getThawaniConfig()).enabled;
+      const payment = wantsCard
+        ? { paymentCode: "thawani", paymentMethod: "الدفع أونلاين بالبطاقة (ثواني)" }
+        : { paymentCode: "cod", paymentMethod: "الدفع عند الاستلام" };
+
       const orderId = await createOrder({
+        ...payment,
         customerId: profile?.id ?? 0,
         customerGroupId: profile?.customerGroupId ?? 1,
         languageId: language.id,

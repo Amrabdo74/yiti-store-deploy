@@ -37,9 +37,13 @@ export const checkoutFieldsSchema = z.object({
   notes: z.string().trim().max(500),
 });
 
+export const paymentCodeSchema = z.enum(["thawani", "cod"]);
+
 export const placeOrderSchema = z.object({
   items: cartItemsSchema,
   fields: checkoutFieldsSchema,
+  /** How the shopper chose to pay; defaults to cash on delivery. */
+  paymentCode: paymentCodeSchema.optional(),
   /** Optional coupon code; the API checks it again before it is applied. */
   couponCode: z.string().trim().max(20).optional(),
 });
@@ -50,3 +54,4 @@ export type CartItemInput = z.infer<typeof cartItemSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
+export type PaymentCode = z.infer<typeof paymentCodeSchema>;

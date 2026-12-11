@@ -196,6 +196,9 @@ export class OutOfStockError extends Error {
 }
 
 export type NewOrder = {
+  /** The payment method the shopper chose, as the admin reads it. */
+  paymentMethod?: string;
+  paymentCode?: string;
   customerId: number;
   customerGroupId: number;
   languageId: number;
@@ -332,8 +335,8 @@ export async function createOrder(order: NewOrder): Promise<number> {
         payment_zone_id: common.zone_id,
         payment_address_format: common.address_format,
         payment_custom_field: common.custom_field,
-        payment_method: "",
-        payment_code: "",
+        payment_method: order.paymentMethod ?? "",
+        payment_code: order.paymentCode ?? "",
         shipping_firstname: common.firstname,
         shipping_lastname: common.lastname,
         shipping_company: common.company,

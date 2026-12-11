@@ -138,7 +138,7 @@ export class AdminService {
 
   async orders(
     token: string | undefined,
-    query: { q?: string; page?: string; status?: string; from?: string; to?: string },
+    query: { q?: string; page?: string; status?: string; payment?: string; from?: string; to?: string },
   ) {
     await this.requireAdmin(token);
     const language = await this.language.resolve();
@@ -149,6 +149,7 @@ export class AdminService {
       query: query.q,
       page: Number.isFinite(page) ? page : 1,
       statusId: status !== undefined && Number.isInteger(status) ? status : undefined,
+      paymentCode: query.payment === "thawani" || query.payment === "cod" ? query.payment : undefined,
       from: query.from,
       to: query.to,
     });

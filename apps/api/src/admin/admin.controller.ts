@@ -43,6 +43,7 @@ export class AdminController {
       q: query.q,
       page: query.page,
       status: query.status,
+      payment: query.payment,
       from: query.from,
       to: query.to,
     });

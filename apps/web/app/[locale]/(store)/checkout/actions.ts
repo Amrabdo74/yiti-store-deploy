@@ -75,12 +75,13 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   }
 
   const couponCode = text(formData, "couponCode");
+  const paymentCode = text(formData, "paymentCode") === "thawani" ? "thawani" : "cod";
 
   let orderId: number;
   let orderToken: string | null = null;
   try {
     ({ orderId, orderToken } = await placeOrderRequest(
-      { items, fields, ...(couponCode ? { couponCode } : {}) },
+      { items, fields, paymentCode, ...(couponCode ? { couponCode } : {}) },
       token,
     ));
   } catch (error) {

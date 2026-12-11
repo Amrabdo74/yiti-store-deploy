@@ -82,6 +82,8 @@ export default function CheckoutPage() {
     );
   }, []);
   const [canPay, setCanPay] = useState(false);
+  const [payment, setPayment] = useState<"thawani" | "cod">("cod");
+  const [paymentChosen, setPaymentChosen] = useState(false);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
   const placedOrderId = state.orderId ?? null;
@@ -91,7 +93,11 @@ export default function CheckoutPage() {
     fetch(`/api/payments/state`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
       .then((value: { thawaniEnabled?: boolean } | null) => {
-        if (!cancelled) setCanPay(Boolean(value?.thawaniEnabled));
+        if (cancelled) return;
+        const enabled = Boolean(value?.thawaniEnabled);
+        setCanPay(enabled);
+        // Card first when the store offers it, unless the shopper already picked.
+        if (enabled && !paymentChosen) setPayment("thawani");
       })
       .catch(() => {
         if (!cancelled) setCanPay(false);
@@ -99,7 +105,7 @@ export default function CheckoutPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [paymentChosen]);
 
   // The order is placed: the cart has done its job and is emptied for real.
   useEffect(() => {
@@ -129,9 +135,9 @@ export default function CheckoutPage() {
             {t("رقم الطلب")} <span className="font-semibold text-ink" dir="ltr">{placedOrderId}</span>
           </p>
           <p className="mt-2 text-sm text-muted">
-            {canPay
-              ? t("طلبك اتسجل. تقدر تكمل الدفع أونلاين دلوقتي.")
-              : t("طلبك اتسجل وهنبدأ تجهيزه.")}
+            {canPay && payment === "thawani"
+              ? t("طلبك اتسجل. كمّل الدفع أونلاين دلوقتي.")
+              : t("طلبك اتسجل وهنبدأ تجهيزه. الدفع عند الاستلام.")}
           </p>
 
           {payError ? (
@@ -141,7 +147,7 @@ export default function CheckoutPage() {
           ) : null}
 
           <div className="mt-6 flex flex-col items-stretch justify-center gap-2 sm:flex-row">
-            {canPay ? (
+            {canPay && payment === "thawani" ? (
               <Button
                 type="button"
                 size="lg"
@@ -233,6 +239,7 @@ export default function CheckoutPage() {
           <input type="hidden" name="items" value={itemsPayload} />
           <input type="hidden" name="couponCode" value={coupon?.valid ? coupon.code : ""} />
           <input type="hidden" name="submission" value={submission} />
+          <input type="hidden" name="paymentCode" value={payment} />
           <div className="grid gap-4 sm:grid-cols-2">
             {FIELDS.map((field) => (
               <label
@@ -276,6 +283,48 @@ export default function CheckoutPage() {
               ) : null}
             </label>
           </div>
+
+          <fieldset className="rounded-[var(--radius-card)] border border-line bg-canvas p-4">
+            <legend className="px-1 text-sm font-semibold text-ink">{t("طريقة الدفع")}</legend>
+            <div className="mt-2 grid gap-2">
+              {canPay ? (
+                <label className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2.5 text-sm">
+                  <input
+                    type="radio"
+                    name="paymentChoice"
+                    value="thawani"
+                    checked={payment === "thawani"}
+                    onChange={() => {
+                      setPayment("thawani");
+                      setPaymentChosen(true);
+                    }}
+                    className="mt-0.5 size-4"
+                  />
+                  <span>
+                    <span className="block font-medium text-ink">{t("الدفع أونلاين بالبطاقة")}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{t("بتتحول لصفحة ثواني الآمنة بعد تأكيد الطلب.")}</span>
+                  </span>
+                </label>
+              ) : null}
+              <label className="flex items-start gap-2.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2.5 text-sm">
+                <input
+                  type="radio"
+                  name="paymentChoice"
+                  value="cod"
+                  checked={payment === "cod"}
+                  onChange={() => {
+                    setPayment("cod");
+                    setPaymentChosen(true);
+                  }}
+                  className="mt-0.5 size-4"
+                />
+                <span>
+                  <span className="block font-medium text-ink">{t("الدفع عند الاستلام")}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{t("تدفع كاش لما الطلب يوصلك.")}</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
 
           <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>
             {pending ? t("بيتم إرسال الطلب…") : t("تأكيد الطلب")}
