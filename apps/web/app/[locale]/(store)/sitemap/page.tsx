@@ -17,7 +17,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export default async function SitemapPage({ params }: { params: Promise<{ locale: string }> }) {
-  const t = translator(normalizeLocale((await params).locale));
+  const locale = normalizeLocale((await params).locale);
+  const t = translator(locale);
   const pages = INFO_PAGE_SLUGS.map((slug) => getInfoPage(slug)).filter(
     (page): page is NonNullable<typeof page> => page !== null,
   );
@@ -43,7 +44,7 @@ export default async function SitemapPage({ params }: { params: Promise<{ locale
           <ul className="mt-3 space-y-2 text-sm text-ink-soft">
             {pages.map((page) => (
               <li key={page.slug}>
-                <LocaleLink href={`/${page.slug}`} className="hover:text-brand-800">{page.title}</LocaleLink>
+                <LocaleLink href={`/${page.slug}`} className="hover:text-brand-800">{normalizeLocale(locale) === "en" ? page.titleEn : page.title}</LocaleLink>
               </li>
             ))}
             <li><LocaleLink href="/contact" className="hover:text-brand-800">{t("تواصل معنا")}</LocaleLink></li>

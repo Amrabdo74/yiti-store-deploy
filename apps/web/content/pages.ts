@@ -40,6 +40,8 @@ export type ContentBlock =
 
 export type InfoPage = {
   slug: string;
+  /** The browser title the old store used, which is the English wording. */
+  titleEn: string;
   title: string;
   blocks: ContentBlock[];
   /** The captured pages are English; the page body renders left-to-right. */
@@ -118,6 +120,7 @@ export function getInfoPage(slug: string): InfoPage | null {
   if (!page) return null;
   return {
     slug,
+    titleEn: page.title,
     title: HEADINGS[slug] ?? page.title,
     blocks: TITLE_ONLY_SLUGS.has(slug) ? [] : toBlocks(page.body, page.title),
     direction: /[\u0600-\u06FF]/.test(page.body) ? "rtl" : "ltr",

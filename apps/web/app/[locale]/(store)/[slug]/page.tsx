@@ -29,6 +29,7 @@ async function loadPage(slug: string): Promise<LoadState<InfoPage>> {
         status: "ready",
         data: {
           slug,
+          titleEn: remote.title,
           title: remote.title,
           blocks: blocksFromHtml(remote.description, remote.title),
           direction: /[\u0600-\u06FF]/.test(remote.description) ? "rtl" : "ltr",
@@ -43,7 +44,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const t = translator(normalizeLocale(locale));
   const state = await loadPage(slug);
-  return { title: state.status === "ready" ? t(state.data.title) : "صفحة" };
+  const title = state.status === "ready" ? (normalizeLocale(locale) === "en" ? state.data.titleEn : state.data.title) : "صفحة";
+  return { title: t(title) };
 }
 
 export default async function InformationPage({ params }: Props) {
@@ -51,5 +53,6 @@ export default async function InformationPage({ params }: Props) {
   const state = await loadPage(slug);
   if (state.status !== "ready") notFound();
   const t = translator(normalizeLocale(locale));
-  return <InfoPageView page={state.data} title={t(state.data.title)} />;
+  const title = normalizeLocale(locale) === "en" ? state.data.titleEn : state.data.title;
+  return <InfoPageView page={state.data} title={title} />;
 }
