@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { ProductResults } from "@/components/store/product-results";
+import { SearchBox } from "@/components/store/search-box";
 import { parseCatalogParams, type SearchParamsInput } from "@/lib/catalog-params";
 import { loadStoreData } from "@/lib/catalog-load";
 import { searchProducts } from "@/lib/api/products";
@@ -46,19 +45,7 @@ export default async function SearchPage({ searchParams }: Props) {
 
       <header className="mt-5 space-y-4 border-b border-line pb-6">
         <h1 className="text-2xl font-semibold text-ink sm:text-3xl">البحث في المتجر</h1>
-        <form action="/search" method="get" className="flex w-full max-w-xl gap-2">
-          <Input
-            type="search"
-            name="q"
-            defaultValue={term}
-            placeholder="اكتب اسم المنتج أو الكود…"
-            aria-label="كلمة البحث"
-            autoFocus
-          />
-          <Button type="submit" className="shrink-0">
-            بحث
-          </Button>
-        </form>
+        <SearchBox variant="page" initialQuery={term} autoFocus />
       </header>
 
       <div className="mt-8">

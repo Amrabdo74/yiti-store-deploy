@@ -3,6 +3,8 @@ import { ApiError, apiFetch } from "./client";
 
 export type ProductListParams = {
   languageId?: number;
+  /** Store language code ("ar" or "en"); wins over languageId when the API knows it. */
+  lang?: string;
   page?: number;
   perPage?: number;
   categoryId?: number;

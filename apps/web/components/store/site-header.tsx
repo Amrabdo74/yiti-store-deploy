@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CartLink } from "./cart-link";
+import { SearchBox } from "./search-box";
 import { SiteMenu } from "./site-menu";
 import { siteConfig } from "@/lib/site";
 
@@ -12,10 +13,10 @@ const NAV = [
 /**
  * Store header.
  *
- * Narrow screens: one icon on the left (the store menu, which opens every
- * category), the logo centred, the cart on the right, and the search field on
- * its own full-width row underneath. Wide screens keep the old store's single
- * bar: logo, search, links, the categories menu, the account link and the cart.
+ * Narrow screens: the store menu at the far left, the cart beside it, the logo
+ * on the right, and the search field on its own full-width row underneath. Wide
+ * screens keep the old store's single bar: logo, search, links, the categories
+ * menu, the account link and the cart.
  */
 export function SiteHeader() {
   return (
@@ -43,30 +44,9 @@ export function SiteHeader() {
           </div>
         </div>
 
-        <form action="/search" method="get" role="search" className="mt-2 md:hidden">
-          <label htmlFor="header-search-mobile" className="sr-only">
-            البحث في المتجر
-          </label>
-          <div className="relative">
-            <input
-              id="header-search-mobile"
-              type="search"
-              name="q"
-              placeholder="ابحث عن منتج أو كود…"
-              className="h-10 w-full rounded-[var(--radius-control)] border border-white/15 bg-white/10 ps-3 pe-10 text-sm text-white transition-colors placeholder:text-white/55 hover:bg-white/15 focus:border-white/40 focus:bg-white/15 focus:outline-none"
-            />
-            <button
-              type="submit"
-              aria-label="بحث"
-              className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-white/70 transition-colors hover:text-white"
-            >
-              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-4 w-4">
-                <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.6" />
-                <path d="M13.2 13.2L17 17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-            </button>
-          </div>
-        </form>
+        <div className="mt-2 md:hidden">
+          <SearchBox variant="header" />
+        </div>
 
         <div className="hidden items-center gap-3 md:flex">
           <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={siteConfig.name}>
@@ -80,30 +60,7 @@ export function SiteHeader() {
             />
           </Link>
 
-          <form action="/search" method="get" role="search" className="min-w-0 flex-1">
-            <label htmlFor="header-search" className="sr-only">
-              البحث في المتجر
-            </label>
-            <div className="relative">
-              <input
-                id="header-search"
-                type="search"
-                name="q"
-                placeholder="ابحث عن منتج أو كود…"
-                className="h-10 w-full rounded-[var(--radius-control)] border border-white/15 bg-white/10 ps-3 pe-10 text-sm text-white transition-colors placeholder:text-white/55 hover:bg-white/15 focus:border-white/40 focus:bg-white/15 focus:outline-none"
-              />
-              <button
-                type="submit"
-                aria-label="بحث"
-                className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-white/70 transition-colors hover:text-white"
-              >
-                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-4 w-4">
-                  <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.6" />
-                  <path d="M13.2 13.2L17 17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                </svg>
-              </button>
-            </div>
-          </form>
+          <SearchBox variant="header" />
 
           <nav aria-label="التنقل الرئيسي" className="hidden items-center gap-1 text-sm md:flex">
             {NAV.map((item) => (
