@@ -37,6 +37,11 @@ export default async function AdminProductsPage({ searchParams }: Props) {
           <h1 className="text-xl font-semibold text-ink">المنتجات</h1>
           <p className="mt-1 text-sm text-muted">{data ? `${data.total} منتج` : "تعذّر قراءة المنتجات"}</p>
         </div>
+        <div className="flex items-center gap-2">
+          <Link href="/admin/products/new" className="rounded-[var(--radius-card)] bg-brand-700 px-3 py-2 text-sm font-medium text-white hover:bg-brand-800">
+            منتج جديد
+          </Link>
+        </div>
         <form action="/admin/products" className="flex items-center gap-2">
           <input
             name="q"
@@ -71,7 +76,9 @@ export default async function AdminProductsPage({ searchParams }: Props) {
             {(data?.rows ?? []).map((row) => (
               <tr key={row.id}>
                 <td className="px-4 py-2.5 text-ink">
-                  <span className="block max-w-[420px] truncate">{row.name || "—"}</span>
+                  <Link href={`/admin/products/${row.id}`} className="block max-w-[420px] truncate text-brand-700 hover:underline">
+                    {row.name || "—"}
+                  </Link>
                 </td>
                 <td className="px-4 py-2.5 text-ink-soft">{row.model}</td>
                 <td className="whitespace-nowrap px-4 py-2.5 font-medium text-ink">{row.price.toFixed(3)} ر.ع.</td>

@@ -665,3 +665,127 @@ export async function setReturnStatus(input: {
   ]);
   return true;
 }
+
+export type ProductInput = {
+  name: string;
+  description: string;
+  model: string;
+  sku: string;
+  price: number;
+  quantity: number;
+  status: boolean;
+  categoryIds: number[];
+};
+
+/** The store's own "in stock" status, rather than a guessed id. */
+async function defaultStockStatusId(): Promise<number> {
+  const row = await db.setting.findFirst({ where: { key: "config_stock_status_id" }, select: { value: true } });
+  const value = Number(row?.value ?? "");
+  return Number.isInteger(value) && value > 0 ? value : 0;
+}
+
+/**
+ * Creates a product with its description, its store link and its categories.
+ *
+ * The columns the old schema requires but this form does not ask for are filled
+ * with the same neutral values the old admin leaves when a field is blank.
+ */
+export async function createProduct(input: ProductInput, languageId: number): Promise<number> {
+  const stockStatusId = await defaultStockStatusId();
+  const now = new Date();
+
+  return db.$transaction(async (tx) => {
+    const row = await tx.product.create({
+      data: {
+        model: input.model,
+        sku: input.sku,
+        upc: "",
+        ean: "",
+        jan: "",
+        isbn: "",
+        mpn: "",
+        location: "",
+        quantity: input.quantity,
+        stock_status_id: stockStatusId,
+        image: null,
+        manufacturer_id: 0,
+        shipping: true,
+        price: input.price,
+        auto_generate_seo: "",
+        cost: "",
+        tax_class_id: 0,
+        maximum: "",
+        date_added: now,
+        date_modified: now,
+        qoyod_product_id: "",
+        vendor_id: 0,
+        status: input.status,
+        productDescriptions: {
+          create: [
+            {
+              language_id: languageId,
+              name: input.name,
+              description: input.description,
+              tag: "",
+              meta_title: input.name,
+              meta_description: "",
+              meta_keyword: "",
+            },
+          ],
+        },
+        productToStores: { create: [{ store_id: 0 }] },
+        productToCategories: {
+          create: input.categoryIds.map((categoryId) => ({ category_id: categoryId, main_category: false })),
+        },
+      },
+      select: { product_id: true },
+    });
+    return row.product_id;
+  });
+}
+
+/** Updates the fields the form owns, and nothing else. */
+export async function updateProduct(
+  productId: number,
+  input: ProductInput,
+  languageId: number,
+): Promise<boolean> {
+  const exists = await db.product.findUnique({ where: { product_id: productId }, select: { product_id: true } });
+  if (!exists) return false;
+  const now = new Date();
+
+  await db.$transaction(async (tx) => {
+    await tx.product.update({
+      where: { product_id: productId },
+      data: {
+        model: input.model,
+        sku: input.sku,
+        price: input.price,
+        quantity: input.quantity,
+        status: input.status,
+        date_modified: now,
+      },
+    });
+    await tx.productDescription.upsert({
+      where: { product_id_language_id: { product_id: productId, language_id: languageId } },
+      create: {
+        product_id: productId,
+        language_id: languageId,
+        name: input.name,
+        description: input.description,
+        tag: "",
+        meta_title: input.name,
+        meta_description: "",
+        meta_keyword: "",
+      },
+      update: { name: input.name, description: input.description },
+    });
+    await tx.productToCategory.deleteMany({ where: { product_id: productId } });
+    if (input.categoryIds.length > 0) {
+      await tx.productToCategory.createMany({
+        data: input.categoryIds.map((categoryId) => ({ product_id: productId, category_id: categoryId, main_category: false })),
+      });
+    }
+  });
+  return true;
+}

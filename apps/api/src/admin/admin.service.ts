@@ -15,6 +15,7 @@ import {
   getOrder,
   listOrders,
   listProducts,
+  createProduct as createProductRow,
   deleteReview as deleteReviewRow,
   getProduct,
   listCategories,
@@ -28,6 +29,7 @@ import {
   orderExists,
   statusExists,
   updateOrder,
+  updateProduct,
 } from "../queries/admin";
 
 const setupSchema = z.object({
@@ -36,6 +38,17 @@ const setupSchema = z.object({
   firstname: z.string().trim().min(2).max(32),
   lastname: z.string().trim().min(1).max(32),
   email: z.string().trim().max(96),
+});
+
+const productSchema = z.object({
+  name: z.string().trim().min(2).max(255),
+  description: z.string().trim().max(20000).default(""),
+  model: z.string().trim().max(64).default(""),
+  sku: z.string().trim().max(64).default(""),
+  price: z.number().min(0).max(1000000),
+  quantity: z.number().int().min(0).max(1000000),
+  status: z.boolean().default(true),
+  categoryIds: z.array(z.number().int().positive()).max(20).default([]),
 });
 
 const changeStatusSchema = z.object({
@@ -271,6 +284,31 @@ export class AdminService {
       throw apiError(404, "not_found", "التقييم مش موجود.");
     }
     return { ok: true, reviewId };
+  }
+
+  /** Creates a product. Only the fields the form owns are written. */
+  async createProduct(token: string | undefined, body: unknown) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "إضافة المنتجات متوقفة في البيئة دي.");
+    }
+    const input = parseWith(productSchema, body);
+    const language = await this.language.resolve();
+    const productId = await createProductRow(input, language.id);
+    return { productId };
+  }
+
+  /** Edits a product's own fields; nothing else in the catalogue is touched. */
+  async editProduct(token: string | undefined, productId: number, body: unknown) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "تعديل المنتجات متوقف في البيئة دي.");
+    }
+    const input = parseWith(productSchema, body);
+    const language = await this.language.resolve();
+    const updated = await updateProduct(productId, input, language.id);
+    if (!updated) throw apiError(404, "not_found", "المنتج مش موجود.");
+    return { ok: true, productId };
   }
 
   async product(token: string | undefined, productId: number) {

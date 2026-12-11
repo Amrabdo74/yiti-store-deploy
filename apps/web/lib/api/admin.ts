@@ -183,3 +183,54 @@ export async function adminChangeReturnStatus(returnId: number, body: { statusId
     token: await adminToken(),
   });
 }
+
+export type AdminProductDetail = {
+  id: number;
+  name: string;
+  description: string;
+  model: string;
+  sku: string;
+  price: number;
+  quantity: number;
+  status: boolean;
+  image: string | null;
+  categoryIds: number[];
+  dateAdded: string;
+};
+
+export type ProductInput = {
+  name: string;
+  description: string;
+  model: string;
+  sku: string;
+  price: number;
+  quantity: number;
+  status: boolean;
+  categoryIds: number[];
+};
+
+export async function adminProduct(productId: number) {
+  return apiFetch<AdminProductDetail>(`/api/admin/products/${productId}`, { token: await adminToken() });
+}
+
+export async function adminCategories() {
+  return apiFetch<{ id: number; name: string; parentId: number }[]>("/api/admin/categories", {
+    token: await adminToken(),
+  });
+}
+
+export async function adminCreateProduct(body: ProductInput) {
+  return apiFetch<{ productId: number }>("/api/admin/products", {
+    method: "POST",
+    body,
+    token: await adminToken(),
+  });
+}
+
+export async function adminUpdateProduct(productId: number, body: ProductInput) {
+  return apiFetch<{ ok: boolean; productId: number }>(`/api/admin/products/${productId}`, {
+    method: "POST",
+    body,
+    token: await adminToken(),
+  });
+}
