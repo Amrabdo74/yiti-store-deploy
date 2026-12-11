@@ -4,6 +4,8 @@ import { LocaleProvider } from "@/lib/i18n/context";
 import { dirFor, locales, normalizeLocale } from "@/lib/i18n/config";
 import { translate } from "@/lib/i18n/dictionaries";
 import { siteConfig } from "@/lib/site";
+import { StructuredData } from "@/components/store/structured-data";
+import { siteUrl } from "@/lib/seo";
 import "../globals.css";
 
 type Props = {
@@ -19,6 +21,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
       template: `%s | ${siteConfig.name}`,
     },
     description: translate(locale, siteConfig.description),
+    metadataBase: new URL(siteUrl()),
   };
 }
 
@@ -42,6 +45,30 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={locale} dir={dirFor(locale)} className="h-full antialiased">
       <body className="flex min-h-dvh flex-col bg-white text-zinc-900">
+        <StructuredData
+          data={{
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: siteConfig.name,
+            alternateName: siteConfig.nameEn,
+            url: siteUrl(),
+            logo: `${siteUrl()}${siteConfig.logo}`,
+            description: translate(locale, siteConfig.description),
+            address: {
+              "@type": "PostalAddress",
+              streetAddress: siteConfig.contact.addressLine,
+              addressLocality: siteConfig.contact.city,
+              addressCountry: "OM",
+            },
+            contactPoint: {
+              "@type": "ContactPoint",
+              telephone: `+${siteConfig.contact.phone}`,
+              contactType: "customer service",
+              areaServed: "OM",
+              availableLanguage: ["ar", "en"],
+            },
+          }}
+        />
         <LocaleProvider locale={locale}>{children}</LocaleProvider>
       </body>
     </html>

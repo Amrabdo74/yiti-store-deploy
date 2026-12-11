@@ -16,6 +16,22 @@ import type {
 } from "@yiti/shared";
 
 /**
+ * The product code the store shows the customer.
+ *
+ * The old catalogue was filled with the shop's own address in the model column
+ * ("yitistore.com"), which is not a product code and reads as nonsense on the
+ * product page. The row is left exactly as the store has it; the address is
+ * simply not shown as a code.
+ */
+const PLACEHOLDER_MODEL = /^(?:https?:\/\/)?(?:www\.)?yitistore\.com\/?$/i;
+
+function cleanModel(value: string | null | undefined): string | null {
+  const text = (value ?? "").trim();
+  if (text === "" || PLACEHOLDER_MODEL.test(text)) return null;
+  return text;
+}
+
+/**
  * Catalog reads.
  *
  * Every query here selects only the columns the screen needs, filters to
@@ -364,7 +380,7 @@ function toCard(
     compareAt: price < regular ? regular : null,
     inStock: row.quantity > 0,
     manufacturer,
-    model: row.model && row.model.trim() !== "" ? row.model.trim() : null,
+    model: cleanModel(row.model),
     addedAt: row.date_added.toISOString(),
   };
 }
@@ -667,8 +683,8 @@ export async function getProduct(
     name: decodeEntitiesOnce(preferredField(descriptions, languageIds, "name")),
     // Stored escaped by the seller's paste; decoded one level for rendering.
     description: decodeEntitiesOnce(preferredField(descriptions, languageIds, "description")),
-    model: row.model,
-    sku: row.sku,
+    model: cleanModel(row.model) ?? "",
+    sku: cleanModel(row.sku) ?? "",
     image: row.image,
     images: row.productImages
       .filter((image): image is { product_image_id: number; image: string } => Boolean(image.image))

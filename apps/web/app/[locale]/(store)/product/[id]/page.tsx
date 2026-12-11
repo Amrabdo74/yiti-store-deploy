@@ -10,6 +10,9 @@ import { getCategoryBreadcrumb } from "@/lib/api/categories";
 import { getProduct, getProductReviews, getRelatedProducts } from "@/lib/api/products";
 import type { Paginated, ProductCard, ProductDetail, ReviewItem } from "@yiti/shared";
 import { normalizeLocale } from "@/lib/i18n/config";
+import { canonicalFor, siteUrl } from "@/lib/seo";
+import { StructuredData } from "@/components/store/structured-data";
+import { productImageUrl } from "@/lib/images";
 import { translator } from "@/lib/i18n/dictionaries";
 
 
@@ -49,6 +52,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
     title: product.meta.title || product.name,
     description,
     keywords: product.meta.keywords || undefined,
+    alternates: { canonical: canonicalFor(normalizeLocale(locale), `/product/${id}`) },
     openGraph: { title: product.name, description, type: "website" },
   };
 }
@@ -100,12 +104,54 @@ export default async function ProductPage({ params }: Props) {
     );
   }
 
+  const { product, breadcrumbs } = state.data;
+  const url = canonicalFor(normalizeLocale(locale), `/product/${product.id}`);
+  const inStock = product.quantity > 0;
   return (
-    <ProductView
+    <>
+      <StructuredData
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: product.name,
+          description: plainText(product.description, 400) || product.name,
+          sku: product.sku ?? String(product.id),
+          mpn: product.model ?? undefined,
+          brand: product.manufacturer ? { "@type": "Brand", name: product.manufacturer.name } : undefined,
+          image: product.images.length > 0
+            ? product.images
+                .map((image) => productImageUrl(image.url))
+                .filter((url): url is string => url !== null)
+                .map((url) => (url.startsWith("http") ? url : `${siteUrl()}${url}`))
+            : undefined,
+          offers: {
+            "@type": "Offer",
+            url,
+            price: product.price.toFixed(3),
+            priceCurrency: "OMR",
+            availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            seller: { "@type": "Organization", name: "يتي | Yiti", url: siteUrl() },
+          },
+        }}
+      />
+      <StructuredData
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: breadcrumbs.map((crumb, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            name: crumb.label,
+            item: crumb.href ? canonicalFor(normalizeLocale(locale), crumb.href) : url,
+          })),
+        }}
+      />
+      <ProductView
       product={state.data.product}
       reviews={state.data.reviews}
       breadcrumbs={state.data.breadcrumbs}
       related={state.data.related}
-    />
+      />
+    </>
   );
 }

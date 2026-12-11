@@ -17,6 +17,7 @@ import {
 import { listProducts } from "@/lib/api/products";
 import type { CategoryDetail, CategorySummary } from "@yiti/shared";
 import { normalizeLocale } from "@/lib/i18n/config";
+import { canonicalFor } from "@/lib/seo";
 import { translator } from "@/lib/i18n/dictionaries";
 
 
@@ -55,6 +56,7 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
     title: state.data.meta.title || state.data.name,
     description: description || undefined,
     keywords: state.data.meta.keywords || undefined,
+    alternates: { canonical: canonicalFor(normalizeLocale(locale), `/category/${id}`) },
   };
 }
 

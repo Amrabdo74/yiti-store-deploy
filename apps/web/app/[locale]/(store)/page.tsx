@@ -15,8 +15,15 @@ import { getTopLevelCategories, type TopCategory } from "@/lib/api/categories";
 import { listProducts } from "@/lib/api/products";
 import { loadStoreData } from "@/lib/catalog-load";
 import type { ProductCard } from "@yiti/shared";
+import type { Metadata } from "next";
+import { canonicalFor } from "@/lib/seo";
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const locale = normalizeLocale((await params).locale);
+  return { alternates: { canonical: canonicalFor(locale, "/") } };
+}
 
 /**
  * Home page.

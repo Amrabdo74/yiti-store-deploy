@@ -8,6 +8,7 @@ import { loadStoreData } from "@/lib/catalog-load";
 import { listProducts } from "@/lib/api/products";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { translator } from "@/lib/i18n/dictionaries";
+import { canonicalFor } from "@/lib/seo";
 
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
@@ -15,9 +16,11 @@ const SECTION = "mx-auto w-full max-w-6xl px-4";
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParamsInput> };
 
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
-  const t = translator(normalizeLocale((await params).locale));
+  const locale = normalizeLocale((await params).locale);
+  const t = translator(locale);
   return {
     title: t("جميع المنتجات"),
+    alternates: { canonical: canonicalFor(locale, "/products") },
     description: t("كل منتجات المتجر، مع الفلترة بالسعر والتوفر والترتيب."),
   };
 }

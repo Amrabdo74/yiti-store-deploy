@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InfoPageView } from "@/components/store/info-page-view";
-import { blocksFromHtml, getInfoPage, getInfoPageId, type InfoPage } from "@/content/pages";
+import { blocksFromHtml, fixedTitle, getInfoPage, getInfoPageId, type InfoPage } from "@/content/pages";
 import { loadStoreData, type LoadState } from "@/lib/catalog-load";
 import { getInformationPage } from "@/lib/api/information";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { translator } from "@/lib/i18n/dictionaries";
+import { canonicalFor } from "@/lib/seo";
 
 /** The page text is read per request, like the rest of the store. */
 export const instant = false;
@@ -29,8 +30,8 @@ async function loadPage(slug: string): Promise<LoadState<InfoPage>> {
         status: "ready",
         data: {
           slug,
-          titleEn: remote.title,
-          title: remote.title,
+          titleEn: fixedTitle(remote.title),
+          title: fixedTitle(remote.title),
           blocks: blocksFromHtml(remote.description, remote.title),
           direction: /[\u0600-\u06FF]/.test(remote.description) ? "rtl" : "ltr",
         },
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = translator(normalizeLocale(locale));
   const state = await loadPage(slug);
   const title = state.status === "ready" ? (normalizeLocale(locale) === "en" ? state.data.titleEn : state.data.title) : "صفحة";
-  return { title: t(title) };
+  return { title: t(title), alternates: { canonical: canonicalFor(normalizeLocale(locale), `/${slug}`) } };
 }
 
 export default async function InformationPage({ params }: Props) {

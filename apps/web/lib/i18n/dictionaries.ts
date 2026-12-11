@@ -22,7 +22,6 @@ const en: Record<string, string> = {
   "نسيت كلمة السر؟ تواصل معنا": "Forgot your password? Contact us",
   "من نحن": "About Us",
   "الشحن والتوصيل": "Delivery Information",
-  "سياسية الخصوصية": "Privacy Policy",
   "الأحكام والشروط": "Terms & Conditions",
   "الاستبدال والإرجاع": "Exchange & Return",
   "سلة الشراء": "Shopping cart",

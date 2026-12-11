@@ -17,7 +17,6 @@ const INFORMATION_IDS: Record<number, string> = {
   5: "terms",
   9: "returns",
   7: "faq",
-  8: "trademarks",
 };
 
 function idFromUrl(url: string): number | null {
@@ -98,7 +97,7 @@ function toBlocks(body: string, title: string): ContentBlock[] {
  * a Journal3 gallery module with no text. They stay in the footer and render
  * as title-only pages rather than carrying invented copy.
  */
-const TITLE_ONLY_SLUGS = new Set(["faq", "trademarks"]);
+const TITLE_ONLY_SLUGS = new Set(["faq"]);
 
 /**
  * The heading the old store actually prints on each page, taken from its own
@@ -106,14 +105,26 @@ const TITLE_ONLY_SLUGS = new Set(["faq", "trademarks"]);
  * English even on its Arabic pages.
  */
 const HEADINGS: Record<string, string> = {
-  privacy: "سياسية الخصوصية",
+  privacy: "سياسة الخصوصية",
   about: "من نحن",
   terms: "الأحكام والشروط",
   delivery: "الشحن والتوصيل",
   returns: "الاستبدال والإرجاع",
   faq: "أسئلة مكررة",
-  trademarks: "العلامات التجارية",
 };
+
+/**
+ * The old store's own page titles, with its spelling mistakes corrected.
+ * Everything else stays exactly as the owner wrote it.
+ */
+const TITLE_FIXES: Record<string, string> = {
+  "سياسية الخصوصية": "سياسة الخصوصية",
+};
+
+/** The same correction for a title that came from the live information table. */
+export function fixedTitle(title: string): string {
+  return TITLE_FIXES[title.trim()] ?? title;
+}
 
 export function getInfoPage(slug: string): InfoPage | null {
   const page = bySlug.get(slug);
@@ -121,7 +132,7 @@ export function getInfoPage(slug: string): InfoPage | null {
   return {
     slug,
     titleEn: page.title,
-    title: HEADINGS[slug] ?? page.title,
+    title: HEADINGS[slug] ?? TITLE_FIXES[page.title] ?? page.title,
     blocks: TITLE_ONLY_SLUGS.has(slug) ? [] : toBlocks(page.body, page.title),
     direction: /[\u0600-\u06FF]/.test(page.body) ? "rtl" : "ltr",
   };

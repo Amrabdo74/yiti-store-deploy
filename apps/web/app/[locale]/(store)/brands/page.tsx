@@ -10,21 +10,23 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { loadStoreData, type LoadState } from "@/lib/catalog-load";
 import type { ManufacturerSummary } from "@yiti/shared";
 import { listManufacturers } from "@/lib/api/manufacturers";
+import { canonicalFor } from "@/lib/seo";
 
 /** The old store's own wording for this screen. */
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  const t = translator(normalizeLocale((await params).locale));
-  return { title: t("الشركة") };
+  const locale = normalizeLocale((await params).locale);
+  const t = translator(locale);
+  return { title: t("العلامات التجارية"), alternates: { canonical: canonicalFor(locale, "/brands") } };
 }
 
 export default async function BrandsPage({ params }: { params: Promise<{ locale: string }> }) {
   const t = translator(normalizeLocale((await params).locale));
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
-      <Breadcrumbs items={[{ label: t("الرئيسية"), href: "/" }, { label: t("الشركة") }]} />
+      <Breadcrumbs items={[{ label: t("الرئيسية"), href: "/" }, { label: t("العلامات التجارية") }]} />
       <header className="mt-5 space-y-2 border-b border-line pb-6">
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("الشركة")}</h1>
-        <p className="text-sm text-muted">{t("ابحث عن الشركة المفضلة لك")}</p>
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("العلامات التجارية")}</h1>
+        <p className="text-sm text-muted">{t("ابحث عن العلامة التجارية المفضلة لك")}</p>
       </header>
 
       <div className="mt-8">
@@ -50,7 +52,7 @@ async function BrandsSection({ t }: { t: Translate }) {
   return (
     <>
         {brands === null ? (
-          <DataUnavailable section={t("الماركات")} />
+          <DataUnavailable section={t("العلامات التجارية")} />
         ) : brands.length === 0 ? (
           <EmptyState title={t("مفيش ماركات")} description={t("جدول الماركات فاضي في الداتابيز.")} />
         ) : (
@@ -91,8 +93,8 @@ function BrandList({ brands, t }: { brands: ManufacturerSummary[]; t: Translate 
 
   return (
     <div className="space-y-8">
-      <nav aria-label={t("فهرس الشركة")} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-        <span className="font-semibold text-ink">{t("فهرس الشركة:")}</span>
+      <nav aria-label={t("فهرس الماركات")} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <span className="font-semibold text-ink">{t("فهرس العلامات التجارية:")}</span>
         {order.map((key) => (
           <a key={key} href={`#${encodeURIComponent(key)}`} className="text-ink-soft hover:text-brand-800">
             {key}
