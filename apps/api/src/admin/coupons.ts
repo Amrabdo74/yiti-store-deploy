@@ -137,13 +137,16 @@ async function assertCodeFree(code: string, self?: number): Promise<void> {
 export async function createCoupon(input: CouponInput): Promise<number> {
   const value = clean(input);
   await assertCodeFree(value.code);
-  const rows = await db.$queryRaw<{ coupon_id: number }[]>`
+  await db.$executeRaw`
     INSERT INTO oc_coupon (name, code, type, discount, logged, shipping, total, exclude_product,
                            date_start, date_end, uses_total, uses_customer, status, is_abandoned, date_added)
     VALUES (${value.name}, ${value.code}, ${value.type}, ${value.discount}, ${value.logged}, ${value.shipping},
-            ${value.total}, '', ${value.dateStart}, ${value.dateEnd}, ${value.usesTotal}, '1', ${value.status}, '', NOW())
-    RETURNING coupon_id`;
-  return rows[0]?.coupon_id ?? 0;
+            ${value.total}, '', ${value.dateStart}, ${value.dateEnd}, ${value.usesTotal}, '1', ${value.status}, '', NOW())`;
+  // The id is read back by code: the insert itself does not hand it over.
+  const rows = await db.$queryRaw<{ coupon_id: number }[]>`SELECT coupon_id FROM oc_coupon WHERE code = ${value.code} LIMIT 1`;
+  const id = rows[0]?.coupon_id ?? 0;
+  if (id === 0) throw apiError(500, "create_failed", "اتعمل الكوبون بس مقدرناش نقرا رقمه.");
+  return id;
 }
 
 export async function updateCoupon(id: number, input: CouponInput): Promise<void> {
@@ -163,10 +166,9 @@ export async function updateCoupon(id: number, input: CouponInput): Promise<void
 export async function deleteCoupon(id: number): Promise<void> {
   const existing = await db.$queryRaw<{ coupon_id: number }[]>`SELECT coupon_id FROM oc_coupon WHERE coupon_id = ${id} LIMIT 1`;
   if (!existing[0]) throw apiError(404, "not_found", "الكوبون مش موجود.");
-  await db.$transaction([
-    db.couponHistory.deleteMany({ where: { coupon_id: id } }),
-    db.couponProduct.deleteMany({ where: { coupon_id: id } }),
-    db.couponCategory.deleteMany({ where: { coupon_id: id } }),
-    db.coupon.delete({ where: { coupon_id: id } }),
-  ]);
+  // Raw statements, in the order the foreign keys allow.
+  await db.$executeRaw`DELETE FROM oc_coupon_history WHERE coupon_id = ${id}`;
+  await db.$executeRaw`DELETE FROM oc_coupon_product WHERE coupon_id = ${id}`;
+  await db.$executeRaw`DELETE FROM oc_coupon_category WHERE coupon_id = ${id}`;
+  await db.$executeRaw`DELETE FROM oc_coupon WHERE coupon_id = ${id}`;
 }
