@@ -436,3 +436,24 @@ export async function adminUpdateCoupon(id: number, body: CouponInput) {
 export async function adminDeleteCoupon(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/coupons/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+/** The store's information pages, for the editor. */
+export type AdminInformationRow = {
+  id: number;
+  status: boolean;
+  sortOrder: number;
+  languages: { languageId: number; code: string; title: string; description: string }[];
+};
+
+export async function adminInformationPages(): Promise<AdminInformationRow[]> {
+  const result = await apiFetch<{ rows: AdminInformationRow[] }>("/api/admin/information", { token: await adminToken() });
+  return result.rows;
+}
+
+export async function adminSaveInformationPage(body: {
+  id: number;
+  status: boolean;
+  languages: { languageId: number; title: string; description: string }[];
+}) {
+  return apiFetch<{ ok: boolean }>("/api/admin/information", { method: "POST", body, token: await adminToken() });
+}
