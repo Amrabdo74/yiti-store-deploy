@@ -11,7 +11,7 @@ import { statusExists } from "../queries/admin";
  * admin and the storefront both read, so a change takes effect on the next
  * request with no restart.
  */
-export type SettingKind = "flag" | "text" | "money" | "status" | "statuses" | "mode";
+export type SettingKind = "flag" | "text" | "money" | "status" | "statuses" | "mode" | "reference";
 
 type Definition = { code: string; key: string; kind: SettingKind };
 
@@ -24,8 +24,7 @@ export const DEFINITIONS: Definition[] = [
   { code: "payment_thawani", key: "payment_thawani_order_status_id", kind: "status" },
   { code: "config", key: "config_invoice_prefix", kind: "text" },
   { code: "config", key: "config_complete_status", kind: "statuses" },
-  { code: "config", key: "config_stock_status_id", kind: "status" },
-  { code: "config", key: "config_return_status_id", kind: "status" },
+  { code: "config", key: "config_return_status_id", kind: "reference" },
   { code: "config", key: "config_cancel_status_id", kind: "status" },
 ];
 
@@ -95,12 +94,27 @@ function cleanFlag(key: string, value: unknown): string {
 }
 
 function cleanMode(key: string, value: unknown): string {
-  if (value === "uat" || value === "live") return value;
+  // The old store stores "production" for the live gateway; both words mean the
+  // same thing here, and the reader treats anything other than "uat" as live.
+  if (value === "uat" || value === "live" || value === "production") return value;
   throw apiError(400, "invalid_setting", `قيمة ${key} لازم تكون uat أو live.`);
 }
 
+/** A positive id from another table (a return status), stored as it is. */
+function cleanReference(key: string, value: unknown): string {
+  const text = String(value ?? "").trim();
+  if (text === "") return "";
+  const id = Number(text);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw apiError(400, "invalid_setting", `قيمة ${key} لازم تكون رقم صحيح.`);
+  }
+  return String(id);
+}
+
 async function cleanStatus(key: string, value: unknown, languageId: number): Promise<string> {
-  const id = Number(String(value ?? "").trim());
+  const text = String(value ?? "").trim();
+  if (text === "") return "";
+  const id = Number(text);
   if (!Number.isInteger(id) || id <= 0) {
     throw apiError(400, "invalid_setting", `قيمة ${key} لازم تكون رقم حالة صحيح.`);
   }
@@ -161,6 +175,9 @@ export async function saveSettings(input: Record<string, unknown>, languageId: n
         break;
       case "statuses":
         value = await cleanStatuses(definition.key, raw, languageId);
+        break;
+      case "reference":
+        value = cleanReference(definition.key, raw);
         break;
     }
     updates.push({ code: definition.code, key: definition.key, value });

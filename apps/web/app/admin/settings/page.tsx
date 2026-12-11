@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { adminSaveSettings, adminSettings, adminState, adminStatuses } from "@/lib/api/admin";
+import { adminReturnStatuses, adminSaveSettings, adminSettings, adminState, adminStatuses } from "@/lib/api/admin";
 import {
   ErrorNote,
   Notice,
@@ -37,9 +37,14 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
 
   let settings: Awaited<ReturnType<typeof adminSettings>> | null = null;
   let statuses: Status[] = [];
+  let returnStatuses: Status[] = [];
   let failed = false;
   try {
-    [settings, statuses] = await Promise.all([adminSettings(), adminStatuses().catch(() => [])]);
+    [settings, statuses, returnStatuses] = await Promise.all([
+      adminSettings(),
+      adminStatuses().catch(() => []),
+      adminReturnStatuses().catch(() => []),
+    ]);
   } catch (failure) {
     if (failure instanceof ApiError && failure.status === 401) redirect("/admin/login");
     failed = true;
@@ -69,7 +74,6 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
         patch.config_invoice_prefix = text("config_invoice_prefix");
         patch.config_complete_status = formData.getAll("config_complete_status").map(String);
       } else if (group === "statuses") {
-        patch.config_stock_status_id = text("config_stock_status_id");
         patch.config_return_status_id = text("config_return_status_id");
         patch.config_cancel_status_id = text("config_cancel_status_id");
       } else {
@@ -187,7 +191,18 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block">
                 <span className={`mb-1 block ${fieldLabel}`}>بوابة الدفع</span>
-                <select name="payment_thawani_test" defaultValue={v.payment_thawani_test === "uat" ? "uat" : "live"} className={input}>
+                <select
+                  name="payment_thawani_test"
+                  defaultValue={
+                    v.payment_thawani_test === "uat"
+                      ? "uat"
+                      : v.payment_thawani_test === "production"
+                        ? "production"
+                        : "live"
+                  }
+                  className={input}
+                >
+                  <option value="production">الحقيقية (production)</option>
                   <option value="live">الحقيقية (live)</option>
                   <option value="uat">الاختبار (uat)</option>
                 </select>
@@ -282,17 +297,14 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
           <form action={save} className="space-y-3 p-3.5">
             <input type="hidden" name="group" value="statuses" />
             <label className="block">
-              <span className={`mb-1 block ${fieldLabel}`}>حالة «متوفر» في المخزون</span>
-              <select name="config_stock_status_id" defaultValue={v.config_stock_status_id ?? ""} className={input}>
-                <option value="">اختر الحالة</option>
-                {statusOptions}
-              </select>
-            </label>
-            <label className="block">
               <span className={`mb-1 block ${fieldLabel}`}>حالة طلب الإرجاع</span>
               <select name="config_return_status_id" defaultValue={v.config_return_status_id ?? ""} className={input}>
                 <option value="">اختر الحالة</option>
-                {statusOptions}
+                {returnStatuses.map((status) => (
+                  <option key={status.id} value={status.id}>
+                    {status.id} — {status.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="block">
