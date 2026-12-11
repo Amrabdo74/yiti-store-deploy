@@ -166,9 +166,16 @@ export async function updateCoupon(id: number, input: CouponInput): Promise<void
 export async function deleteCoupon(id: number): Promise<void> {
   const existing = await db.$queryRaw<{ coupon_id: number }[]>`SELECT coupon_id FROM oc_coupon WHERE coupon_id = ${id} LIMIT 1`;
   if (!existing[0]) throw apiError(404, "not_found", "الكوبون مش موجود.");
-  // Raw statements, in the order the foreign keys allow.
-  await db.$executeRaw`DELETE FROM oc_coupon_history WHERE coupon_id = ${id}`;
-  await db.$executeRaw`DELETE FROM oc_coupon_product WHERE coupon_id = ${id}`;
-  await db.$executeRaw`DELETE FROM oc_coupon_category WHERE coupon_id = ${id}`;
-  await db.$executeRaw`DELETE FROM oc_coupon WHERE coupon_id = ${id}`;
+  // Raw statements, in the order the foreign keys allow. A failure names the
+  // database's own code so an operator can tell a permission problem from a
+  // row that another table still points at.
+  try {
+    await db.$executeRaw`DELETE FROM oc_coupon_history WHERE coupon_id = ${id}`;
+    await db.$executeRaw`DELETE FROM oc_coupon_product WHERE coupon_id = ${id}`;
+    await db.$executeRaw`DELETE FROM oc_coupon_category WHERE coupon_id = ${id}`;
+    await db.$executeRaw`DELETE FROM oc_coupon WHERE coupon_id = ${id}`;
+  } catch (failure) {
+    const code = (failure as { code?: string } | null)?.code ?? "unknown";
+    throw apiError(409, "delete_failed", `مقدرناش نمسح الكوبون (${code}).`);
+  }
 }
