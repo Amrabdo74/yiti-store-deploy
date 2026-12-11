@@ -4,10 +4,11 @@ import { AdminController } from "./admin.controller";
 import { AdminService } from "./admin.service";
 import { ProductImagesController } from "./product-images.controller";
 import { CategoriesController } from "./categories.controller";
+import { CouponsController } from "./coupons.controller";
 
 @Module({
   imports: [CatalogModule],
-  controllers: [AdminController, ProductImagesController, CategoriesController],
+  controllers: [AdminController, ProductImagesController, CategoriesController, CouponsController],
   providers: [AdminService],
 })
 export class AdminModule {}

@@ -400,3 +400,39 @@ export async function adminUploadCategoryImage(id: number, file: File) {
   form.append("image", file);
   return imageRequest<{ ok: boolean; image: string }>(`/api/admin/categories/${id}/image`, { method: "POST", body: form });
 }
+
+/** Coupons, as the dashboard lists and edits them. */
+export type AdminCouponRow = {
+  id: number;
+  name: string;
+  code: string;
+  type: "P" | "F";
+  discount: number;
+  total: number;
+  shipping: boolean;
+  logged: boolean;
+  status: boolean;
+  dateStart: string | null;
+  dateEnd: string | null;
+  usesTotal: number;
+  usedCount: number;
+};
+
+export type CouponInput = Omit<AdminCouponRow, "id" | "usedCount">;
+
+export async function adminCoupons(): Promise<AdminCouponRow[]> {
+  const result = await apiFetch<{ rows: AdminCouponRow[] }>("/api/admin/coupons", { token: await adminToken() });
+  return result.rows;
+}
+
+export async function adminCreateCoupon(body: CouponInput) {
+  return apiFetch<{ ok: boolean; id: number }>("/api/admin/coupons", { method: "POST", body, token: await adminToken() });
+}
+
+export async function adminUpdateCoupon(id: number, body: CouponInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/coupons/${id}`, { method: "POST", body, token: await adminToken() });
+}
+
+export async function adminDeleteCoupon(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/coupons/${id}/delete`, { method: "POST", token: await adminToken() });
+}
