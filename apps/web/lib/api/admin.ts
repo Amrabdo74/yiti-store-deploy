@@ -25,6 +25,10 @@ export type AdminOrderDetail = AdminOrderRow & {
   comment: string;
   telephone: string;
   shippingMethod: string;
+  address: string;
+  city: string;
+  zone: string;
+  country: string;
   lines: { id: number; productId: number; name: string; model: string; quantity: number; price: number; total: number }[];
   totals: { title: string; value: number }[];
   history: { id: number; statusId: number; statusName: string; dateAdded: string; comment: string; notify: boolean }[];

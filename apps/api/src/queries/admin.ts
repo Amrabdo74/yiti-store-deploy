@@ -87,6 +87,18 @@ export async function getAdminById(adminId: number): Promise<{ id: number; usern
   return { id: row.user_id, username: row.username, firstname: row.firstname };
 }
 
+/**
+ * The old store stored HTML in payment_method (an <img> tag pointing at the
+ * gateway logo), so the raw value must never reach the screen. Its alt text is
+ * used when there is one, otherwise the tags are dropped.
+ */
+function cleanMethod(value: string): string {
+  if (!value.includes("<")) return value.trim();
+  const alt = value.match(/alt="([^"]*)"/i)?.[1]?.trim();
+  const text = value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  return text || alt || "";
+}
+
 export type AdminOrderRow = {
   id: number;
   dateAdded: string;
@@ -113,24 +125,34 @@ export async function listOrders(params: {
   query?: string;
   page?: number;
   perPage?: number;
+  statusId?: number;
+  /** Inclusive day bounds, as yyyy-mm-dd. */
+  from?: string;
+  to?: string;
 }): Promise<{ rows: AdminOrderRow[]; total: number }> {
   const perPage = Math.min(100, Math.max(10, params.perPage ?? 25));
   const page = Math.max(1, params.page ?? 1);
   const query = params.query?.trim();
 
-  const where = query
-    ? {
-        OR: [
-          ...(Number.isInteger(Number(query)) && Number(query) > 0
-            ? [{ order_id: Number(query) }]
-            : []),
-          { firstname: { contains: query } },
-          { lastname: { contains: query } },
-          { email: { contains: query } },
-          { telephone: { contains: query } },
-        ],
-      }
-    : {};
+  const where: Record<string, unknown> = {};
+  if (query) {
+    where.OR = [
+      ...(Number.isInteger(Number(query)) && Number(query) > 0 ? [{ order_id: Number(query) }] : []),
+      { firstname: { contains: query } },
+      { lastname: { contains: query } },
+      { email: { contains: query } },
+      { telephone: { contains: query } },
+    ];
+  }
+  if (params.statusId !== undefined && params.statusId >= 0) {
+    where.order_status_id = params.statusId;
+  }
+  if (params.from || params.to) {
+    const range: Record<string, Date> = {};
+    if (params.from) range.gte = new Date(`${params.from}T00:00:00`);
+    if (params.to) range.lte = new Date(`${params.to}T23:59:59`);
+    where.date_added = range;
+  }
 
   const [rows, total, statuses] = await Promise.all([
     db.order.findMany({
@@ -176,6 +198,10 @@ export type AdminOrderDetail = AdminOrderRow & {
   comment: string;
   telephone: string;
   shippingMethod: string;
+  address: string;
+  city: string;
+  zone: string;
+  country: string;
   lines: { id: number; productId: number; name: string; model: string; quantity: number; price: number; total: number }[];
   totals: { title: string; value: number }[];
   history: { id: number; statusId: number; statusName: string; dateAdded: string; comment: string; notify: boolean }[];
@@ -195,6 +221,11 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
       currency_code: true,
       payment_method: true,
       shipping_method: true,
+      shipping_address_1: true,
+      shipping_address_2: true,
+      shipping_city: true,
+      shipping_zone: true,
+      shipping_country: true,
       order_status_id: true,
       invoice_no: true,
       invoice_prefix: true,
@@ -235,8 +266,12 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
     telephone: row.telephone,
     total: Number(row.total),
     currencyCode: row.currency_code,
-    paymentMethod: row.payment_method,
+    paymentMethod: cleanMethod(row.payment_method),
     shippingMethod: row.shipping_method,
+    address: [row.shipping_address_1, row.shipping_address_2].filter(Boolean).join("، "),
+    city: row.shipping_city,
+    zone: row.shipping_zone,
+    country: row.shipping_country,
     invoiceNo: row.invoice_no,
     invoicePrefix: row.invoice_prefix,
     comment: row.comment,

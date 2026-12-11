@@ -121,14 +121,21 @@ export class AdminService {
     return { token, admin: { id: admin.id, username: admin.username, firstname: admin.firstname } };
   }
 
-  async orders(token: string | undefined, query: { q?: string; page?: string }) {
+  async orders(
+    token: string | undefined,
+    query: { q?: string; page?: string; status?: string; from?: string; to?: string },
+  ) {
     await this.requireAdmin(token);
     const language = await this.language.resolve();
     const page = Number(query.page ?? "1");
+    const status = query.status === undefined || query.status === "" ? undefined : Number(query.status);
     return listOrders({
       languageId: language.id,
       query: query.q,
       page: Number.isFinite(page) ? page : 1,
+      statusId: status !== undefined && Number.isInteger(status) ? status : undefined,
+      from: query.from,
+      to: query.to,
     });
   }
 

@@ -90,8 +90,8 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                   <span className="block text-xs text-muted">{row.email}</span>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5 font-medium text-ink">{money(row.total, row.currencyCode)}</td>
-                <td className="px-4 py-2.5 text-ink-soft">{row.paymentMethod || "—"}</td>
-                <td className="px-4 py-2.5">
+                <td className="whitespace-nowrap px-4 py-2.5 text-ink-soft">{row.paymentMethod || "—"}</td>
+                <td className="whitespace-nowrap px-4 py-2.5">
                   <span className={row.statusId > 0 ? "text-ink-soft" : "text-muted"}>
                     {row.statusName || "لم تُحدَّد الحالة"}
                   </span>

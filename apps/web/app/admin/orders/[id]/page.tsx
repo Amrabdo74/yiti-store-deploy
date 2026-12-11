@@ -133,6 +133,16 @@ export default async function AdminOrderPage({ params }: Props) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+          <h2 className="text-sm font-semibold text-ink">عنوان التوصيل</h2>
+          <div className="mt-3 space-y-1 text-sm text-ink-soft">
+            <p className="font-medium text-ink">{order.customer || "—"}</p>
+            <p>{order.address || "مفيش عنوان مسجّل على الطلب"}</p>
+            <p>{[order.city, order.zone, order.country].filter(Boolean).join(" — ")}</p>
+            <p dir="ltr" className="text-end">{order.telephone}</p>
+          </div>
+        </section>
+
+        <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
           <h2 className="text-sm font-semibold text-ink">الإجماليات</h2>
           <dl className="mt-3 space-y-2 text-sm">
             {order.totals.map((total, index) => (

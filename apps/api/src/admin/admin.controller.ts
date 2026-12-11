@@ -39,7 +39,13 @@ export class AdminController {
     @Headers("authorization") authorization: string | undefined,
     @Query() query: Record<string, string>,
   ) {
-    return this.admin.orders(this.token(authorization), { q: query.q, page: query.page });
+    return this.admin.orders(this.token(authorization), {
+      q: query.q,
+      page: query.page,
+      status: query.status,
+      from: query.from,
+      to: query.to,
+    });
   }
 
   @Get("orders/:id")
