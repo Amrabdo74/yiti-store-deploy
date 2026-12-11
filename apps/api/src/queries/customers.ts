@@ -73,13 +73,25 @@ export async function getCustomerProfile(id: number): Promise<CustomerProfile | 
   };
 }
 
-/** Status names for one language, as a lookup. */
+/**
+ * Status names, preferring the language asked for.
+ *
+ * The status table is per language, and a status with no row in that language
+ * still has a name in another one, so the fallback keeps the account pages from
+ * showing "no status" for an order that has one.
+ */
 async function orderStatusNames(languageId: number): Promise<Map<number, string>> {
   const rows = await db.orderStatus.findMany({
-    where: { language_id: languageId },
-    select: { order_status_id: true, name: true },
+    select: { order_status_id: true, language_id: true, name: true },
   });
-  return new Map(rows.map((row) => [row.order_status_id, row.name]));
+  const names = new Map<number, string>();
+  for (const row of rows) {
+    if (row.language_id === languageId) names.set(row.order_status_id, row.name);
+  }
+  for (const row of rows) {
+    if (!names.has(row.order_status_id)) names.set(row.order_status_id, row.name);
+  }
+  return names;
 }
 
 /**

@@ -111,13 +111,27 @@ export type AdminOrderRow = {
   statusName: string;
 };
 
-/** Status names per language, as a lookup (id 0 has no row: it is "no status"). */
+/**
+ * Status names as a lookup, for the language asked for.
+ *
+ * The status table holds one row per language, and a store can be installed
+ * with its names under a language id the UI does not read in. So the requested
+ * language wins, and any status it has no row for falls back to whatever
+ * language does have one — otherwise every order would read "no status".
+ * Status 0 has no row anywhere: that really is "no status yet".
+ */
 export async function adminStatusNames(languageId: number): Promise<Map<number, string>> {
   const rows = await db.orderStatus.findMany({
-    where: { language_id: languageId },
-    select: { order_status_id: true, name: true },
+    select: { order_status_id: true, language_id: true, name: true },
   });
-  return new Map(rows.map((row) => [row.order_status_id, row.name]));
+  const names = new Map<number, string>();
+  for (const row of rows) {
+    if (row.language_id === languageId) names.set(row.order_status_id, row.name);
+  }
+  for (const row of rows) {
+    if (!names.has(row.order_status_id)) names.set(row.order_status_id, row.name);
+  }
+  return names;
 }
 
 export async function listOrders(params: {

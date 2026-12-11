@@ -154,8 +154,10 @@ export default async function AdminOrderPage({ params }: Props) {
           </dl>
         </section>
 
-        <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-          <h2 className="text-sm font-semibold text-ink">سجل الحالات</h2>
+      </div>
+
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="text-sm font-semibold text-ink">سجل الحالات</h2>
           {order.history.length === 0 ? (
             <p className="mt-3 text-sm text-muted">مفيش تغييرات حالة على الطلب ده لحد الآن.</p>
           ) : (
@@ -169,10 +171,9 @@ export default async function AdminOrderPage({ params }: Props) {
                   {entry.comment ? <p className="mt-1 text-ink-soft">{entry.comment}</p> : null}
                 </li>
               ))}
-            </ul>
-          )}
-        </section>
-      </div>
+          </ul>
+        )}
+      </section>
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
         <h2 className="text-sm font-semibold text-ink">تعديل بيانات الطلب</h2>
