@@ -75,6 +75,10 @@ export type NewOrder = {
     totalFils: number;
   }[];
   subtotalFils: number;
+  /** Flat shipping taken from the store's settings, in fils. */
+  shippingFils: number;
+  shippingTitle: string;
+  shippingCode: string;
 };
 
 /**
@@ -171,10 +175,10 @@ export async function createOrder(order: NewOrder): Promise<number> {
         shipping_zone_id: common.zone_id,
         shipping_address_format: common.address_format,
         shipping_custom_field: common.custom_field,
-        shipping_method: "",
-        shipping_code: "",
+        shipping_method: order.shippingTitle,
+        shipping_code: order.shippingCode,
         comment: order.notes,
-        total: order.subtotalFils / 1000,
+        total: (order.subtotalFils + order.shippingFils) / 1000,
         affiliate_id: 0,
         commission: 0,
         marketing_id: 0,
@@ -218,12 +222,23 @@ export async function createOrder(order: NewOrder): Promise<number> {
           value: order.subtotalFils / 1000,
           sort_order: 1,
         },
+        ...(order.shippingFils > 0
+          ? [
+              {
+                order_id: created.order_id,
+                code: "shipping",
+                title: order.shippingTitle,
+                value: order.shippingFils / 1000,
+                sort_order: 2,
+              },
+            ]
+          : []),
         {
           order_id: created.order_id,
           code: "total",
           title: "الإجمالي",
-          value: order.subtotalFils / 1000,
-          sort_order: 2,
+          value: (order.subtotalFils + order.shippingFils) / 1000,
+          sort_order: 9,
         },
       ],
     });

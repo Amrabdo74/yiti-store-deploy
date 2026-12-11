@@ -6,12 +6,15 @@ import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
 import { logFailure } from "../common/log";
 import { getCustomerProfile, getOrderForCustomer, listOrdersForCustomer } from "../queries/customers";
+import { getFlatShippingQuote } from "../queries/settings";
 import { OutOfStockError, createOrder, getCatalogRows } from "../queries/orders";
 import { parseCartRequest, priceCart, type PricedOrder } from "./pricing";
 
 export type PricedCart = {
   lines: { productId: number; name: string; model: string; quantity: number; price: number; total: number }[];
   subtotal: number;
+  shipping: { code: string; title: string; cost: number } | null;
+  total: number;
   problems: string[];
 };
 
@@ -29,6 +32,9 @@ export class OrdersService {
   async priceCartFor(items: unknown): Promise<PricedCart> {
     const requests = parseCartRequest(items);
     const priced = await this.price(requests);
+    const language = await this.language.resolve();
+    const shipping = await getFlatShippingQuote(language.id);
+    const shippingFils = shipping.enabled ? Math.round(shipping.cost * 1000) : 0;
     return {
       lines: priced.lines.map((line) => ({
         productId: line.productId,
@@ -39,6 +45,10 @@ export class OrdersService {
         total: toRials(line.totalFils),
       })),
       subtotal: toRials(priced.subtotalFils),
+      shipping: shipping.enabled
+        ? { code: shipping.code, title: shipping.title, cost: toRials(shippingFils) }
+        : null,
+      total: toRials(priced.subtotalFils + shippingFils),
       problems: priced.problems,
     };
   }
@@ -67,6 +77,8 @@ export class OrdersService {
         throw apiError(409, "cart_problems", "السلة فيها مشاكل.", priced.problems);
       }
 
+      const shipping = await getFlatShippingQuote(language.id);
+      const shippingFils = shipping.enabled ? Math.round(shipping.cost * 1000) : 0;
       const profile = customerId === null ? null : await getCustomerProfile(customerId);
       const [firstname, ...rest] = input.fields.name.split(/\s+/);
       const lastname = rest.join(" ") || firstname;
@@ -87,6 +99,9 @@ export class OrdersService {
         userAgent: "",
         lines: priced.lines,
         subtotalFils: priced.subtotalFils,
+        shippingFils,
+        shippingTitle: shipping.title,
+        shippingCode: shipping.code,
       });
 
       return { orderId };

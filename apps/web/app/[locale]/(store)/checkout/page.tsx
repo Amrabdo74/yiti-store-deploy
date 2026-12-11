@@ -3,12 +3,13 @@
 import { LocaleLink } from "@/lib/i18n/link";
 import { Price } from "@/components/store/price";
 import { useT } from "@/lib/i18n/context";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/store/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/components/store/cart-provider";
+import { useLocale } from "@/lib/i18n/context";
 import {
   emptyCheckout,
   isValid,
@@ -36,6 +37,27 @@ const FIELDS: {
 export default function CheckoutPage() {
   const t = useT();
   const { items, totals, ready, clear } = useCart();
+  const locale = useLocale();
+  const [shipping, setShipping] = useState<{ title: string; cost: number } | null>(null);
+
+  // The rate comes from the store's settings, not from a number in the page.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/shipping?lang=${locale}`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((quote: { enabled?: boolean; title?: string; cost?: number } | null) => {
+        if (cancelled) return;
+        setShipping(quote?.enabled ? { title: quote.title ?? "", cost: quote.cost ?? 0 } : null);
+      })
+      .catch(() => {
+        if (!cancelled) setShipping(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [locale]);
+
+  const orderTotal = totals.subtotal + (shipping?.cost ?? 0);
   const [fields, setFields] = useState<CheckoutFields>(emptyCheckout);
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const [state, submit, pending] = useActionState<CheckoutState, FormData>(placeOrder, {});
@@ -197,9 +219,15 @@ export default function CheckoutPage() {
               <dt className="text-muted">{t("الإجمالي الفرعي")}</dt>
               <dd className="text-ink-soft"><Price value={totals.subtotal} /></dd>
             </div>
+            {shipping ? (
+              <div className="flex items-center justify-between">
+                <dt className="text-muted">{shipping.title}</dt>
+                <dd className="text-ink-soft"><Price value={shipping.cost} /></dd>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between text-base">
               <dt className="font-semibold text-ink">{t("الإجمالي")}</dt>
-              <dd className="font-semibold text-brand-800"><Price value={totals.subtotal} /></dd>
+              <dd className="font-semibold text-brand-800"><Price value={orderTotal} /></dd>
             </div>
           </dl>
           <LocaleLink

@@ -13,6 +13,9 @@ export type PricedCartLine = {
 export type PricedCart = {
   lines: PricedCartLine[];
   subtotal: number;
+  /** The store's flat shipping quote, when it is switched on. */
+  shipping: { code: string; title: string; cost: number } | null;
+  total: number;
   problems: string[];
 };
 
