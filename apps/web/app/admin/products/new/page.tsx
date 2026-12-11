@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminCategories, adminCreateProduct, adminState } from "@/lib/api/admin";
 import { ProductForm } from "../product-form";
+import { PageHeader, btnSecondary } from "../../ui";
 
 export const metadata: Metadata = { title: "منتج جديد" };
 export const instant = false;
@@ -39,17 +40,20 @@ export default async function NewProductPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">منتج جديد</h1>
-          <p className="mt-1 text-sm text-muted">الحقول المطلوبة فقط؛ الباقي ياخد قيم فاضية زي الأدمن القديم.</p>
-        </div>
-        <Link href="/admin/products" className="text-sm text-brand-700 hover:underline">رجوع للمنتجات</Link>
-      </div>
+      <PageHeader
+        title="منتج جديد"
+        meta="الحقول المطلوبة فقط"
+        action={
+          <Link href="/admin/products" className={btnSecondary}>
+            رجوع للمنتجات
+          </Link>
+        }
+      />
       <ProductForm
         action={create}
         categories={categories}
         submitLabel="حفظ المنتج"
+        cancelHref="/admin/products"
         defaults={{ name: "", description: "", model: "", sku: "", price: "0.000", quantity: "0", status: true, categoryIds: [] }}
       />
     </div>

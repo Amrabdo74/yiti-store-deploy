@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminCategories, adminProduct, adminState, adminUpdateProduct } from "@/lib/api/admin";
 import { ProductForm } from "../product-form";
+import { Notice, PageHeader, btnSecondary } from "../../ui";
 
 export const metadata: Metadata = { title: "تعديل منتج" };
 export const instant = false;
@@ -58,16 +59,18 @@ export default async function EditProductPage({ params, searchParams }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">تعديل منتج {product.id}</h1>
-          <p className="mt-1 text-sm text-muted">آخر تعديل بيلمس بيانات المنتج نفسه بس (الاسم، الوصف، السعر، المخزون، الحالة، الأقسام).</p>
-        </div>
-        <Link href="/admin/products" className="text-sm text-brand-700 hover:underline">رجوع للمنتجات</Link>
-      </div>
+      <PageHeader
+        title={`تعديل منتج ${product.id}`}
+        meta="بيانات المنتج نفسه"
+        action={
+          <Link href="/admin/products" className={btnSecondary}>
+            رجوع للمنتجات
+          </Link>
+        }
+      />
 
       {saved ? (
-        <p className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm text-ink-soft">تم الحفظ.</p>
+        <Notice>تم الحفظ.</Notice>
       ) : null}
       {error ? (
         <p className="rounded-[var(--radius-card)] border border-accent-100 bg-accent-100/40 px-3 py-2 text-sm text-accent-600">تعذّر الحفظ. راجع البيانات.</p>
@@ -77,6 +80,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
         action={save}
         categories={categories}
         submitLabel="حفظ التعديل"
+        cancelHref="/admin/products"
         defaults={{
           name: product.name,
           description: product.description,
