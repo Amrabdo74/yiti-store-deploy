@@ -38,8 +38,15 @@ export async function placeOrderRequest(
 }
 
 /** Whether card payment is switched on, so the storefront only offers it then. */
-export async function paymentState(): Promise<{ thawaniEnabled: boolean }> {
-  return apiFetch<{ thawaniEnabled: boolean }>("/api/payments/state");
+export async function paymentState(): Promise<{
+  thawaniEnabled: boolean;
+  configured: boolean;
+  hasSecretKey: boolean;
+  hasPublishableKey: boolean;
+}> {
+  return apiFetch<{ thawaniEnabled: boolean; configured: boolean; hasSecretKey: boolean; hasPublishableKey: boolean }>(
+    "/api/payments/thawani/state",
+  );
 }
 
 /** Starts a card payment for an order the caller holds the token for. */

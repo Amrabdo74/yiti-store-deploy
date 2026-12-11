@@ -28,11 +28,20 @@ export class PaymentsController {
     return apiError(503, "payments_disabled", "الدفع بالبطاقة غير مفعّل في البيئة دي.");
   }
 
-  /** Whether card payment is available, for the storefront to offer it. */
+  /**
+   * Whether card payment is available, for the storefront to offer it, and
+   * whether the store's own settings carry the keys. Presence only: no key
+   * value is ever returned.
+   */
   @Get("state")
   async state() {
     const config = await getThawaniConfig();
-    return { thawaniEnabled: config.enabled && config.secretKey !== "" };
+    return {
+      thawaniEnabled: config.enabled && config.secretKey !== "",
+      configured: config.configured,
+      hasSecretKey: config.secretKey !== "",
+      hasPublishableKey: config.publishableKey !== "",
+    };
   }
 
   /**

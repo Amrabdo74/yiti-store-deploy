@@ -14,6 +14,8 @@ import { db } from "../common/db";
  */
 export type ThawaniConfig = {
   enabled: boolean;
+  /** The store's own switch: payment_thawani_status = 1 in oc_setting. */
+  configured: boolean;
   baseUrl: string;
   secretKey: string;
   publishableKey: string;
@@ -33,6 +35,7 @@ export async function getThawaniConfig(): Promise<ThawaniConfig> {
 
   return {
     enabled: process.env.THAWANI_ENABLED === "true" && configured,
+    configured,
     baseUrl: mode === "uat" ? "https://uatcheckout.thawani.om" : "https://checkout.thawani.om",
     secretKey: values.get("payment_thawani_secret_key") ?? "",
     publishableKey: values.get("payment_thawani_publishable_key") ?? "",
