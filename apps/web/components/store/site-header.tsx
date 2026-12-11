@@ -85,6 +85,18 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           >
             {t("حسابي")}
           </LocaleLink>
+          <LocaleLink
+            href="/account/login"
+            className="hidden whitespace-nowrap px-2 py-2 text-sm text-white/80 transition-colors hover:text-white md:block"
+          >
+            {t("تسجيل الدخول")}
+          </LocaleLink>
+          <LocaleLink
+            href="/account/register"
+            className="hidden whitespace-nowrap rounded-[var(--radius-control)] border border-white/30 px-3 py-1.5 text-sm text-white/90 transition-colors hover:bg-white/10 md:block"
+          >
+            {t("إنشاء حساب")}
+          </LocaleLink>
           <CartLink />
         </div>
       </div>
