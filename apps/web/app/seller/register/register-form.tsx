@@ -3,7 +3,8 @@
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { registerSeller, type RegisterState } from "./actions";
+import { registerSeller } from "./actions";
+import type { RegisterState } from "./validation";
 
 const initial: RegisterState = {};
 

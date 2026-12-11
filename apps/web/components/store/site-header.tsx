@@ -82,7 +82,11 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             ))}
           </nav>
 
-          <SiteMenu variant="desktop" />
+          {/* The categories menu is the bar's own entry below lg; on wide screens
+              the links above already carry «الأقسام», so the icon would repeat it. */}
+          <div className="lg:hidden">
+            <SiteMenu variant="desktop" />
+          </div>
 
           <LocaleLink
             href="/account"

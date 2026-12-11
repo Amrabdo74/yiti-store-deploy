@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+export const instant = false;
+
 export const metadata: Metadata = { title: "تم التسجيل" };
 
 /** What happens after the application: the shop waits for the admin. */
