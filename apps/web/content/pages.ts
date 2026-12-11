@@ -132,7 +132,55 @@ export function getInfoPageId(slug: string): number | null {
   return null;
 }
 
-/** Turns the store's HTML body into the blocks the page renders. */
+/** Turns the captured text body into the blocks the page renders. */
 export function blocksFromBody(body: string, title: string): ContentBlock[] {
   return toBlocks(body, title);
+}
+
+/**
+ * The store's information pages hold Word-pasted HTML, complete with <style>
+ * blocks. This reads the structure (headings, list items, paragraphs) and drops
+ * everything that is markup, so the page shows the words and not the CSS.
+ */
+function htmlToText(html: string): string {
+  // Some rows hold the markup escaped (&lt;div&gt;), so the entities are turned
+  // back into tags before the structure is read. &amp; stays last, otherwise a
+  // double-encoded tag would decode only halfway.
+  const decoded = html
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&nbsp;/gi, " ");
+
+  const stripped = decoded
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<o:p[\s\S]*?<\/o:p>/gi, " ")
+    .replace(/<\/?o:p[^>]*>/gi, " ");
+
+  const withBreaks = stripped
+    .replace(/<h1[^>]*>/gi, "\n# ")
+    .replace(/<h2[^>]*>/gi, "\n## ")
+    .replace(/<h3[^>]*>/gi, "\n### ")
+    .replace(/<h[4-6][^>]*>/gi, "\n## ")
+    .replace(/<li[^>]*>/gi, "\n- ")
+    .replace(/<\/(p|div|li|ul|ol|tr|table|h[1-6])>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, " ");
+
+  return withBreaks
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+/g, " ");
+}
+
+/** Blocks for an information page read from the store's own table. */
+export function blocksFromHtml(html: string, title: string): ContentBlock[] {
+  return toBlocks(htmlToText(html), title);
 }

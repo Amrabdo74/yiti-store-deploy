@@ -32,14 +32,14 @@ export const siteConfig = {
 
 /** Footer links, same pages as the old store, in the same order. */
 export const footerLinks = [
-  { label: "About Us", href: "/about" },
-  { label: "Delivery Information", href: "/delivery" },
-  { label: "Exchange & Return", href: "/returns" },
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms & Conditions", href: "/terms" },
-  { label: "Contact Us", href: "/contact" },
-  { label: "Site Map", href: "/sitemap" },
-  { label: "Brands", href: "/brands" },
+  { label: "من نحن", href: "/about" },
+  { label: "التوصيل", href: "/delivery" },
+  { label: "الاستبدال والإرجاع", href: "/returns" },
+  { label: "سياسة الخصوصية", href: "/privacy" },
+  { label: "الأحكام والشروط", href: "/terms" },
+  { label: "تواصل معنا", href: "/contact" },
+  { label: "خريطة الموقع", href: "/sitemap" },
+  { label: "العلامات التجارية", href: "/brands" },
 ] as const;
 
 export type Locale = (typeof siteConfig.locales)[number];

@@ -12,7 +12,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const t = translator(locale);
   return (
     <footer className="mt-16 bg-brand-900 text-white">
-      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-5">
         <div className="space-y-4">
           <LocaleLink href="/" aria-label={siteConfig.name}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -28,12 +28,28 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         </div>
 
         <div className="space-y-3">
+          {/* The old store had a newsletter form here. There is no mailing list
+              behind it yet, so this points at the contact page instead of
+              collecting an address nothing would read. */}
+          <p className="text-sm font-semibold text-white">{t("النشرة البريدية")}</p>
+          <p className="max-w-xs text-xs leading-6 text-white/60">
+            {t("تابع آخر الأخبار والعروض الترويجية عن طريق الاشتراك في نشرتنا الإخبارية")}
+          </p>
+          <LocaleLink
+            href="/contact"
+            className="inline-block rounded-[var(--radius-control)] border border-white/30 px-3 py-1.5 text-xs text-white/90 transition-colors hover:bg-white/10"
+          >
+            {t("تواصل معنا")}
+          </LocaleLink>
+        </div>
+
+        <div className="space-y-3">
           <p className="text-sm font-semibold text-white">{t("روابط")}</p>
           <ul className="space-y-2 text-xs">
             {footerLinks.slice(0, 4).map((link) => (
               <li key={link.href}>
                 <LocaleLink href={link.href} className="text-white/70 transition-colors hover:text-white">
-                  {link.label}
+                  {t(link.label)}
                 </LocaleLink>
               </li>
             ))}
@@ -46,13 +62,13 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             {footerLinks.slice(4).map((link) => (
               <li key={link.href}>
                 <LocaleLink href={link.href} className="text-white/70 transition-colors hover:text-white">
-                  {link.label}
+                  {t(link.label)}
                 </LocaleLink>
               </li>
             ))}
             <li>
               <LocaleLink href="/products" className="text-white/70 transition-colors hover:text-white">
-                All Products
+                {t("جميع المنتجات")}
               </LocaleLink>
             </li>
           </ul>

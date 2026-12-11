@@ -21,7 +21,14 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
       <div className="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-5">
         <LoginForm />
       </div>
+      {/* There is no reset email yet, so the way back into an account is a
+          person, not a form that would silently do nothing. */}
       <p className="mt-4 text-center text-sm text-muted">
+        <LocaleLink href="/contact" className="text-brand-700 hover:underline">
+          {t("نسيت كلمة السر؟ تواصل معنا")}
+        </LocaleLink>
+      </p>
+      <p className="mt-2 text-center text-sm text-muted">
         {t("مفيش حساب؟")}{" "}
         <LocaleLink href="/account/register" className="text-brand-700 hover:underline">
           {t("إنشاء حساب")}

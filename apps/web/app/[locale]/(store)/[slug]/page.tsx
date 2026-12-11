@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InfoPageView } from "@/components/store/info-page-view";
-import { blocksFromBody, getInfoPage, getInfoPageId, type InfoPage } from "@/content/pages";
+import { blocksFromHtml, getInfoPage, getInfoPageId, type InfoPage } from "@/content/pages";
 import { loadStoreData, type LoadState } from "@/lib/catalog-load";
 import { getInformationPage } from "@/lib/api/information";
 import { normalizeLocale } from "@/lib/i18n/config";
@@ -30,7 +30,7 @@ async function loadPage(slug: string): Promise<LoadState<InfoPage>> {
         data: {
           slug,
           title: remote.title,
-          blocks: blocksFromBody(remote.description, remote.title),
+          blocks: blocksFromHtml(remote.description, remote.title),
           direction: /[\u0600-\u06FF]/.test(remote.description) ? "rtl" : "ltr",
         },
       };
