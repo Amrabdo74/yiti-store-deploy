@@ -2,6 +2,7 @@ import { Body, Controller, Get, Headers, Param, Post, Query } from "@nestjs/comm
 import { apiError } from "../common/errors";
 import { num } from "../common/query";
 import { AdminService } from "./admin.service";
+import { readAdminToken } from "../auth/token";
 
 /**
  * The admin API.
@@ -159,6 +160,16 @@ export class AdminController {
   @Get("categories")
   categories(@Headers("authorization") authorization?: string) {
     return this.admin.categories(this.token(authorization));
+  }
+
+  /** Messages sent from the contact page, newest first. */
+  @Get("messages")
+  async messages(@Headers("authorization") authorization?: string) {
+    const token = authorization?.startsWith("Bearer ") ? authorization.slice("Bearer ".length).trim() : undefined;
+    const adminId = readAdminToken(token);
+    if (adminId === null) throw apiError(401, "unauthenticated", "سجّل الدخول.");
+    const { listMessages } = await import("../store/contact");
+    return { rows: await listMessages() };
   }
 
   @Get("settings")
