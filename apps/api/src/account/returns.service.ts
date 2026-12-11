@@ -53,8 +53,8 @@ export class ReturnsService {
     return { returnId: result.returnId };
   }
 
-  async reasons() {
-    const language = await this.language.resolve();
+  async reasons(lang?: string) {
+    const language = await this.language.resolve(undefined, lang);
     return listReturnReasons(language.id);
   }
 

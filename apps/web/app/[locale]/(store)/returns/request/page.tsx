@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { translator } from "@/lib/i18n/dictionaries";
 import { normalizeLocale } from "@/lib/i18n/config";
+import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { createGuestReturn, guestReturnLines, listReturnReasons } from "@/lib/api/account";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
@@ -50,22 +51,26 @@ export default async function GuestReturnPage({ params, searchParams }: Props) {
     }
   }
 
-  const reasons = await listReturnReasons().catch(() => []);
+  const reasons = await listReturnReasons(locale).catch(() => []);
 
   async function submit(formData: FormData) {
     "use server";
+    const orderId = Number(formData.get("orderId") ?? "0");
+    const email = String(formData.get("email") ?? "");
+    const back = `/${locale}/returns/request?order=${orderId}&email=${encodeURIComponent(email)}`;
     try {
-      await createGuestReturn({
-        orderId: Number(formData.get("orderId") ?? "0"),
-        email: String(formData.get("email") ?? ""),
+      const result = await createGuestReturn({
+        orderId,
+        email,
         productId: Number(formData.get("productId") ?? "0"),
         quantity: Number(formData.get("quantity") ?? "1"),
         reasonId: Number(formData.get("reasonId") ?? "0"),
         opened: formData.get("opened") === "on",
         comment: String(formData.get("comment") ?? ""),
       });
+      redirect(`${back}&saved=${result.returnId}`);
     } catch (failure) {
-      if (failure instanceof ApiError) return;
+      if (failure instanceof ApiError) redirect(`${back}&error=${encodeURIComponent(failure.message)}`);
       throw failure;
     }
   }
@@ -93,6 +98,18 @@ export default async function GuestReturnPage({ params, searchParams }: Props) {
           </Button>
         </div>
       </form>
+
+      {query.saved ? (
+        <p className="mt-4 rounded-[var(--radius-control)] border border-brand-700/30 bg-brand-50 px-3 py-2 text-sm text-brand-800">
+          {t("تم إرسال طلب الإرجاع، وهنراجعه ونرد عليك.")}
+        </p>
+      ) : null}
+
+      {query.error ? (
+        <p role="alert" className="mt-4 rounded-[var(--radius-control)] border border-accent-500/40 bg-accent-100 px-3 py-2 text-sm text-accent-600">
+          {query.error}
+        </p>
+      ) : null}
 
       {lookupError ? (
         <p role="alert" className="mt-4 rounded-[var(--radius-control)] border border-accent-500/40 bg-accent-100 px-3 py-2 text-sm text-accent-600">

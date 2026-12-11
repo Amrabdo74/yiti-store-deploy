@@ -69,8 +69,8 @@ export async function listReturns(): Promise<ReturnRow[]> {
   return apiFetch<ReturnRow[]>("/api/account/returns", { token });
 }
 
-export async function listReturnReasons(): Promise<{ id: number; name: string }[]> {
-  return apiFetch<{ id: number; name: string }[]>("/api/return-reasons");
+export async function listReturnReasons(lang?: string): Promise<{ id: number; name: string }[]> {
+  return apiFetch<{ id: number; name: string }[]>("/api/return-reasons", { query: { lang } });
 }
 
 export async function createReturnRequest(body: {

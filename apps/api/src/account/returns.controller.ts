@@ -35,7 +35,7 @@ export class ReturnsController {
   }
 
   @Get("return-reasons")
-  reasons() {
-    return this.returns.reasons();
+  reasons(@Query() query: Record<string, string>) {
+    return this.returns.reasons(str(query.lang));
   }
 }

@@ -8,6 +8,17 @@ import type { Locale } from "./config";
  * which keeps a half-translated screen honest instead of blank.
  */
 const en: Record<string, string> = {
+  "طلب إرجاع": "Return a product",
+  "اكتب رقم الطلب والبريد اللي طلبت بيه، وهنعرض لك منتجات الطلب تختار منها.": "Enter the order number and the email you ordered with, and we will show the items in that order.",
+  "رقم الطلب": "Order number",
+  "اعرض الطلب": "Show order",
+  "الكمية": "Quantity",
+  "السبب": "Reason",
+  "المنتج مفتوح": "The item is opened",
+  "ملاحظات": "Notes",
+  "إرسال طلب الإرجاع": "Send the return request",
+  "تعذّر قراءة الطلب.": "We couldn't read that order.",
+  "تم إرسال طلب الإرجاع، وهنراجعه ونرد عليك.": "Your return request was sent. We will review it and get back to you.",
   "بريدك الإلكتروني": "Your email",
   "اشترك": "Subscribe",
   "تم الاشتراك. شكراً!": "Subscribed. Thank you!",
