@@ -37,16 +37,20 @@ export async function placeOrderRequest(
   });
 }
 
-/** Whether card payment is switched on, so the storefront only offers it then. */
-export async function paymentState(): Promise<{
+export type PaymentState = {
   thawaniEnabled: boolean;
   configured: boolean;
   hasSecretKey: boolean;
   hasPublishableKey: boolean;
-}> {
-  return apiFetch<{ thawaniEnabled: boolean; configured: boolean; hasSecretKey: boolean; hasPublishableKey: boolean }>(
-    "/api/payments/thawani/state",
-  );
+  /** Whether the API process got the switch variable: "unset" | "true" | "other". */
+  envFlag?: "unset" | "true" | "other";
+  mode?: "uat" | "live";
+  paidStatusId?: number | null;
+};
+
+/** Whether card payment is switched on, so the storefront only offers it then. */
+export async function paymentState(): Promise<PaymentState> {
+  return apiFetch<PaymentState>("/api/payments/thawani/state");
 }
 
 /** Starts a card payment for an order the caller holds the token for. */

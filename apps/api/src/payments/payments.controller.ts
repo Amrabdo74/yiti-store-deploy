@@ -32,6 +32,11 @@ export class PaymentsController {
    * Whether card payment is available, for the storefront to offer it, and
    * whether the store's own settings carry the keys. Presence only: no key
    * value is ever returned.
+   *
+   * `envFlag` says whether the switch variable reached this process at all
+   * ("unset" / "true" / "other"), and `paidStatusId` the status a paid order
+   * moves to. Both are there so a host panel that drops or mistypes a variable
+   * can be diagnosed from outside without reading the server's environment.
    */
   @Get("state")
   async state() {
@@ -41,6 +46,9 @@ export class PaymentsController {
       configured: config.configured,
       hasSecretKey: config.secretKey !== "",
       hasPublishableKey: config.publishableKey !== "",
+      envFlag: config.envFlag,
+      mode: config.mode,
+      paidStatusId: config.paidStatusId,
     };
   }
 

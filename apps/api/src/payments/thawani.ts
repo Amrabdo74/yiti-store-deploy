@@ -16,7 +16,15 @@ export type ThawaniConfig = {
   enabled: boolean;
   /** The store's own switch: payment_thawani_status = 1 in oc_setting. */
   configured: boolean;
+  /**
+   * What the environment variable looks like, without its value: a host panel
+   * that silently drops a variable, or a value typed as `TRUE` or `1`, is the
+   * usual reason payment stays off while the settings look right.
+   */
+  envFlag: "unset" | "true" | "other";
   baseUrl: string;
+  /** "uat" for the test gateway, "live" for the real one. */
+  mode: "uat" | "live";
   secretKey: string;
   publishableKey: string;
   paidStatusId: number | null;
@@ -29,13 +37,18 @@ export async function getThawaniConfig(): Promise<ThawaniConfig> {
   });
   const values = new Map(rows.map((row) => [row.key, row.value]));
 
-  const mode = values.get("payment_thawani_test") ?? "live";
+  const test = values.get("payment_thawani_test");
+  const mode: "uat" | "live" = test === "uat" ? "uat" : "live";
   const statusId = Number(values.get("payment_thawani_order_status_id") ?? "");
   const configured = values.get("payment_thawani_status") === "1";
+  const raw = process.env.THAWANI_ENABLED;
+  const envFlag = raw === undefined ? "unset" : raw === "true" ? "true" : "other";
 
   return {
-    enabled: process.env.THAWANI_ENABLED === "true" && configured,
+    enabled: envFlag === "true" && configured,
     configured,
+    envFlag,
+    mode,
     baseUrl: mode === "uat" ? "https://uatcheckout.thawani.om" : "https://checkout.thawani.om",
     secretKey: values.get("payment_thawani_secret_key") ?? "",
     publishableKey: values.get("payment_thawani_publishable_key") ?? "",
