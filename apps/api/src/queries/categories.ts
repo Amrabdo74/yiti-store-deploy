@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { db } from "../common/db";
 import { languagePreference, preferredField, preferredRow } from "../common/languages";
 import type { CategoryDetail, CategoryNode, CategorySummary } from "@yiti/shared";
@@ -33,14 +34,32 @@ export async function categoryProductCounts(storeId = 0): Promise<CategoryProduc
   return rows.map((row) => ({ id: row.category_id, count: row._count.product_id }));
 }
 
-/** Every active category as a tree, built in one query. */
-export async function getCategoryTree(params: { languageId: number }): Promise<CategoryNode[]> {
+/**
+ * Every active category of one store as a tree, built in one query.
+ *
+ * The catalogue also holds categories that belong to another store in the same
+ * database (a second shop's tree), which is why the same name can appear twice.
+ * The storefront shows its own store's categories; if that filter would leave
+ * nothing, the unfiltered tree is used so the menu never goes empty.
+ */
+export async function getCategoryTree(params: {
+  languageId: number;
+  storeId?: number;
+}): Promise<CategoryNode[]> {
   const languageIds = await languagePreference(params.languageId);
+  const storeId = params.storeId ?? 0;
+  const baseWhere: Prisma.CategoryWhereInput = {
+    status: true,
+    categoryDescriptions: { some: { language_id: { in: languageIds } } },
+  };
+
+  const filtered = await db.category.findMany({
+    where: { ...baseWhere, categoryToStores: { some: { store_id: storeId } } },
+    select: { category_id: true },
+  });
+
   const rows = await db.category.findMany({
-    where: {
-      status: true,
-      categoryDescriptions: { some: { language_id: { in: languageIds } } },
-    },
+    where: filtered.length > 0 ? { ...baseWhere, categoryToStores: { some: { store_id: storeId } } } : baseWhere,
     select: {
       category_id: true,
       parent_id: true,
