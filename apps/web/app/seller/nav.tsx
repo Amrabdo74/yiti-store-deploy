@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
  * The seller header. One link today; the product, order and commission screens
  * join it as their phases land.
  */
-export function SellerNav() {
+export function SellerNav({ signedIn }: { signedIn: boolean }) {
   async function signOut() {
     "use server";
     await endVendorSession();
@@ -21,6 +21,7 @@ export function SellerNav() {
           <img src="/yiti-logo.png" alt="يتي" className="h-8 w-auto max-w-[3rem] object-contain" />
           <span className="text-sm font-semibold text-brand-800">لوحة البائع</span>
         </Link>
+        {signedIn ? (
         <nav className="ms-4 hidden items-center gap-1 sm:flex">
           <Link href="/seller" className="rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-canvas hover:text-brand-800">
             متجري
@@ -35,6 +36,8 @@ export function SellerNav() {
             المدفوعات
           </Link>
         </nav>
+        ) : null}
+        {signedIn ? (
         <form action={signOut} className="ms-auto">
           <button
             type="submit"
@@ -43,6 +46,7 @@ export function SellerNav() {
             خروج
           </button>
         </form>
+        ) : null}
       </div>
     </header>
   );
