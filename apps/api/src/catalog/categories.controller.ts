@@ -17,7 +17,7 @@ export class CategoriesController {
 
   @Get()
   async tree(@Query() query: Record<string, string>) {
-    const resolved = await this.language.resolve(num(query.languageId));
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
     return getCategoryTree({ languageId: resolved.id });
   }
 
@@ -34,7 +34,7 @@ export class CategoriesController {
       .split(",")
       .map((name) => name.trim())
       .filter((name) => name !== "");
-    const resolved = await this.language.resolve(num(query.languageId));
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
     const found = await findCategoryIdsByNames(names, { languageId: resolved.id });
     return { ids: Object.fromEntries(found) };
   }
@@ -44,7 +44,7 @@ export class CategoriesController {
     const categoryId = num(id);
     if (categoryId === undefined) throw apiError(404, "not_found", "القسم مش موجود.");
 
-    const resolved = await this.language.resolve(num(query.languageId));
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
     const category = await getCategory(categoryId, { languageId: resolved.id });
     if (!category) throw apiError(404, "not_found", "القسم مش موجود.");
     return category;
@@ -54,7 +54,7 @@ export class CategoriesController {
   async breadcrumb(@Param("id") id: string, @Query() query: Record<string, string>) {
     const categoryId = num(id);
     if (categoryId === undefined) throw apiError(404, "not_found", "القسم مش موجود.");
-    const resolved = await this.language.resolve(num(query.languageId));
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
     return getCategoryBreadcrumb(categoryId, { languageId: resolved.id });
   }
 
@@ -62,7 +62,7 @@ export class CategoriesController {
   async children(@Param("id") id: string, @Query() query: Record<string, string>) {
     const categoryId = num(id);
     if (categoryId === undefined) throw apiError(404, "not_found", "القسم مش موجود.");
-    const resolved = await this.language.resolve(num(query.languageId));
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
     return getCategoryChildren(categoryId, { languageId: resolved.id });
   }
 }

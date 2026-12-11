@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { db } from "../common/db";
+import { languagePreference, preferredField, preferredRow } from "../common/languages";
 import { withRetry } from "../common/retry";
 import { getCategorySubtreeIds } from "./categories";
 import { decodeEntitiesOnce } from "../common/html";
@@ -46,7 +47,7 @@ function paging(page?: number, perPage?: number) {
   return { page: safePage, perPage: safePerPage, skip: (safePage - 1) * safePerPage };
 }
 
-function cardSelect(languageId: number): Prisma.ProductSelect {
+function cardSelect(languageIds: number[]): Prisma.ProductSelect {
   return {
     product_id: true,
     image: true,
@@ -54,7 +55,11 @@ function cardSelect(languageId: number): Prisma.ProductSelect {
     quantity: true,
     date_added: true,
     manufacturer_id: true,
-    productDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
+    // Both languages, so the mapping can fall back field by field.
+    productDescriptions: {
+      where: { language_id: { in: languageIds } },
+      select: { language_id: true, name: true },
+    },
   };
 }
 
@@ -162,7 +167,7 @@ async function manufacturerNames(ids: number[]): Promise<Map<number, string>> {
 }
 
 /** Category names for a set of category ids, same reason as `manufacturerNames`. */
-async function categoryNames(ids: number[], languageId: number): Promise<Map<number, string>> {
+async function categoryNames(ids: number[], languageIds: number[]): Promise<Map<number, string>> {
   const wanted = [...new Set(ids.filter((id) => id > 0))];
   if (wanted.length === 0) return new Map();
 
@@ -170,16 +175,24 @@ async function categoryNames(ids: number[], languageId: number): Promise<Map<num
     where: { category_id: { in: wanted } },
     select: {
       category_id: true,
-      categoryDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
+      categoryDescriptions: {
+        where: { language_id: { in: languageIds } },
+        select: { language_id: true, name: true },
+      },
     },
   });
-  return new Map(rows.map((row) => [row.category_id, row.categoryDescriptions[0]?.name ?? ""]));
+  return new Map(
+    rows.map((row) => [
+      row.category_id,
+      preferredRow(row.categoryDescriptions, languageIds)?.name ?? "",
+    ]),
+  );
 }
 
 /** Option names and types, read separately for the same reason as manufacturers. */
 async function optionInfoFor(
   ids: number[],
-  languageId: number,
+  languageIds: number[],
 ): Promise<Map<number, { name: string; type: string }>> {
   const wanted = [...new Set(ids.filter((id) => id > 0))];
   if (wanted.length === 0) return new Map();
@@ -190,9 +203,8 @@ async function optionInfoFor(
       option_id: true,
       type: true,
       optionDescriptions: {
-        where: { language_id: languageId },
-        select: { name: true },
-        take: 1,
+        where: { language_id: { in: languageIds } },
+        select: { language_id: true, name: true },
       },
     },
   });
@@ -200,13 +212,13 @@ async function optionInfoFor(
   return new Map(
     rows.map((row) => [
       row.option_id,
-      { name: row.optionDescriptions[0]?.name ?? "", type: row.type },
+      { name: preferredRow(row.optionDescriptions, languageIds)?.name ?? "", type: row.type },
     ]),
   );
 }
 
 /** Option value names, same pattern: a missing row means no name, not a failure. */
-async function optionValueInfo(ids: number[], languageId: number): Promise<Map<number, string>> {
+async function optionValueInfo(ids: number[], languageIds: number[]): Promise<Map<number, string>> {
   const wanted = [...new Set(ids.filter((id) => id > 0))];
   if (wanted.length === 0) return new Map();
 
@@ -215,22 +227,24 @@ async function optionValueInfo(ids: number[], languageId: number): Promise<Map<n
     select: {
       option_value_id: true,
       optionValueDescriptions: {
-        where: { language_id: languageId },
-        select: { name: true },
-        take: 1,
+        where: { language_id: { in: languageIds } },
+        select: { language_id: true, name: true },
       },
     },
   });
 
   return new Map(
-    rows.map((row) => [row.option_value_id, row.optionValueDescriptions[0]?.name ?? ""]),
+    rows.map((row) => [
+      row.option_value_id,
+      preferredRow(row.optionValueDescriptions, languageIds)?.name ?? "",
+    ]),
   );
 }
 
 /** Attribute group names and order, read separately for the same reason as manufacturers. */
 async function attributeGroupInfo(
   ids: number[],
-  languageId: number,
+  languageIds: number[],
 ): Promise<Map<number, { name: string; order: number }>> {
   const wanted = [...new Set(ids.filter((id) => id > 0))];
   if (wanted.length === 0) return new Map();
@@ -241,9 +255,8 @@ async function attributeGroupInfo(
       attribute_group_id: true,
       sort_order: true,
       attributeGroupDescriptions: {
-        where: { language_id: languageId },
-        select: { name: true },
-        take: 1,
+        where: { language_id: { in: languageIds } },
+        select: { language_id: true, name: true },
       },
     },
   });
@@ -251,7 +264,10 @@ async function attributeGroupInfo(
   return new Map(
     rows.map((row) => [
       row.attribute_group_id,
-      { name: row.attributeGroupDescriptions[0]?.name ?? "", order: row.sort_order },
+      {
+        name: preferredRow(row.attributeGroupDescriptions, languageIds)?.name ?? "",
+        order: row.sort_order,
+      },
     ]),
   );
 }
@@ -273,11 +289,12 @@ function orderByFor(sort: ProductSort | undefined): Prisma.ProductOrderByWithRel
 function buildWhere(
   params: ProductListParams,
   categoryIds: number[] | null,
+  languageIds: number[],
 ): Prisma.ProductWhereInput {
   const search = params.search?.trim();
 
   const descriptionWhere: Prisma.ProductDescriptionWhereInput = {
-    language_id: params.languageId,
+    language_id: { in: languageIds },
     ...(search
       ? {
           OR: [
@@ -323,10 +340,11 @@ function toCard(
     quantity: number;
     date_added: Date;
     manufacturer_id: number;
-    productDescriptions: { name: string }[];
+    productDescriptions: { language_id: number; name: string }[];
   },
   manufacturer: string | null,
   specials: Special[] | undefined,
+  languageIds: number[],
   now: Date,
 ): ProductCard {
   const regular = toNumber(row.price);
@@ -338,7 +356,7 @@ function toCard(
 
   return {
     id: row.product_id,
-    name: decodeEntitiesOnce(row.productDescriptions[0]?.name ?? ""),
+    name: decodeEntitiesOnce(preferredRow(row.productDescriptions, languageIds)?.name ?? ""),
     image: row.image,
     price,
     compareAt: price < regular ? regular : null,
@@ -351,15 +369,16 @@ function toCard(
 /** Paged, filtered product list. */
 export async function listProducts(params: ProductListParams): Promise<Paginated<ProductCard>> {
   const { page, perPage, skip } = paging(params.page, params.perPage);
+  const languageIds = await languagePreference(params.languageId);
   const categoryIds =
     params.categoryId !== undefined ? await getCategorySubtreeIds(params.categoryId) : null;
-  const where = buildWhere(params, categoryIds);
+  const where = buildWhere(params, categoryIds, languageIds);
 
   const [rows, total] = await withRetry(() =>
     db.$transaction([
       db.product.findMany({
         where,
-        select: cardSelect(params.languageId),
+        select: cardSelect(languageIds),
         orderBy: orderByFor(params.sort),
         skip,
         take: perPage,
@@ -376,7 +395,7 @@ export async function listProducts(params: ProductListParams): Promise<Paginated
 
   return {
     items: rows.map((row) =>
-      toCard(row, names.get(row.manufacturer_id) ?? null, specials.get(row.product_id), now),
+      toCard(row, names.get(row.manufacturer_id) ?? null, specials.get(row.product_id), languageIds, now),
     ),
     page,
     perPage,
@@ -399,6 +418,7 @@ export async function getProduct(
   params: { languageId: number; storeId?: number },
 ): Promise<ProductDetail | null> {
   const { languageId } = params;
+  const languageIds = await languagePreference(languageId);
 
   const row = await withRetry(() =>
     db.product.findFirst({
@@ -406,7 +426,7 @@ export async function getProduct(
         product_id: id,
         status: true,
       productToStores: { some: { store_id: params.storeId ?? DEFAULT_STORE_ID } },
-      productDescriptions: { some: { language_id: languageId } },
+      productDescriptions: { some: { language_id: { in: languageIds } } },
     },
     select: {
       product_id: true,
@@ -417,15 +437,15 @@ export async function getProduct(
       quantity: true,
       manufacturer_id: true,
       productDescriptions: {
-        where: { language_id: languageId },
+        where: { language_id: { in: languageIds } },
         select: {
+          language_id: true,
           name: true,
           description: true,
           meta_title: true,
           meta_description: true,
           meta_keyword: true,
         },
-        take: 1,
       },
       productImages: {
         select: { product_image_id: true, image: true },
@@ -433,7 +453,7 @@ export async function getProduct(
       },
       productToCategories: { select: { category_id: true } },
       productAttributes: {
-        where: { language_id: languageId },
+        where: { language_id: { in: languageIds } },
         select: {
           text: true,
           attribute: {
@@ -441,9 +461,8 @@ export async function getProduct(
               attribute_id: true,
               attribute_group_id: true,
               attributeDescriptions: {
-                where: { language_id: languageId },
-                select: { name: true },
-                take: 1,
+                where: { language_id: { in: languageIds } },
+                select: { language_id: true, name: true },
               },
             },
           },
@@ -477,7 +496,7 @@ export async function getProduct(
   );
   if (!row) return null;
 
-  const description = row.productDescriptions[0];
+  const descriptions = row.productDescriptions;
 
   // Both lookups stay separate from the product row: a 0 manufacturer id or a
   // deleted category has no parent row, and a relation select would turn that
@@ -491,7 +510,7 @@ export async function getProduct(
       : Promise.resolve(null),
     categoryNames(
       row.productToCategories.map((link) => link.category_id),
-      languageId,
+      languageIds,
     ),
     specialsFor([row.product_id]),
   ]);
@@ -503,13 +522,13 @@ export async function getProduct(
   // attribute without a group heading.
   const attributeGroups = await attributeGroupInfo(
     row.productAttributes.map((link) => link.attribute.attribute_group_id),
-    languageId,
+    languageIds,
   );
 
   const groups = new Map<number, ProductAttributeGroup & { order: number }>();
   for (const link of row.productAttributes) {
     const attribute = link.attribute;
-    const name = attribute.attributeDescriptions[0]?.name;
+    const name = preferredRow(attribute.attributeDescriptions, languageIds)?.name;
     if (!name) continue;
     const groupId = attribute.attribute_group_id;
     const info = attributeGroups.get(groupId);
@@ -530,12 +549,12 @@ export async function getProduct(
   // ("Field option_value is required to return data, got null") when the
   // relation is selected. Here a missing name just drops that value.
   const [optionInfo, optionValueNames] = await Promise.all([
-    optionInfoFor(row.productOptions.map((option) => option.option_id), languageId),
+    optionInfoFor(row.productOptions.map((option) => option.option_id), languageIds),
     optionValueInfo(
       row.productOptions.flatMap((option) =>
         option.productOptionValues.map((value) => value.option_value_id),
       ),
-      languageId,
+      languageIds,
     ),
   ]);
 
@@ -565,9 +584,9 @@ export async function getProduct(
 
   return {
     id: row.product_id,
-    name: decodeEntitiesOnce(description?.name ?? ""),
+    name: decodeEntitiesOnce(preferredField(descriptions, languageIds, "name")),
     // Stored escaped by the seller's paste; decoded one level for rendering.
-    description: decodeEntitiesOnce(description?.description ?? ""),
+    description: decodeEntitiesOnce(preferredField(descriptions, languageIds, "description")),
     model: row.model,
     sku: row.sku,
     image: row.image,
@@ -601,9 +620,9 @@ export async function getProduct(
       price: toNumber(discount.price),
     })),
     meta: {
-      title: decodeEntitiesOnce(description?.meta_title ?? ""),
-      description: decodeEntitiesOnce(description?.meta_description ?? ""),
-      keywords: decodeEntitiesOnce(description?.meta_keyword ?? ""),
+      title: decodeEntitiesOnce(preferredField(descriptions, languageIds, "meta_title")),
+      description: decodeEntitiesOnce(preferredField(descriptions, languageIds, "meta_description")),
+      keywords: decodeEntitiesOnce(preferredField(descriptions, languageIds, "meta_keyword")),
     },
   };
 }

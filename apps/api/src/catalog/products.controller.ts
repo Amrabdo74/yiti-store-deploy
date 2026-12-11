@@ -19,7 +19,7 @@ export class ProductsController {
 
   @Get()
   async list(@Query() query: Record<string, string>) {
-    const resolved = await this.language.resolve(num(query.languageId));
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
     return listProducts({
       languageId: resolved.id,
       page: num(query.page),
@@ -39,7 +39,7 @@ export class ProductsController {
     const productId = num(id);
     if (productId === undefined) throw apiError(404, "not_found", "المنتج مش موجود.");
 
-    const resolved = await this.language.resolve(num(query.languageId));
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
     const product = await getProduct(productId, { languageId: resolved.id });
     if (!product) throw apiError(404, "not_found", "المنتج مش موجود.");
     return product;

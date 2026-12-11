@@ -6,12 +6,25 @@ import { getDefaultLanguage, getLanguages } from "../queries/languages";
 /**
  * Resolves which store language a request reads in.
  *
- * The storefront has one language today, so callers may leave it out: the
- * default language is used. An explicit id is honoured only when it exists.
+ * `?lang=` carries a code ("ar", "en") and wins over an explicit id only when
+ * it names a configured language; "en" matches the stored "en-gb" by its base
+ * code, so the storefront never has to know how the store was installed.
+ * Anything unknown falls back to the default language.
  */
 @Injectable()
 export class LanguageService {
-  async resolve(languageId?: number): Promise<Language> {
+  async resolve(languageId?: number, langCode?: string): Promise<Language> {
+    const code = langCode?.trim().toLowerCase();
+    if (code) {
+      const languages = await getLanguages();
+      const exact = languages.find((language) => language.code.toLowerCase() === code);
+      if (exact) return exact;
+      const byBase = languages.find(
+        (language) => language.code.toLowerCase().split("-")[0] === code,
+      );
+      if (byBase) return byBase;
+    }
+
     if (languageId !== undefined) {
       const languages = await getLanguages();
       const match = languages.find((language) => language.id === languageId);

@@ -26,3 +26,70 @@ export async function getDefaultLanguage(): Promise<Language | null> {
   const languages = await getLanguages();
   return languages.find((language) => language.isDefault) ?? languages[0] ?? null;
 }
+
+/**
+ * How much of the catalogue is actually translated.
+ *
+ * The English site is only as good as these numbers, so they are read from the
+ * data rather than assumed: per language, how many products have a non-empty
+ * name and a non-empty description, and how many categories have a name.
+ */
+export type LanguageCoverage = {
+  id: number;
+  code: string;
+  name: string;
+  isDefault: boolean;
+  productsTotal: number;
+  productsWithName: number;
+  productsWithDescription: number;
+  categoriesTotal: number;
+  categoriesWithName: number;
+};
+
+export async function languageCoverage(): Promise<LanguageCoverage[]> {
+  const languages = await getLanguages();
+  const [productsTotal, categoriesTotal] = await Promise.all([
+    db.product.count({ where: { status: true } }),
+    db.category.count({ where: { status: true } }),
+  ]);
+
+  return Promise.all(
+    languages.map(async (language) => {
+      const [productsWithName, productsWithDescription, categoriesWithName] = await Promise.all([
+        db.product.count({
+          where: {
+            status: true,
+            productDescriptions: {
+              some: { language_id: language.id, name: { not: "" } },
+            },
+          },
+        }),
+        db.product.count({
+          where: {
+            status: true,
+            productDescriptions: {
+              some: { language_id: language.id, description: { not: "" } },
+            },
+          },
+        }),
+        db.category.count({
+          where: {
+            status: true,
+            categoryDescriptions: {
+              some: { language_id: language.id, name: { not: "" } },
+            },
+          },
+        }),
+      ]);
+
+      return {
+        ...language,
+        productsTotal,
+        productsWithName,
+        productsWithDescription,
+        categoriesTotal,
+        categoriesWithName,
+      };
+    }),
+  );
+}

@@ -1,4 +1,5 @@
 import { db } from "../common/db";
+import { languagePreference, preferredField, preferredRow } from "../common/languages";
 import type { CategoryDetail, CategoryNode, CategorySummary } from "@yiti/shared";
 
 /**
@@ -34,19 +35,19 @@ export async function categoryProductCounts(storeId = 0): Promise<CategoryProduc
 
 /** Every active category as a tree, built in one query. */
 export async function getCategoryTree(params: { languageId: number }): Promise<CategoryNode[]> {
+  const languageIds = await languagePreference(params.languageId);
   const rows = await db.category.findMany({
     where: {
       status: true,
-      categoryDescriptions: { some: { language_id: params.languageId } },
+      categoryDescriptions: { some: { language_id: { in: languageIds } } },
     },
     select: {
       category_id: true,
       parent_id: true,
       image: true,
       categoryDescriptions: {
-        where: { language_id: params.languageId },
-        select: { name: true },
-        take: 1,
+        where: { language_id: { in: languageIds } },
+        select: { language_id: true, name: true },
       },
     },
     orderBy: [{ sort_order: "asc" }, { category_id: "asc" }],
@@ -56,7 +57,7 @@ export async function getCategoryTree(params: { languageId: number }): Promise<C
   for (const row of rows) {
     nodes.set(row.category_id, {
       id: row.category_id,
-      name: row.categoryDescriptions[0]?.name ?? "",
+      name: preferredRow(row.categoryDescriptions, languageIds)?.name ?? "",
       image: row.image,
       children: [],
     });
@@ -78,14 +79,14 @@ export async function getCategoryChildren(
   parentId: number,
   params: { languageId: number },
 ): Promise<CategorySummary[]> {
+  const languageIds = await languagePreference(params.languageId);
   const rows = await db.category.findMany({
     where: { parent_id: parentId, status: true },
     select: {
       category_id: true,
       categoryDescriptions: {
-        where: { language_id: params.languageId },
-        select: { name: true },
-        take: 1,
+        where: { language_id: { in: languageIds } },
+        select: { language_id: true, name: true },
       },
     },
     orderBy: [{ sort_order: "asc" }, { category_id: "asc" }],
@@ -93,7 +94,7 @@ export async function getCategoryChildren(
 
   return rows.map((row) => ({
     id: row.category_id,
-    name: row.categoryDescriptions[0]?.name ?? "",
+    name: preferredRow(row.categoryDescriptions, languageIds)?.name ?? "",
   }));
 }
 
@@ -101,6 +102,7 @@ export async function getCategory(
   id: number,
   params: { languageId: number },
 ): Promise<CategoryDetail | null> {
+  const languageIds = await languagePreference(params.languageId);
   const row = await db.category.findFirst({
     where: { category_id: id, status: true },
     select: {
@@ -108,31 +110,31 @@ export async function getCategory(
       parent_id: true,
       image: true,
       categoryDescriptions: {
-        where: { language_id: params.languageId },
+        where: { language_id: { in: languageIds } },
         select: {
+          language_id: true,
           name: true,
           description: true,
           meta_title: true,
           meta_description: true,
           meta_keyword: true,
         },
-        take: 1,
       },
     },
   });
   if (!row) return null;
 
-  const description = row.categoryDescriptions[0];
+  const descriptions = row.categoryDescriptions;
   return {
     id: row.category_id,
-    name: description?.name ?? "",
+    name: preferredField(descriptions, languageIds, "name"),
     image: row.image,
-    description: description?.description ?? "",
+    description: preferredField(descriptions, languageIds, "description"),
     parentId: row.parent_id,
     meta: {
-      title: description?.meta_title ?? "",
-      description: description?.meta_description ?? "",
-      keywords: description?.meta_keyword ?? "",
+      title: preferredField(descriptions, languageIds, "meta_title"),
+      description: preferredField(descriptions, languageIds, "meta_description"),
+      keywords: preferredField(descriptions, languageIds, "meta_keyword"),
     },
   };
 }
@@ -149,19 +151,21 @@ export async function getCategoryBreadcrumb(
   });
   if (paths.length === 0) return [];
 
+  const languageIds = await languagePreference(params.languageId);
   const rows = await db.category.findMany({
     where: { category_id: { in: paths.map((p) => p.path_id) }, status: true },
     select: {
       category_id: true,
       categoryDescriptions: {
-        where: { language_id: params.languageId },
-        select: { name: true },
-        take: 1,
+        where: { language_id: { in: languageIds } },
+        select: { language_id: true, name: true },
       },
     },
   });
 
-  const names = new Map(rows.map((r) => [r.category_id, r.categoryDescriptions[0]?.name ?? ""]));
+  const names = new Map(
+    rows.map((r) => [r.category_id, preferredRow(r.categoryDescriptions, languageIds)?.name ?? ""]),
+  );
   return paths
     .map((p) => ({ id: p.path_id, name: names.get(p.path_id) ?? "" }))
     .filter((c) => c.name !== "");
@@ -191,8 +195,9 @@ export async function findCategoryIdsByNames(
   const wanted = names.map((name) => name.trim()).filter(Boolean);
   if (wanted.length === 0) return new Map();
 
+  const languageIds = await languagePreference(params.languageId);
   const rows = await db.categoryDescription.findMany({
-    where: { language_id: params.languageId, name: { in: wanted } },
+    where: { language_id: { in: languageIds }, name: { in: wanted } },
     select: { name: true, category_id: true },
   });
 
