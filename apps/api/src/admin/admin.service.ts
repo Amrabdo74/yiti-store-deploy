@@ -351,7 +351,10 @@ export class AdminService {
       throw apiError(400, "invalid_request", "البيانات المرسلة مش صحيحة.");
     }
     const language = await this.language.resolve();
-    await saveSettingsRows(body as Record<string, unknown>, language.id);
+    const group = typeof (body as Record<string, unknown>).group === "string"
+      ? String((body as Record<string, unknown>).group)
+      : undefined;
+    await saveSettingsRows(body as Record<string, unknown>, language.id, group);
     return readSettings();
   }
 

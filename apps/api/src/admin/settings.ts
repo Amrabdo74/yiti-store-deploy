@@ -28,6 +28,19 @@ export const DEFINITIONS: Definition[] = [
   { code: "config", key: "config_cancel_status_id", kind: "status" },
 ];
 
+/**
+ * The cards the screen is split into. A save carries its card's name, and the
+ * keys of that card are the only ones it may write: a screen bug that posts an
+ * untouched card can never blank it, and a key from another card is refused
+ * instead of silently saved.
+ */
+export const GROUPS: Record<string, string[]> = {
+  shipping: ["shipping_flat_status", "shipping_flat_title", "shipping_flat_cost"],
+  payment: ["payment_thawani_status", "payment_thawani_test", "payment_thawani_order_status_id"],
+  invoice: ["config_invoice_prefix", "config_complete_status"],
+  statuses: ["config_return_status_id", "config_cancel_status_id"],
+};
+
 /** The cancel status, read from the store's settings with the old variable as a fallback. */
 export async function cancelStatusId(): Promise<number | null> {
   const row = await db.setting.findFirst({
@@ -150,8 +163,27 @@ async function cleanStatuses(key: string, value: unknown, languageId: number): P
  * only the card the admin edited, so an untouched card can never be overwritten
  * by a stale copy.
  */
-export async function saveSettings(input: Record<string, unknown>, languageId: number): Promise<void> {
+export async function saveSettings(
+  input: Record<string, unknown>,
+  languageId: number,
+  group?: string,
+): Promise<void> {
   const updates: { code: string; key: string; value: string }[] = [];
+
+  // With a card name, only that card's keys may be written, and every key sent
+  // has to belong to it. Without one, the flat body still only reaches the
+  // defined keys, for a screen that has not been rebuilt yet.
+  let allowed: Set<string> | null = null;
+  if (group !== undefined) {
+    const keys = GROUPS[group];
+    if (!keys) throw apiError(400, "unknown_group", "الكارت المطلوب مش معروف.");
+    allowed = new Set(keys);
+    for (const key of Object.keys(input)) {
+      if (!allowed.has(key)) {
+        throw apiError(400, "invalid_setting", `المفتاح ${key} مش من إعدادات الكارت ده.`);
+      }
+    }
+  }
 
   for (const definition of DEFINITIONS) {
     if (!(definition.key in input)) continue;

@@ -80,7 +80,7 @@ export default async function AdminSettingsPage({ searchParams }: Props) {
         redirect("/admin/settings?error=1");
       }
 
-      await adminSaveSettings(patch);
+      await adminSaveSettings(group as "shipping" | "payment" | "invoice" | "statuses", patch);
     } catch (failure) {
       if (failure instanceof ApiError) redirect(`${back}&error=1`);
       throw failure;

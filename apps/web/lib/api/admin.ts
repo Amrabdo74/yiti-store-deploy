@@ -301,10 +301,13 @@ export async function adminSettings() {
   return apiFetch<AdminSettings>("/api/admin/settings", { token: await adminToken() });
 }
 
-export async function adminSaveSettings(patch: Record<string, string | string[] | boolean>) {
+export async function adminSaveSettings(
+  group: "shipping" | "payment" | "invoice" | "statuses",
+  patch: Record<string, string | string[] | boolean>,
+) {
   return apiFetch<AdminSettings>("/api/admin/settings", {
     method: "POST",
-    body: patch,
+    body: { group, ...patch },
     token: await adminToken(),
   });
 }
