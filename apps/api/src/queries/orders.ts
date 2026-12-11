@@ -44,6 +44,14 @@ export async function getCatalogRows(
   }));
 }
 
+/** A line could not be taken from stock; the caller turns this into a 409. */
+export class OutOfStockError extends Error {
+  constructor(readonly productId: number, readonly available: number) {
+    super(`product ${productId} has ${available} left`);
+    this.name = "OutOfStockError";
+  }
+}
+
 export type NewOrder = {
   customerId: number;
   customerGroupId: number;
@@ -109,6 +117,23 @@ export async function createOrder(order: NewOrder): Promise<number> {
   };
 
   return db.$transaction(async (tx) => {
+    // Stock is taken inside the transaction with a conditional update, so two
+    // shoppers cannot both buy the last unit: the row only moves when it still
+    // holds enough, and a failure rolls the whole order back.
+    for (const line of order.lines) {
+      const taken = await tx.product.updateMany({
+        where: { product_id: line.productId, quantity: { gte: line.quantity } },
+        data: { quantity: { decrement: line.quantity } },
+      });
+      if (taken.count !== 1) {
+        const left = await tx.product.findUnique({
+          where: { product_id: line.productId },
+          select: { quantity: true },
+        });
+        throw new OutOfStockError(line.productId, left?.quantity ?? 0);
+      }
+    }
+
     const created = await tx.order.create({
       data: {
         invoice_prefix: "",

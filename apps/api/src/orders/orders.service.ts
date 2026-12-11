@@ -6,7 +6,7 @@ import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
 import { logFailure } from "../common/log";
 import { getCustomerProfile, getOrderForCustomer, listOrdersForCustomer } from "../queries/customers";
-import { createOrder, getCatalogRows } from "../queries/orders";
+import { OutOfStockError, createOrder, getCatalogRows } from "../queries/orders";
 import { parseCartRequest, priceCart, type PricedOrder } from "./pricing";
 
 export type PricedCart = {
@@ -91,6 +91,14 @@ export class OrdersService {
 
       return { orderId };
     } catch (error) {
+      if (error instanceof OutOfStockError) {
+        throw apiError(
+          409,
+          "out_of_stock",
+          "الكمية المطلوبة مش متوفرة حاليًا. عدّل السلة وجرّب تاني.",
+          [`المنتج ${error.productId}: المتاح ${error.available} فقط.`],
+        );
+      }
       if (error instanceof Error && "getStatus" in error) throw error;
       logFailure("orders:place-order", error);
       throw apiError(502, "store_unavailable", "تعذّر تسجيل الطلب. جرّب تاني أو كلّم خدمة العملاء.");
