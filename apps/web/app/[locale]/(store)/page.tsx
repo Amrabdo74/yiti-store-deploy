@@ -6,11 +6,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CategoryStrip } from "@/components/store/category-strip";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
-import { HeroSlider } from "@/components/store/hero-slider";
-import { Testimonials } from "@/components/store/testimonials";
-import { OffersTabs, type OfferTab } from "@/components/store/offers-tabs";
+import { HomeHero } from "@/components/store/home-hero";
+import { ProductCarousel } from "@/components/store/product-carousel";
+import type { OfferTab } from "@/components/store/offers-tabs";
 import { ProductGrid, ProductGridSkeleton } from "@/components/store/product-grid";
-import { homeSlidesFor } from "@/content/home";
+import { homeBannersFor, homeSlidesFor } from "@/content/home";
 import { getTopLevelCategories, type TopCategory } from "@/lib/api/categories";
 import { listProducts } from "@/lib/api/products";
 import { loadStoreData } from "@/lib/catalog-load";
@@ -56,7 +56,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const t = translator(locale);
   return (
     <>
-      <HeroSlider slides={homeSlidesFor(locale)} />
+      <HomeHero slides={homeSlidesFor(locale)} banners={homeBannersFor(locale)} />
 
       <section id="categories" className={`${SECTION} scroll-mt-20 pt-10`}>
         <SectionTitle title={t("الأقسام")} href="/products" linkLabel={t("كل المنتجات")} />
@@ -79,7 +79,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <OffersSection t={t} locale={locale} />
       </Suspense>
 
-      <Testimonials t={t} />
 
       <section id="new-products" className={`${SECTION} scroll-mt-20 pt-12`}>
         <SectionTitle title={t("وصل حديثًا")} href="/products?sort=newest" linkLabel={t("كل الجديد")} />
@@ -111,7 +110,7 @@ async function OffersSection({ t, locale }: { t: Translate; locale: string }) {
         lang,
         languageId,
         categoryId: tab.id,
-        perPage: 4,
+        perPage: 12,
         sort: "newest",
       });
       if (items.length > 0) tabs.push({ key: String(tab.id), label: t(tab.label), products: items });
@@ -120,7 +119,20 @@ async function OffersSection({ t, locale }: { t: Translate; locale: string }) {
   });
 
   if (state.status !== "ready") return null;
-  return <OffersTabs tabs={state.data} locale={locale} />;
+  // Two rows in the old store's order, each its own carousel.
+  return (
+    <>
+      {state.data.map((tab) => (
+        <ProductCarousel
+          key={tab.key}
+          title={tab.label}
+          href={`/category/${tab.key}`}
+          products={tab.products}
+          locale={locale}
+        />
+      ))}
+    </>
+  );
 }
 
 function SectionTitle({

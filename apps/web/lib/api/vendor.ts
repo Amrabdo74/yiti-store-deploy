@@ -10,7 +10,13 @@ export type VendorStore = {
   phone: string;
   city: string;
   country: number;
+  /** The zone picked at registration, resolved to its name. */
+  state: string;
   area: string;
+  /** What the admin pays the seller with, filled at registration. */
+  bankDetails: string;
+  tin: string;
+  paypal: string;
   /** PurpleTree's store switch: off means the shop is not published yet. */
   status: boolean;
   removed: boolean;
@@ -121,6 +127,8 @@ export type SellerRegistration = {
   bankDetails: string;
   storeTin?: string;
   sellerPaypal?: string;
+  storeLogo?: string;
+  storeBanner?: string;
 };
 
 export async function sellerRegisterRequest(payload: SellerRegistration): Promise<{

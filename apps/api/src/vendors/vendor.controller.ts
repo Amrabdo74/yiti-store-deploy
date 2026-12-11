@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post, Query, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import { z } from "zod";
 import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
@@ -13,6 +14,7 @@ import {
   listSellerProducts,
   registrationOptions,
 } from "../queries/vendors";
+import { MAX_IMAGE_BYTES, saveImage } from "../admin/product-images";
 import { CurrentSeller, VendorGuard } from "./vendor.guard";
 import { VendorAuthService } from "./vendor-auth.service";
 
@@ -33,6 +35,24 @@ export class VendorController {
   @Post("register")
   register(@Body() body: unknown) {
     return this.auth.register(body);
+  }
+
+  /**
+   * A shop's logo or banner, before the application is sent.
+   *
+   * The file is written to the host's own uploads folder and the caller gets the
+   * path back to put in the registration request, the way the old store stored a
+   * relative path in the shop row. Nothing here touches the database.
+   */
+  @Post("register/upload")
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: MAX_IMAGE_BYTES } }))
+  upload(
+    @UploadedFile() file: { mimetype: string; size: number; buffer: Buffer } | undefined,
+    @Body() body: Record<string, string>,
+  ) {
+    if (!file) throw apiError(400, "no_file", "اختار صورة الأول.");
+    const kind = body?.kind === "banner" ? "banner" : "logo";
+    return saveImage(file, `sellers/${kind}`);
   }
 
   /** Countries, and the zones of one country, for the registration form. */

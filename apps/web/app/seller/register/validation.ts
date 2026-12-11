@@ -11,7 +11,8 @@ export type RegisterField =
   | "storeState"
   | "bankDetails"
   | "storeTin"
-  | "sellerPaypal";
+  | "sellerPaypal"
+  | "terms";
 
 export type RegisterState = { errors?: Partial<Record<RegisterField, string>>; form?: string };
 
@@ -19,7 +20,7 @@ export type RegisterState = { errors?: Partial<Record<RegisterField, string>>; f
 export const STEP_FIELDS: Record<number, RegisterField[]> = {
   1: ["firstname", "lastname", "email", "telephone", "password", "confirm"],
   2: ["storeName", "storePhone", "storeCountry", "storeState"],
-  3: ["bankDetails", "storeTin", "sellerPaypal"],
+  3: ["bankDetails", "storeTin", "sellerPaypal", "terms"],
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -52,6 +53,7 @@ export function validateStep(
       errors.storeTin = "الرقم الضريبي قصير جدًا.";
     if ((fields.sellerPaypal ?? "").length > 0 && !EMAIL_RE.test(fields.sellerPaypal ?? ""))
       errors.sellerPaypal = "بريد PayPal مش صحيح.";
+    if (fields.terms !== "on") errors.terms = "لازم توافق على الشروط والأحكام وسياسة الخصوصية.";
   }
   return errors;
 }

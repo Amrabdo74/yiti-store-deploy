@@ -75,7 +75,19 @@ export default async function SellerDashboard() {
               </tr>
               <tr>
                 <td className={td}>المنطقة</td>
-                <td className={td}>{store?.area || "—"}</td>
+                <td className={td}>{store?.state || store?.area || "—"}</td>
+              </tr>
+              <tr>
+                <td className={td}>بيانات الحساب البنكي</td>
+                <td className={td}>{store?.bankDetails || "—"}</td>
+              </tr>
+              <tr>
+                <td className={td}>الرقم الضريبي</td>
+                <td className={td} dir="ltr">{store?.tin || "—"}</td>
+              </tr>
+              <tr>
+                <td className={td}>PayPal</td>
+                <td className={td} dir="ltr">{store?.paypal || "—"}</td>
               </tr>
               <tr>
                 <td className={td}>هاتف المتجر</td>

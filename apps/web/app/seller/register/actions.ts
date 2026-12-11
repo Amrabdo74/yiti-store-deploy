@@ -28,6 +28,9 @@ export async function registerSeller(_prev: RegisterState, formData: FormData): 
     bankDetails: text(formData, "bankDetails"),
     storeTin: text(formData, "storeTin"),
     sellerPaypal: text(formData, "sellerPaypal"),
+    terms: formData.get("terms") === "on" ? "on" : "",
+    storeLogo: text(formData, "storeLogo"),
+    storeBanner: text(formData, "storeBanner"),
   };
 
   // The account is only created once all three steps are complete, so the
@@ -53,6 +56,8 @@ export async function registerSeller(_prev: RegisterState, formData: FormData): 
       bankDetails: fields.bankDetails,
       storeTin: fields.storeTin,
       sellerPaypal: fields.sellerPaypal,
+      storeLogo: fields.storeLogo,
+      storeBanner: fields.storeBanner,
     });
   } catch (error) {
     if (error instanceof ApiError) {

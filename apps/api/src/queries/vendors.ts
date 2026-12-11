@@ -31,7 +31,13 @@ export type SellerStore = {
   phone: string;
   city: string;
   country: number;
+  /** The zone the seller picked at registration, as a name for the dashboard. */
+  state: string;
   area: string;
+  /** What the admin pays the seller with, filled at registration. */
+  bankDetails: string;
+  tin: string;
+  paypal: string;
   status: boolean;
   removed: boolean;
   commission: number | null;
@@ -121,14 +127,22 @@ export async function getSellerStore(sellerId: number): Promise<SellerStore | nu
       store_phone: true,
       store_city: true,
       store_country: true,
+      store_state: true,
       store_area: true,
       store_status: true,
       is_removed: true,
       store_commission: true,
       store_created_at: true,
+      store_bank_details: true,
+      store_tin: true,
+      seller_paypal_id: true,
     },
   });
   if (!row) return null;
+
+  const zone = row.store_state
+    ? await db.zone.findFirst({ where: { zone_id: row.store_state }, select: { name: true } })
+    : null;
 
   return {
     id: row.id,
@@ -139,7 +153,11 @@ export async function getSellerStore(sellerId: number): Promise<SellerStore | nu
     phone: row.store_phone,
     city: row.store_city,
     country: row.store_country,
+    state: zone?.name ?? "",
     area: row.store_area,
+    bankDetails: row.store_bank_details,
+    tin: row.store_tin,
+    paypal: row.seller_paypal_id,
     status: row.store_status,
     removed: row.is_removed,
     commission: row.store_commission === null ? null : toNumber(row.store_commission),
@@ -792,6 +810,8 @@ export type NewSellerAccount = {
   bankDetails: string;
   storeTin?: string;
   sellerPaypal?: string;
+  storeLogo?: string;
+  storeBanner?: string;
 };
 
 /** The customer group the old store puts sellers in, by name, not by id. */
@@ -853,10 +873,10 @@ export async function createSellerAccount(
       data: {
         seller_id: customer.customer_id,
         store_name: input.storeName,
-        store_logo: "",
+        store_logo: input.storeLogo ?? "",
         store_email: input.email,
         store_phone: input.storePhone,
-        store_banner: "",
+        store_banner: input.storeBanner ?? "",
         document: "",
         store_description: "",
         store_address: input.storeAddress,

@@ -20,16 +20,16 @@ export function CategoryStrip({
   if (tiles.length === 0) return null;
 
   return (
-    <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+    <ul className="grid grid-cols-1 gap-[7.5px] sm:grid-cols-4 xl:grid-cols-8">
       {tiles.map((tile) => {
         const image = productImageUrl(tile.image);
         return (
           <li key={tile.id} className="h-full">
             <LocaleLink
               href={`/category/${tile.id}`}
-              className="group flex h-full flex-col items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface p-3 text-center transition-colors hover:border-line-strong"
+              className="group flex h-full flex-col items-center gap-2 border border-line bg-surface p-2 text-center transition-colors hover:border-line-strong"
             >
-              <span className="relative block aspect-square w-full overflow-hidden rounded-[var(--radius-control)] bg-canvas">
+              <span className="relative block aspect-square w-full overflow-hidden bg-canvas">
                 {/* A missing path, or one the image host no longer serves, shows the logo. */}
                 <SafeImage
                   src={image}

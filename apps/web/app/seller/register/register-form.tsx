@@ -29,6 +29,9 @@ const EMPTY: Values = {
   bankDetails: "",
   storeTin: "",
   sellerPaypal: "",
+  storeLogo: "",
+  storeBanner: "",
+  terms: "",
 };
 
 const STEPS = [
@@ -59,6 +62,88 @@ function StepIcon({ name }: { name: string }) {
         </>
       )}
     </svg>
+  );
+}
+
+/**
+ * One image field: pick a file, see it, and keep the path the API stored.
+ *
+ * The upload happens on selection so the shopper sees the picture before the
+ * form is sent, and the hidden input carries the relative path the API returned,
+ * which is what the shop row keeps.
+ */
+function ImageField({
+  name,
+  label,
+  hint,
+  aspect,
+  value,
+  onChange,
+}: {
+  name: string;
+  label: string;
+  hint: string;
+  aspect: string;
+  value: string;
+  onChange: (path: string) => void;
+}) {
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+
+  const pick = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    setFileName(file.name);
+    setPreview(URL.createObjectURL(file));
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("kind", name === "storeBanner" ? "banner" : "logo");
+      const response = await fetch("/api/seller-upload", { method: "POST", body: form });
+      const body = (await response.json().catch(() => ({}))) as { path?: string; error?: string };
+      if (!response.ok || !body.path) {
+        setError(body.error ?? "تعذّر رفع الصورة. جرّب تاني.");
+        onChange("");
+      } else {
+        onChange(body.path);
+      }
+    } catch {
+      setError("تعذّر رفع الصورة. جرّب تاني.");
+      onChange("");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div>
+      <span className="mb-1.5 block text-xs font-medium text-ink-soft">{label}</span>
+      <div className="flex items-start gap-3">
+        <span
+          className={`flex ${aspect} w-24 shrink-0 items-center justify-center overflow-hidden border border-line bg-canvas text-[10px] text-muted`}
+        >
+          {preview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt={label} className="h-full w-full object-cover" />
+          ) : (
+            "مفيش صورة"
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-xs text-ink-soft hover:border-ink-soft">
+            <input type="file" accept="image/gif,image/jpeg,image/png,image/webp" onChange={pick} className="hidden" />
+            {busy ? "بيترفع…" : value ? "تغيير الصورة" : "اختار صورة"}
+          </label>
+          <p className="mt-1 truncate text-[11px] text-muted">{fileName ?? hint}</p>
+          {error ? <p className="mt-1 text-xs text-accent-600">{error}</p> : null}
+        </div>
+      </div>
+      <input type="hidden" name={name} value={value} />
+    </div>
   );
 }
 
@@ -290,6 +375,24 @@ export function RegisterForm({ countries }: { countries: Option[] }) {
             </label>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
+            <ImageField
+              name="storeLogo"
+              label="شعار المتجر"
+              hint="PNG أو JPG أو GIF — بيظهر جنب اسم متجرك."
+              aspect="aspect-square"
+              value={values.storeLogo}
+              onChange={(path) => setValues((current) => ({ ...current, storeLogo: path }))}
+            />
+            <ImageField
+              name="storeBanner"
+              label="بانر المتجر"
+              hint="صورة عريضة تظهر في رأس صفحة متجرك."
+              aspect="aspect-[3/1]"
+              value={values.storeBanner}
+              onChange={(path) => setValues((current) => ({ ...current, storeBanner: path }))}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
             <label className={field}>
               <span className={label}>الرمز البريدي</span>
               <Input name="storeZipcode" dir="ltr" value={values.storeZipcode} onChange={set("storeZipcode")} placeholder="000" />
@@ -331,9 +434,27 @@ export function RegisterForm({ countries }: { countries: Option[] }) {
           <p className="text-xs leading-6 text-muted">
             بيانات البنك بتوصل لفريق يتي عشان يحوّلوا مستحقاتك، وبتظهر في لوحة البائع في صفحة المدفوعات.
           </p>
+
+          <label className="flex items-start gap-2 rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2.5 text-xs leading-6 text-ink-soft">
+            <input
+              type="checkbox"
+              name="terms"
+              checked={values.terms === "on"}
+              onChange={(event) => {
+                setValues((current) => ({ ...current, terms: event.target.checked ? "on" : "" }));
+                setErrors((current) => ({ ...current, terms: undefined }));
+              }}
+              className="mt-1 h-4 w-4 accent-[var(--color-brand-700)]"
+            />
+            <span>
+              أوافق على <a className="text-brand-700 hover:underline" href="/terms" target="_blank" rel="noreferrer">الشروط والأحكام</a> و
+              <a className="text-brand-700 hover:underline" href="/privacy" target="_blank" rel="noreferrer">سياسة الخصوصية</a> بتاعت يتي.
+            </span>
+          </label>
+          {errorFor("terms")}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-4">
+        <div className="flex flex-wrap items-center justify-start gap-3 border-t border-line pt-4">
           {step > 1 ? (
             <Button type="button" variant="outline" onClick={() => setStep(step - 1)}>
               السابق
