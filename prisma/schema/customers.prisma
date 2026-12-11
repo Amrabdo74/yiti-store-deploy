@@ -285,5 +285,7 @@ model Review {
   @@index([product_id], map: "product_id")
   @@index([customer_id], map: "customer_id")
   @@index([product_id, status, rating], map: "wdbi_product_id_status_rating_07711f6ae65e")
+  /// Approved reviews of one product, newest first.
+  @@index([product_id, status, date_added], map: "storefront_reviews")
   @@map("oc_review")
 }

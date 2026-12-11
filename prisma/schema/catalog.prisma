@@ -110,6 +110,8 @@ model CategoryPath {
   category    Category @relation(fields: [category_id], references: [category_id])
 
   @@id([category_id, path_id])
+  /// Descendants of a category: WHERE path_id = ?
+  @@index([path_id], map: "storefront_path_id")
   @@map("oc_category_path")
 }
 
@@ -365,6 +367,10 @@ model Product {
   reviews                                Review[]                                 @relation
   relatedProductLinks                    ProductRelated[]                         @relation("ProductRelatedRelated")
 
+  /// Storefront listing: status filter + "newest" ordering.
+  @@index([status, date_added], map: "storefront_status_date_added")
+  /// Storefront listing: status filter + price ordering and range filter.
+  @@index([status, price], map: "storefront_status_price")
   @@index([model], map: "model")
   @@index([stock_status_id], map: "stock_status_id")
   @@index([manufacturer_id], map: "manufacturer_id")
@@ -403,6 +409,8 @@ model ProductDescription {
 
   @@id([product_id, language_id])
   @@index([name], map: "name")
+  /// Search and sorting by name inside one language.
+  @@index([language_id, name], map: "storefront_language_name")
   @@map("oc_product_description")
 }
 
@@ -574,6 +582,8 @@ model ProductToStore {
   store      Store   @relation(fields: [store_id], references: [store_id])
 
   @@id([product_id, store_id])
+  /// Every listing filters by store.
+  @@index([store_id], map: "storefront_store_id")
   @@map("oc_product_to_store")
 }
 
