@@ -37,7 +37,7 @@ export function FilterPanel({
         <legend className="text-sm font-semibold text-ink">{t("السعر (ر.ع.)")}</legend>
         <div className="flex items-center gap-2">
           <label className="flex-1">
-            <span className="mb-1 block text-xs text-muted">من</span>
+            <span className="mb-1 block text-xs text-muted">{t("من")}</span>
             <Input
               type="number"
               name="min"
@@ -51,7 +51,7 @@ export function FilterPanel({
             />
           </label>
           <label className="flex-1">
-            <span className="mb-1 block text-xs text-muted">إلى</span>
+            <span className="mb-1 block text-xs text-muted">{t("إلى")}</span>
             <Input
               type="number"
               name="max"
