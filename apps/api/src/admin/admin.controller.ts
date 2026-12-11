@@ -90,6 +90,28 @@ export class AdminController {
     return this.admin.product(this.token(authorization), productId);
   }
 
+  @Get("reviews")
+  reviews(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.reviews(this.token(authorization), query.pending === "1");
+  }
+
+  @Post("reviews/:id/approve")
+  approveReview(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    const reviewId = num(id);
+    if (reviewId === undefined) throw apiError(404, "not_found", "التقييم مش موجود.");
+    return this.admin.approveReview(this.token(authorization), reviewId, true);
+  }
+
+  @Post("reviews/:id/delete")
+  deleteReview(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    const reviewId = num(id);
+    if (reviewId === undefined) throw apiError(404, "not_found", "التقييم مش موجود.");
+    return this.admin.deleteReview(this.token(authorization), reviewId);
+  }
+
   @Get("categories")
   categories(@Headers("authorization") authorization?: string) {
     return this.admin.categories(this.token(authorization));

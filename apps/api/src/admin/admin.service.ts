@@ -15,8 +15,11 @@ import {
   getOrder,
   listOrders,
   listProducts,
+  deleteReview as deleteReviewRow,
   getProduct,
   listCategories,
+  listReviews,
+  setReviewStatus,
   listStatuses,
   orderExists,
   statusExists,
@@ -191,6 +194,34 @@ export class AdminService {
     const removed = await deleteOrderRow(orderId);
     if (!removed) throw apiError(404, "not_found", "الطلب مش موجود.");
     return { ok: true, orderId };
+  }
+
+  async reviews(token: string | undefined, pendingOnly: boolean) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    return listReviews({ languageId: language.id, pendingOnly });
+  }
+
+  async approveReview(token: string | undefined, reviewId: number, approved: boolean) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "تعديل التقييمات متوقف في البيئة دي.");
+    }
+    if (!(await setReviewStatus(reviewId, approved))) {
+      throw apiError(404, "not_found", "التقييم مش موجود.");
+    }
+    return { ok: true, reviewId, approved };
+  }
+
+  async deleteReview(token: string | undefined, reviewId: number) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "حذف التقييمات متوقف في البيئة دي.");
+    }
+    if (!(await deleteReviewRow(reviewId))) {
+      throw apiError(404, "not_found", "التقييم مش موجود.");
+    }
+    return { ok: true, reviewId };
   }
 
   async product(token: string | undefined, productId: number) {

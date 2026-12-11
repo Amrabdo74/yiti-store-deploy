@@ -118,3 +118,35 @@ export async function adminEditOrder(
     token: await adminToken(),
   });
 }
+
+export type AdminReviewRow = {
+  id: number;
+  productId: number;
+  productName: string;
+  author: string;
+  text: string;
+  rating: number;
+  status: boolean;
+  dateAdded: string;
+};
+
+export async function adminReviews(pendingOnly: boolean) {
+  return apiFetch<AdminReviewRow[]>("/api/admin/reviews", {
+    token: await adminToken(),
+    query: { pending: pendingOnly ? 1 : 0 },
+  });
+}
+
+export async function adminApproveReview(reviewId: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/reviews/${reviewId}/approve`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
+export async function adminDeleteReview(reviewId: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/reviews/${reviewId}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}

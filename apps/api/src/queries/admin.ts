@@ -439,3 +439,64 @@ export async function updateOrder(orderId: number, input: OrderEdit): Promise<bo
   });
   return result.count === 1;
 }
+
+export type AdminReviewRow = {
+  id: number;
+  productId: number;
+  productName: string;
+  author: string;
+  text: string;
+  rating: number;
+  status: boolean;
+  dateAdded: string;
+};
+
+/** Reviews waiting for approval first, then the approved ones. */
+export async function listReviews(params: {
+  languageId: number;
+  pendingOnly?: boolean;
+  limit?: number;
+}): Promise<AdminReviewRow[]> {
+  const rows = await db.review.findMany({
+    where: params.pendingOnly ? { status: false } : {},
+    select: {
+      review_id: true,
+      product_id: true,
+      author: true,
+      text: true,
+      rating: true,
+      status: true,
+      date_added: true,
+      product: {
+        select: { productDescriptions: { where: { language_id: params.languageId }, select: { name: true }, take: 1 } },
+      },
+    },
+    orderBy: [{ status: "asc" }, { review_id: "desc" }],
+    take: Math.min(100, Math.max(10, params.limit ?? 50)),
+  });
+  return rows.map((row) => ({
+    id: row.review_id,
+    productId: row.product_id,
+    productName: row.product.productDescriptions[0]?.name ?? "",
+    author: row.author,
+    text: row.text,
+    rating: row.rating,
+    status: row.status,
+    dateAdded: row.date_added.toISOString(),
+  }));
+}
+
+/** Approves a review so it shows on the product page. */
+export async function setReviewStatus(reviewId: number, approved: boolean): Promise<boolean> {
+  const result = await db.review.updateMany({
+    where: { review_id: reviewId },
+    data: { status: approved, date_modified: new Date() },
+  });
+  return result.count === 1;
+}
+
+/** Deletes one review. */
+export async function deleteReview(reviewId: number): Promise<boolean> {
+  const result = await db.review.deleteMany({ where: { review_id: reviewId } });
+  return result.count === 1;
+}
