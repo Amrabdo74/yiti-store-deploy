@@ -123,3 +123,16 @@ export function getInfoPage(slug: string): InfoPage | null {
 }
 
 export const INFO_PAGE_SLUGS = [...bySlug.keys()];
+
+/** The OpenCart information id behind a slug, so the page can read the live row. */
+export function getInfoPageId(slug: string): number | null {
+  for (const [id, mapped] of Object.entries(INFORMATION_IDS)) {
+    if (mapped === slug) return Number(id);
+  }
+  return null;
+}
+
+/** Turns the store's HTML body into the blocks the page renders. */
+export function blocksFromBody(body: string, title: string): ContentBlock[] {
+  return toBlocks(body, title);
+}

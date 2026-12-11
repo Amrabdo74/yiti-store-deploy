@@ -1,26 +1,55 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InfoPageView } from "@/components/store/info-page-view";
-import { INFO_PAGE_SLUGS, getInfoPage } from "@/content/pages";
+import { blocksFromBody, getInfoPage, getInfoPageId, type InfoPage } from "@/content/pages";
+import { loadStoreData, type LoadState } from "@/lib/catalog-load";
+import { getInformationPage } from "@/lib/api/information";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { translator } from "@/lib/i18n/dictionaries";
 
+/** The page text is read per request, like the rest of the store. */
+export const instant = false;
+
 type Props = { params: Promise<{ slug: string; locale: string }> };
 
-export function generateStaticParams() {
-  return INFO_PAGE_SLUGS.map((slug) => ({ slug }));
+/**
+ * The page the store keeps in its own information table, in the language being
+ * browsed. The captured copy is the fallback for a page that is missing from
+ * the table, so nothing renders empty.
+ */
+async function loadPage(slug: string): Promise<LoadState<InfoPage>> {
+  const captured = getInfoPage(slug);
+  const id = getInfoPageId(slug);
+  if (id === null) return captured ? { status: "ready", data: captured } : { status: "empty" };
+
+  return loadStoreData<InfoPage>("information", async ({ lang }): Promise<LoadState<InfoPage>> => {
+    const remote = await getInformationPage(id, { lang });
+    if (remote && remote.description.trim() !== "") {
+      return {
+        status: "ready",
+        data: {
+          slug,
+          title: remote.title,
+          blocks: blocksFromBody(remote.description, remote.title),
+          direction: /[\u0600-\u06FF]/.test(remote.description) ? "rtl" : "ltr",
+        },
+      };
+    }
+    return captured ? { status: "ready", data: captured } : { status: "empty" };
+  });
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug, locale } = await params as { slug: string; locale: string };
-  const page = getInfoPage(slug);
-  return page ? { title: translator(normalizeLocale(locale))(page.title) } : { title: "صفحة" };
+  const { slug, locale } = await params;
+  const t = translator(normalizeLocale(locale));
+  const state = await loadPage(slug);
+  return { title: state.status === "ready" ? t(state.data.title) : "صفحة" };
 }
 
 export default async function InformationPage({ params }: Props) {
   const { slug, locale } = await params;
-  const page = getInfoPage(slug);
-  if (!page) notFound();
+  const state = await loadPage(slug);
+  if (state.status !== "ready") notFound();
   const t = translator(normalizeLocale(locale));
-  return <InfoPageView page={page} title={t(page.title)} />;
+  return <InfoPageView page={state.data} title={t(state.data.title)} />;
 }
