@@ -9,6 +9,7 @@ import { useCart } from "@/components/store/cart-provider";
 import { useT } from "@/lib/i18n/context";
 import { MAX_QUANTITY, clampQuantity } from "@yiti/shared";
 import { productImageUrl } from "@/lib/images";
+import { SafeImage } from "@/components/store/safe-image";
 
 export default function CartPage() {
   const t = useT();
@@ -60,8 +61,9 @@ export default function CartPage() {
                   className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-control)] bg-canvas"
                 >
                   {image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={image} alt="" className="h-full w-full object-cover" />
+                    // Same fallback as the product cards: a missing or refused
+                    // image shows the store logo, never a broken icon.
+                    <SafeImage src={image} alt="" className="h-full w-full object-cover" />
                   ) : (
                     <span className="flex h-full w-full items-center justify-center text-lg font-semibold text-brand-300">
                       {item.name.slice(0, 1)}
