@@ -9,6 +9,7 @@ import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 import { ProductGallery } from "./product-gallery";
 import { ProductGrid } from "./product-grid";
 import { ProductShare } from "./product-share";
+import { ReviewForm } from "./review-form";
 import { RatingStars } from "./rating-stars";
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
@@ -232,6 +233,7 @@ export async function ProductView({
             ))}
           </ul>
         )}
+        <ReviewForm productId={product.id} />
       </section>
 
       {related.length > 0 ? (

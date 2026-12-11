@@ -1,15 +1,13 @@
-import { Controller, Get, Param, Query } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from "@nestjs/common";
 import type { ProductSort } from "@yiti/shared";
 import { productSortSchema } from "@yiti/shared";
+import { z } from "zod";
 import { apiError } from "../common/errors";
+import { dbWritesEnabled } from "../common/flags";
+import { parseWith } from "../common/zod";
+import { CurrentCustomer, OptionalSessionGuard } from "../auth/session.guard";
 import { bool, num, str } from "../common/query";
-import {
-  getProduct,
-  getProductReviews,
-  listProducts,
-  listProductsByIds,
-  listRelatedProducts,
-} from "../queries/products";
+import { getProduct, getProductReviews, listProducts, listProductsByIds, listRelatedProducts, createReview } from "../queries/products";
 import { LanguageService } from "./language.service";
 
 const SORTS = new Set(productSortSchema.options);
@@ -73,6 +71,46 @@ export class ProductsController {
       languageId: resolved.id,
       limit: num(query.limit),
     });
+  }
+
+  /**
+   * A product review, the way the old store takes it: it is stored unapproved
+   * and the shop decides, and a signed-out shopper may still write one because
+   * the store allows guest reviews.
+   */
+  @Post(":id/reviews")
+  @UseGuards(OptionalSessionGuard)
+  async addReview(
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @CurrentCustomer() customerId: number | null,
+  ) {
+    const productId = num(id);
+    if (productId === undefined) throw apiError(404, "not_found", "المنتج مش موجود.");
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "إرسال التقييمات متوقف في البيئة دي.");
+    }
+
+    const input = parseWith(
+      z.object({
+        author: z.string().trim().min(2).max(64),
+        text: z.string().trim().min(5).max(3000),
+        rating: z.number().int().min(1).max(5),
+      }),
+      body,
+    );
+
+    const product = await getProduct(productId, { languageId: (await this.language.resolve()).id });
+    if (!product) throw apiError(404, "not_found", "المنتج مش موجود.");
+
+    const reviewId = await createReview({
+      productId,
+      customerId: customerId ?? 0,
+      author: input.author,
+      text: input.text,
+      rating: input.rating,
+    });
+    return { reviewId, approved: false };
   }
 
   @Get(":id/reviews")

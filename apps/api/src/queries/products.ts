@@ -740,3 +740,29 @@ export async function getProductReviews(
     totalPages: Math.max(1, Math.ceil(total / perPage)),
   };
 }
+
+/** Writes a product review, pending approval like the old store does. */
+export async function createReview(input: {
+  productId: number;
+  customerId: number;
+  author: string;
+  text: string;
+  rating: number;
+}): Promise<number> {
+  const now = new Date();
+  const row = await db.review.create({
+    data: {
+      product_id: input.productId,
+      customer_id: input.customerId,
+      author: input.author,
+      text: input.text,
+      rating: input.rating,
+      // 0: a new review waits for the shop to approve it, as in the old admin.
+      status: false,
+      date_added: now,
+      date_modified: now,
+    },
+    select: { review_id: true },
+  });
+  return row.review_id;
+}
