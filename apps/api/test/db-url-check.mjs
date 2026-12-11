@@ -39,3 +39,16 @@ assert('username is encoded', decodeURIComponent(userUrl.username) === 'a@b' && 
 assert('rejects a host with a path', databaseUrl({ DB_HOST: 'db/evil', DB_USER: 'u', DB_PASSWORD: 'p', DB_NAME: 'd' }) === null);
 assert('rejects a non-numeric port', databaseUrl({ DB_HOST: 'db', DB_PORT: 'abc', DB_USER: 'u', DB_PASSWORD: 'p', DB_NAME: 'd' }) === null);
 assert('rejects a database name with a slash', databaseUrl({ DB_HOST: 'db', DB_USER: 'u', DB_PASSWORD: 'p', DB_NAME: 'a/b' }) === null);
+
+// Panel values arrive as typed: a trailing newline or wrapping quotes are not
+// part of the secret and must not reach the database.
+assert('trims a trailing newline from the password',
+  databaseUrl({ DB_HOST: 'db', DB_USER: 'u', DB_PASSWORD: 'secret\n', DB_NAME: 'd' }) === 'mysql://u:secret@db:3306/d');
+assert('strips double quotes around the password',
+  databaseUrl({ DB_HOST: 'db', DB_USER: 'u', DB_PASSWORD: '"se cret"', DB_NAME: 'd' }) === 'mysql://u:se%20cret@db:3306/d');
+assert('strips single quotes around the password',
+  databaseUrl({ DB_HOST: 'db', DB_USER: 'u', DB_PASSWORD: "'secret'", DB_NAME: 'd' }) === 'mysql://u:secret@db:3306/d');
+assert('strips quotes around the other pieces too',
+  databaseUrl({ DB_HOST: '"db"', DB_USER: "'u'", DB_PASSWORD: 'p', DB_NAME: '"d"' }) === 'mysql://u:p@db:3306/d');
+assert('a quoted empty password stays empty',
+  databaseUrl({ DB_HOST: 'db', DB_USER: 'u', DB_PASSWORD: '""', DB_NAME: 'd' }) === 'mysql://u@db:3306/d');

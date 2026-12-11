@@ -18,9 +18,29 @@ const DEFAULT_PORT = "3306";
 const HOST_RE = /^[A-Za-z0-9._-]+$/;
 const NAME_RE = /^[A-Za-z0-9$_.-]+$/;
 
+/**
+ * A panel value as typed: no surrounding whitespace, and no wrapping quotes.
+ *
+ * Copying a password out of a password manager or a chat can bring a trailing
+ * newline or a pair of quotes with it. Either one becomes part of the secret
+ * and turns a correct password into "access denied", so both are removed here
+ * rather than left to fail at connect time.
+ */
+function unquote(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.length < 2) return trimmed;
+
+  const first = trimmed[0];
+  const last = trimmed[trimmed.length - 1];
+  if ((first === '"' || first === "'") && last === first) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 function clean(value: string | undefined): string | undefined {
-  const trimmed = value?.trim();
-  return trimmed === "" || trimmed === undefined ? undefined : trimmed;
+  const cleaned = value === undefined ? "" : unquote(value);
+  return cleaned === "" ? undefined : cleaned;
 }
 
 /**
@@ -40,7 +60,9 @@ export function databaseUrl(env: EnvLike = process.env): string | null {
   const port = clean(env.DB_PORT) ?? DEFAULT_PORT;
   if (!/^\d{1,5}$/.test(port)) return null;
 
-  const password = env.DB_PASSWORD ?? "";
+  // An empty password keeps the URL valid but sends no credentials, which is
+  // what a password-less database user expects.
+  const password = clean(env.DB_PASSWORD) ?? "";
   const credentials = password === ""
     ? encodeURIComponent(user)
     : `${encodeURIComponent(user)}:${encodeURIComponent(password)}`;
