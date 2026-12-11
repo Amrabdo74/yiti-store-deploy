@@ -7,7 +7,7 @@ import { dbWritesEnabled } from "../common/flags";
 import { parseWith } from "../common/zod";
 import { CurrentCustomer, OptionalSessionGuard } from "../auth/session.guard";
 import { bool, num, str } from "../common/query";
-import { getProduct, getProductReviews, listProducts, listProductsByIds, listRelatedProducts, createReview } from "../queries/products";
+import { getProduct, getProductReviews, listOffers, listProducts, listProductsByIds, listRelatedProducts, createReview } from "../queries/products";
 import { LanguageService } from "./language.service";
 
 const SORTS = new Set(productSortSchema.options);
@@ -35,6 +35,17 @@ export class ProductsController {
       maxPrice: num(query.maxPrice),
       inStock: bool(query.inStock),
       sort: sort(query.sort),
+    });
+  }
+
+  /** The old store's SAVE 30% page: products with a discount running now. */
+  @Get("offers")
+  async offers(@Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    return listOffers({
+      languageId: resolved.id,
+      page: num(query.page),
+      perPage: num(query.perPage),
     });
   }
 

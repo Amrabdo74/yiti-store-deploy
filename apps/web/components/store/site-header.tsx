@@ -9,6 +9,7 @@ import { siteConfig } from "@/lib/site";
 
 const NAV = [
   { href: "/stores", label: "المتاجر" },
+  { href: "/offers", label: "العروض" },
   { href: "/products", label: "كل المنتجات" },
   { href: "/#categories", label: "الأقسام" },
   { href: "/#new-products", label: "وصل حديثًا" },

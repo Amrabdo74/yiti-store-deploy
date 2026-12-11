@@ -16,6 +16,15 @@ export type ProductListParams = {
   sort?: ProductSort;
 };
 
+/** Products with a discount running now, biggest saving first. */
+export async function listOffers(params: {
+  languageId: number;
+  page?: number;
+  perPage?: number;
+}): Promise<Paginated<ProductCard>> {
+  return apiFetch<Paginated<ProductCard>>("/api/products/offers", { query: { ...params } });
+}
+
 export async function listProducts(params: ProductListParams): Promise<Paginated<ProductCard>> {
   return apiFetch<Paginated<ProductCard>>("/api/products", { query: { ...params } });
 }

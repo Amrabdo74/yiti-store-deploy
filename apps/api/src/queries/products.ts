@@ -787,3 +787,60 @@ export async function createReview(input: {
   });
   return row.review_id;
 }
+
+/**
+ * Products with a discount running now.
+ *
+ * The specials table is read as text because of its zero dates, so the filter
+ * for "running now" is done here rather than in SQL. Ids come from one query
+ * over the specials table, then the cards are built by the same code every
+ * other listing uses, so prices and photos cannot drift.
+ */
+export async function listOffers(params: {
+  languageId: number;
+  page?: number;
+  perPage?: number;
+}): Promise<Paginated<ProductCard>> {
+  const { page, perPage, skip } = paging(params.page, params.perPage);
+
+  let ids: number[] = [];
+  try {
+    const rows = await withRetry(
+      () => db.$queryRaw<{ product_id: number }[]>`
+        SELECT DISTINCT s.product_id
+        FROM oc_product_special s
+        JOIN oc_product p ON p.product_id = s.product_id AND p.status = 1
+        JOIN oc_product_to_store ps ON ps.product_id = p.product_id AND ps.store_id = 0
+        WHERE s.price > 0
+        ORDER BY s.product_id DESC
+        LIMIT 600
+      `,
+    );
+    ids = rows.map((row) => Number(row.product_id)).filter((id) => Number.isInteger(id) && id > 0);
+  } catch {
+    return { items: [], page, perPage, total: 0, totalPages: 1 };
+  }
+
+  const cards: ProductCard[] = [];
+  for (let index = 0; index < ids.length; index += 100) {
+    const chunk = ids.slice(index, index + 100);
+    cards.push(...(await listProductsByIds(chunk, { languageId: params.languageId })));
+  }
+
+  // Only a special that is actually cheaper than the regular price is an offer.
+  const offers = cards
+    .filter((card) => card.compareAt !== null && card.compareAt > card.price)
+    .sort((a, b) => {
+      const first = a.compareAt ? 1 - a.price / a.compareAt : 0;
+      const second = b.compareAt ? 1 - b.price / b.compareAt : 0;
+      return second - first;
+    });
+
+  return {
+    items: offers.slice(skip, skip + perPage),
+    page,
+    perPage,
+    total: offers.length,
+    totalPages: Math.max(1, Math.ceil(offers.length / perPage)),
+  };
+}

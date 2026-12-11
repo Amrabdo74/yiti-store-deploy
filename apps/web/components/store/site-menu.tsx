@@ -9,6 +9,7 @@ type NavCategory = { id: number; name: string; children: { id: number; name: str
 
 const STORE_LINKS = [
   { href: "/stores", label: "المتاجر" },
+  { href: "/offers", label: "العروض" },
   { href: "/products", label: "كل المنتجات" },
   { href: "/#new-products", label: "وصل حديثًا" },
   { href: "/brands", label: "البراندات" },
