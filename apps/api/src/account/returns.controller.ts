@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post, Query, UseGuards } from "@nestjs/common";
+import { str } from "../common/query";
 import { CurrentCustomer, SessionGuard } from "../auth/session.guard";
 import { ReturnsService } from "./returns.service";
 
@@ -8,8 +9,8 @@ export class ReturnsController {
 
   @Get("account/returns")
   @UseGuards(SessionGuard)
-  list(@CurrentCustomer() customerId: number) {
-    return this.returns.list(customerId);
+  list(@CurrentCustomer() customerId: number, @Query() query: Record<string, string>) {
+    return this.returns.list(customerId, str(query.lang));
   }
 
   @Post("account/returns")

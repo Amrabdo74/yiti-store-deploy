@@ -23,8 +23,8 @@ const returnSchema = z.object({
 export class ReturnsService {
   constructor(private readonly language: LanguageService) {}
 
-  async list(customerId: number) {
-    const language = await this.language.resolve();
+  async list(customerId: number, lang?: string) {
+    const language = await this.language.resolve(undefined, lang);
     return listReturnsForCustomer(customerId, language.id);
   }
 

@@ -60,9 +60,19 @@ export async function listReturnReasons(languageId: number): Promise<{ id: numbe
   return rows.map((row) => ({ id: row.return_reason_id, name: row.name }));
 }
 
-/** The status a new return starts in, read from the store's settings. */
+/**
+ * The status a new return starts in.
+ *
+ * It is `config_return_status_id`, not `config_return_id`: the latter is the
+ * return *action*, and in this store it points at 5, an id no row in
+ * oc_return_status has. Reading the right key is what gives the request a
+ * status name at all.
+ */
 export async function initialReturnStatusId(): Promise<number> {
-  const row = await db.setting.findFirst({ where: { key: "config_return_id" }, select: { value: true } });
+  const row = await db.setting.findFirst({
+    where: { key: "config_return_status_id" },
+    select: { value: true },
+  });
   const value = Number(row?.value ?? "");
   return Number.isInteger(value) && value > 0 ? value : 0;
 }
