@@ -4,6 +4,7 @@ import { Pagination } from "./pagination";
 import { PerPageSelect } from "./per-page-select";
 import { ProductGrid } from "./product-grid";
 import { SortSelect } from "./sort-select";
+import type { Translate } from "@/lib/i18n/dictionaries";
 import type { CatalogFilters } from "@/lib/catalog-params";
 import type { Paginated, ProductCard } from "@yiti/shared";
 
@@ -18,6 +19,7 @@ export function ProductResults({
   result,
   emptyTitle,
   emptyDescription,
+  t,
   showFilters = true,
 }: {
   pathname: string;
@@ -25,6 +27,7 @@ export function ProductResults({
   result: Paginated<ProductCard>;
   emptyTitle: string;
   emptyDescription: string;
+  t: Translate;
   showFilters?: boolean;
 }) {
   const count = result.total;
@@ -35,7 +38,7 @@ export function ProductResults({
         <>
           <details className="rounded-[var(--radius-card)] border border-line bg-surface p-4 lg:hidden">
             <summary className="cursor-pointer select-none text-sm font-semibold text-ink">
-              الفلاتر
+              {t("الفلاتر")}
             </summary>
             <div className="pt-4">
               <FilterPanel pathname={pathname} filters={filters} idPrefix="mobile" />
@@ -44,7 +47,7 @@ export function ProductResults({
 
           <aside className="hidden lg:block">
             <div className="sticky top-24 rounded-[var(--radius-card)] border border-line bg-surface p-5">
-              <p className="mb-4 text-sm font-semibold text-ink">الفلاتر</p>
+              <p className="mb-4 text-sm font-semibold text-ink">{t("الفلاتر")}</p>
               <FilterPanel pathname={pathname} filters={filters} idPrefix="desktop" />
             </div>
           </aside>
@@ -56,11 +59,11 @@ export function ProductResults({
           <p className="text-sm text-muted">
             {count > 0 ? (
               <>
-                <span className="font-medium text-ink">{count.toLocaleString("en-OM")}</span> منتج
-                {result.totalPages > 1 ? ` · صفحة ${result.page} من ${result.totalPages}` : null}
+                <span className="font-medium text-ink">{count.toLocaleString("en-OM")}</span> {t("منتج")}
+                {result.totalPages > 1 ? ` · ${t("صفحة")} ${result.page} / ${result.totalPages}` : null}
               </>
             ) : (
-              "مفيش نتائج"
+              t("مفيش نتائج")
             )}
           </p>
           <div className="flex flex-wrap items-center gap-4">

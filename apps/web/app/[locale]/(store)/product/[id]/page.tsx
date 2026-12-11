@@ -9,6 +9,9 @@ import { plainText } from "@/lib/format";
 import { getCategoryBreadcrumb } from "@/lib/api/categories";
 import { getProduct, getProductReviews } from "@/lib/api/products";
 import type { Paginated, ProductDetail, ReviewItem } from "@yiti/shared";
+import { normalizeLocale } from "@/lib/i18n/config";
+import { translator } from "@/lib/i18n/dictionaries";
+
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
 
@@ -18,11 +21,13 @@ type ProductPageData = {
   breadcrumbs: Crumb[];
 };
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string; locale: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const id = parseId((await params).id);
-  if (id === null) return { title: "منتج غير موجود" };
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const { id: rawId, locale } = await params;
+  const t = translator(normalizeLocale(locale));
+  const id = parseId(rawId);
+  if (id === null) return { title: t("منتج غير موجود") };
 
   const state = await loadStoreData<ProductDetail>(
     "product:meta",
@@ -32,12 +37,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
   );
 
-  if (state.status !== "ready") return { title: "منتج" };
+  if (state.status !== "ready") return { title: t("منتج") };
 
   const product = state.data;
   const description =
     plainText(product.meta.description || product.description, 160) ||
-    `اشترِ ${product.name} من يتي ستور.`;
+    `${product.name}`;
 
   return {
     title: product.meta.title || product.name,
@@ -48,7 +53,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
-  const id = parseId((await params).id);
+  const { id: rawId, locale } = await params;
+  const t = translator(normalizeLocale(locale));
+  const id = parseId(rawId);
   if (id === null) notFound();
 
   const state = await loadStoreData<ProductPageData>("product", async ({ languageId, lang }) => {
@@ -59,12 +66,12 @@ export default async function ProductPage({ params }: Props) {
     const [reviews, categoryTrail] = await Promise.all([
       getProductReviews(id, { perPage: 10 }),
       primaryCategory
-        ? getCategoryBreadcrumb(primaryCategory.id, { languageId })
+        ? getCategoryBreadcrumb(primaryCategory.id, { languageId, lang })
         : Promise.resolve([]),
     ]);
 
     const breadcrumbs: Crumb[] = [
-      { label: "الرئيسية", href: "/" },
+      { label: t("الرئيسية"), href: "/" },
       ...categoryTrail.map((entry) => ({ label: entry.name, href: `/category/${entry.id}` })),
       { label: product.name },
     ];
@@ -86,7 +93,7 @@ export default async function ProductPage({ params }: Props) {
   if (state.status === "error") {
     return (
       <div className={`${SECTION} py-16`}>
-        <DataUnavailable section="المنتج" />
+        <DataUnavailable section={t("المنتج")} />
       </div>
     );
   }

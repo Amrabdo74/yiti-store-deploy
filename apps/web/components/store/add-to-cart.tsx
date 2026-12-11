@@ -9,11 +9,14 @@ import { MAX_QUANTITY, clampQuantity } from "@yiti/shared";
  * Quantity picker and the add-to-cart action for one product.
  * Out-of-stock products cannot be added.
  */
+import { useT } from "@/lib/i18n/context";
+
 export function AddToCart({
   product,
 }: {
   product: { id: number; name: string; image: string | null; model: string; price: number; inStock: boolean };
 }) {
+  const t = useT();
   const { add } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
@@ -31,7 +34,7 @@ export function AddToCart({
             type="button"
             onClick={() => step(-1)}
             disabled={!product.inStock || quantity <= 1}
-            aria-label="تقليل الكمية"
+            aria-label={t("تقليل الكمية")}
             className="h-11 w-11 text-lg text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
           >
             −
@@ -43,7 +46,7 @@ export function AddToCart({
             type="button"
             onClick={() => step(1)}
             disabled={!product.inStock || quantity >= MAX_QUANTITY}
-            aria-label="زيادة الكمية"
+            aria-label={t("زيادة الكمية")}
             className="h-11 w-11 text-lg text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
           >
             +
@@ -66,12 +69,12 @@ export function AddToCart({
           }}
           className="min-w-40 flex-1 sm:flex-none"
         >
-          {product.inStock ? "أضف للسلة" : "غير متوفر"}
+          {product.inStock ? t("أضف للسلة") : t("غير متوفر")}
         </Button>
       </div>
 
       <p aria-live="polite" className="min-h-5 text-xs text-brand-700">
-        {added ? `تمت إضافة ${quantity} إلى السلة.` : ""}
+        {added ? `${t("تمت إضافة")} ${quantity} ${t("إلى السلة.")}` : ""}
       </p>
     </div>
   );

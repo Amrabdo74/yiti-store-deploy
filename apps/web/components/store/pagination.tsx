@@ -1,4 +1,6 @@
 import { LocaleLink } from "@/lib/i18n/link";
+import { useLocale, useT } from "@/lib/i18n/context";
+import { localeHref } from "@/lib/i18n/config";
 import { catalogHref, type CatalogFilters } from "@/lib/catalog-params";
 import { cn } from "@/lib/cn";
 
@@ -17,10 +19,12 @@ export function Pagination({
   pathname: string;
   filters: CatalogFilters;
 }) {
+  const t = useT();
+  const locale = useLocale();
   if (totalPages <= 1) return null;
 
   const pages = pageWindow(page, totalPages);
-  const href = (target: number) => catalogHref(pathname, { ...filters, page: target });
+  const href = (target: number) => localeHref(locale, catalogHref(pathname, { ...filters, page: target }));
 
   const itemClass =
     "flex h-9 min-w-9 items-center justify-center rounded-[var(--radius-control)] border px-3 text-sm transition-colors";
@@ -35,7 +39,7 @@ export function Pagination({
           السابق
         </LocaleLink>
       ) : (
-        <span className={cn(itemClass, disabled)}>السابق</span>
+        <span className={cn(itemClass, disabled)}>{t("السابق")}</span>
       )}
 
       {pages.map((entry, index) =>
@@ -60,7 +64,7 @@ export function Pagination({
           التالي
         </LocaleLink>
       ) : (
-        <span className={cn(itemClass, disabled)}>التالي</span>
+        <span className={cn(itemClass, disabled)}>{t("التالي")}</span>
       )}
     </nav>
   );

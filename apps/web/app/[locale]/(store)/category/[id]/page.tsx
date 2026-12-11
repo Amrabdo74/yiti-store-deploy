@@ -16,6 +16,9 @@ import {
 } from "@/lib/api/categories";
 import { listProducts } from "@/lib/api/products";
 import type { CategoryDetail, CategorySummary } from "@yiti/shared";
+import { normalizeLocale } from "@/lib/i18n/config";
+import { translator } from "@/lib/i18n/dictionaries";
+
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
 
@@ -27,23 +30,25 @@ type CategoryPageData = {
 };
 
 type Props = {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; locale: string }>;
   searchParams: Promise<SearchParamsInput>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const id = parseId((await params).id);
-  if (id === null) return { title: "قسم غير موجود" };
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const { id: rawId, locale } = await params;
+  const t = translator(normalizeLocale(locale));
+  const id = parseId(rawId);
+  if (id === null) return { title: t("قسم غير موجود") };
 
   const state = await loadStoreData<CategoryDetail>(
     "category:meta",
     async ({ languageId, lang }): Promise<LoadState<CategoryDetail>> => {
-      const category = await getCategory(id, { languageId });
+      const category = await getCategory(id, { languageId, lang });
       return category ? { status: "ready", data: category } : { status: "empty" };
     },
   );
 
-  if (state.status !== "ready") return { title: "قسم" };
+  if (state.status !== "ready") return { title: t("قسم") };
 
   const description = plainText(state.data.meta.description || state.data.description, 160);
   return {
@@ -54,19 +59,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
-  const id = parseId((await params).id);
+  const { id: rawId, locale } = await params;
+  const t = translator(normalizeLocale(locale));
+  const id = parseId(rawId);
   if (id === null) notFound();
 
   const filters = parseCatalogParams(await searchParams);
   const pathname = `/category/${id}`;
 
   const state = await loadStoreData<CategoryPageData>("category", async ({ languageId, lang }) => {
-    const category = await getCategory(id, { languageId });
+    const category = await getCategory(id, { languageId, lang });
     if (!category) return { status: "empty" };
 
     const [breadcrumb, children, listing] = await Promise.all([
-      getCategoryBreadcrumb(id, { languageId }),
-      getCategoryChildren(id, { languageId }),
+      getCategoryBreadcrumb(id, { languageId, lang }),
+      getCategoryChildren(id, { languageId, lang }),
       listProducts({
           lang,
         languageId,
@@ -98,14 +105,14 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   if (state.status === "error") {
     return (
       <div className={`${SECTION} py-16`}>
-        <DataUnavailable section="القسم" />
+        <DataUnavailable section={t("القسم")} />
       </div>
     );
   }
 
   const { category, breadcrumb, children, listing } = state.data;
   const trail = [
-    { label: "الرئيسية", href: "/" },
+    { label: t("الرئيسية"), href: "/" },
     ...breadcrumb
       .filter((entry) => entry.id !== category.id)
       .map((entry) => ({ label: entry.name, href: `/category/${entry.id}` })),
@@ -114,12 +121,12 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   return (
     <div className={`${SECTION} py-6 sm:py-10`}>
-      <Breadcrumbs items={trail} />
+      <Breadcrumbs label={t("مسار التصفح")} items={trail} />
 
       <header className="mt-5 space-y-3 border-b border-line pb-6">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{category.name}</h1>
-          <Badge tone="neutral">{listing.total.toLocaleString("en-OM")} منتج</Badge>
+          <Badge tone="neutral">{listing.total.toLocaleString("en-OM")} {t("منتج")}</Badge>
         </div>
         {category.description ? (
           <p className="max-w-2xl text-sm leading-7 text-muted">
@@ -145,11 +152,12 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
       <div className="mt-8">
         <ProductResults
+          t={t}
           pathname={pathname}
           filters={filters}
           result={listing}
-          emptyTitle="مفيش منتجات في القسم ده"
-          emptyDescription="مفيش منتجات مفعّلة مطابقة للفلاتر الحالية. جرّب تشيل الفلاتر أو تختار قسم تاني."
+          emptyTitle={t("مفيش منتجات في القسم ده")}
+          emptyDescription={t("مفيش منتجات مفعّلة مطابقة للفلاتر الحالية. جرّب تشيل الفلاتر أو تختار قسم تاني.")}
         />
       </div>
     </div>

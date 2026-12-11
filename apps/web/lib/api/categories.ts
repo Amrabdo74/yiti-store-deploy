@@ -68,20 +68,20 @@ export async function getTopLevelCategories(languageId: number, lang?: string): 
 
 export async function getCategoryChildren(
   parentId: number,
-  params: { languageId: number },
+  params: { languageId: number; lang?: string },
 ): Promise<CategorySummary[]> {
   return apiFetch<CategorySummary[]>(`/api/categories/${parentId}/children`, {
-    query: { languageId: params.languageId },
+    query: { languageId: params.languageId, lang: params.lang },
   });
 }
 
 export async function getCategory(
   id: number,
-  params: { languageId: number },
+  params: { languageId: number; lang?: string },
 ): Promise<CategoryDetail | null> {
   try {
     return await apiFetch<CategoryDetail>(`/api/categories/${id}`, {
-      query: { languageId: params.languageId },
+      query: { languageId: params.languageId, lang: params.lang },
     });
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
@@ -91,10 +91,10 @@ export async function getCategory(
 
 export async function getCategoryBreadcrumb(
   id: number,
-  params: { languageId: number },
+  params: { languageId: number; lang?: string },
 ): Promise<CategorySummary[]> {
   return apiFetch<CategorySummary[]>(`/api/categories/${id}/breadcrumb`, {
-    query: { languageId: params.languageId },
+    query: { languageId: params.languageId, lang: params.lang },
   });
 }
 

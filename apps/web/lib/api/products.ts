@@ -32,7 +32,9 @@ export async function getProduct(
   params: { languageId: number; storeId?: number; lang?: string },
 ): Promise<ProductDetail | null> {
   try {
-    return await apiFetch<ProductDetail>(`/api/products/${id}`, { query: { languageId: params.languageId } });
+    return await apiFetch<ProductDetail>(`/api/products/${id}`, {
+      query: { languageId: params.languageId, lang: params.lang },
+    });
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;

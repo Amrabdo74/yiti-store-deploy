@@ -7,17 +7,21 @@ import { SearchBox } from "@/components/store/search-box";
 import { parseCatalogParams, type SearchParamsInput } from "@/lib/catalog-params";
 import { loadStoreData } from "@/lib/catalog-load";
 import { searchProducts } from "@/lib/api/products";
+import { normalizeLocale } from "@/lib/i18n/config";
+import { translator } from "@/lib/i18n/dictionaries";
+
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
 
-export const metadata: Metadata = {
-  title: "البحث",
-  robots: { index: false, follow: true },
-};
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParamsInput> };
 
-type Props = { searchParams: Promise<SearchParamsInput> };
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const t = translator(normalizeLocale((await params).locale));
+  return { title: t("البحث"), robots: { index: false, follow: true } };
+}
 
-export default async function SearchPage({ searchParams }: Props) {
+export default async function SearchPage({ params, searchParams }: Props) {
+  const t = translator(normalizeLocale((await params).locale));
   const filters = parseCatalogParams(await searchParams);
   const term = filters.q;
   const pathname = "/search";
@@ -42,31 +46,32 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <div className={`${SECTION} py-6 sm:py-10`}>
-      <Breadcrumbs items={[{ label: "الرئيسية", href: "/" }, { label: "البحث" }]} />
+      <Breadcrumbs label={t("مسار التصفح")} items={[{ label: t("الرئيسية"), href: "/" }, { label: t("البحث") }]} />
 
       <header className="mt-5 space-y-4 border-b border-line pb-6">
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">البحث في المتجر</h1>
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("البحث في المتجر")}</h1>
         <SearchBox variant="page" initialQuery={term} autoFocus />
       </header>
 
       <div className="mt-8">
         {!term ? (
           <EmptyState
-            title="اكتب كلمة البحث"
-            description="البحث بيدور في اسم المنتج ووصفه والكود و SKU."
+            title={t("اكتب كلمة البحث")}
+            description={t("البحث بيدور في اسم المنتج ووصفه والكود و SKU.")}
           />
         ) : state?.status === "error" || state?.status === "no-language" ? (
-          <DataUnavailable section="البحث" />
+          <DataUnavailable section={t("البحث")} />
         ) : state?.status === "ready" ? (
           <ProductResults
+            t={t}
             pathname={pathname}
             filters={filters}
             result={state.data}
-            emptyTitle={`مفيش نتائج لـ "${term}"`}
-            emptyDescription="جرّب كلمة أقصر، أو ابحث بكود المنتج، أو تصفّح الأقسام."
+            emptyTitle={`${t("مفيش نتائج لـ")} "${term}"`}
+            emptyDescription={t("جرّب كلمة أقصر، أو ابحث بكود المنتج، أو تصفّح الأقسام.")}
           />
         ) : (
-          <EmptyState title="مفيش نتائج" description="جرّب كلمة تانية." />
+          <EmptyState title={t("مفيش نتائج")} description={t("جرّب كلمة تانية.")} />
         )}
       </div>
     </div>

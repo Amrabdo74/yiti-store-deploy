@@ -6,17 +6,24 @@ import { ProductResults } from "@/components/store/product-results";
 import { parseCatalogParams, type SearchParamsInput } from "@/lib/catalog-params";
 import { loadStoreData } from "@/lib/catalog-load";
 import { listProducts } from "@/lib/api/products";
+import { normalizeLocale } from "@/lib/i18n/config";
+import { translator } from "@/lib/i18n/dictionaries";
+
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
 
-export const metadata: Metadata = {
-  title: "كل المنتجات",
-  description: "كل منتجات المتجر، مع الفلترة بالسعر والتوفر والترتيب.",
-};
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParamsInput> };
 
-type Props = { searchParams: Promise<SearchParamsInput> };
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const t = translator(normalizeLocale((await params).locale));
+  return {
+    title: t("كل المنتجات"),
+    description: t("كل منتجات المتجر، مع الفلترة بالسعر والتوفر والترتيب."),
+  };
+}
 
-export default async function ProductsPage({ searchParams }: Props) {
+export default async function ProductsPage({ params, searchParams }: Props) {
+  const t = translator(normalizeLocale((await params).locale));
   const filters = parseCatalogParams(await searchParams);
   const pathname = "/products";
 
@@ -37,26 +44,27 @@ export default async function ProductsPage({ searchParams }: Props) {
 
   return (
     <div className={`${SECTION} py-6 sm:py-10`}>
-      <Breadcrumbs items={[{ label: "الرئيسية", href: "/" }, { label: "كل المنتجات" }]} />
+      <Breadcrumbs label={t("مسار التصفح")} items={[{ label: t("الرئيسية"), href: "/" }, { label: t("كل المنتجات") }]} />
 
       <header className="mt-5 space-y-2 border-b border-line pb-6">
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">كل المنتجات</h1>
-        <p className="text-sm text-muted">كل المنتجات المنشورة في المتجر، بفلترة وترتيب.</p>
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("كل المنتجات")}</h1>
+        <p className="text-sm text-muted">{t("كل منتجات المتجر، مع الفلترة بالسعر والتوفر والترتيب.")}</p>
       </header>
 
       <div className="mt-8">
         {state.status === "error" || state.status === "no-language" ? (
-          <DataUnavailable section="المنتجات" />
+          <DataUnavailable section={t("المنتجات")} />
         ) : state.status === "ready" ? (
           <ProductResults
+            t={t}
             pathname={pathname}
             filters={filters}
             result={state.data}
-            emptyTitle="مفيش منتجات مطابقة"
-            emptyDescription="جرّب توسّع نطاق السعر أو تشيل فلتر التوفر."
+            emptyTitle={t("مفيش منتجات مطابقة")}
+            emptyDescription={t("جرّب توسّع نطاق السعر أو تشيل فلتر التوفر.")}
           />
         ) : (
-          <EmptyState title="مفيش منتجات منشورة" description="المتجر مفيهوش منتجات مفعّلة لحد الآن." />
+          <EmptyState title={t("مفيش منتجات مطابقة")} description={t("المتجر مفيهوش منتجات مفعّلة لحد الآن.")} />
         )}
       </div>
     </div>

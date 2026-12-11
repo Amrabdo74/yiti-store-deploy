@@ -3,11 +3,11 @@ import { LocaleLink } from "@/lib/i18n/link";
 export type Crumb = { label: string; href?: string };
 
 /** RTL breadcrumb trail. The last crumb is the current page. */
-export function Breadcrumbs({ items }: { items: Crumb[] }) {
+export function Breadcrumbs({ items, label = "مسار التصفح" }: { items: Crumb[]; label?: string }) {
   if (items.length === 0) return null;
 
   return (
-    <nav aria-label="مسار التصفح">
+    <nav aria-label={label}>
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;

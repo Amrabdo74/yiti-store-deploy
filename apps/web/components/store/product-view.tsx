@@ -14,7 +14,9 @@ const SECTION = "mx-auto w-full max-w-6xl px-4";
  * The product screen, presentational only: the page loads the data and this
  * component decides the layout. Nothing here talks to the database.
  */
-export function ProductView({
+import { getT } from "@/lib/i18n/server";
+
+export async function ProductView({
   product,
   reviews,
   breadcrumbs,
@@ -23,6 +25,7 @@ export function ProductView({
   reviews: Paginated<ReviewItem>;
   breadcrumbs: Crumb[];
 }) {
+  const t = await getT();
   const now = new Date();
   const special = product.specials.find(
     (entry) => !entry.dateEnd || new Date(entry.dateEnd) > now,
@@ -59,12 +62,12 @@ export function ProductView({
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               {reviews.total > 0 ? (
                 <LocaleLink href="#reviews" className="underline-offset-4 hover:text-ink hover:underline">
-                  {reviews.total} تقييم
+                  {reviews.total} {t("تقييم")}
                 </LocaleLink>
               ) : (
-                <span>مفيش تقييمات لسه</span>
+                <span>{t("مفيش تقييمات لسه")}</span>
               )}
-              {product.model ? <span>كود المنتج: {product.model}</span> : null}
+              {product.model ? <span>{t("كود المنتج:")} {product.model}</span> : null}
               {product.sku ? <span>SKU: {product.sku}</span> : null}
             </div>
           </div>
@@ -74,14 +77,14 @@ export function ProductView({
             {hasDiscount ? (
               <>
                 <p className="text-sm text-muted line-through">{formatPrice(product.price)}</p>
-                <Badge tone="accent">خصم {discountPercent}%</Badge>
+                <Badge tone="accent">{t("خصم")} {discountPercent}%</Badge>
               </>
             ) : null}
             <span className="ms-auto">
               {product.inStock ? (
-                <Badge tone="brand">متوفر</Badge>
+                <Badge tone="brand">{t("متوفر")}</Badge>
               ) : (
-                <Badge tone="muted">غير متوفر حاليًا</Badge>
+                <Badge tone="muted">{t("غير متوفر حاليًا")}</Badge>
               )}
             </span>
           </div>
@@ -99,12 +102,12 @@ export function ProductView({
 
           {product.options.length > 0 ? (
             <div className="space-y-4">
-              <h2 className="text-sm font-semibold text-ink">الخيارات المتاحة</h2>
+              <h2 className="text-sm font-semibold text-ink">{t("الخيارات المتاحة")}</h2>
               {product.options.map((option) => (
                 <div key={option.id} className="space-y-2">
                   <p className="text-xs text-muted">
                     {option.name}
-                    {option.required ? <span className="text-accent-600"> · مطلوب</span> : null}
+                    {option.required ? <span className="text-accent-600"> · {t("مطلوب")}</span> : null}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {option.values.map((value) => (
@@ -120,7 +123,7 @@ export function ProductView({
                           </span>
                         ) : null}
                         {value.quantity <= 0 ? (
-                          <span className="text-[11px] text-muted">(خلص)</span>
+                          <span className="text-[11px] text-muted">{t("(خلص)")}</span>
                         ) : null}
                       </span>
                     ))}
@@ -132,12 +135,12 @@ export function ProductView({
 
           {product.discounts.length > 0 ? (
             <div className="space-y-2">
-              <h2 className="text-sm font-semibold text-ink">خصومات الكمية</h2>
+              <h2 className="text-sm font-semibold text-ink">{t("خصومات الكمية")}</h2>
               <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface text-sm">
                 {product.discounts.map((discount) => (
                   <li key={discount.quantity} className="flex items-center justify-between px-4 py-2.5">
                     <span className="text-ink-soft">
-                      {discount.quantity} قطعة أو أكثر
+                      {discount.quantity} {t("قطعة أو أكثر")}
                     </span>
                     <span className="font-medium text-brand-800">{formatPrice(discount.price)}</span>
                   </li>
@@ -148,7 +151,7 @@ export function ProductView({
 
           {product.categories.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <span>الأقسام:</span>
+              <span>{t("الأقسام:")}</span>
               {product.categories.map((category) => (
                 <LocaleLink
                   key={category.id}
@@ -165,7 +168,7 @@ export function ProductView({
 
       {product.description ? (
         <section className="mt-12 border-t border-line pt-8">
-          <h2 className="text-lg font-semibold text-ink">الوصف</h2>
+          <h2 className="text-lg font-semibold text-ink">{t("الوصف")}</h2>
           <div
             className="rich-text mt-4 max-w-3xl text-sm leading-7 text-ink-soft"
             // Seller-authored HTML, sanitised in lib/sanitize.ts before it gets here.
@@ -176,7 +179,7 @@ export function ProductView({
 
       {product.attributes.length > 0 ? (
         <section className="mt-12 border-t border-line pt-8">
-          <h2 className="text-lg font-semibold text-ink">المواصفات</h2>
+          <h2 className="text-lg font-semibold text-ink">{t("المواصفات")}</h2>
           <div className="mt-4 grid gap-6 sm:grid-cols-2">
             {product.attributes.map((group) => (
               <div key={group.groupId} className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
@@ -201,10 +204,10 @@ export function ProductView({
 
       <section id="reviews" className="mt-12 scroll-mt-24 border-t border-line pt-8">
         <h2 className="text-lg font-semibold text-ink">
-          التقييمات {reviews.total > 0 ? <span className="text-sm font-normal text-muted">({reviews.total})</span> : null}
+          {t("التقييمات")} {reviews.total > 0 ? <span className="text-sm font-normal text-muted">({reviews.total})</span> : null}
         </h2>
         {reviews.items.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">مفيش تقييمات معتمدة على المنتج ده لحد الآن.</p>
+          <p className="mt-3 text-sm text-muted">{t("مفيش تقييمات معتمدة على المنتج ده لحد الآن.")}</p>
         ) : (
           <ul className="mt-4 space-y-4">
             {reviews.items.map((review) => (

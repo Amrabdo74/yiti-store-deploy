@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale } from "@/lib/i18n/context";
+import { useLocale, useT } from "@/lib/i18n/context";
 import { localeHref } from "@/lib/i18n/config";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -20,11 +20,12 @@ export function SortSelect({
 }) {
   const router = useRouter();
   const locale = useLocale();
+  const t = useT();
   const [isPending, startTransition] = useTransition();
 
   return (
     <label className="flex items-center gap-2 text-sm text-muted">
-      <span className="whitespace-nowrap">ترتيب:</span>
+      <span className="whitespace-nowrap">{t("ترتيب:")}</span>
       <select
         value={filters.sort}
         disabled={isPending}
