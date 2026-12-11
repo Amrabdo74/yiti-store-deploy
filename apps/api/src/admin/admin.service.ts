@@ -8,7 +8,7 @@ import { createAdminToken, readAdminToken } from "../auth/token";
 import { LanguageService } from "../catalog/language.service";
 import { readSettings, saveSettings as saveSettingsRows } from "./settings";
 import { deleteOrder as deleteOrderRow, setOrderStatus } from "../queries/orders";
-import { getAdminVendor, listAdminVendors } from "../queries/vendors";
+import { createCommissionInvoice, getAdminVendor, listAdminVendors } from "../queries/vendors";
 import {
   countAdmins,
   createAdmin,
@@ -382,6 +382,21 @@ export class AdminService {
     const vendor = await getAdminVendor(storeId);
     if (!vendor) throw apiError(404, "not_found", "المتجر مش موجود.");
     return vendor;
+  }
+
+  /** One invoice for a seller's unbilled commission, like the old generate button. */
+  async generateCommissionInvoice(
+    token: string | undefined,
+    storeId: number,
+    body: { from?: string; to?: string },
+  ) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(503, "writes_disabled", "توليد الفواتير مقفول مؤقتًا في البيئة دي.");
+    }
+    const vendor = await getAdminVendor(storeId);
+    if (!vendor) throw apiError(404, "not_found", "المتجر مش موجود.");
+    return createCommissionInvoice(vendor.sellerId, { from: body.from, to: body.to });
   }
 
   private async requireAdmin(token: string | undefined): Promise<void> {

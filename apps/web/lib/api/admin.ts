@@ -491,3 +491,13 @@ export async function adminVendor(storeId: number) {
     token: await adminToken(),
   });
 }
+
+export async function adminGenerateCommissionInvoice(
+  storeId: number,
+  range: { from?: string; to?: string },
+): Promise<{ invoiceId: number; lines: number; totalAmount: number; totalCommission: number; totalPayAmount: number }> {
+  return apiFetch<{ invoiceId: number; lines: number; totalAmount: number; totalCommission: number; totalPayAmount: number }>(
+    `/api/admin/vendors/${storeId}/commission-invoices`,
+    { method: "POST", token: await adminToken(), body: range },
+  );
+}

@@ -94,6 +94,17 @@ export class AdminController {
     return this.admin.vendor(this.token(authorization), storeId);
   }
 
+  @Post("vendors/:id/commission-invoices")
+  commissionInvoice(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: { from?: string; to?: string },
+  ) {
+    const storeId = num(id);
+    if (storeId === undefined) throw apiError(404, "not_found", "المتجر مش موجود.");
+    return this.admin.generateCommissionInvoice(this.token(authorization), storeId, body ?? {});
+  }
+
   @Get("statuses")
   statuses(@Headers("authorization") authorization?: string) {
     return this.admin.statuses(this.token(authorization));

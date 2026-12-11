@@ -996,3 +996,102 @@ export async function listSellerCommissions(
     totalCommission: toNumber(sum._sum.commission ?? 0),
   };
 }
+
+export type InvoiceResult = {
+  invoiceId: number;
+  lines: number;
+  totalAmount: number;
+  totalCommission: number;
+  totalPayAmount: number;
+};
+
+/**
+ * Turns a seller's unbilled commission into one invoice, the way the old
+ * dashboard's "generate" button does it: one row in the invoice table, one row
+ * per commission line in its items, and the lines marked as invoiced.
+ */
+export async function createCommissionInvoice(
+  sellerId: number,
+  params: { from?: string; to?: string },
+): Promise<InvoiceResult> {
+  const from = params.from?.trim() || "1970-01-01";
+  const to = params.to?.trim() || "2999-12-31";
+
+  return db.$transaction(async (tx) => {
+    const lines = await tx.purpletreeVendorCommissions.findMany({
+      where: {
+        seller_id: sellerId,
+        invoice_status: 0,
+        created_at: { gte: new Date(`${from}T00:00:00`), lte: new Date(`${to}T23:59:59`) },
+      },
+      orderBy: { id: "asc" },
+      select: {
+        id: true,
+        order_id: true,
+        product_id: true,
+        commission: true,
+        commission_fixed: true,
+        commission_percent: true,
+        commission_shipping: true,
+        vendor_order_table_id: true,
+      },
+    });
+
+    if (lines.length === 0) {
+      return { invoiceId: 0, lines: 0, totalAmount: 0, totalCommission: 0, totalPayAmount: 0 };
+    }
+
+    // The amount the customer paid for these lines, from the seller's own order
+    // rows; a line whose order row is gone still invoices its commission.
+    const orderLines = await tx.purpletreeVendorOrders.findMany({
+      where: { id: { in: lines.map((line) => line.vendor_order_table_id) } },
+      select: { id: true, total_price: true },
+    });
+    const orderTotals = new Map(orderLines.map((row) => [row.id, toNumber(row.total_price)]));
+
+    let totalAmount = 0;
+    let totalCommission = 0;
+    for (const line of lines) {
+      totalAmount += orderTotals.get(line.vendor_order_table_id) ?? 0;
+      totalCommission += toNumber(line.commission);
+    }
+
+    const invoice = await tx.purpletreeVendorCommissionInvoice.create({
+      data: {
+        total_amount: totalAmount,
+        total_commission: totalCommission,
+        total_pay_amount: totalAmount - totalCommission,
+        seller_coupon_amount: 0,
+        created_at: new Date(),
+      },
+      select: { id: true },
+    });
+
+    await tx.purpletreeVendorCommissionInvoiceItems.createMany({
+      data: lines.map((line) => ({
+        commission_id: line.id,
+        link_id: invoice.id,
+        order_id: line.order_id,
+        product_id: line.product_id,
+        seller_id: sellerId,
+        commission_fixed: line.commission_fixed,
+        commission_percent: line.commission_percent,
+        commission_shipping: line.commission_shipping,
+        total_commission: toNumber(line.commission),
+      })),
+    });
+
+    await tx.purpletreeVendorCommissions.updateMany({
+      where: { id: { in: lines.map((line) => line.id) } },
+      data: { invoice_status: 1, updated_at: new Date() },
+    });
+
+    return {
+      invoiceId: invoice.id,
+      lines: lines.length,
+      totalAmount,
+      totalCommission,
+      totalPayAmount: totalAmount - totalCommission,
+    };
+  });
+}

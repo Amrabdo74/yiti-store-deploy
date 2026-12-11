@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminState, adminVendor } from "@/lib/api/admin";
+import { InvoiceForm } from "./invoice-form";
 import {
   PageHeader,
   SectionTitle,
@@ -109,6 +110,14 @@ export default async function AdminVendorPage({ params }: Props) {
             <dd>{when(vendor.createdAt)}</dd>
           </div>
         </dl>
+      </div>
+
+      <div className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <SectionTitle>فاتورة العمولة</SectionTitle>
+        <p className="mb-3 mt-1 text-xs text-muted">
+          بتجمع بنود العمولة اللي لسه ما اتفوترتش للبائع في فاتورة واحدة، بنفس حساب القديم.
+        </p>
+        <InvoiceForm storeId={vendor.storeId} />
       </div>
 
       <div>
