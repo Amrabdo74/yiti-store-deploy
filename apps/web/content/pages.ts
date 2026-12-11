@@ -109,6 +109,8 @@ const HEADINGS: Record<string, string> = {
   terms: "الأحكام والشروط",
   delivery: "الشحن والتوصيل",
   returns: "الاستبدال والإرجاع",
+  faq: "أسئلة مكررة",
+  trademarks: "العلامات التجارية",
 };
 
 export function getInfoPage(slug: string): InfoPage | null {
