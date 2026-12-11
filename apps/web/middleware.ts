@@ -34,7 +34,7 @@ const KNOWN_TOP_LEVEL = new Set([
   "about", "delivery", "privacy", "terms", "returns", "faq",
   "products", "search", "brands", "sitemap", "contact", "cart", "checkout",
   "account", "product", "category", "order", "admin", "login", "register",
-  "wishlist", "compare", "stores", "store",
+  "wishlist", "compare", "stores", "store", "offers",
 ]);
 
 /**
