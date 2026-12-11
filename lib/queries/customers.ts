@@ -21,6 +21,7 @@ export type LoginCandidate = {
 
 export type CustomerProfile = {
   id: number;
+  customerGroupId: number;
   firstname: string;
   lastname: string;
   email: string;
@@ -89,6 +90,7 @@ export async function getCustomerProfile(id: number): Promise<CustomerProfile | 
     where: { customer_id: id },
     select: {
       customer_id: true,
+      customer_group_id: true,
       firstname: true,
       lastname: true,
       email: true,
@@ -101,6 +103,7 @@ export async function getCustomerProfile(id: number): Promise<CustomerProfile | 
 
   return {
     id: row.customer_id,
+    customerGroupId: row.customer_group_id,
     firstname: row.firstname,
     lastname: row.lastname,
     email: row.email,

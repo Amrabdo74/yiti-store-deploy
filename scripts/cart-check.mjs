@@ -46,3 +46,32 @@ assert('empty email ok', isValid(validateCheckout({ ...good, email: '' })));
 assert('short address fails', validateCheckout({ ...good, address: 'x' }).address !== undefined);
 assert('long notes fail', validateCheckout({ ...good, notes: 'x'.repeat(501) }).notes !== undefined);
 assert('normalises phone', normalisePhone(' +968 (7804)-8002 ') === '+96878048002');
+
+import { parseCartRequest, priceCart, totalRows } from '../lib/orders.ts';
+
+const catalog = [
+  { id: 1, name: 'عسل', model: 'HNY', price: 12.5, inStock: true },
+  { id: 2, name: 'زعفران', model: 'ZFR', price: 8.25, inStock: false },
+  { id: 3, name: 'بخور', model: '', price: 24, inStock: true },
+];
+
+assert('parses request', parseCartRequest([{ productId: 1, quantity: 2 }]).length === 1);
+assert('dedupes ids', parseCartRequest([{ productId: 1, quantity: 1 }, { productId: 1, quantity: 2 }])[0].quantity === 3);
+assert('drops junk', parseCartRequest([{ productId: 'x' }, null, { productId: -1 }]).length === 0);
+assert('clamps quantity', parseCartRequest([{ productId: 1, quantity: 1e6 }])[0].quantity === 99);
+
+const priced = priceCart(parseCartRequest([{ productId: 1, quantity: 2 }, { productId: 3, quantity: 1 }]), catalog);
+assert('prices from catalogue', priced.subtotalFils === 25000 + 24000);
+assert('no problems', priced.problems.length === 0);
+assert('line totals', priced.lines[0].totalFils === 25000);
+
+const withOutOfStock = priceCart([{ productId: 2, quantity: 1 }, { productId: 1, quantity: 1 }], catalog);
+assert('out of stock blocks the order', withOutOfStock.problems.length === 1 && withOutOfStock.lines.length === 1);
+
+const missing = priceCart([{ productId: 99, quantity: 1 }], catalog);
+assert('missing product blocks the order', missing.problems.length === 1 && missing.lines.length === 0);
+
+assert('empty cart is a problem', priceCart([], catalog).problems.length === 1);
+
+const rows = totalRows(49000);
+assert('total rows', rows.length === 2 && rows[1].value === 49);

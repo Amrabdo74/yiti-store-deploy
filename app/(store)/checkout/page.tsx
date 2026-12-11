@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/store/empty-state";
@@ -15,6 +15,7 @@ import {
   type CheckoutFields,
 } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
+import { placeOrder, type CheckoutState } from "./actions";
 
 const FIELDS: {
   name: keyof CheckoutFields;
@@ -35,7 +36,7 @@ export default function CheckoutPage() {
   const { items, totals, ready, clear } = useCart();
   const [fields, setFields] = useState<CheckoutFields>(emptyCheckout);
   const [errors, setErrors] = useState<CheckoutErrors>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [state, submit, pending] = useActionState<CheckoutState, FormData>(placeOrder, {});
 
   if (!ready) {
     return (
@@ -68,23 +69,31 @@ export default function CheckoutPage() {
   const update = (name: keyof CheckoutFields, value: string) => {
     setFields((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: undefined }));
-    setSubmitted(false);
   };
 
-  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  // The server re-validates everything; this pass only catches mistakes early.
+  const onClientValidate = (event: React.FormEvent<HTMLFormElement>) => {
     const nextErrors = validateCheckout(fields);
     setErrors(nextErrors);
-    if (!isValid(nextErrors)) return;
-    setSubmitted(true);
+    if (!isValid(nextErrors)) event.preventDefault();
   };
+
+  const itemsPayload = JSON.stringify(
+    items.map((item) => ({ productId: item.productId, quantity: item.quantity })),
+  );
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
       <h1 className="text-2xl font-semibold text-ink sm:text-3xl">إتمام الطلب</h1>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        <form onSubmit={onSubmit} noValidate className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+        <form
+          action={submit}
+          onSubmit={onClientValidate}
+          noValidate
+          className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5"
+        >
+          <input type="hidden" name="items" value={itemsPayload} />
           <div className="grid gap-4 sm:grid-cols-2">
             {FIELDS.map((field) => (
               <label
@@ -129,26 +138,36 @@ export default function CheckoutPage() {
             </label>
           </div>
 
-          <Button type="submit" size="lg" className="w-full sm:w-auto">
-            تأكيد الطلب
+          <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>
+            {pending ? "بيتم إرسال الطلب…" : "تأكيد الطلب"}
           </Button>
 
-          {submitted ? (
-            <div
-              role="status"
-              className="rounded-[var(--radius-card)] border border-line bg-canvas p-4 text-sm leading-6 text-ink-soft"
+          {state.error ? (
+            <p
+              role="alert"
+              className="rounded-[var(--radius-control)] border border-accent-500/40 bg-accent-100 px-3 py-2 text-xs leading-6 text-accent-600"
             >
-              <p className="font-medium text-ink">البيانات مكتملة وصحيحة.</p>
-              <p className="mt-1">
-                حفظ الطلبات في قاعدة البيانات لسه مش متوصل في النسخة دي، فالطلب مش اتسجّل. أول ما
-                الربط يتم، نفس الفورم هيبعت الطلب لجدول الطلبات.
-              </p>
+              {state.error}
+            </p>
+          ) : null}
+
+          {state.problems && state.problems.length > 0 ? (
+            <ul role="alert" className="rounded-[var(--radius-control)] border border-accent-500/40 bg-accent-100 px-3 py-2 text-xs leading-6 text-accent-600">
+              {state.problems.map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+          ) : null}
+
+          {state.orderId ? (
+            <div role="status" className="rounded-[var(--radius-card)] border border-line bg-canvas p-4 text-sm leading-6 text-ink-soft">
+              <p className="font-medium text-ink">تم تسجيل طلبك رقم #{state.orderId}.</p>
+              <p className="mt-1">هنكلمك على رقم الهاتف لتأكيد التوصيل.</p>
               <button
                 type="button"
                 onClick={() => {
                   clear();
                   setFields(emptyCheckout);
-                  setSubmitted(false);
                 }}
                 className="mt-3 text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
               >
