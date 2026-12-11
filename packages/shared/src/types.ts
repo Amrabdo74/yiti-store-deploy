@@ -50,6 +50,8 @@ export type ProductCard = {
   compareAt: number | null;
   inStock: boolean;
   manufacturer: string | null;
+  /** The store's own product code (oc_product.model). */
+  model: string | null;
   /** ISO timestamp. */
   addedAt: string;
 };

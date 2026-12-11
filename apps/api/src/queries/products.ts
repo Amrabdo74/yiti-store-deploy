@@ -55,6 +55,7 @@ function cardSelect(languageIds: number[]): Prisma.ProductSelect {
     quantity: true,
     date_added: true,
     manufacturer_id: true,
+    model: true,
     // Both languages, so the mapping can fall back field by field.
     productDescriptions: {
       where: { language_id: { in: languageIds } },
@@ -340,6 +341,7 @@ function toCard(
     quantity: number;
     date_added: Date;
     manufacturer_id: number;
+    model: string;
     productDescriptions: { language_id: number; name: string }[];
   },
   manufacturer: string | null,
@@ -362,6 +364,7 @@ function toCard(
     compareAt: price < regular ? regular : null,
     inStock: row.quantity > 0,
     manufacturer,
+    model: row.model && row.model.trim() !== "" ? row.model.trim() : null,
     addedAt: row.date_added.toISOString(),
   };
 }

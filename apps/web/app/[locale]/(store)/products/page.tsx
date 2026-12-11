@@ -17,7 +17,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Search
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const t = translator(normalizeLocale((await params).locale));
   return {
-    title: t("كل المنتجات"),
+    title: t("جميع المنتجات"),
     description: t("كل منتجات المتجر، مع الفلترة بالسعر والتوفر والترتيب."),
   };
 }
@@ -44,10 +44,10 @@ export default async function ProductsPage({ params, searchParams }: Props) {
 
   return (
     <div className={`${SECTION} py-6 sm:py-10`}>
-      <Breadcrumbs label={t("مسار التصفح")} items={[{ label: t("الرئيسية"), href: "/" }, { label: t("كل المنتجات") }]} />
+      <Breadcrumbs label={t("مسار التصفح")} items={[{ label: t("الرئيسية"), href: "/" }, { label: t("جميع المنتجات") }]} />
 
       <header className="mt-5 space-y-2 border-b border-line pb-6">
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("كل المنتجات")}</h1>
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("جميع المنتجات")}</h1>
         <p className="text-sm text-muted">{t("كل منتجات المتجر، مع الفلترة بالسعر والتوفر والترتيب.")}</p>
       </header>
 
