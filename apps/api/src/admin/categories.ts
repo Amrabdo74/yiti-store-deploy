@@ -144,6 +144,10 @@ export async function createCategory(input: CategoryInput): Promise<number> {
         column: 1,
         date_added: new Date(),
         date_modified: new Date(),
+        // The store's own extra columns have no default in the database.
+        qoyod_category_id: "",
+        auto_seo_title_generate: "",
+        auto_seo_generate: "",
       },
       select: { category_id: true },
     });

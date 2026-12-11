@@ -19,6 +19,7 @@ const ICONS = {
 const ITEMS: Item[] = [
   { href: "/admin/orders", label: "الطلبات", icon: "orders" },
   { href: "/admin/products", label: "المنتجات", icon: "products" },
+  { href: "/admin/categories", label: "الأقسام", icon: "products" },
   { href: "/admin/reviews", label: "التقييمات", icon: "reviews" },
   { href: "/admin/returns", label: "المرتجعات", icon: "returns" },
   { href: "/admin/customers", label: "العملاء", icon: "customers" },

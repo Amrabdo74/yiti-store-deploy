@@ -357,3 +357,46 @@ export async function adminReorderImages(productId: number, ids: number[]) {
     body: JSON.stringify({ ids }),
   });
 }
+
+/** The category tree the dashboard edits. */
+export type AdminCategoryRow = {
+  id: number;
+  name: string;
+  parentId: number;
+  sortOrder: number;
+  status: boolean;
+  image: string | null;
+  productCount: number;
+  depth: number;
+};
+
+export async function adminCategoryTree(): Promise<AdminCategoryRow[]> {
+  const result = await apiFetch<{ rows: AdminCategoryRow[] }>("/api/admin/categories/tree", { token: await adminToken() });
+  return result.rows;
+}
+
+export type CategoryInput = {
+  name: string;
+  description: string;
+  parentId: number;
+  sortOrder: number;
+  status: boolean;
+};
+
+export async function adminCreateCategory(body: CategoryInput) {
+  return apiFetch<{ ok: boolean; id: number }>("/api/admin/categories", { method: "POST", body, token: await adminToken() });
+}
+
+export async function adminUpdateCategory(id: number, body: CategoryInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/categories/${id}`, { method: "POST", body, token: await adminToken() });
+}
+
+export async function adminDeleteCategory(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/categories/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
+export async function adminUploadCategoryImage(id: number, file: File) {
+  const form = new FormData();
+  form.append("image", file);
+  return imageRequest<{ ok: boolean; image: string }>(`/api/admin/categories/${id}/image`, { method: "POST", body: form });
+}

@@ -26,7 +26,7 @@ import { apiError } from "../common/errors";
  * the default here and an environment variable can still override it.
  */
 export const UPLOAD_DIR = (process.env.UPLOAD_DIR ?? "/home/u278707806/uploads").replace(/\/+$/, "");
-const PRODUCT_DIR = "uploads/products";
+const UPLOAD_PREFIX = "uploads/";
 
 const ALLOWED = new Map<string, string>([
   ["image/jpeg", ".jpg"],
@@ -39,33 +39,35 @@ export const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
 
 /** The absolute directory a stored path lives in, or null when it is not ours. */
 function localPath(stored: string): string | null {
-  if (!stored.startsWith(`${PRODUCT_DIR}/`)) return null;
-  const name = stored.slice(PRODUCT_DIR.length + 1);
-  if (name === "" || name.includes("/") || name.includes("..")) return null;
-  return join(UPLOAD_DIR, PRODUCT_DIR, name);
+  if (!stored.startsWith(UPLOAD_PREFIX)) return null;
+  const rest = stored.slice(UPLOAD_PREFIX.length);
+  if (rest === "" || rest.includes("..")) return null;
+  return join(UPLOAD_DIR, UPLOAD_PREFIX, rest);
 }
 
 export function ensureUploadDir(): void {
-  const dir = join(UPLOAD_DIR, PRODUCT_DIR);
+  const dir = join(UPLOAD_DIR, UPLOAD_PREFIX, "products");
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 }
 
 export type StoredImage = { path: string; url: string };
 
 /** Saves one uploaded picture and returns the path to store in the database. */
-export function saveImage(file: { mimetype: string; size: number; buffer: Buffer }): StoredImage {
+export function saveImage(file: { mimetype: string; size: number; buffer: Buffer }, folder = "products"): StoredImage {
   const ext = ALLOWED.get(file.mimetype);
   if (!ext) throw apiError(400, "invalid_image", "الصورة لازم تكون JPG أو PNG أو WebP أو AVIF.");
   if (file.size > MAX_IMAGE_BYTES) throw apiError(400, "image_too_large", "حجم الصورة أكبر من ٦ ميجا.");
   if (file.size === 0) throw apiError(400, "invalid_image", "الملف فاضي.");
 
   ensureUploadDir();
+  const dir = join(UPLOAD_DIR, "uploads", folder);
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const name = `${randomUUID()}${ext}`;
-  const path = join(UPLOAD_DIR, PRODUCT_DIR, name);
+  const path = join(dir, name);
   // The file is already in memory, so it is written before the row is created.
   writeFileSync(path, file.buffer);
-  const stored = `${PRODUCT_DIR}/${name}`;
-  return { path: stored, url: `/uploads/products/${name}` };
+  const stored = `uploads/${folder}/${name}`;
+  return { path: stored, url: `/uploads/${folder}/${name}` };
 }
 
 export function removeImageFile(stored: string | null): void {
@@ -73,7 +75,7 @@ export function removeImageFile(stored: string | null): void {
   const path = localPath(stored);
   if (!path) return;
   const safe = normalize(path);
-  if (!safe.startsWith(normalize(join(UPLOAD_DIR, PRODUCT_DIR)))) return;
+  if (!safe.startsWith(normalize(join(UPLOAD_DIR, UPLOAD_PREFIX)))) return;
   if (existsSync(safe)) rmSync(safe, { force: true });
 }
 
