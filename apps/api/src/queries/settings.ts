@@ -23,9 +23,14 @@ export async function getFlatShippingQuote(languageId: number): Promise<Shipping
   const values = new Map(rows.map((row) => [row.key, row.value]));
   const enabled = values.get("shipping_flat_status") === "1";
   const cost = Number(values.get("shipping_flat_cost") ?? "0");
+  // The module stores its label per language under a suffixed key; the exact
+  // suffix differs between module versions, so the row for this language wins
+  // and any other title row is the fallback.
+  const titleKeys = [...values.keys()].filter((key) => /^shipping_flat_title/.test(key));
   const title =
     values.get(`shipping_flat_title_${languageId}`) ??
     values.get("shipping_flat_title") ??
+    (titleKeys.length > 0 ? values.get(titleKeys[0]) : undefined) ??
     "الشحن";
 
   if (!enabled || !Number.isFinite(cost) || cost <= 0) {
