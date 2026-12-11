@@ -10,6 +10,7 @@ import { signOut } from "./actions";
 import { getSessionCustomerId } from "@/lib/session";
 import { logFailure } from "@/lib/log";
 import { formatDate } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
 import { OrderTable } from "@/components/store/order-table";
 import { getCustomerProfile, listOrdersForCustomer } from "@/lib/api/customers";
 import type { CustomerProfile, OrderSummary } from "@yiti/shared";
@@ -35,6 +36,7 @@ export default async function AccountPage() {
 type AccountData = { profile: CustomerProfile; orders: OrderSummary[] };
 
 async function AccountSection() {
+  const t = await getT();
   let data: AccountData | null = null;
   try {
     const [profile, orders] = await Promise.all([
@@ -44,18 +46,18 @@ async function AccountSection() {
     if (profile) data = { profile, orders };
   } catch (error) {
     logFailure("account:overview", error);
-    return <DataUnavailable section="حسابك" />;
+    return <DataUnavailable section={t("حسابك")} />;
   }
 
   if (!data) {
     // The cookie points at a customer that no longer exists or is disabled.
     return (
       <EmptyState
-        title="الحساب مش متاح"
-        description="الجلسة مش مربوطة بحساب مفعّل. سجّل الدخول تاني."
+        title={t("الحساب مش متاح")}
+        description={t("الجلسة مش مربوطة بحساب مفعّل. سجّل الدخول تاني.")}
         action={
           <LocaleLink href="/account/login" className={buttonClasses({ size: "sm", variant: "outline" })}>
-            تسجيل الدخول
+            {t("تسجيل الدخول")}
           </LocaleLink>
         }
       />
@@ -72,33 +74,33 @@ async function AccountSection() {
             {profile.firstname} {profile.lastname}
           </h1>
           <p className="mt-1 text-sm text-muted">{profile.email}</p>
-          <p className="text-xs text-muted">عضو معانا من {formatDate(profile.dateAdded)}</p>
+          <p className="text-xs text-muted">{t("عضو معانا من")} {formatDate(profile.dateAdded)}</p>
         </div>
         <form action={signOut}>
           <button
             type="submit"
             className="rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-sm text-ink-soft transition-colors hover:border-ink-soft hover:text-ink"
           >
-            خروج
+            {t("خروج")}
           </button>
         </form>
       </header>
 
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-3">
-          <h2 className="text-lg font-semibold text-ink">آخر الطلبات</h2>
+          <h2 className="text-lg font-semibold text-ink">{t("آخر الطلبات")}</h2>
           <LocaleLink href="/account/orders" className="text-sm text-brand-700 underline-offset-4 hover:underline">
-            كل الطلبات
+            {t("كل الطلبات")}
           </LocaleLink>
         </div>
 
         {orders.length === 0 ? (
           <EmptyState
-            title="مفيش طلبات لسه"
-            description="أول ما تعمل طلب، هيظهر هنا مع حالته."
+            title={t("مفيش طلبات لسه")}
+            description={t("أول ما تعمل طلب، هيظهر هنا مع حالته.")}
             action={
               <LocaleLink href="/products" className={buttonClasses({ size: "sm", variant: "outline" })}>
-                تصفّح المنتجات
+                {t("تصفّح المنتجات")}
               </LocaleLink>
             }
           />

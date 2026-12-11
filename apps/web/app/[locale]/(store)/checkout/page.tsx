@@ -1,6 +1,7 @@
 "use client";
 
 import { LocaleLink } from "@/lib/i18n/link";
+import { useT } from "@/lib/i18n/context";
 import { useActionState, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,7 @@ const FIELDS: {
 ];
 
 export default function CheckoutPage() {
+  const t = useT();
   const { items, totals, ready, clear } = useCart();
   const [fields, setFields] = useState<CheckoutFields>(emptyCheckout);
   const [errors, setErrors] = useState<CheckoutErrors>({});
@@ -50,14 +52,14 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <div className="mx-auto w-full max-w-4xl px-4 py-10">
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">إتمام الطلب</h1>
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("إتمام الطلب")}</h1>
         <div className="mt-6">
           <EmptyState
-            title="السلة فاضية"
-            description="ضيف منتجات للسلة الأول، وبعدين تقدر تكمل الطلب."
+            title={t("السلة فاضية")}
+            description={t("ضيف منتجات للسلة الأول، وبعدين تقدر تكمل الطلب.")}
             action={
               <LocaleLink href="/products" className={buttonClasses({ variant: "outline", size: "sm" })}>
-                تصفّح المنتجات
+                {t("تصفّح المنتجات")}
               </LocaleLink>
             }
           />
@@ -84,7 +86,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
-      <h1 className="text-2xl font-semibold text-ink sm:text-3xl">إتمام الطلب</h1>
+      <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("إتمام الطلب")}</h1>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <form
@@ -101,7 +103,7 @@ export default function CheckoutPage() {
                 className={field.name === "address" ? "sm:col-span-2" : undefined}
               >
                 <span className="mb-1.5 block text-xs font-medium text-ink-soft">
-                  {field.label}
+                  {t(field.label)}
                   {field.required ? <span className="text-accent-600"> *</span> : null}
                 </span>
                 <Input
@@ -123,7 +125,7 @@ export default function CheckoutPage() {
 
             <label className="sm:col-span-2">
               <span className="mb-1.5 block text-xs font-medium text-ink-soft">
-                ملاحظات على الطلب (اختياري)
+                {t("ملاحظات على الطلب (اختياري)")}
               </span>
               <textarea
                 name="notes"
@@ -139,7 +141,7 @@ export default function CheckoutPage() {
           </div>
 
           <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>
-            {pending ? "بيتم إرسال الطلب…" : "تأكيد الطلب"}
+            {pending ? t("بيتم إرسال الطلب…") : t("تأكيد الطلب")}
           </Button>
 
           {state.error ? (
@@ -161,8 +163,8 @@ export default function CheckoutPage() {
 
           {state.orderId ? (
             <div role="status" className="rounded-[var(--radius-card)] border border-line bg-canvas p-4 text-sm leading-6 text-ink-soft">
-              <p className="font-medium text-ink">تم تسجيل طلبك رقم #{state.orderId}.</p>
-              <p className="mt-1">هنكلمك على رقم الهاتف لتأكيد التوصيل.</p>
+              <p className="font-medium text-ink">{t("تم تسجيل طلبك رقم")} #{state.orderId}.</p>
+              <p className="mt-1">{t("هنكلمك على رقم الهاتف لتأكيد التوصيل.")}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -171,14 +173,14 @@ export default function CheckoutPage() {
                 }}
                 className="mt-3 text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
               >
-                تفريغ السلة
+                {t("تفريغ السلة")}
               </button>
             </div>
           ) : null}
         </form>
 
         <aside className="h-fit rounded-[var(--radius-card)] border border-line bg-surface p-5">
-          <h2 className="text-sm font-semibold text-ink">ملخص الطلب</h2>
+          <h2 className="text-sm font-semibold text-ink">{t("ملخص الطلب")}</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {items.map((item) => (
               <li key={item.productId} className="flex items-start justify-between gap-3">
@@ -192,11 +194,11 @@ export default function CheckoutPage() {
           </ul>
           <dl className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
             <div className="flex items-center justify-between">
-              <dt className="text-muted">الإجمالي الفرعي</dt>
+              <dt className="text-muted">{t("الإجمالي الفرعي")}</dt>
               <dd className="text-ink-soft">{formatPrice(totals.subtotal)}</dd>
             </div>
             <div className="flex items-center justify-between text-base">
-              <dt className="font-semibold text-ink">الإجمالي</dt>
+              <dt className="font-semibold text-ink">{t("الإجمالي")}</dt>
               <dd className="font-semibold text-brand-800">{formatPrice(totals.subtotal)}</dd>
             </div>
           </dl>
@@ -204,7 +206,7 @@ export default function CheckoutPage() {
             href="/cart"
             className="mt-4 block text-center text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
           >
-            تعديل السلة
+            {t("تعديل السلة")}
           </LocaleLink>
         </aside>
       </div>
