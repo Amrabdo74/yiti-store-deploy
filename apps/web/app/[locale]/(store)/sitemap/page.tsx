@@ -60,8 +60,8 @@ export default function SitemapPage() {
 async function CategoriesSection() {
   const state = await loadStoreData<CategoryNode[]>(
     "sitemap",
-    async ({ languageId }): Promise<LoadState<CategoryNode[]>> => {
-      const tree = await getCategoryTree({ languageId });
+    async ({ languageId, lang }): Promise<LoadState<CategoryNode[]>> => {
+      const tree = await getCategoryTree({ languageId, lang });
       return { status: "ready", data: tree };
     },
   );

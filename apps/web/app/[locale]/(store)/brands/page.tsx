@@ -32,8 +32,8 @@ export default function BrandsPage() {
 async function BrandsSection() {
   const state = await loadStoreData<ManufacturerSummary[]>(
     "brands",
-    async (): Promise<LoadState<ManufacturerSummary[]>> => {
-      const brands = await listManufacturers();
+    async ({ lang }): Promise<LoadState<ManufacturerSummary[]>> => {
+      const brands = await listManufacturers(lang);
       return { status: "ready", data: brands };
     },
   );

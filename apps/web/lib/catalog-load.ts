@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import { logFailure } from "./log";
 import { getDefaultLanguage } from "./api/languages";
+import { getLocale } from "./i18n/server";
+import type { Locale } from "./i18n/config";
 
 /**
  * Result of a catalogue read, as a value rather than an exception.
@@ -14,7 +16,7 @@ export type LoadState<T> =
   | { status: "no-language" }
   | { status: "error" };
 
-export type StoreContext = { languageId: number };
+export type StoreContext = { languageId: number; lang: Locale };
 
 /**
  * Resolves the store language for the request and runs the loader.
@@ -26,9 +28,9 @@ export async function loadStoreData<T>(
 ): Promise<LoadState<T>> {
   await connection();
   try {
-    const language = await getDefaultLanguage();
+    const [language, lang] = await Promise.all([getDefaultLanguage(), getLocale()]);
     if (!language) return { status: "no-language" };
-    return await load({ languageId: language.id });
+    return await load({ languageId: language.id, lang });
   } catch (error) {
     logFailure(label, error);
     return { status: "error" };

@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const state = await loadStoreData<CategoryDetail>(
     "category:meta",
-    async ({ languageId }): Promise<LoadState<CategoryDetail>> => {
+    async ({ languageId, lang }): Promise<LoadState<CategoryDetail>> => {
       const category = await getCategory(id, { languageId });
       return category ? { status: "ready", data: category } : { status: "empty" };
     },
@@ -60,7 +60,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const filters = parseCatalogParams(await searchParams);
   const pathname = `/category/${id}`;
 
-  const state = await loadStoreData<CategoryPageData>("category", async ({ languageId }) => {
+  const state = await loadStoreData<CategoryPageData>("category", async ({ languageId, lang }) => {
     const category = await getCategory(id, { languageId });
     if (!category) return { status: "empty" };
 
@@ -68,6 +68,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       getCategoryBreadcrumb(id, { languageId }),
       getCategoryChildren(id, { languageId }),
       listProducts({
+          lang,
         languageId,
         categoryId: id,
         page: filters.page,

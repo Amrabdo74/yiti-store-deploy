@@ -1,7 +1,7 @@
 "use client";
 
 import { LanguageSwitcher } from "./language-switcher";
-import { useT } from "@/lib/i18n/context";
+import { useLocale, useT } from "@/lib/i18n/context";
 import { LocaleLink } from "@/lib/i18n/link";
 import { useEffect, useState } from "react";
 
@@ -24,6 +24,7 @@ const STORE_LINKS = [
  */
 export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
   const t = useT();
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [categories, setCategories] = useState<NavCategory[] | null>(null);
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -41,7 +42,7 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
     if (!open || categories !== null) return;
     let active = true;
 
-    fetch("/api/nav-categories")
+    fetch(`/api/nav-categories?lang=${locale}`)
       .then((response) => response.json())
       .then((data: { categories?: NavCategory[] }) => {
         if (active) setCategories(data.categories ?? []);

@@ -23,8 +23,9 @@ export default async function SearchPage({ searchParams }: Props) {
   const pathname = "/search";
 
   const state = term
-    ? await loadStoreData("search", async ({ languageId }) => {
+    ? await loadStoreData("search", async ({ languageId, lang }) => {
         const listing = await searchProducts({
+          lang,
           term,
           languageId,
           page: filters.page,

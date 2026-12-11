@@ -63,7 +63,7 @@ export function SearchBox({
 }
 
 /** Shared request helper: aborts whatever was in flight and reads the catalogue. */
-function useSuggestions() {
+function useSuggestions(locale: string) {
   const [items, setItems] = useState<Suggestion[]>([]);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<Status>("idle");
@@ -77,7 +77,7 @@ function useSuggestions() {
 
     try {
       const response = await fetch(
-        `/api/search-suggest?q=${encodeURIComponent(query)}`,
+        `/api/search-suggest?q=${encodeURIComponent(query)}&lang=${locale}`,
         { signal: controller.signal },
       );
       const data = (await response.json()) as SuggestResponse;
@@ -97,7 +97,7 @@ function useSuggestions() {
       setTotal(0);
       setStatus("unavailable");
     }
-  }, []);
+  }, [locale]);
 
   const reset = useCallback(() => {
     abortRef.current?.abort();
@@ -115,7 +115,7 @@ function HeaderSearch({ className }: { className?: string }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
-  const { items, total, status, run, reset } = useSuggestions();
+  const { items, total, status, run, reset } = useSuggestions(locale);
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);

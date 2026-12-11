@@ -10,7 +10,8 @@ import { logFailure } from "@/lib/log";
  * Read on demand from the page's own API rather than at build time, so the
  * drawer always shows the live catalogue and the header stays static.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  const lang = new URL(request.url).searchParams.get("lang") === "en" ? "en" : "ar";
   // Per-request data: this route must not be cached at build time.
   await connection();
 
@@ -18,7 +19,7 @@ export async function GET() {
     const language = await getDefaultLanguage();
     if (!language) return NextResponse.json({ categories: [] });
 
-    const categories = await getCategoryNav(language.id);
+    const categories = await getCategoryNav(language.id, lang);
     return NextResponse.json({ categories });
   } catch (error) {
     logFailure("nav:categories", error);

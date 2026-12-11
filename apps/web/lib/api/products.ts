@@ -29,7 +29,7 @@ export async function searchProducts(
 
 export async function getProduct(
   id: number,
-  params: { languageId: number; storeId?: number },
+  params: { languageId: number; storeId?: number; lang?: string },
 ): Promise<ProductDetail | null> {
   try {
     return await apiFetch<ProductDetail>(`/api/products/${id}`, { query: { languageId: params.languageId } });

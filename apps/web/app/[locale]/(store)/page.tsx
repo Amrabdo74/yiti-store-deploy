@@ -99,8 +99,8 @@ function SectionTitle({
 }
 
 async function CategoryTilesSection({ t }: { t: Translate }) {
-  const state = await loadStoreData<TopCategory[]>("home:categories", async ({ languageId }) => {
-    const categories = await getTopLevelCategories(languageId);
+  const state = await loadStoreData<TopCategory[]>("home:categories", async ({ languageId, lang }) => {
+    const categories = await getTopLevelCategories(languageId, lang);
     return categories.length > 0 ? { status: "ready", data: categories } : { status: "empty" };
   });
 
@@ -122,8 +122,9 @@ async function CategoryTilesSection({ t }: { t: Translate }) {
  * letting the rows imply it.
  */
 async function CatalogCount() {
-  const state = await loadStoreData<number>("home:count", async ({ languageId }) => {
-    const { total } = await listProducts({ languageId, perPage: 1 });
+  const state = await loadStoreData<number>("home:count", async ({ languageId, lang }) => {
+    const { total } = await listProducts({
+          lang, languageId, perPage: 1 });
     return total > 0 ? { status: "ready", data: total } : { status: "empty" };
   });
 
@@ -140,8 +141,8 @@ async function CatalogCount() {
 type CategoryRow = { category: TopCategory; products: ProductCard[] };
 
 async function CategoryRows({ t }: { t: Translate }) {
-  const state = await loadStoreData<CategoryRow[]>("home:rows", async ({ languageId }) => {
-    const all = await getTopLevelCategories(languageId);
+  const state = await loadStoreData<CategoryRow[]>("home:rows", async ({ languageId, lang }) => {
+    const all = await getTopLevelCategories(languageId, lang);
     if (all.length === 0) return { status: "empty" };
 
     // The rows show the categories that actually hold products, biggest first.
@@ -163,6 +164,7 @@ async function CategoryRows({ t }: { t: Translate }) {
       const results = await Promise.all(
         batch.map(async (category) => {
           const { items } = await listProducts({
+          lang,
             languageId,
             categoryId: category.id,
             perPage: ROW_SIZE,
@@ -216,8 +218,9 @@ async function CategoryRows({ t }: { t: Translate }) {
 }
 
 async function NewProductsSection({ t }: { t: Translate }) {
-  const state = await loadStoreData<ProductCard[]>("home:new", async ({ languageId }) => {
-    const { items } = await listProducts({ languageId, perPage: 8, sort: "newest" });
+  const state = await loadStoreData<ProductCard[]>("home:new", async ({ languageId, lang }) => {
+    const { items } = await listProducts({
+          lang, languageId, perPage: 8, sort: "newest" });
     return items.length > 0 ? { status: "ready", data: items } : { status: "empty" };
   });
 

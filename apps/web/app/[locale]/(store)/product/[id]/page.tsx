@@ -26,8 +26,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const state = await loadStoreData<ProductDetail>(
     "product:meta",
-    async ({ languageId }): Promise<LoadState<ProductDetail>> => {
-      const product = await getProduct(id, { languageId });
+    async ({ languageId, lang }): Promise<LoadState<ProductDetail>> => {
+      const product = await getProduct(id, { languageId, lang });
       return product ? { status: "ready", data: product } : { status: "empty" };
     },
   );
@@ -51,8 +51,8 @@ export default async function ProductPage({ params }: Props) {
   const id = parseId((await params).id);
   if (id === null) notFound();
 
-  const state = await loadStoreData<ProductPageData>("product", async ({ languageId }) => {
-    const product = await getProduct(id, { languageId });
+  const state = await loadStoreData<ProductPageData>("product", async ({ languageId, lang }) => {
+    const product = await getProduct(id, { languageId, lang });
     if (!product) return { status: "empty" };
 
     const primaryCategory = product.categories[0];

@@ -20,8 +20,9 @@ export default async function ProductsPage({ searchParams }: Props) {
   const filters = parseCatalogParams(await searchParams);
   const pathname = "/products";
 
-  const state = await loadStoreData("products", async ({ languageId }) => {
+  const state = await loadStoreData("products", async ({ languageId, lang }) => {
     const listing = await listProducts({
+          lang,
       languageId,
       page: filters.page,
       perPage: filters.perPage,

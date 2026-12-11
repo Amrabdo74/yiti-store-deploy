@@ -1,8 +1,10 @@
 import type { CategoryDetail, CategoryNode, CategorySummary } from "@yiti/shared";
 import { ApiError, apiFetch } from "./client";
 
-export async function getCategoryTree(params: { languageId: number }): Promise<CategoryNode[]> {
-  return apiFetch<CategoryNode[]>("/api/categories", { query: { languageId: params.languageId } });
+export async function getCategoryTree(params: { languageId: number; lang?: string }): Promise<CategoryNode[]> {
+  return apiFetch<CategoryNode[]>("/api/categories", {
+    query: { languageId: params.languageId, lang: params.lang },
+  });
 }
 
 export type TopCategory = {
@@ -33,9 +35,9 @@ export async function getCategoryCounts(): Promise<Map<number, number>> {
  * position of the first one, and points at whichever copy holds the most
  * products. The stored data is left untouched.
  */
-export async function getTopLevelCategories(languageId: number): Promise<TopCategory[]> {
+export async function getTopLevelCategories(languageId: number, lang?: string): Promise<TopCategory[]> {
   const [tree, counts] = await Promise.all([
-    getCategoryTree({ languageId }),
+    getCategoryTree({ languageId, lang }),
     // Counts are a nice-to-have: the tiles still render if that call fails.
     getCategoryCounts().catch(() => new Map<number, number>()),
   ]);
@@ -131,9 +133,9 @@ function dedupeByName(nodes: { id: number; name: string }[]): { id: number; name
  * the copy with the most products, in the API's order); every entry carries its
  * own children so the panel can expand it in place.
  */
-export async function getCategoryNav(languageId: number): Promise<NavCategory[]> {
+export async function getCategoryNav(languageId: number, lang?: string): Promise<NavCategory[]> {
   const [tree, counts] = await Promise.all([
-    getCategoryTree({ languageId }),
+    getCategoryTree({ languageId, lang }),
     getCategoryCounts().catch(() => new Map<number, number>()),
   ]);
 
