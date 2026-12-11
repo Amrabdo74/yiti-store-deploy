@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { OrderDetail } from "@yiti/shared";
@@ -33,9 +33,9 @@ export function OrderDetailView({ order }: { order: OrderDetail }) {
             {order.lines.map((line) => (
               <tr key={line.id}>
                 <td className="px-4 py-3">
-                  <Link href={`/product/${line.productId}`} className="text-ink hover:text-brand-800">
+                  <LocaleLink href={`/product/${line.productId}`} className="text-ink hover:text-brand-800">
                     {line.name}
-                  </Link>
+                  </LocaleLink>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{line.model}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{line.quantity}</td>
@@ -50,9 +50,9 @@ export function OrderDetailView({ order }: { order: OrderDetail }) {
       <ul className="space-y-3 sm:hidden">
         {order.lines.map((line) => (
           <li key={line.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-            <Link href={`/product/${line.productId}`} className="text-sm font-medium text-ink">
+            <LocaleLink href={`/product/${line.productId}`} className="text-sm font-medium text-ink">
               {line.name}
-            </Link>
+            </LocaleLink>
             {line.model ? <p className="mt-0.5 text-xs text-muted">كود: {line.model}</p> : null}
             <div className="mt-2 flex items-center justify-between text-sm">
               <span className="text-ink-soft">

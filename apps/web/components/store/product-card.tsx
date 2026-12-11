@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { SafeImage } from "./safe-image";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/format";
@@ -18,7 +18,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface transition-colors hover:border-line-strong">
-      <Link
+      <LocaleLink
         href={`/product/${product.id}`}
         className="relative block aspect-[4/5] overflow-hidden bg-canvas"
       >
@@ -41,7 +41,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             غير متوفر حاليًا
           </span>
         ) : null}
-      </Link>
+      </LocaleLink>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         {product.manufacturer ? (
@@ -52,9 +52,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         {/* Two lines reserved, so a short title leaves the price where it is
             on every card in the row. */}
         <h3 className="line-clamp-2 min-h-12 text-sm font-medium leading-6 text-ink">
-          <Link href={`/product/${product.id}`} className="hover:text-brand-800">
+          <LocaleLink href={`/product/${product.id}`} className="hover:text-brand-800">
             {product.name}
-          </Link>
+          </LocaleLink>
         </h3>
         <p className="mt-auto flex items-baseline gap-2">
           <span className="text-base font-semibold text-brand-800">{formatPrice(product.price)}</span>

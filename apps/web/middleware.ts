@@ -1,0 +1,36 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { LOCALE_HEADER, defaultLocale, isLocale } from "@/lib/i18n/config";
+
+/**
+ * Language routing.
+ *
+ * Arabic keeps the URLs it has always had: an unprefixed path is rewritten onto
+ * /ar internally, so the address bar does not change and the Arabic pages render
+ * exactly as before. /ar and /en are real paths on the same route tree.
+ */
+const STATIC_FILE = /\.(?:png|jpe?g|gif|svg|webp|avif|ico|css|js|map|txt|xml|json|webmanifest|woff2?|ttf|otf)$/i;
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith("/api") || pathname.startsWith("/_next") || STATIC_FILE.test(pathname)) {
+    return NextResponse.next();
+  }
+
+  const headers = new Headers(request.headers);
+  const segments = pathname.split("/").filter(Boolean);
+  const first = segments[0];
+
+  if (isLocale(first)) {
+    headers.set(LOCALE_HEADER, first);
+    return NextResponse.next({ request: { headers } });
+  }
+
+  headers.set(LOCALE_HEADER, defaultLocale);
+  const url = request.nextUrl.clone();
+  url.pathname = `/${defaultLocale}${pathname}`;
+  return NextResponse.rewrite(url, { request: { headers } });
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

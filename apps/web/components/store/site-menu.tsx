@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { LanguageSwitcher } from "./language-switcher";
+import { useT } from "@/lib/i18n/context";
+import { LocaleLink } from "@/lib/i18n/link";
 import { useEffect, useState } from "react";
 
 type NavCategory = { id: number; name: string; children: { id: number; name: string }[] };
@@ -21,6 +23,7 @@ const STORE_LINKS = [
  * a tap outside, on Escape and when a link inside it is followed.
  */
 export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [categories, setCategories] = useState<NavCategory[] | null>(null);
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -71,31 +74,31 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="الأقسام والقائمة"
+        aria-label={t("الأقسام والقائمة")}
         aria-expanded={open}
         className={triggerClass}
       >
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
           <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
-        {variant === "desktop" ? <span>الأقسام</span> : null}
+        {variant === "desktop" ? <span>{t("الأقسام")}</span> : null}
       </button>
 
       {open ? (
         <div className="fixed inset-0 z-50">
           <button
             type="button"
-            aria-label="إغلاق القائمة"
+            aria-label={t("إغلاق القائمة")}
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-black/50"
           />
           <div className="absolute inset-y-0 end-0 flex w-[88%] max-w-sm flex-col bg-surface text-ink shadow-xl">
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <span className="text-sm font-semibold">الأقسام</span>
+              <span className="text-sm font-semibold">{t("الأقسام")}</span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="إغلاق"
+                aria-label={t("إغلاق")}
                 className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] text-ink-soft hover:bg-canvas"
               >
                 <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
@@ -141,26 +144,26 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
                             </svg>
                           </button>
                         ) : (
-                          <Link
+                          <LocaleLink
                             href={`/category/${category.id}`}
                             onClick={() => setOpen(false)}
                             className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-control)] px-2 py-2.5 text-sm text-ink-soft transition-colors hover:bg-canvas hover:text-ink active:bg-canvas"
                           >
                             <span>{category.name}</span>
-                          </Link>
+                          </LocaleLink>
                         )}
 
                         {hasChildren && isOpen ? (
                           <ul className="pb-2 ps-4">
                             {category.children.map((child) => (
                               <li key={child.id}>
-                                <Link
+                                <LocaleLink
                                   href={`/category/${child.id}`}
                                   onClick={() => setOpen(false)}
                                   className="block px-2 py-2 text-sm text-muted hover:text-ink"
                                 >
                                   {child.name}
-                                </Link>
+                                </LocaleLink>
                               </li>
                             ))}
                           </ul>
@@ -173,25 +176,28 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
             </div>
 
             <div className="border-t border-line px-2 py-3">
+              <div className="px-2 pb-3">
+                <LanguageSwitcher />
+              </div>
               <ul>
                 <li>
-                  <Link
+                  <LocaleLink
                     href="/account"
                     onClick={() => setOpen(false)}
                     className="block px-2 py-2.5 text-sm text-ink-soft hover:text-ink"
                   >
                     حسابي
-                  </Link>
+                  </LocaleLink>
                 </li>
                 {STORE_LINKS.map((link) => (
                   <li key={link.href}>
-                    <Link
+                    <LocaleLink
                       href={link.href}
                       onClick={() => setOpen(false)}
                       className="block px-2 py-2.5 text-sm text-ink-soft hover:text-ink"
                     >
-                      {link.label}
-                    </Link>
+                      {t(link.label)}
+                    </LocaleLink>
                   </li>
                 ))}
               </ul>

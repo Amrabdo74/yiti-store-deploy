@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/lib/i18n/context";
+import { localeHref } from "@/lib/i18n/config";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { catalogHref, SORT_OPTIONS, type CatalogFilters } from "@/lib/catalog-params";
@@ -17,6 +19,7 @@ export function SortSelect({
   filters: CatalogFilters;
 }) {
   const router = useRouter();
+  const locale = useLocale();
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -30,7 +33,7 @@ export function SortSelect({
           // Changing the sort restarts at page 1: the old page number means
           // something else once the order changes.
           const href = catalogHref(pathname, { ...filters, sort, page: 1 });
-          startTransition(() => router.push(href, { scroll: false }));
+          startTransition(() => router.push(localeHref(locale, href), { scroll: false }));
         }}
         className="h-10 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink transition-colors hover:border-ink-soft/60 focus:border-brand-500 focus:outline-none disabled:opacity-60"
       >

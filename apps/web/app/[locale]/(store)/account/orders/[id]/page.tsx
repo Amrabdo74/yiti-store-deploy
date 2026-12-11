@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,9 +27,9 @@ export default async function OrderPage({ params }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-10">
-      <Link href="/account/orders" className="text-sm text-brand-700 underline-offset-4 hover:underline">
+      <LocaleLink href="/account/orders" className="text-sm text-brand-700 underline-offset-4 hover:underline">
         → كل الطلبات
-      </Link>
+      </LocaleLink>
       <div className="mt-4">
         <Suspense fallback={<Skeleton className="h-64 w-full rounded-[var(--radius-card)]" />}>
           <OrderSection orderId={orderId} />

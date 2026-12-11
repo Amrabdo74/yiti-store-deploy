@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { DataUnavailable } from "@/components/store/data-unavailable";
@@ -25,10 +25,10 @@ export default function SitemapPage() {
         <section>
           <h2 className="text-sm font-semibold text-ink">المتجر</h2>
           <ul className="mt-3 space-y-2 text-sm text-ink-soft">
-            <li><Link href="/" className="hover:text-brand-800">الرئيسية</Link></li>
-            <li><Link href="/products" className="hover:text-brand-800">كل المنتجات</Link></li>
-            <li><Link href="/search" className="hover:text-brand-800">البحث</Link></li>
-            <li><Link href="/brands" className="hover:text-brand-800">Brands</Link></li>
+            <li><LocaleLink href="/" className="hover:text-brand-800">الرئيسية</LocaleLink></li>
+            <li><LocaleLink href="/products" className="hover:text-brand-800">كل المنتجات</LocaleLink></li>
+            <li><LocaleLink href="/search" className="hover:text-brand-800">البحث</LocaleLink></li>
+            <li><LocaleLink href="/brands" className="hover:text-brand-800">Brands</LocaleLink></li>
           </ul>
         </section>
 
@@ -37,11 +37,11 @@ export default function SitemapPage() {
           <ul className="mt-3 space-y-2 text-sm text-ink-soft">
             {pages.map((page) => (
               <li key={page.slug}>
-                <Link href={`/${page.slug}`} className="hover:text-brand-800">{page.title}</Link>
+                <LocaleLink href={`/${page.slug}`} className="hover:text-brand-800">{page.title}</LocaleLink>
               </li>
             ))}
-            <li><Link href="/contact" className="hover:text-brand-800">Contact Us</Link></li>
-            <li><Link href="/sitemap" className="hover:text-brand-800">Site Map</Link></li>
+            <li><LocaleLink href="/contact" className="hover:text-brand-800">Contact Us</LocaleLink></li>
+            <li><LocaleLink href="/sitemap" className="hover:text-brand-800">Site Map</LocaleLink></li>
           </ul>
         </section>
 
@@ -88,16 +88,16 @@ async function CategoriesSection() {
 function CategoryLink({ category }: { category: CategoryNode }) {
   return (
     <>
-      <Link href={`/category/${category.id}`} className="hover:text-brand-800">
+      <LocaleLink href={`/category/${category.id}`} className="hover:text-brand-800">
         {category.name}
-      </Link>
+      </LocaleLink>
       {category.children.length > 0 ? (
         <ul className="mt-1.5 space-y-1.5 ps-4 text-xs text-muted">
           {category.children.slice(0, 8).map((child) => (
             <li key={child.id}>
-              <Link href={`/category/${child.id}`} className="hover:text-brand-800">
+              <LocaleLink href={`/category/${child.id}`} className="hover:text-brand-800">
                 {child.name}
-              </Link>
+              </LocaleLink>
             </li>
           ))}
         </ul>

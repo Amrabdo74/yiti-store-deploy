@@ -1,5 +1,7 @@
 import { Suspense } from "react";
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
+import { normalizeLocale } from "@/lib/i18n/config";
+import { translator, type Translate } from "@/lib/i18n/dictionaries";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CategoryStrip } from "@/components/store/category-strip";
 import { DataUnavailable } from "@/components/store/data-unavailable";
@@ -40,16 +42,17 @@ const ROW_CONCURRENCY = 3;
 /** How many categories are tried before the row count is reached. */
 const ROW_CANDIDATES = 10;
 
-export default function HomePage() {
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const t = translator(normalizeLocale((await params).locale));
   return (
     <>
       <HeroSlider slides={homeSlides} />
 
       <section id="categories" className={`${SECTION} scroll-mt-20 pt-10`}>
-        <SectionTitle title="الأقسام" href="/products" linkLabel="كل المنتجات" />
+        <SectionTitle title={t("الأقسام")} href="/products" linkLabel={t("كل المنتجات")} />
         <div className="mt-5">
           <Suspense fallback={<CategoryStripSkeleton />}>
-            <CategoryTilesSection />
+            <CategoryTilesSection t={t} />
           </Suspense>
         </div>
       </section>
@@ -59,14 +62,14 @@ export default function HomePage() {
       </Suspense>
 
       <Suspense fallback={<RowsSkeleton />}>
-        <CategoryRows />
+        <CategoryRows t={t} />
       </Suspense>
 
       <section id="new-products" className={`${SECTION} scroll-mt-20 pt-12`}>
-        <SectionTitle title="وصل حديثًا" href="/products?sort=newest" linkLabel="كل الجديد" />
+        <SectionTitle title={t("وصل حديثًا")} href="/products?sort=newest" linkLabel={t("كل الجديد")} />
         <div className="mt-5">
           <Suspense fallback={<ProductGridSkeleton count={8} />}>
-            <NewProductsSection />
+            <NewProductsSection t={t} />
           </Suspense>
         </div>
       </section>
@@ -87,25 +90,25 @@ function SectionTitle({
     <div className="flex items-end justify-between gap-4 border-b border-line pb-3">
       <h2 className="text-xl font-semibold text-ink sm:text-2xl">{title}</h2>
       {href && linkLabel ? (
-        <Link href={href} className="shrink-0 text-sm font-medium text-brand-700 hover:text-brand-900">
+        <LocaleLink href={href} className="shrink-0 text-sm font-medium text-brand-700 hover:text-brand-900">
           {linkLabel}
-        </Link>
+        </LocaleLink>
       ) : null}
     </div>
   );
 }
 
-async function CategoryTilesSection() {
+async function CategoryTilesSection({ t }: { t: Translate }) {
   const state = await loadStoreData<TopCategory[]>("home:categories", async ({ languageId }) => {
     const categories = await getTopLevelCategories(languageId);
     return categories.length > 0 ? { status: "ready", data: categories } : { status: "empty" };
   });
 
   if (state.status === "error" || state.status === "no-language") {
-    return <DataUnavailable section="الأقسام" />;
+    return <DataUnavailable section={t("الأقسام")} />;
   }
   if (state.status === "empty") {
-    return <EmptyState title="مفيش أقسام" description="الداتابيز مفيهاش أقسام منشورة لحد الآن." />;
+    return <EmptyState title={t("مفيش أقسام")} description={t("الداتابيز مفيهاش أقسام منشورة لحد الآن.")} />;
   }
 
   return <CategoryStrip categories={state.data} limit={TILE_LIMIT} />;
@@ -136,7 +139,7 @@ async function CatalogCount() {
 
 type CategoryRow = { category: TopCategory; products: ProductCard[] };
 
-async function CategoryRows() {
+async function CategoryRows({ t }: { t: Translate }) {
   const state = await loadStoreData<CategoryRow[]>("home:rows", async ({ languageId }) => {
     const all = await getTopLevelCategories(languageId);
     if (all.length === 0) return { status: "empty" };
@@ -179,7 +182,7 @@ async function CategoryRows() {
   if (state.status === "error" || state.status === "no-language") {
     return (
       <section className={`${SECTION} pt-12`}>
-        <DataUnavailable section="المنتجات" />
+        <DataUnavailable section={t("المنتجات")} />
       </section>
     );
   }
@@ -187,8 +190,8 @@ async function CategoryRows() {
     return (
       <section className={`${SECTION} pt-12`}>
         <EmptyState
-          title="مفيش منتجات في الأقسام"
-          description="الأقسام موجودة لكن مفيهاش منتجات منشورة لحد الآن."
+          title={t("مفيش منتجات في الأقسام")}
+          description={t("الأقسام موجودة لكن مفيهاش منتجات منشورة لحد الآن.")}
         />
       </section>
     );
@@ -201,7 +204,7 @@ async function CategoryRows() {
           <SectionTitle
             title={row.category.name}
             href={`/category/${row.category.id}`}
-            linkLabel="عرض الكل"
+            linkLabel={t("عرض الكل")}
           />
           <div className="mt-5">
             <ProductGrid products={row.products} />
@@ -212,17 +215,17 @@ async function CategoryRows() {
   );
 }
 
-async function NewProductsSection() {
+async function NewProductsSection({ t }: { t: Translate }) {
   const state = await loadStoreData<ProductCard[]>("home:new", async ({ languageId }) => {
     const { items } = await listProducts({ languageId, perPage: 8, sort: "newest" });
     return items.length > 0 ? { status: "ready", data: items } : { status: "empty" };
   });
 
   if (state.status === "error" || state.status === "no-language") {
-    return <DataUnavailable section="المنتجات" />;
+    return <DataUnavailable section={t("المنتجات")} />;
   }
   if (state.status === "empty") {
-    return <EmptyState title="مفيش منتجات منشورة" description="المتجر مفيهوش منتجات مفعّلة لحد الآن." />;
+    return <EmptyState title={t("مفيش منتجات منشورة")} description={t("المتجر مفيهوش منتجات مفعّلة لحد الآن.")} />;
   }
   return <ProductGrid products={state.data} />;
 }

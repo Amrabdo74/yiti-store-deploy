@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { signIn, signUp, type AuthState } from "@/app/(store)/account/actions";
+import { signIn, signUp, type AuthState } from "@/app/[locale]/(store)/account/actions";
 
 const initial: AuthState = {};
 

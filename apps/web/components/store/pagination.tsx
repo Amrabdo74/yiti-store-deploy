@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { catalogHref, type CatalogFilters } from "@/lib/catalog-params";
 import { cn } from "@/lib/cn";
 
@@ -31,9 +31,9 @@ export function Pagination({
   return (
     <nav aria-label="تصفح الصفحات" className="flex flex-wrap items-center justify-center gap-2">
       {page > 1 ? (
-        <Link href={href(page - 1)} className={cn(itemClass, idle)} rel="prev">
+        <LocaleLink href={href(page - 1)} className={cn(itemClass, idle)} rel="prev">
           السابق
-        </Link>
+        </LocaleLink>
       ) : (
         <span className={cn(itemClass, disabled)}>السابق</span>
       )}
@@ -44,21 +44,21 @@ export function Pagination({
             …
           </span>
         ) : (
-          <Link
+          <LocaleLink
             key={entry}
             href={href(entry)}
             aria-current={entry === page ? "page" : undefined}
             className={cn(itemClass, entry === page ? active : idle)}
           >
             {entry}
-          </Link>
+          </LocaleLink>
         ),
       )}
 
       {page < totalPages ? (
-        <Link href={href(page + 1)} className={cn(itemClass, idle)} rel="next">
+        <LocaleLink href={href(page + 1)} className={cn(itemClass, idle)} rel="next">
           التالي
-        </Link>
+        </LocaleLink>
       ) : (
         <span className={cn(itemClass, disabled)}>التالي</span>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/store/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,9 +30,9 @@ export default function CartPage() {
             title="السلة فاضية"
             description="مفيش منتجات في السلة لحد الآن."
             action={
-              <Link href="/products" className={buttonClasses({ variant: "outline", size: "sm" })}>
+              <LocaleLink href="/products" className={buttonClasses({ variant: "outline", size: "sm" })}>
                 تصفّح المنتجات
-              </Link>
+              </LocaleLink>
             }
           />
         </div>
@@ -53,7 +53,7 @@ export default function CartPage() {
             const image = productImageUrl(item.image);
             return (
               <li key={item.productId} className="flex gap-4 p-4">
-                <Link
+                <LocaleLink
                   href={`/product/${item.productId}`}
                   className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-control)] bg-canvas"
                 >
@@ -65,15 +65,15 @@ export default function CartPage() {
                       {item.name.slice(0, 1)}
                     </span>
                   )}
-                </Link>
+                </LocaleLink>
 
                 <div className="min-w-0 flex-1">
-                  <Link
+                  <LocaleLink
                     href={`/product/${item.productId}`}
                     className="line-clamp-2 text-sm font-medium text-ink hover:text-brand-800"
                   >
                     {item.name}
-                  </Link>
+                  </LocaleLink>
                   {item.model ? <p className="mt-0.5 text-xs text-muted">كود: {item.model}</p> : null}
                   <p className="mt-1 text-sm text-ink-soft">{formatPrice(item.price)}</p>
 
@@ -130,15 +130,15 @@ export default function CartPage() {
               <dd className="font-semibold text-brand-800">{formatPrice(totals.subtotal)}</dd>
             </div>
           </dl>
-          <Link href="/checkout" className={buttonClasses({ size: "lg", className: "mt-5 w-full" })}>
+          <LocaleLink href="/checkout" className={buttonClasses({ size: "lg", className: "mt-5 w-full" })}>
             متابعة الدفع
-          </Link>
-          <Link
+          </LocaleLink>
+          <LocaleLink
             href="/products"
             className="mt-3 block text-center text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
           >
             متابعة التصفح
-          </Link>
+          </LocaleLink>
         </aside>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { productImageUrl } from "@/lib/images";
 import type { CategoryNode } from "@yiti/shared";
 
@@ -6,7 +6,7 @@ export function CategoryTile({ category }: { category: CategoryNode }) {
   const image = productImageUrl(category.image);
 
   return (
-    <Link
+    <LocaleLink
       href={`/category/${category.id}`}
       className="group relative flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-[var(--radius-card)] border border-line bg-brand-800 p-4 text-white transition-transform hover:-translate-y-0.5"
     >
@@ -27,6 +27,6 @@ export function CategoryTile({ category }: { category: CategoryNode }) {
           {category.children.length} أقسام فرعية
         </span>
       ) : null}
-    </Link>
+    </LocaleLink>
   );
 }

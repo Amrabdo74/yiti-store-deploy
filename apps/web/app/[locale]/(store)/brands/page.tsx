@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { DataUnavailable } from "@/components/store/data-unavailable";
@@ -50,12 +50,12 @@ async function BrandsSection() {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {brands.map((brand) => (
               <li key={brand.id}>
-                <Link
+                <LocaleLink
                   href={`/products?brand=${brand.id}`}
                   className="flex h-full items-center justify-center rounded-[var(--radius-card)] border border-line bg-surface px-4 py-6 text-center text-sm font-medium text-ink-soft transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
                 >
                   {brand.name}
-                </Link>
+                </LocaleLink>
               </li>
             ))}
           </ul>

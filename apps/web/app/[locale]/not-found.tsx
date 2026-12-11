@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { buttonClasses } from "@/components/ui/button";
 
 export default function NotFound() {
@@ -10,12 +10,12 @@ export default function NotFound() {
         الرابط اللي فتحته مش موجود، أو المنتج/القسم اتشال من المتجر.
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-        <Link href="/" className={buttonClasses()}>
+        <LocaleLink href="/" className={buttonClasses()}>
           الرئيسية
-        </Link>
-        <Link href="/products" className={buttonClasses({ variant: "outline" })}>
+        </LocaleLink>
+        <LocaleLink href="/products" className={buttonClasses({ variant: "outline" })}>
           كل المنتجات
-        </Link>
+        </LocaleLink>
       </div>
     </div>
   );

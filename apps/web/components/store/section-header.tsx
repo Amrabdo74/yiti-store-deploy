@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { cn } from "@/lib/cn";
 
 export function SectionHeader({
@@ -19,12 +19,12 @@ export function SectionHeader({
         {description ? <p className="text-sm text-muted">{description}</p> : null}
       </div>
       {action ? (
-        <Link
+        <LocaleLink
           href={action.href}
           className="shrink-0 text-sm font-medium text-brand-700 underline-offset-4 hover:underline"
         >
           {action.label}
-        </Link>
+        </LocaleLink>
       ) : null}
     </div>
   );

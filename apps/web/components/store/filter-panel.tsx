@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { CatalogFilters } from "@/lib/catalog-params";
@@ -79,12 +79,12 @@ export function FilterPanel({
           تطبيق الفلاتر
         </Button>
         {hasFilters ? (
-          <Link
+          <LocaleLink
             href={pathname + (filters.q ? `?q=${encodeURIComponent(filters.q)}` : "")}
             className="text-center text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
           >
             إزالة الفلاتر
-          </Link>
+          </LocaleLink>
         ) : null}
       </div>
     </form>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { buttonClasses } from "@/components/ui/button";
@@ -54,9 +54,9 @@ async function AccountSection() {
         title="الحساب مش متاح"
         description="الجلسة مش مربوطة بحساب مفعّل. سجّل الدخول تاني."
         action={
-          <Link href="/account/login" className={buttonClasses({ size: "sm", variant: "outline" })}>
+          <LocaleLink href="/account/login" className={buttonClasses({ size: "sm", variant: "outline" })}>
             تسجيل الدخول
-          </Link>
+          </LocaleLink>
         }
       />
     );
@@ -87,9 +87,9 @@ async function AccountSection() {
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-3">
           <h2 className="text-lg font-semibold text-ink">آخر الطلبات</h2>
-          <Link href="/account/orders" className="text-sm text-brand-700 underline-offset-4 hover:underline">
+          <LocaleLink href="/account/orders" className="text-sm text-brand-700 underline-offset-4 hover:underline">
             كل الطلبات
-          </Link>
+          </LocaleLink>
         </div>
 
         {orders.length === 0 ? (
@@ -97,9 +97,9 @@ async function AccountSection() {
             title="مفيش طلبات لسه"
             description="أول ما تعمل طلب، هيظهر هنا مع حالته."
             action={
-              <Link href="/products" className={buttonClasses({ size: "sm", variant: "outline" })}>
+              <LocaleLink href="/products" className={buttonClasses({ size: "sm", variant: "outline" })}>
                 تصفّح المنتجات
-              </Link>
+              </LocaleLink>
             }
           />
         ) : (

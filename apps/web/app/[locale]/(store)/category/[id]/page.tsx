@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
@@ -130,12 +130,12 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <ul className="flex flex-wrap gap-2 pt-1">
             {children.map((child) => (
               <li key={child.id}>
-                <Link
+                <LocaleLink
                   href={catalogHref(`/category/${child.id}`, filters)}
                   className="inline-block rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink-soft transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
                 >
                   {child.name}
-                </Link>
+                </LocaleLink>
               </li>
             ))}
           </ul>

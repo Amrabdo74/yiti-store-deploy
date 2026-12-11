@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { SafeImage } from "./safe-image";
 import type { TopCategory } from "@/lib/api/categories";
 import { productImageUrl } from "@/lib/images";
@@ -25,7 +25,7 @@ export function CategoryStrip({
         const image = productImageUrl(tile.image);
         return (
           <li key={tile.id} className="h-full">
-            <Link
+            <LocaleLink
               href={`/category/${tile.id}`}
               className="group flex h-full flex-col items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface p-3 text-center transition-colors hover:border-line-strong"
             >
@@ -41,7 +41,7 @@ export function CategoryStrip({
               <span className="line-clamp-2 flex min-h-8 items-start justify-center text-xs font-medium leading-4 text-ink-soft group-hover:text-brand-800">
                 {tile.name}
               </span>
-            </Link>
+            </LocaleLink>
           </li>
         );
       })}

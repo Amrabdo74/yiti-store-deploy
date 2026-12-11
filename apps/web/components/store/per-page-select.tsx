@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale } from "@/lib/i18n/context";
+import { localeHref } from "@/lib/i18n/config";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { catalogHref, PER_PAGE_OPTIONS, type CatalogFilters } from "@/lib/catalog-params";
@@ -17,6 +19,7 @@ export function PerPageSelect({
   filters: CatalogFilters;
 }) {
   const router = useRouter();
+  const locale = useLocale();
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -29,7 +32,7 @@ export function PerPageSelect({
           const perPage = Number(event.target.value);
           // A bigger page changes what page 1 means, so start over from it.
           const href = catalogHref(pathname, { ...filters, perPage, page: 1 });
-          startTransition(() => router.push(href, { scroll: false }));
+          startTransition(() => router.push(localeHref(locale, href), { scroll: false }));
         }}
         className="h-10 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink transition-colors hover:border-ink-soft/60 focus:border-brand-500 focus:outline-none disabled:opacity-60"
       >

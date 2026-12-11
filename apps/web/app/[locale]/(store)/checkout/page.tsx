@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { useActionState, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,9 +56,9 @@ export default function CheckoutPage() {
             title="السلة فاضية"
             description="ضيف منتجات للسلة الأول، وبعدين تقدر تكمل الطلب."
             action={
-              <Link href="/products" className={buttonClasses({ variant: "outline", size: "sm" })}>
+              <LocaleLink href="/products" className={buttonClasses({ variant: "outline", size: "sm" })}>
                 تصفّح المنتجات
-              </Link>
+              </LocaleLink>
             }
           />
         </div>
@@ -200,12 +200,12 @@ export default function CheckoutPage() {
               <dd className="font-semibold text-brand-800">{formatPrice(totals.subtotal)}</dd>
             </div>
           </dl>
-          <Link
+          <LocaleLink
             href="/cart"
             className="mt-4 block text-center text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
           >
             تعديل السلة
-          </Link>
+          </LocaleLink>
         </aside>
       </div>
     </div>

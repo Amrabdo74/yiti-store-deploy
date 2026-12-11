@@ -1,0 +1,58 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/cn";
+import { useLocale } from "@/lib/i18n/context";
+import { LocaleLink } from "@/lib/i18n/link";
+import type { Locale } from "@/lib/i18n/config";
+
+const OPTIONS: { locale: Locale; label: string }[] = [
+  { locale: "ar", label: "العربية" },
+  { locale: "en", label: "English" },
+];
+
+/**
+ * Two-state language switch: the same page in the other language.
+ *
+ * The path is kept and only the locale changes, so a shopper reading a category
+ * stays in that category.
+ */
+export function LanguageSwitcher({ className }: { className?: string }) {
+  const locale = useLocale();
+  const pathname = usePathname() || "/";
+  const rest = pathname.replace(/^\/(ar|en)(?=\/|$)/, "") || "/";
+  // Arabic keeps its own unprefixed paths; English lives under /en.
+  const hrefFor = (next: Locale) => {
+    if (next === "ar") return rest;
+    return rest === "/" ? `/${next}` : `/${next}${rest}`;
+  };
+
+  return (
+    <div
+      className={cn(
+        "inline-flex items-center rounded-[var(--radius-control)] border border-line bg-canvas p-0.5",
+        className,
+      )}
+      role="group"
+      aria-label="اللغة"
+    >
+      {OPTIONS.map((option) => {
+        const active = option.locale === locale;
+        return (
+          <LocaleLink
+            key={option.locale}
+            href={hrefFor(option.locale)}
+            hrefLang={option.locale}
+            aria-current={active ? "true" : undefined}
+            className={cn(
+              "rounded-[calc(var(--radius-control)-2px)] px-3 py-1.5 text-xs font-medium transition-colors",
+              active ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink",
+            )}
+          >
+            {option.label}
+          </LocaleLink>
+        );
+      })}
+    </div>
+  );
+}

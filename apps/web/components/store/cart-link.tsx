@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { useCart } from "./cart-provider";
 
 /**
@@ -15,7 +15,7 @@ export function CartLink() {
   const count = totals.itemCount;
 
   return (
-    <Link
+    <LocaleLink
       href="/cart"
       className="relative flex items-center rounded-[var(--radius-control)] px-2 py-2 text-white/85 transition-colors hover:bg-white/10 hover:text-white"
       aria-label={ready ? `السلة، ${count} قطعة` : "السلة"}
@@ -38,6 +38,6 @@ export function CartLink() {
           </span>
         ) : null}
       </span>
-    </Link>
+    </LocaleLink>
   );
 }

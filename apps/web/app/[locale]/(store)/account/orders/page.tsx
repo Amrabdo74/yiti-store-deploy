@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -50,9 +50,9 @@ async function OrdersSection() {
         title="مفيش طلبات"
         description="مفيش طلبات مسجّلة على الحساب ده."
         action={
-          <Link href="/products" className={buttonClasses({ size: "sm", variant: "outline" })}>
+          <LocaleLink href="/products" className={buttonClasses({ size: "sm", variant: "outline" })}>
             تصفّح المنتجات
-          </Link>
+          </LocaleLink>
         }
       />
     );

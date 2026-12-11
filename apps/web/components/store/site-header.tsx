@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
+import { translator } from "@/lib/i18n/dictionaries";
+import type { Locale } from "@/lib/i18n/config";
 import { CartLink } from "./cart-link";
 import { SearchBox } from "./search-box";
 import { SiteMenu } from "./site-menu";
@@ -18,7 +20,8 @@ const NAV = [
  * screens keep the old store's single bar: logo, search, links, the categories
  * menu, the account link and the cart.
  */
-export function SiteHeader() {
+export function SiteHeader({ locale }: { locale: Locale }) {
+  const t = translator(locale);
   return (
     <header className="sticky top-0 z-40 border-b border-brand-900/40 bg-brand-900 text-white">
       <div className="mx-auto w-full max-w-6xl px-4 py-2.5">
@@ -27,7 +30,7 @@ export function SiteHeader() {
             on the left; the drawer's opening icon is the outermost one, with the
             cart immediately inside it. */}
         <div className="flex items-center justify-between gap-2 md:hidden">
-          <Link href="/" className="flex shrink-0 items-center" aria-label={siteConfig.name}>
+          <LocaleLink href="/" className="flex shrink-0 items-center" aria-label={siteConfig.name}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={siteConfig.logo}
@@ -36,7 +39,7 @@ export function SiteHeader() {
               width={1200}
               height={1400}
             />
-          </Link>
+          </LocaleLink>
 
           <div className="flex items-center gap-2">
             <CartLink />
@@ -49,7 +52,7 @@ export function SiteHeader() {
         </div>
 
         <div className="hidden items-center gap-3 md:flex">
-          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={siteConfig.name}>
+          <LocaleLink href="/" className="flex shrink-0 items-center gap-2.5" aria-label={siteConfig.name}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={siteConfig.logo}
@@ -58,30 +61,30 @@ export function SiteHeader() {
               width={1200}
               height={1400}
             />
-          </Link>
+          </LocaleLink>
 
           <SearchBox variant="header" />
 
-          <nav aria-label="التنقل الرئيسي" className="hidden items-center gap-1 text-sm md:flex">
+          <nav aria-label={t("التنقل الرئيسي")} className="hidden items-center gap-1 text-sm md:flex">
             {NAV.map((item) => (
-              <Link
+              <LocaleLink
                 key={item.href}
                 href={item.href}
                 className="whitespace-nowrap rounded-[var(--radius-control)] px-3 py-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
               >
-                {item.label}
-              </Link>
+                {t(item.label)}
+              </LocaleLink>
             ))}
           </nav>
 
           <SiteMenu variant="desktop" />
 
-          <Link
+          <LocaleLink
             href="/account"
             className="hidden items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white md:flex"
           >
-            حسابي
-          </Link>
+            {t("حسابي")}
+          </LocaleLink>
           <CartLink />
         </div>
       </div>

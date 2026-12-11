@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 
 export type Crumb = { label: string; href?: string };
 
@@ -14,9 +14,9 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
           return (
             <li key={`${item.label}-${index}`} className="flex items-center gap-2">
               {item.href && !isLast ? (
-                <Link href={item.href} className="transition-colors hover:text-brand-800">
+                <LocaleLink href={item.href} className="transition-colors hover:text-brand-800">
                   {item.label}
-                </Link>
+                </LocaleLink>
               ) : (
                 <span className={isLast ? "text-ink-soft" : undefined} aria-current={isLast ? "page" : undefined}>
                   {item.label}

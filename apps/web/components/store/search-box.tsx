@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import { useLocale, useT } from "@/lib/i18n/context";
+import { localeHref } from "@/lib/i18n/config";
+import { LocaleLink } from "@/lib/i18n/link";
 import { useRouter } from "next/navigation";
 import { SafeImage } from "./safe-image";
 import { Button } from "@/components/ui/button";
@@ -110,6 +112,8 @@ function useSuggestions() {
 }
 
 function HeaderSearch({ className }: { className?: string }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const { items, total, status, run, reset } = useSuggestions();
   const [value, setValue] = useState("");
@@ -169,8 +173,8 @@ function HeaderSearch({ className }: { className?: string }) {
 
   const go = (index: number) => {
     setOpen(false);
-    if (index < items.length) router.push(`/product/${items[index].id}`);
-    else router.push(fullResultsHref);
+    if (index < items.length) router.push(localeHref(locale, `/product/${items[index].id}`));
+    else router.push(localeHref(locale, fullResultsHref));
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -213,7 +217,7 @@ function HeaderSearch({ className }: { className?: string }) {
     <div ref={boxRef} className={cn("relative min-w-0 flex-1", className)}>
       <form action="/search" method="get" role="search">
         <label htmlFor={inputId} className="sr-only">
-          البحث في المتجر
+          {t("البحث في المتجر")}
         </label>
         <div className="relative">
           <input
@@ -228,7 +232,7 @@ function HeaderSearch({ className }: { className?: string }) {
               if (rowCount > 0) setOpen(true);
             }}
             autoComplete="off"
-            placeholder="ابحث عن منتج أو كود…"
+            placeholder={t("ابحث عن منتج أو كود…")}
             role="combobox"
             aria-expanded={open}
             aria-controls={listboxId}
@@ -238,7 +242,7 @@ function HeaderSearch({ className }: { className?: string }) {
           />
           <button
             type="submit"
-            aria-label="بحث"
+            aria-label={t("بحث")}
             className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-white/70 transition-colors hover:text-white"
           >
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-4 w-4">
@@ -251,24 +255,24 @@ function HeaderSearch({ className }: { className?: string }) {
 
       {open ? (
         <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface text-ink shadow-xl">
-          <ul id={listboxId} role="listbox" aria-label="نتائج البحث">
+          <ul id={listboxId} role="listbox" aria-label={t("نتائج البحث")}>
             {status === "loading" && items.length === 0 ? (
-              <li className="px-4 py-3 text-sm text-muted">بيدوّر…</li>
+              <li className="px-4 py-3 text-sm text-muted">{t("بيدوّر…")}</li>
             ) : null}
 
             {status === "unavailable" ? (
-              <li className="px-4 py-3 text-sm text-muted">البحث مش متاح دلوقتي، جرّب تاني.</li>
+              <li className="px-4 py-3 text-sm text-muted">{t("البحث مش متاح دلوقتي، جرّب تاني.")}</li>
             ) : null}
 
             {status === "ready" && items.length === 0 ? (
               <li className="px-4 py-3 text-sm text-muted">
-                مفيش نتائج لـ «{value.trim()}»
+                {t("مفيش نتائج لـ")} «{value.trim()}»
               </li>
             ) : null}
 
             {items.map((item, index) => (
               <li key={item.id} role="option" aria-selected={index === active} id={`${listboxId}-${item.id}`}>
-                <Link
+                <LocaleLink
                   href={`/product/${item.id}`}
                   onClick={() => setOpen(false)}
                   onMouseEnter={() => setActive(index)}
@@ -297,13 +301,13 @@ function HeaderSearch({ className }: { className?: string }) {
                       ) : null}
                     </span>
                   </span>
-                </Link>
+                </LocaleLink>
               </li>
             ))}
 
             {items.length > 0 ? (
               <li role="option" aria-selected={active === items.length} id={`${listboxId}-all`}>
-                <Link
+                <LocaleLink
                   href={fullResultsHref}
                   onClick={() => setOpen(false)}
                   onMouseEnter={() => setActive(items.length)}
@@ -312,11 +316,11 @@ function HeaderSearch({ className }: { className?: string }) {
                     active === items.length ? "bg-canvas" : "hover:bg-canvas",
                   )}
                 >
-                  <span>عرض كل النتائج</span>
+                  <span>{t("عرض كل النتائج")}</span>
                   <span className="text-xs text-muted">
-                    {total.toLocaleString("en-OM")} نتيجة
+                    {total.toLocaleString("en-OM")} {t("نتيجة")}
                   </span>
-                </Link>
+                </LocaleLink>
               </li>
             ) : null}
           </ul>
@@ -335,6 +339,8 @@ function PageSearch({
   autoFocus: boolean;
   className?: string;
 }) {
+  const t = useT();
+  const locale = useLocale();
   const router = useRouter();
   const [value, setValue] = useState(initialQuery);
   const [pending, startTransition] = useTransition();
@@ -361,10 +367,10 @@ function PageSearch({
       else params.delete("q");
       const search = params.toString();
       startTransition(() => {
-        router.replace(search ? `/search?${search}` : "/search", { scroll: false });
+        router.replace(localeHref(locale, search ? `/search?${search}` : "/search"), { scroll: false });
       });
     },
-    [router],
+    [router, locale],
   );
 
   useEffect(() => {
@@ -391,8 +397,8 @@ function PageSearch({
           name="q"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          placeholder="اكتب اسم المنتج أو الكود…"
-          aria-label="كلمة البحث"
+          placeholder={t("اكتب اسم المنتج أو الكود…")}
+          aria-label={t("كلمة البحث")}
           autoFocus={autoFocus}
           autoComplete="off"
           className="pe-10"
@@ -407,7 +413,7 @@ function PageSearch({
         ) : null}
       </div>
       <Button type="submit" className="shrink-0">
-        بحث
+        {t("بحث")}
       </Button>
     </form>
   );

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { Badge } from "@/components/ui/badge";
 import { formatDate, formatPrice, plainText } from "@/lib/format";
 import { sanitizeDescription } from "@/lib/sanitize";
@@ -58,9 +58,9 @@ export function ProductView({
             </h1>
             <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
               {reviews.total > 0 ? (
-                <Link href="#reviews" className="underline-offset-4 hover:text-ink hover:underline">
+                <LocaleLink href="#reviews" className="underline-offset-4 hover:text-ink hover:underline">
                   {reviews.total} تقييم
-                </Link>
+                </LocaleLink>
               ) : (
                 <span>مفيش تقييمات لسه</span>
               )}
@@ -150,13 +150,13 @@ export function ProductView({
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
               <span>الأقسام:</span>
               {product.categories.map((category) => (
-                <Link
+                <LocaleLink
                   key={category.id}
                   href={`/category/${category.id}`}
                   className="rounded-full border border-line px-2.5 py-0.5 text-ink-soft transition-colors hover:border-line-strong hover:text-brand-800"
                 >
                   {category.name}
-                </Link>
+                </LocaleLink>
               ))}
             </div>
           ) : null}

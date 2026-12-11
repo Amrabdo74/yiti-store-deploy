@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { RegisterForm } from "@/components/store/account-forms";
 
 export const metadata: Metadata = { title: "إنشاء حساب" };
@@ -14,9 +14,9 @@ export default function RegisterPage() {
       </div>
       <p className="mt-4 text-center text-sm text-muted">
         عندك حساب؟{" "}
-        <Link href="/account/login" className="text-brand-700 hover:underline">
+        <LocaleLink href="/account/login" className="text-brand-700 hover:underline">
           تسجيل الدخول
-        </Link>
+        </LocaleLink>
       </p>
     </div>
   );

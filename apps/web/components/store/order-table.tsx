@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocaleLink } from "@/lib/i18n/link";
 import { formatDate, formatPrice } from "@/lib/format";
 import type { OrderSummary } from "@yiti/shared";
 
@@ -21,9 +21,9 @@ export function OrderTable({ orders }: { orders: OrderSummary[] }) {
           {orders.map((order) => (
             <tr key={order.id}>
               <td className="px-4 py-3">
-                <Link href={`/account/orders/${order.id}`} className="font-medium text-brand-700 hover:underline">
+                <LocaleLink href={`/account/orders/${order.id}`} className="font-medium text-brand-700 hover:underline">
                   #{order.id}
-                </Link>
+                </LocaleLink>
               </td>
               <td className="whitespace-nowrap px-4 py-3 text-ink-soft">{formatDate(order.dateAdded)}</td>
               <td className="px-4 py-3 text-ink-soft">{order.statusName}</td>
@@ -39,9 +39,9 @@ export function OrderTable({ orders }: { orders: OrderSummary[] }) {
         {orders.map((order) => (
           <li key={order.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
             <div className="flex items-center justify-between">
-              <Link href={`/account/orders/${order.id}`} className="text-sm font-medium text-brand-700">
+              <LocaleLink href={`/account/orders/${order.id}`} className="text-sm font-medium text-brand-700">
                 طلب رقم {order.id}
-              </Link>
+              </LocaleLink>
               <span className="text-sm font-semibold text-ink">{formatPrice(order.total)}</span>
             </div>
             <div className="mt-1.5 flex items-center justify-between text-xs text-muted">
