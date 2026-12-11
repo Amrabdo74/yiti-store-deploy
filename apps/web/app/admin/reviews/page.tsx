@@ -1,13 +1,54 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminApproveReview, adminDeleteReview, adminReviews, adminState } from "@/lib/api/admin";
+import {
+  EmptyState,
+  ErrorNote,
+  Notice,
+  PageHeader,
+  StatusPill,
+  btnDanger,
+  btnPrimary,
+  when,
+} from "../ui";
 
 export const metadata: Metadata = { title: "التقييمات" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ pending?: string; saved?: string }> };
+type Props = { searchParams: Promise<{ pending?: string; saved?: string; error?: string }> };
+
+/** One filter of the pair, with its count kept in its own direction-safe span. */
+function FilterTab({
+  href,
+  active,
+  count,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  count: number;
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`inline-flex items-center gap-1.5 rounded-[var(--radius-control)] px-3 py-1.5 text-sm transition-colors ${
+        active ? "bg-brand-700 text-white" : "text-ink-soft hover:bg-canvas"
+      }`}
+    >
+      {children}
+      <span
+        dir="ltr"
+        className={`rounded-full px-1.5 text-xs ${active ? "bg-white/20 text-white" : "bg-canvas text-muted"}`}
+      >
+        {count}
+      </span>
+    </Link>
+  );
+}
 
 /**
  * Review moderation.
@@ -21,15 +62,16 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
   if (state.setupRequired) redirect("/admin/setup");
   if (!state.signedIn) redirect("/admin/login");
 
-  const { pending, saved } = await searchParams;
+  const { pending, saved, error } = await searchParams;
   const pendingOnly = pending === "1";
 
   let rows: Awaited<ReturnType<typeof adminReviews>> = [];
+  let all: Awaited<ReturnType<typeof adminReviews>> = [];
   let failed = false;
   try {
-    rows = await adminReviews(pendingOnly);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect("/admin/login");
+    [rows, all] = await Promise.all([adminReviews(pendingOnly), adminReviews(false)]);
+  } catch (failure) {
+    if (failure instanceof ApiError && failure.status === 401) redirect("/admin/login");
     failed = true;
   }
 
@@ -59,79 +101,89 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
     redirect("/admin/reviews?saved=1");
   }
 
+  const waiting = all.filter((row) => !row.status).length;
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-ink">التقييمات</h1>
-          <p className="mt-1 text-sm text-muted">
-            {failed ? "تعذّر قراءة التقييمات" : `${rows.length} تقييم ${pendingOnly ? "بانتظار الاعتماد" : ""}`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-sm">
-          <Link
-            href="/admin/reviews"
-            className={`rounded-[var(--radius-card)] border px-3 py-2 ${pendingOnly ? "border-line bg-surface" : "border-brand-100 bg-brand-50 text-brand-800"}`}
-          >
-            الكل
-          </Link>
-          <Link
-            href="/admin/reviews?pending=1"
-            className={`rounded-[var(--radius-card)] border px-3 py-2 ${pendingOnly ? "border-brand-100 bg-brand-50 text-brand-800" : "border-line bg-surface"}`}
-          >
-            بانتظار الاعتماد
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="التقييمات"
+        meta={failed ? "تعذّر القراءة" : `${rows.length} تقييم`}
+        action={
+          <div className="flex items-center gap-1 rounded-[var(--radius-control)] border border-line bg-surface p-1">
+            <FilterTab href="/admin/reviews" active={!pendingOnly} count={all.length}>
+              الكل
+            </FilterTab>
+            <FilterTab href="/admin/reviews?pending=1" active={pendingOnly} count={waiting}>
+              بانتظار الاعتماد
+            </FilterTab>
+          </div>
+        }
+      />
 
-      {saved ? (
-        <p className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm text-ink-soft">
-          تم التحديث.
-        </p>
-      ) : null}
+      {saved ? <Notice>تم التحديث.</Notice> : null}
+      {error ? <ErrorNote>تعذّر تنفيذ الطلب. جرّب تاني.</ErrorNote> : null}
+      {failed ? <ErrorNote>تعذّر قراءة التقييمات من الخدمة.</ErrorNote> : null}
 
       {rows.length === 0 && !failed ? (
-        <p className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-6 text-center text-sm text-muted">
-          مفيش تقييمات {pendingOnly ? "بانتظار الاعتماد" : "لسه"}.
-        </p>
+        <EmptyState>{pendingOnly ? "مفيش تقييمات بانتظار الاعتماد." : "مفيش تقييمات لسه."}</EmptyState>
       ) : null}
 
       <ul className="space-y-3">
-        {rows.map((row) => (
-          <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-medium text-ink" dir="auto">{row.author}</span>
-                  <span className="text-accent-600">{"★".repeat(Math.max(1, Math.min(5, row.rating)))}</span>
-                  <span className={row.status ? "text-xs text-brand-700" : "text-xs text-muted"}>
-                    {row.status ? "معتمد" : "بانتظار الاعتماد"}
-                  </span>
+        {rows.map((row) => {
+          const stars = Math.max(1, Math.min(5, row.rating));
+          return (
+            <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-ink" dir="auto">
+                      {row.author || "بدون اسم"}
+                    </span>
+                    <span className="text-sm text-warn-700" aria-label={`${stars} من 5`}>
+                      {"★".repeat(stars)}
+                      <span className="text-line-strong">{"★".repeat(5 - stars)}</span>
+                    </span>
+                    <StatusPill tone={row.status ? "ok" : "warn"}>
+                      {row.status ? "معتمد" : "بانتظار الاعتماد"}
+                    </StatusPill>
+                  </div>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                    <Link
+                      href={`/admin/products/${row.productId}`}
+                      className="min-w-0 max-w-full truncate text-brand-700 hover:underline"
+                      dir="auto"
+                    >
+                      {row.productName || `منتج #${row.productId}`}
+                    </Link>
+                    <span className="text-line-strong">·</span>
+                    <span dir="ltr">{when(row.dateAdded)}</span>
+                  </p>
+
+                  <p className="mt-1 whitespace-pre-line text-sm leading-6 text-ink-soft" dir="auto">
+                    {row.text.trim()}
+                  </p>
                 </div>
-                <span className="mt-0.5 block max-w-[520px] truncate text-xs text-muted">
-                  {row.productName || `#${row.productId}`}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                {!row.status ? (
-                  <form action={approve}>
+
+                <div className="flex shrink-0 items-center gap-2">
+                  {!row.status ? (
+                    <form action={approve}>
+                      <input type="hidden" name="reviewId" value={row.id} />
+                      <button type="submit" className={btnPrimary}>
+                        اعتماد
+                      </button>
+                    </form>
+                  ) : null}
+                  <form action={remove}>
                     <input type="hidden" name="reviewId" value={row.id} />
-                    <button type="submit" className="rounded-[var(--radius-card)] bg-brand-700 px-3 py-2 text-sm font-medium text-white hover:bg-brand-800">
-                      اعتماد
+                    <button type="submit" className={btnDanger}>
+                      حذف
                     </button>
                   </form>
-                ) : null}
-                <form action={remove}>
-                  <input type="hidden" name="reviewId" value={row.id} />
-                  <button type="submit" className="rounded-[var(--radius-card)] border border-accent-100 bg-accent-100/40 px-3 py-2 text-sm text-accent-600 hover:bg-accent-100">
-                    حذف
-                  </button>
-                </form>
+                </div>
               </div>
-            </div>
-            <p className="mt-2 text-sm leading-6 text-ink-soft" dir="auto">{row.text}</p>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

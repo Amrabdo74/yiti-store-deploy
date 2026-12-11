@@ -156,3 +156,13 @@ export const btnDanger =
 export const input =
   "w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm placeholder:text-muted";
 export const fieldLabel = "text-xs font-medium text-muted";
+
+/**
+ * A date as the store records it: the database holds the store's own local
+ * time, so it is shown as written and never shifted to another zone.
+ */
+export function when(iso: string): string {
+  const value = new Date(iso);
+  if (Number.isNaN(value.getTime())) return "—";
+  return `${value.toISOString().slice(0, 10)} ${value.toISOString().slice(11, 16)}`;
+}

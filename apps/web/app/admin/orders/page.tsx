@@ -19,6 +19,7 @@ import {
   td,
   th,
   trHover,
+  when,
 } from "../ui";
 
 export const metadata: Metadata = { title: "الطلبات" };
@@ -28,13 +29,6 @@ type Props = { searchParams: Promise<{ q?: string; page?: string; status?: strin
 
 function money(value: number, currency: string) {
   return `${value.toFixed(3)} ${currency === "OMR" ? "ر.ع." : currency}`;
-}
-
-function when(iso: string) {
-  const value = new Date(iso);
-  const date = value.toISOString().slice(0, 10);
-  const time = value.toISOString().slice(11, 16);
-  return `${date} ${time}`;
 }
 
 function statusName(row: { statusId: number; statusName: string }) {

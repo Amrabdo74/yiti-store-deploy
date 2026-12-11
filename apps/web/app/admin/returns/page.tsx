@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import {
@@ -7,6 +8,18 @@ import {
   adminReturns,
   adminState,
 } from "@/lib/api/admin";
+import {
+  EmptyState,
+  ErrorNote,
+  Notice,
+  PageHeader,
+  StatusPill,
+  btnPrimary,
+  fieldLabel,
+  input,
+  orderTone,
+  when,
+} from "../ui";
 
 export const metadata: Metadata = { title: "المرتجعات" };
 export const instant = false;
@@ -52,70 +65,88 @@ export default async function AdminReturnsPage({ searchParams }: Props) {
     redirect("/admin/returns?saved=1");
   }
 
+  const open = rows.filter((row) => row.opened).length;
+
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">المرتجعات</h1>
-        <p className="mt-1 text-sm text-muted">
-          {failed ? "تعذّر قراءة المرتجعات" : `${rows.length} طلب إرجاع`}
-        </p>
-      </div>
+      <PageHeader
+        title="المرتجعات"
+        meta={failed ? "تعذّر القراءة" : `${rows.length} طلب إرجاع`}
+        action={open > 0 ? <StatusPill tone="info">{open} مفتوح</StatusPill> : null}
+      />
 
-      {saved ? (
-        <p className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm text-ink-soft">تم التحديث.</p>
-      ) : null}
-      {error ? (
-        <p className="rounded-[var(--radius-card)] border border-accent-100 bg-accent-100/40 px-3 py-2 text-sm text-accent-600">
-          تعذّر تنفيذ الطلب. راجع البيانات.
-        </p>
-      ) : null}
+      {saved ? <Notice>تم التحديث.</Notice> : null}
+      {error ? <ErrorNote>تعذّر تنفيذ الطلب. راجع البيانات وجرّب تاني.</ErrorNote> : null}
+      {failed ? <ErrorNote>تعذّر قراءة المرتجعات من الخدمة.</ErrorNote> : null}
 
-      {rows.length === 0 && !failed ? (
-        <p className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-6 text-center text-sm text-muted">
-          مفيش طلبات إرجاع.
-        </p>
-      ) : null}
+      {rows.length === 0 && !failed ? <EmptyState>مفيش طلبات إرجاع.</EmptyState> : null}
 
       <ul className="space-y-3">
         {rows.map((row) => (
-          <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-ink">
-                  #{row.id} — {row.product}
-                </div>
-                <div className="mt-1 text-xs text-muted">
-                  طلب #{row.orderId} · {row.customer || "—"} · كمية {row.quantity}
-                  {row.opened ? " · مفتوح" : ""} · {new Date(row.dateAdded).toISOString().slice(0, 16).replace("T", " ")}
-                </div>
-                {row.comment ? <p className="mt-1 text-sm text-ink-soft">{row.comment}</p> : null}
+          <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface">
+            <div className="space-y-1.5 p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusPill tone={orderTone(row.statusId, row.statusName)}>
+                  {row.statusName || "بدون حالة"}
+                </StatusPill>
+                <span className="min-w-0 text-sm font-medium text-ink" dir="auto">
+                  {row.product || "منتج بدون اسم"}
+                </span>
+                <StatusPill tone={row.opened ? "info" : "neutral"}>
+                  {row.opened ? "مفتوح" : "مغلق"}
+                </StatusPill>
               </div>
-              <span className={row.statusName ? "text-sm text-ink-soft" : "text-sm text-muted"}>
-                {row.statusName || "بدون حالة"}
-              </span>
+
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+                <Link
+                  href={`/admin/orders/${row.orderId}`}
+                  className="text-brand-700 hover:underline"
+                >
+                  طلب <span dir="ltr">#{row.orderId}</span>
+                </Link>
+                <span className="text-line-strong">·</span>
+                <span dir="auto">{row.customer || "بدون عميل"}</span>
+                <span className="text-line-strong">·</span>
+                <span>كمية {row.quantity}</span>
+                <span className="text-line-strong">·</span>
+                <span dir="ltr">{when(row.dateAdded)}</span>
+              </p>
+
+              {row.comment ? (
+                <p className="w-full text-sm leading-6 text-ink-soft" dir="auto">
+                  {row.comment}
+                </p>
+              ) : null}
             </div>
 
-            <form action={changeStatus} className="mt-3 grid gap-2 sm:grid-cols-[200px_1fr_auto] sm:items-end">
+            <form
+              action={changeStatus}
+              className="grid gap-3 border-t border-line bg-canvas p-4 sm:grid-cols-[200px_1fr_auto] sm:items-end"
+            >
               <input type="hidden" name="returnId" value={row.id} />
-              <label className="block text-xs">
-                <span className="mb-1 block font-medium text-ink-soft">الحالة الجديدة</span>
-                <select name="statusId" required defaultValue="" className="w-full rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm">
-                  <option value="" disabled>اختر</option>
+              <label className="block">
+                <span className={`mb-1 block ${fieldLabel}`}>الحالة الجديدة</span>
+                <select name="statusId" required defaultValue="" className={input}>
+                  <option value="" disabled>
+                    اختر الحالة
+                  </option>
                   {statuses.map((status) => (
-                    <option key={status.id} value={status.id}>{status.name}</option>
+                    <option key={status.id} value={status.id}>
+                      {status.name}
+                    </option>
                   ))}
                 </select>
               </label>
-              <label className="block text-xs">
-                <span className="mb-1 block font-medium text-ink-soft">ملاحظة</span>
-                <input name="comment" maxLength={1000} className="w-full rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm" />
+              <label className="block">
+                <span className={`mb-1 block ${fieldLabel}`}>ملاحظة</span>
+                <input name="comment" maxLength={1000} placeholder="اختياري" className={input} />
               </label>
-              <div className="flex items-center gap-3">
-                <label className="flex items-center gap-1.5 text-xs text-ink-soft">
+              <div className="flex items-center gap-3 sm:pb-0.5">
+                <label className="flex items-center gap-1.5 whitespace-nowrap text-xs text-ink-soft">
                   <input type="checkbox" name="notify" className="size-4" />
                   إشعار
                 </label>
-                <button type="submit" className="rounded-[var(--radius-card)] bg-brand-700 px-3 py-2 text-sm font-medium text-white hover:bg-brand-800">
+                <button type="submit" className={btnPrimary}>
                   حفظ
                 </button>
               </div>
