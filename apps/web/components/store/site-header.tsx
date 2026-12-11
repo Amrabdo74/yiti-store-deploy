@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { LocaleLink } from "@/lib/i18n/link";
 import { translator } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
@@ -95,6 +96,13 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           >
             {t("تسجيل الدخول")}
           </LocaleLink>
+          {/* The seller panel sits outside the language routes, so it takes a plain link. */}
+          <Link
+            href="/seller/login"
+            className="hidden whitespace-nowrap px-2 py-2 text-xs text-white/60 transition-colors hover:text-white lg:block"
+          >
+            {t("دخول البائع")}
+          </Link>
           <LocaleLink
             href="/account/register"
             className="hidden whitespace-nowrap rounded-[var(--radius-control)] border border-white/30 px-3 py-1.5 text-sm text-white/90 transition-colors hover:bg-white/10 lg:block"
