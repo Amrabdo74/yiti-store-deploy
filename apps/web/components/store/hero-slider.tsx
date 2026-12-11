@@ -2,12 +2,14 @@
 
 import { useRef } from "react";
 import type { HomeSlide } from "@/content/home";
+import { useT } from "@/lib/i18n/context";
 
 /**
  * The store's own slider images, in a scroll-snap strip: swipe on touch,
  * arrows on desktop. No autoplay and no generated copy.
  */
 export function HeroSlider({ slides }: { slides: HomeSlide[] }) {
+  const t = useT();
   const trackRef = useRef<HTMLDivElement>(null);
 
   const scrollBySlide = (direction: 1 | -1) => {
@@ -44,7 +46,7 @@ export function HeroSlider({ slides }: { slides: HomeSlide[] }) {
         <>
           <button
             type="button"
-            aria-label="السابق"
+            aria-label={t("السابق")}
             onClick={() => scrollBySlide(-1)}
             className="absolute inset-y-0 start-0 hidden w-12 items-center justify-center bg-gradient-to-l from-transparent to-black/20 text-white transition-opacity hover:opacity-100 sm:flex"
           >
@@ -52,7 +54,7 @@ export function HeroSlider({ slides }: { slides: HomeSlide[] }) {
           </button>
           <button
             type="button"
-            aria-label="التالي"
+            aria-label={t("التالي")}
             onClick={() => scrollBySlide(1)}
             className="absolute inset-y-0 end-0 hidden w-12 items-center justify-center bg-gradient-to-r from-transparent to-black/20 text-white transition-opacity hover:opacity-100 sm:flex"
           >

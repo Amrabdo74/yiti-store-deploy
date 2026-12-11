@@ -38,7 +38,7 @@ export function Pagination({
     <nav aria-label="تصفح الصفحات" className="flex flex-wrap items-center justify-center gap-2">
       {page > 1 ? (
         <LocaleLink href={href(page - 1)} className={cn(itemClass, idle)} rel="prev">
-          السابق
+          {t("السابق")}
         </LocaleLink>
       ) : (
         <span className={cn(itemClass, disabled)}>{t("السابق")}</span>
@@ -63,7 +63,7 @@ export function Pagination({
 
       {page < totalPages ? (
         <LocaleLink href={href(page + 1)} className={cn(itemClass, idle)} rel="next">
-          التالي
+          {t("التالي")}
         </LocaleLink>
       ) : (
         <span className={cn(itemClass, disabled)}>{t("التالي")}</span>
