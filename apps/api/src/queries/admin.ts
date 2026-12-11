@@ -475,15 +475,25 @@ export async function updateOrder(orderId: number, input: OrderEdit): Promise<bo
   return result.count === 1;
 }
 
-/** Reviews were typed into the old store with HTML entities; show them as text. */
+/**
+ * Reviews were typed into the old store with HTML entities, and some were
+ * encoded more than once (&amp;amp;), so decoding runs until the text stops
+ * changing rather than once.
+ */
 function decodeEntities(value: string): string {
-  return value
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#0?39;/g, "'")
-    .replace(/&nbsp;/g, " ");
+  let current = value;
+  for (let pass = 0; pass < 4; pass += 1) {
+    const next = current
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&#0?39;/g, "'")
+      .replace(/&nbsp;/g, " ");
+    if (next === current) break;
+    current = next;
+  }
+  return current;
 }
 
 export type AdminReviewRow = {
