@@ -54,6 +54,10 @@ export default function HomePage() {
         </div>
       </section>
 
+      <Suspense fallback={null}>
+        <CatalogCount />
+      </Suspense>
+
       <Suspense fallback={<RowsSkeleton />}>
         <CategoryRows />
       </Suspense>
@@ -105,6 +109,29 @@ async function CategoryTilesSection() {
   }
 
   return <CategoryStrip categories={state.data} limit={TILE_LIMIT} />;
+}
+
+/**
+ * The catalogue's real size, from the API's own total.
+ *
+ * The rows only show what is attached to a category, and a third of this
+ * catalogue is not attached to any, so the page states the number instead of
+ * letting the rows imply it.
+ */
+async function CatalogCount() {
+  const state = await loadStoreData<number>("home:count", async ({ languageId }) => {
+    const { total } = await listProducts({ languageId, perPage: 1 });
+    return total > 0 ? { status: "ready", data: total } : { status: "empty" };
+  });
+
+  if (state.status !== "ready") return null;
+
+  return (
+    <p className={`${SECTION} mt-4 text-xs text-muted`}>
+      <span className="font-medium text-ink-soft">{state.data.toLocaleString("en-US")}</span> منتج في
+      المتجر
+    </p>
+  );
 }
 
 type CategoryRow = { category: TopCategory; products: ProductCard[] };
