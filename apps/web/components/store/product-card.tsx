@@ -3,6 +3,7 @@ import { Price } from "./price";
 import { SafeImage } from "./safe-image";
 import { Badge } from "@/components/ui/badge";
 import { SaveButtons } from "./save-buttons";
+import { QuickView } from "./quick-view";
 import { productImageUrl } from "@/lib/images";
 import type { ProductCard as ProductCardData } from "@yiti/shared";
 
@@ -49,6 +50,9 @@ export function ProductCard({ product, locale }: { product: ProductCardData; loc
             link, so the heart never opens the product page. */}
         <div className="absolute end-2 top-2 z-10">
           <SaveButtons productId={product.id} />
+        </div>
+        <div className="absolute inset-x-2 bottom-2 z-10 flex justify-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          <QuickView product={product} locale={locale} />
         </div>
       </div>
 
