@@ -4,6 +4,8 @@ import { getVendorProfile } from "@/lib/vendor-session";
 import { PageHeader, Notice, SectionTitle, StatusPill, tableHead, tableWrap, td, th } from "../admin/ui";
 
 export const metadata: Metadata = { title: "متجري" };
+/** Reads the seller's session and shop per request; nothing here is prerendered. */
+export const instant = false;
 
 /** Hotlinked from the old store's own image directory; nothing is copied. */
 function imageUrl(path: string | null): string | null {

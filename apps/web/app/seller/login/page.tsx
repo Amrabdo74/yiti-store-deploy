@@ -6,6 +6,8 @@ import { getVendorProfile, startVendorSession } from "@/lib/vendor-session";
 import { ErrorNote, btnPrimary, fieldLabel, input } from "../../admin/ui";
 
 export const metadata: Metadata = { title: "دخول البائع" };
+/** The form reads the session per request. */
+export const instant = false;
 
 type Props = { searchParams: Promise<{ error?: string }> };
 
