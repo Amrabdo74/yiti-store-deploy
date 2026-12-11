@@ -172,6 +172,19 @@ export class AdminController {
     return { rows: await listMessages() };
   }
 
+  /** Removes one contact message once it has been dealt with. */
+  @Post("messages/:id/delete")
+  async deleteMessage(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    const token = authorization?.startsWith("Bearer ") ? authorization.slice("Bearer ".length).trim() : undefined;
+    const adminId = readAdminToken(token);
+    if (adminId === null) throw apiError(401, "unauthenticated", "سجّل الدخول.");
+    const messageId = num(id);
+    if (messageId === undefined) throw apiError(404, "not_found", "الرسالة مش موجودة.");
+    const { deleteMessage } = await import("../store/contact");
+    await deleteMessage(messageId);
+    return { ok: true };
+  }
+
   @Get("settings")
   settings(@Headers("authorization") authorization?: string) {
     return this.admin.settings(this.token(authorization));

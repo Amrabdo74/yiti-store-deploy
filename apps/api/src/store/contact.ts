@@ -81,3 +81,9 @@ export async function listMessages(): Promise<ContactMessage[]> {
     createdAt: row.created_at,
   }));
 }
+
+/** Removes one message, after the store has answered it. */
+export async function deleteMessage(id: number): Promise<void> {
+  await ensureTable();
+  await db.$executeRaw`DELETE FROM oc_yiti_contact_message WHERE message_id = ${id}`;
+}

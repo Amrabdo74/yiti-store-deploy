@@ -37,7 +37,7 @@ export default async function PagesPage() {
           <ul className="divide-y divide-line">
             {rows.map((row) => {
               const arabic = row.languages.find((language) => language.code === "ar") ?? row.languages[0];
-              const english = row.languages.find((language) => language.code === "en");
+              const english = row.languages.find((language) => language.code.toLowerCase().startsWith("en"));
               return (
                 <li key={row.id} className="flex flex-wrap items-center gap-3 px-3.5 py-2.5">
                   <span className="min-w-0 flex-1">
