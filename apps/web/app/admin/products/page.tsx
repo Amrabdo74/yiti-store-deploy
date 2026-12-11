@@ -37,22 +37,22 @@ export default async function AdminProductsPage({ searchParams }: Props) {
           <h1 className="text-xl font-semibold text-ink">المنتجات</h1>
           <p className="mt-1 text-sm text-muted">{data ? `${data.total} منتج` : "تعذّر قراءة المنتجات"}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Link href="/admin/products/new" className="rounded-[var(--radius-card)] bg-brand-700 px-3 py-2 text-sm font-medium text-white hover:bg-brand-800">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <form action="/admin/products" className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+            <input
+              name="q"
+              defaultValue={q ?? ""}
+              placeholder="اسم المنتج أو الكود"
+              className="w-full min-w-0 rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm sm:w-64"
+            />
+            <button type="submit" className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm hover:bg-canvas">
+              بحث
+            </button>
+          </form>
+          <Link href="/admin/products/new" className="whitespace-nowrap rounded-[var(--radius-card)] bg-brand-700 px-3 py-2 text-sm font-medium text-white hover:bg-brand-800">
             منتج جديد
           </Link>
         </div>
-        <form action="/admin/products" className="flex items-center gap-2">
-          <input
-            name="q"
-            defaultValue={q ?? ""}
-            placeholder="اسم المنتج أو الكود"
-            className="w-64 rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm"
-          />
-          <button type="submit" className="rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 text-sm hover:bg-canvas">
-            بحث
-          </button>
-        </form>
       </div>
 
       {failed ? (
@@ -61,7 +61,26 @@ export default async function AdminProductsPage({ searchParams }: Props) {
         </p>
       ) : null}
 
-      <div className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface">
+      <ul className="grid gap-2 md:hidden">
+        {(data?.rows ?? []).map((row) => (
+          <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface px-4 py-3">
+            <Link href={`/admin/products/${row.id}`} className="block text-sm font-medium text-brand-700 hover:underline">
+              {row.name || "—"}
+            </Link>
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
+              <span dir="ltr" className="text-muted">{row.model || "—"}</span>
+              <span className="font-medium text-ink">{row.price.toFixed(3)} ر.ع.</span>
+              <span>المخزون {row.quantity}</span>
+              <span className={row.status ? "text-brand-700" : "text-muted"}>{row.status ? "مفعّل" : "موقوف"}</span>
+            </div>
+          </li>
+        ))}
+        {data && data.rows.length === 0 ? (
+          <li className="rounded-[var(--radius-card)] border border-line bg-surface px-4 py-8 text-center text-sm text-muted">مفيش منتجات مطابقة.</li>
+        ) : null}
+      </ul>
+
+      <div className="hidden overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface md:block">
         <table className="w-full min-w-[680px] text-sm">
           <thead className="bg-canvas text-xs text-muted">
             <tr>

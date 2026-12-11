@@ -60,7 +60,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-ink">منتج #{product.id}</h1>
+          <h1 className="text-xl font-semibold text-ink">تعديل منتج {product.id}</h1>
           <p className="mt-1 text-sm text-muted">آخر تعديل بيلمس بيانات المنتج نفسه بس (الاسم، الوصف، السعر، المخزون، الحالة، الأقسام).</p>
         </div>
         <Link href="/admin/products" className="text-sm text-brand-700 hover:underline">رجوع للمنتجات</Link>

@@ -59,22 +59,27 @@ export function ProductForm({
         مفعّل في المتجر
       </label>
 
-      <label className="block text-sm sm:col-span-2">
-        <span className="text-ink-soft">الأقسام (اختيار متعدد بـCtrl)</span>
-        <select
-          name="categoryIds"
-          multiple
-          defaultValue={defaults.categoryIds.map(String)}
-          size={6}
-          className="mt-1 w-full rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2"
-        >
+      <fieldset className="block text-sm sm:col-span-2">
+        <legend className="text-ink-soft">الأقسام</legend>
+        <div className="mt-1 grid gap-1 rounded-[var(--radius-card)] border border-line bg-surface p-2 sm:grid-cols-2">
+          {categories.length === 0 ? <p className="px-1 py-2 text-sm text-muted">مفيش أقسام.</p> : null}
           {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name || `#${category.id}`}
-            </option>
+            <label key={category.id} className="flex items-center gap-2 rounded-[8px] px-2 py-1.5 text-ink hover:bg-canvas">
+              <input
+                type="checkbox"
+                name="categoryIds"
+                value={category.id}
+                defaultChecked={defaults.categoryIds.includes(category.id)}
+                className="size-4"
+              />
+              <span className={category.parentId ? "text-ink-soft" : "text-ink"}>
+                {category.parentId ? "— " : ""}
+                {category.name || `قسم ${category.id}`}
+              </span>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </fieldset>
 
       <div className="flex items-center gap-3 sm:col-span-2">
         <button type="submit" className="rounded-[var(--radius-card)] bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800">
