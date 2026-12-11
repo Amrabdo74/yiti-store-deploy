@@ -17,7 +17,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const discount = product.compareAt ? discountPercent(product.price, product.compareAt) : null;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface transition-colors hover:border-line-strong">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface transition-colors hover:border-line-strong">
       <Link
         href={`/product/${product.id}`}
         className="relative block aspect-[4/5] overflow-hidden bg-canvas"
@@ -49,7 +49,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             {product.manufacturer}
           </Badge>
         ) : null}
-        <h3 className="line-clamp-2 text-sm font-medium leading-6 text-ink">
+        {/* Two lines reserved, so a short title leaves the price where it is
+            on every card in the row. */}
+        <h3 className="line-clamp-2 min-h-12 text-sm font-medium leading-6 text-ink">
           <Link href={`/product/${product.id}`} className="hover:text-brand-800">
             {product.name}
           </Link>

@@ -24,10 +24,10 @@ export function CategoryStrip({
       {tiles.map((tile) => {
         const image = productImageUrl(tile.image);
         return (
-          <li key={tile.id}>
+          <li key={tile.id} className="h-full">
             <Link
               href={`/category/${tile.id}`}
-              className="group flex flex-col items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface p-3 text-center transition-colors hover:border-line-strong"
+              className="group flex h-full flex-col items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface p-3 text-center transition-colors hover:border-line-strong"
             >
               <span className="relative block aspect-square w-full overflow-hidden rounded-[var(--radius-control)] bg-canvas">
                 {/* A missing path, or one the image host no longer serves, shows the logo. */}
@@ -36,7 +36,9 @@ export function CategoryStrip({
                   className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               </span>
-              <span className="line-clamp-2 text-xs font-medium text-ink-soft group-hover:text-brand-800">
+              {/* Two lines of space, always: a one-line name must not make its
+                  tile shorter than its neighbours. */}
+              <span className="line-clamp-2 flex min-h-8 items-start justify-center text-xs font-medium leading-4 text-ink-soft group-hover:text-brand-800">
                 {tile.name}
               </span>
             </Link>
