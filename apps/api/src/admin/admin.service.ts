@@ -6,6 +6,7 @@ import { parseWith } from "../common/zod";
 import { hashOcPassword, makeSalt, verifyOcPassword } from "../auth/password";
 import { createAdminToken, readAdminToken } from "../auth/token";
 import { LanguageService } from "../catalog/language.service";
+import { setOrderStatus } from "../queries/orders";
 import {
   countAdmins,
   createAdmin,
@@ -14,6 +15,9 @@ import {
   getOrder,
   listOrders,
   listProducts,
+  listStatuses,
+  orderExists,
+  statusExists,
 } from "../queries/admin";
 
 const setupSchema = z.object({
@@ -22,6 +26,12 @@ const setupSchema = z.object({
   firstname: z.string().trim().min(2).max(32),
   lastname: z.string().trim().min(1).max(32),
   email: z.string().trim().max(96),
+});
+
+const changeStatusSchema = z.object({
+  statusId: z.number().int().positive(),
+  comment: z.string().max(500).default(""),
+  notify: z.boolean().default(false),
 });
 
 const loginSchema = z.object({
@@ -104,6 +114,35 @@ export class AdminService {
     const order = await getOrder(orderId, language.id);
     if (!order) throw apiError(404, "not_found", "الطلب مش موجود.");
     return order;
+  }
+
+  async statuses(token: string | undefined) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    return listStatuses(language.id);
+  }
+
+  /**
+   * Moves an order to another status. The status id has to name a row in the
+   * store's own table, so a mistyped id cannot write a status nobody defined,
+   * and the change goes through setOrderStatus, which records the history row
+   * and gives the stock back when the order is cancelled.
+   */
+  async changeStatus(token: string | undefined, orderId: number, body: unknown) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "تغيير الطلبات متوقف في البيئة دي.");
+    }
+    const input = parseWith(changeStatusSchema, body);
+    const language = await this.language.resolve();
+    if (!(await statusExists(input.statusId, language.id))) {
+      throw apiError(400, "unknown_status", "الحالة المطلوبة مش معرّفة في المتجر.");
+    }
+    if (!(await orderExists(orderId))) {
+      throw apiError(404, "not_found", "الطلب مش موجود.");
+    }
+    await setOrderStatus(orderId, input.statusId, input.comment.trim(), input.notify);
+    return { ok: true, orderId, statusId: input.statusId };
   }
 
   async products(token: string | undefined, query: { q?: string; page?: string }) {

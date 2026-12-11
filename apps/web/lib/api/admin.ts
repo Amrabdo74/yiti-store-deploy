@@ -82,3 +82,18 @@ export async function adminProducts(query: { q?: string; page?: number }) {
     query: { q: query.q, page: query.page },
   });
 }
+
+export async function adminStatuses() {
+  return apiFetch<{ id: number; name: string }[]>("/api/admin/statuses", { token: await adminToken() });
+}
+
+export async function adminChangeStatus(
+  orderId: number,
+  body: { statusId: number; comment: string; notify: boolean },
+) {
+  return apiFetch<{ ok: boolean; orderId: number; statusId: number }>(`/api/admin/orders/${orderId}/status`, {
+    method: "POST",
+    body,
+    token: await adminToken(),
+  });
+}

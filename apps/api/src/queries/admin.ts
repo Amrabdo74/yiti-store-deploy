@@ -317,3 +317,28 @@ export async function listProducts(params: {
     })),
   };
 }
+
+/** The statuses the store defines, for the admin's status picker. */
+export async function listStatuses(languageId: number): Promise<{ id: number; name: string }[]> {
+  const rows = await db.orderStatus.findMany({
+    where: { language_id: languageId },
+    select: { order_status_id: true, name: true },
+    orderBy: { order_status_id: "asc" },
+  });
+  return rows.map((row) => ({ id: row.order_status_id, name: row.name }));
+}
+
+/** True when this status id names a real row: the admin must not write a guess. */
+export async function statusExists(statusId: number, languageId: number): Promise<boolean> {
+  const row = await db.orderStatus.findFirst({
+    where: { order_status_id: statusId, language_id: languageId },
+    select: { order_status_id: true },
+  });
+  return row !== null;
+}
+
+/** True when the order exists (a status change must not invent one). */
+export async function orderExists(orderId: number): Promise<boolean> {
+  const row = await db.order.findUnique({ where: { order_id: orderId }, select: { order_id: true } });
+  return row !== null;
+}

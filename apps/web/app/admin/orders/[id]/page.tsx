@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { adminOrder, adminState } from "@/lib/api/admin";
+import { adminChangeStatus, adminOrder, adminState, adminStatuses } from "@/lib/api/admin";
 
 export const metadata: Metadata = { title: "تفاصيل الطلب" };
 export const instant = false;
@@ -24,12 +24,35 @@ export default async function AdminOrderPage({ params }: Props) {
   if (!Number.isInteger(orderId) || orderId <= 0) notFound();
 
   let order: Awaited<ReturnType<typeof adminOrder>> | null = null;
+  let statuses: { id: number; name: string }[] = [];
   try {
-    order = await adminOrder(orderId);
+    [order, statuses] = await Promise.all([adminOrder(orderId), adminStatuses()]);
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) notFound();
     if (error instanceof ApiError && error.status === 401) redirect("/admin/login");
     throw error;
+  }
+
+  async function changeStatus(formData: FormData) {
+    "use server";
+    const statusId = Number(formData.get("statusId") ?? "0");
+    const comment = String(formData.get("comment") ?? "");
+    const notify = formData.get("notify") === "on";
+    if (!Number.isInteger(statusId) || statusId <= 0) {
+      redirect(`/admin/orders/${orderId}?error=status`);
+    }
+    try {
+      await adminChangeStatus(orderId, { statusId, comment, notify });
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 400) {
+        redirect(`/admin/orders/${orderId}?error=status`);
+      }
+      if (failure instanceof ApiError && failure.status === 403) {
+        redirect(`/admin/orders/${orderId}?error=writes`);
+      }
+      throw failure;
+    }
+    redirect(`/admin/orders/${orderId}?saved=1`);
   }
 
   return (
@@ -106,6 +129,37 @@ export default async function AdminOrderPage({ params }: Props) {
           )}
         </section>
       </div>
+
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="text-sm font-semibold text-ink">تغيير الحالة</h2>
+        <p className="mt-1 text-xs text-muted">
+          كل تغيير بيتسجل في سجل الحالات، وإلغاء الطلب بيرجّع الكميات للمخزون.
+        </p>
+        <form action={changeStatus} className="mt-3 grid gap-3 sm:grid-cols-[220px_1fr_auto] sm:items-end">
+          <label className="block text-sm">
+            <span className="text-ink-soft">الحالة</span>
+            <select name="statusId" required defaultValue="" className="mt-1 w-full rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2">
+              <option value="" disabled>اختر الحالة</option>
+              {statuses.map((status) => (
+                <option key={status.id} value={status.id}>{status.name}</option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm">
+            <span className="text-ink-soft">ملاحظة (اختياري)</span>
+            <input name="comment" maxLength={500} className="mt-1 w-full rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2" />
+          </label>
+          <div className="flex items-center gap-3 pb-1">
+            <label className="flex items-center gap-2 text-sm text-ink-soft">
+              <input type="checkbox" name="notify" className="size-4" />
+              إشعار العميل
+            </label>
+            <button type="submit" className="rounded-[var(--radius-card)] bg-brand-700 px-4 py-2 text-sm font-medium text-white hover:bg-brand-800">
+              حفظ
+            </button>
+          </div>
+        </form>
+      </section>
 
       <p className="text-sm">
         <Link href="/admin/orders" className="text-brand-700 hover:underline">رجوع لكل الطلبات</Link>
