@@ -8,6 +8,18 @@ import type { Locale } from "./config";
  * which keeps a half-translated screen honest instead of blank.
  */
 const en: Record<string, string> = {
+  "مفيش حساب؟": "No account yet?",
+  "إنشاء حساب": "Create an account",
+  "عندك حساب؟": "Already have an account?",
+  "ادخل بنفس البريد وكلمة السر بتاعت حسابك في المتجر.": "Sign in with the email and password of your store account.",
+  "حساب واحد بيتابع بيه طلباتك وعناوينك.": "One account that keeps your orders and addresses together.",
+  "كل الماركات المسجّلة في المتجر.": "Every brand registered in the store.",
+  "الماركات": "Brands",
+  "مفيش ماركات": "No brands",
+  "جدول الماركات فاضي في الداتابيز.": "The brands table is empty.",
+  "الصفحات": "Pages",
+  "الصفحة مش موجودة": "Page not found",
+  "الرابط اللي فتحته مش موجود، أو المنتج/القسم اتشال من المتجر.": "This link does not exist, or the product or category was removed from the store.",
   "إتمام الطلب": "Checkout",
   "ضيف منتجات للسلة الأول، وبعدين تقدر تكمل الطلب.": "Add products to the cart first, then you can place the order.",
   "الاسم الكامل": "Full name",

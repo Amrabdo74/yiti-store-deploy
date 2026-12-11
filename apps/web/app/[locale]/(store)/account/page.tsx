@@ -11,11 +11,15 @@ import { getSessionCustomerId } from "@/lib/session";
 import { logFailure } from "@/lib/log";
 import { formatDate } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
+import { getLocale } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n/dictionaries";
 import { OrderTable } from "@/components/store/order-table";
 import { getCustomerProfile, listOrdersForCustomer } from "@/lib/api/customers";
 import type { CustomerProfile, OrderSummary } from "@yiti/shared";
 
-export const metadata: Metadata = { title: "حسابي" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: translate(await getLocale(), "حسابي") };
+}
 
 // Personalised page: it reads the session cookie and must render per request.
 export const instant = false;

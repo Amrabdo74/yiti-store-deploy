@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { translator, type Translate } from "@/lib/i18n/dictionaries";
+import { normalizeLocale } from "@/lib/i18n/config";
 import { LocaleLink } from "@/lib/i18n/link";
 import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/store/breadcrumbs";
@@ -11,25 +13,26 @@ import { listManufacturers } from "@/lib/api/manufacturers";
 
 export const metadata: Metadata = { title: "Find Your Favorite Brand" };
 
-export default function BrandsPage() {
+export default async function BrandsPage({ params }: { params: Promise<{ locale: string }> }) {
+  const t = translator(normalizeLocale((await params).locale));
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
-      <Breadcrumbs items={[{ label: "الرئيسية", href: "/" }, { label: "Brands" }]} />
+      <Breadcrumbs items={[{ label: t("الرئيسية"), href: "/" }, { label: "Brands" }]} />
       <header className="mt-5 space-y-2 border-b border-line pb-6">
         <h1 className="text-2xl font-semibold text-ink sm:text-3xl">Find Your Favorite Brand</h1>
-        <p className="text-sm text-muted">كل الماركات المسجّلة في المتجر.</p>
+        <p className="text-sm text-muted">{t("كل الماركات المسجّلة في المتجر.")}</p>
       </header>
 
       <div className="mt-8">
         <Suspense fallback={<BrandsSkeleton />}>
-          <BrandsSection />
+          <BrandsSection t={t} />
         </Suspense>
       </div>
     </div>
   );
 }
 
-async function BrandsSection() {
+async function BrandsSection({ t }: { t: Translate }) {
   const state = await loadStoreData<ManufacturerSummary[]>(
     "brands",
     async ({ lang }): Promise<LoadState<ManufacturerSummary[]>> => {
@@ -43,9 +46,9 @@ async function BrandsSection() {
   return (
     <>
         {brands === null ? (
-          <DataUnavailable section="الماركات" />
+          <DataUnavailable section={t("الماركات")} />
         ) : brands.length === 0 ? (
-          <EmptyState title="مفيش ماركات" description="جدول الماركات فاضي في الداتابيز." />
+          <EmptyState title={t("مفيش ماركات")} description={t("جدول الماركات فاضي في الداتابيز.")} />
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {brands.map((brand) => (
