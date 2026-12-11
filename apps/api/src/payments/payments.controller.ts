@@ -1,13 +1,14 @@
-import { Controller, Get, Post, Body, Query, UseGuards } from "@nestjs/common";
+import { Controller, Get, Headers, Post, Body, Query, UseGuards } from "@nestjs/common";
 import { z } from "zod";
 import { apiError } from "../common/errors";
 import { logFailure } from "../common/log";
+import { readAdminToken } from "../auth/token";
 import { num, str } from "../common/query";
 import { parseWith } from "../common/zod";
 import { CurrentCustomer, OptionalSessionGuard } from "../auth/session.guard";
 import { readOrderToken } from "./order-token";
-import { getOrderForPayment, getOrderLines, releaseOrderStock, setOrderStatus } from "../queries/orders";
-import { createThawaniSession, fetchThawaniSession, getThawaniConfig } from "./thawani";
+import { deleteOrder, getOrderForPayment, getOrderLines, releaseOrderStock, setOrderStatus } from "../queries/orders";
+import { createThawaniSession, fetchThawaniSession, getThawaniConfig, paymentFailures } from "./thawani";
 
 const sessionBody = z.object({
   orderId: z.number().int().positive(),
@@ -64,7 +65,13 @@ export class PaymentsController {
    */
   @Post("session")
   @UseGuards(OptionalSessionGuard)
-  async create(@Body() body: unknown, @CurrentCustomer() customerId: number | null) {
+  async create(
+    @Body() body: unknown,
+    @CurrentCustomer() customerId: number | null,
+    @Headers("origin") originHeader?: string,
+    @Headers("x-forwarded-host") forwardedHost?: string,
+    @Headers("x-forwarded-proto") forwardedProto?: string,
+  ) {
     // Ownership is settled before anything else, so the answer never depends on
     // whether payments happen to be switched on.
     const { orderId, token } = parseWith(sessionBody, body);
@@ -84,7 +91,11 @@ export class PaymentsController {
     const config = await getThawaniConfig();
     if (!config.enabled || config.secretKey === "") throw this.disabled();
 
-    const origin = process.env.PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
+    // The gateway needs absolute https addresses it can send the shopper back
+    // to, and the host panel cannot hold another environment variable, so the
+    // storefront's own address is taken from the request that started the
+    // payment, then from the configured one, then from the known host.
+    const origin = storefrontOrigin(originHeader, forwardedHost, forwardedProto);
     const lines = await getOrderLines(order.id);
     try {
       const session = await createThawaniSession(
@@ -100,8 +111,67 @@ export class PaymentsController {
       return { orderId: order.id, payUrl: session.payUrl };
     } catch (error) {
       logFailure("thawani:session", error);
-      throw apiError(502, "payment_unavailable", "تعذّر بدء الدفع. جرّب تاني.");
+      // The order was written before the gateway was asked, and an unpaid order
+      // that nobody can pay is worse than no order: it is removed here, with
+      // its stock returned, so the shopper is not left with a phantom order.
+      await releaseOrderStock(order.id).catch(() => undefined);
+      await deleteOrder(order.id).catch(() => undefined);
+      throw apiError(502, "payment_unavailable", "تعذّر بدء الدفع بالبطاقة، ومفيش طلب اتسجل. جرّب تاني.");
     }
+  }
+
+  /**
+   * The last refusals from the gateway, for the dashboard.
+   *
+   * It carries the gateway's own words about why a session was refused, which
+   * is the only way to tell a bad key from a bad body or a rejected url.
+   */
+  @Get("failures")
+  failures(@Headers("authorization") authorization?: string) {
+    const token = authorization?.startsWith("Bearer ") ? authorization.slice(7).trim() : undefined;
+    if (readAdminToken(token) === null) throw apiError(401, "unauthenticated", "سجّل الدخول.");
+    return { count: paymentFailures().length, failures: paymentFailures() };
+  }
+
+  /**
+   * Asks the gateway for a throwaway session and returns its answer verbatim.
+   *
+   * This is the only way to see why a session is refused without placing an
+   * order: the keys never leave the server, the request is the same shape the
+   * checkout sends, and the session it creates is never paid. Nothing is
+   * written to the store.
+   */
+  @Post("probe")
+  async probe(
+    @Headers("authorization") authorization?: string,
+    @Headers("origin") originHeader?: string,
+  ) {
+    const token = authorization?.startsWith("Bearer ") ? authorization.slice(7).trim() : undefined;
+    if (readAdminToken(token) === null) throw apiError(401, "unauthenticated", "سجّل الدخول.");
+
+    const config = await getThawaniConfig();
+    const origin = storefrontOrigin(originHeader, undefined, undefined);
+    const body = {
+      client_reference_id: "probe_1",
+      products: [{ name: "Probe", quantity: 1, unit_amount: 100 }],
+      success_url: `${origin}/api/payments/thawani/callback?session_id={session_id}&order_id=0`,
+      cancel_url: `${origin}/checkout/failure`,
+      metadata: { probe: true },
+    };
+
+    const response = await fetch(`${config.baseUrl}/api/v1/checkout/session`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "thawani-api-key": config.secretKey },
+      body: JSON.stringify(body),
+    });
+    const raw = await response.text();
+    return {
+      baseUrl: config.baseUrl,
+      mode: config.mode,
+      sent: { ...body, products: body.products },
+      status: response.status,
+      response: raw.slice(0, 1200),
+    };
   }
 
   @Get("callback")
@@ -140,4 +210,27 @@ export class PaymentsController {
     await setOrderStatus(orderId, config.paidStatusId, `Payment made with Thawani, session ${sessionId}`, false);
     return { orderId, paid: true };
   }
+}
+
+/**
+ * The storefront's public address.
+ *
+ * A request that carries its own origin is the best answer; otherwise the
+ * configured address, otherwise the host the store is published on today. It is
+ * always absolute and always https, because the gateway refuses anything else.
+ */
+function storefrontOrigin(
+  originHeader?: string,
+  forwardedHost?: string,
+  forwardedProto?: string,
+): string {
+  const configured = (process.env.PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
+  const header = (originHeader ?? "").trim().replace(/\/+$/, "");
+  if (/^https?:\/\//i.test(header)) return header.replace(/^http:/i, "https:");
+  if (configured) return configured;
+  if (forwardedHost) {
+    const proto = (forwardedProto ?? "https").split(",")[0].trim();
+    return `${proto}://${forwardedHost.split(",")[0].trim()}`;
+  }
+  return "https://evident-lightpink-goldfinch-67.hostingersite.com";
 }

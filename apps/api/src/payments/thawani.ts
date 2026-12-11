@@ -94,6 +94,62 @@ export async function getThawaniConfig(): Promise<ThawaniConfig> {
 
 export type CreatedSession = { sessionId: string; payUrl: string };
 
+/**
+ * A refused session, with everything the gateway said.
+ *
+ * The message alone ("HTTP 400") tells nobody why a payment cannot start, so
+ * the status, the gateway's own code and description, the reference we sent and
+ * the amount are kept together and written to the log as one line. Nothing
+ * secret goes in: no key, no card, no customer contact.
+ */
+export class ThawaniSessionError extends Error {
+  constructor(
+    message: string,
+    readonly detail: {
+      status: number;
+      code: number | null;
+      description: string;
+      reference: string;
+      amountBaisa: number;
+      body: string;
+    },
+  ) {
+    super(message);
+    this.name = "ThawaniSessionError";
+  }
+}
+
+/**
+ * The last failures, for the dashboard.
+ *
+ * The host's own log is not readable from here, so the last few refusals are
+ * kept in memory as well and served to a signed-in admin. A restart clears
+ * them, which is the point: they are a diagnostic, not a record.
+ */
+export type PaymentFailure = {
+  at: string;
+  status: number;
+  code: number | null;
+  description: string;
+  reference: string;
+  amountBaisa: number;
+  baseUrl: string;
+  body: string;
+};
+
+const recentFailures: PaymentFailure[] = [];
+
+export function recordPaymentFailure(failure: PaymentFailure): void {
+  recentFailures.unshift(failure);
+  if (recentFailures.length > 20) recentFailures.length = 20;
+  // One line, no secrets: what was sent and what came back.
+  console.log(`[thawani:session:failed] ${JSON.stringify(failure)}`);
+}
+
+export function paymentFailures(): PaymentFailure[] {
+  return recentFailures;
+}
+
 export type ThawaniLine = { name: string; quantity: number; unitAmountBaisa: number };
 
 /**
@@ -136,13 +192,30 @@ export async function createThawaniSession(
     body: JSON.stringify(body),
   });
 
-  const payload = (await response.json().catch(() => null)) as
-    | { code?: number; data?: { session_id?: string } }
-    | null;
+  const raw = await response.text().catch(() => "");
+  const payload = ((): { code?: number; description?: string; data?: { session_id?: string } } | null => {
+    try {
+      return JSON.parse(raw) as { code?: number; description?: string; data?: { session_id?: string } };
+    } catch {
+      return null;
+    }
+  })();
 
   const sessionId = payload?.data?.session_id;
   if (!response.ok || payload?.code !== 2004 || !sessionId) {
-    throw new Error(`thawani session failed: HTTP ${response.status} code ${payload?.code ?? "?"}`);
+    const detail = {
+      status: response.status,
+      code: typeof payload?.code === "number" ? payload.code : null,
+      description: String(payload?.description ?? "").slice(0, 200),
+      reference: body.client_reference_id,
+      amountBaisa: Math.round(order.total * 1000),
+      body: raw.slice(0, 600),
+    };
+    recordPaymentFailure({ at: new Date().toISOString(), ...detail, baseUrl: config.baseUrl });
+    throw new ThawaniSessionError(
+      `thawani session failed: HTTP ${detail.status} code ${detail.code ?? "?"} ${detail.description}`.trim(),
+      detail,
+    );
   }
 
   return {

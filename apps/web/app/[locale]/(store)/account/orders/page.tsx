@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { translator } from "@/lib/i18n/dictionaries";
+import { normalizeLocale } from "@/lib/i18n/config";
 import { LocaleLink } from "@/lib/i18n/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -12,19 +14,23 @@ import { logFailure } from "@/lib/log";
 import { listOrdersForCustomer } from "@/lib/api/customers";
 import type { OrderSummary } from "@yiti/shared";
 
-export const metadata: Metadata = { title: "طلباتي" };
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const t = translator(normalizeLocale((await params).locale));
+  return { title: t("طلباتي") };
+}
 
 // Personalised page: it reads the session cookie and must render per request.
 export const instant = false;
 
-export default async function OrdersPage() {
+export default async function OrdersPage({ params }: { params: Promise<{ locale: string }> }) {
+  const t = translator(normalizeLocale((await params).locale));
   const customerId = await getSessionCustomerId();
   if (customerId === null) redirect("/account/login");
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-10">
-      <h1 className="text-2xl font-semibold text-ink">طلباتي</h1>
-      <p className="mt-1 text-sm text-muted">كل الطلبات المسجّلة على حسابك.</p>
+      <h1 className="text-2xl font-semibold text-ink">{t("طلباتي")}</h1>
+      <p className="mt-1 text-sm text-muted">{t("كل الطلبات المسجّلة على حسابك.")}</p>
 
       <div className="mt-6">
         <Suspense fallback={<Skeleton className="h-40 w-full rounded-[var(--radius-card)]" />}>

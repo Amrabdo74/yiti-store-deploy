@@ -234,7 +234,7 @@ export async function ProductView({
             ))}
           </ul>
         )}
-        <ReviewForm productId={product.id} />
+        <ReviewForm productId={product.id} locale={locale} />
       </section>
 
       {related.length > 0 ? (

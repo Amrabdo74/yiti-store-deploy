@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useT } from "@/lib/i18n/context";
+import { translate } from "@/lib/i18n/dictionaries";
+import type { Locale } from "@/lib/i18n/config";
 
 /**
  * Writes a product review.
@@ -11,8 +12,13 @@ import { useT } from "@/lib/i18n/context";
  * The review is stored unapproved, so the form says so instead of pretending it
  * appeared. A signed-out shopper may still review, because the store allows it.
  */
-export function ReviewForm({ productId }: { productId: number }) {
-  const t = useT();
+/**
+ * The language is handed in by the page rather than read from context: this
+ * form is rendered inside a streamed shell, where the context still holds the
+ * default language and an English page came out in Arabic.
+ */
+export function ReviewForm({ productId, locale }: { productId: number; locale: Locale }) {
+  const t = (source: string) => translate(locale, source);
   const [author, setAuthor] = useState("");
   const [rating, setRating] = useState("5");
   const [text, setText] = useState("");
