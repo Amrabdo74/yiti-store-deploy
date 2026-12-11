@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { db } from "../common/db";
 import { toNumber } from "./money";
 
@@ -198,7 +199,10 @@ export type StorePage = StoreListing & {
  * PurpleTree keeps every shop it ever created, including closed ones and shops
  * whose seller was removed, so a public page filters on both switches.
  */
-const publishedStore = { store_status: true, is_removed: false } as const;
+const publishedStore: Prisma.PurpletreeVendorStoresWhereInput = {
+  store_status: true,
+  is_removed: false,
+};
 
 function timeLabel(value: Date): string {
   return value.toISOString().slice(11, 16);
@@ -301,7 +305,15 @@ export async function getPublicStore(id: number): Promise<StorePage | null> {
       orderBy: { day_id: "asc" },
       select: { day_name: true, open_time: true, close_time: true },
     }),
-    db.purpletreeVendorProducts.count({ where: { seller_id: row.seller_id, is_approved: true } }),
+    // The same rules the listing applies, so the count on the page matches the
+    // products it shows: approved, still enabled, and in the storefront's store.
+    db.purpletreeVendorProducts.count({
+      where: {
+        seller_id: row.seller_id,
+        is_approved: true,
+        product: { status: true, productToStores: { some: { store_id: 0 } } },
+      },
+    }),
   ]);
 
   return {

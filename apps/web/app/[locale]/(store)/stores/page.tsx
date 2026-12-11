@@ -28,11 +28,20 @@ export async function generateMetadata({
 }
 
 /** Every published shop, the same list the old store's SHOW STORES menu opened. */
-export default async function StoresPage({ params }: { params: Promise<{ locale: string }> }) {
+type Props = {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ page?: string }>;
+};
+
+const PER_PAGE = 24;
+
+export default async function StoresPage({ params, searchParams }: Props) {
   const t = translator(normalizeLocale((await params).locale));
+  const { page: rawPage } = await searchParams;
+  const page = Math.max(1, Number(rawPage ?? "1") || 1);
 
   const state = await loadStoreData<{ items: StoreListing[]; total: number }>("stores", async () => {
-    const stores = await listStores({ perPage: 48 });
+    const stores = await listStores({ page, perPage: PER_PAGE });
     return stores.items.length > 0 ? { status: "ready", data: stores } : { status: "empty" };
   });
 
@@ -59,6 +68,7 @@ export default async function StoresPage({ params }: { params: Promise<{ locale:
   }
 
   const { items, total } = state.data;
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
 
   return (
     <div className={`${SECTION} py-6 sm:py-10`}>
@@ -97,6 +107,34 @@ export default async function StoresPage({ params }: { params: Promise<{ locale:
           );
         })}
       </ul>
+
+      {pages > 1 ? (
+        <nav className="mt-8 flex items-center justify-between text-sm" aria-label={t("تصفح المتاجر")}>
+          {page > 1 ? (
+            <LocaleLink
+              href={`/stores?page=${page - 1}`}
+              className="rounded-[var(--radius-control)] border border-line px-4 py-2 text-ink-soft hover:border-brand-200 hover:bg-brand-50"
+            >
+              {t("السابق")}
+            </LocaleLink>
+          ) : (
+            <span />
+          )}
+          <span className="text-xs text-muted">
+            {t("صفحة")} {page} {t("من")} {pages}
+          </span>
+          {page < pages ? (
+            <LocaleLink
+              href={`/stores?page=${page + 1}`}
+              className="rounded-[var(--radius-control)] border border-line px-4 py-2 text-ink-soft hover:border-brand-200 hover:bg-brand-50"
+            >
+              {t("التالي")}
+            </LocaleLink>
+          ) : (
+            <span />
+          )}
+        </nav>
+      ) : null}
     </div>
   );
 }
