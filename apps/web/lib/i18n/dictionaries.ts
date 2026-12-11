@@ -8,6 +8,17 @@ import type { Locale } from "./config";
  * which keeps a half-translated screen honest instead of blank.
  */
 const en: Record<string, string> = {
+  "السلة فاضية": "Your cart is empty",
+  "مفيش منتجات في السلة لحد الآن.": "No products in the cart yet.",
+  "تصفّح المنتجات": "Browse products",
+  "قطعة": "items",
+  "إزالة": "Remove",
+  "ملخص الطلب": "Order summary",
+  "الإجمالي الفرعي": "Subtotal",
+  "الإجمالي": "Total",
+  "متابعة الدفع": "Continue to checkout",
+  "متابعة التصفح": "Continue shopping",
+  "كود:": "Code:",
   "أراء العملاء عنا": "What our customers say",
   "هدفنا الوحيد هو توفير الراحه لعملائنا وتجاوز توقعاتهم وفيما يلي بعض تعليقات عملائنا اذا كان لديك ملاحظات اضافية لا تترد في الاتصال بنا":
     "Our only goal is to make shopping comfortable and beat expectations. Here is what some of our customers said; if you have more feedback, do not hesitate to contact us.",

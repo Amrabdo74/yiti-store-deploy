@@ -5,11 +5,13 @@ import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/store/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/components/store/cart-provider";
+import { useT } from "@/lib/i18n/context";
 import { MAX_QUANTITY, clampQuantity } from "@yiti/shared";
 import { formatPrice } from "@/lib/format";
 import { productImageUrl } from "@/lib/images";
 
 export default function CartPage() {
+  const t = useT();
   const { items, totals, ready, setQuantity, remove } = useCart();
 
   if (!ready) {
@@ -24,14 +26,14 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <div className="mx-auto w-full max-w-4xl px-4 py-10">
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">السلة</h1>
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("السلة")}</h1>
         <div className="mt-6">
           <EmptyState
-            title="السلة فاضية"
-            description="مفيش منتجات في السلة لحد الآن."
+            title={t("السلة فاضية")}
+            description={t("مفيش منتجات في السلة لحد الآن.")}
             action={
               <LocaleLink href="/products" className={buttonClasses({ variant: "outline", size: "sm" })}>
-                تصفّح المنتجات
+                {t("تصفّح المنتجات")}
               </LocaleLink>
             }
           />
@@ -42,9 +44,9 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
-      <h1 className="text-2xl font-semibold text-ink sm:text-3xl">السلة</h1>
+      <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("السلة")}</h1>
       <p className="mt-1 text-sm text-muted">
-        {totals.lineCount} منتج · {totals.itemCount} قطعة
+        {totals.lineCount} {t("منتج")} · {totals.itemCount} {t("قطعة")}
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -74,14 +76,14 @@ export default function CartPage() {
                   >
                     {item.name}
                   </LocaleLink>
-                  {item.model ? <p className="mt-0.5 text-xs text-muted">كود: {item.model}</p> : null}
+                  {item.model ? <p className="mt-0.5 text-xs text-muted">{t("كود:")} {item.model}</p> : null}
                   <p className="mt-1 text-sm text-ink-soft">{formatPrice(item.price)}</p>
 
                   <div className="mt-2 flex flex-wrap items-center gap-3">
                     <div className="flex items-center rounded-[var(--radius-control)] border border-line-strong">
                       <button
                         type="button"
-                        aria-label="تقليل الكمية"
+                        aria-label={t("تقليل الكمية")}
                         onClick={() => setQuantity(item.productId, clampQuantity(item.quantity - 1))}
                         disabled={item.quantity <= 1}
                         className="h-9 w-9 text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
@@ -91,7 +93,7 @@ export default function CartPage() {
                       <span className="w-8 text-center text-sm">{item.quantity}</span>
                       <button
                         type="button"
-                        aria-label="زيادة الكمية"
+                        aria-label={t("زيادة الكمية")}
                         onClick={() => setQuantity(item.productId, clampQuantity(item.quantity + 1))}
                         disabled={item.quantity >= MAX_QUANTITY}
                         className="h-9 w-9 text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
@@ -105,7 +107,7 @@ export default function CartPage() {
                       onClick={() => remove(item.productId)}
                       className="text-xs text-muted underline-offset-4 hover:text-accent-600 hover:underline"
                     >
-                      إزالة
+                      {t("إزالة")}
                     </button>
 
                     <span className="ms-auto text-sm font-semibold text-brand-800">
@@ -119,25 +121,25 @@ export default function CartPage() {
         </ul>
 
         <aside className="h-fit rounded-[var(--radius-card)] border border-line bg-surface p-5">
-          <h2 className="text-sm font-semibold text-ink">ملخص الطلب</h2>
+          <h2 className="text-sm font-semibold text-ink">{t("ملخص الطلب")}</h2>
           <dl className="mt-4 space-y-2 text-sm">
             <div className="flex items-center justify-between">
-              <dt className="text-muted">الإجمالي الفرعي</dt>
+              <dt className="text-muted">{t("الإجمالي الفرعي")}</dt>
               <dd className="text-ink-soft">{formatPrice(totals.subtotal)}</dd>
             </div>
             <div className="flex items-center justify-between border-t border-line pt-2 text-base">
-              <dt className="font-semibold text-ink">الإجمالي</dt>
+              <dt className="font-semibold text-ink">{t("الإجمالي")}</dt>
               <dd className="font-semibold text-brand-800">{formatPrice(totals.subtotal)}</dd>
             </div>
           </dl>
           <LocaleLink href="/checkout" className={buttonClasses({ size: "lg", className: "mt-5 w-full" })}>
-            متابعة الدفع
+            {t("متابعة الدفع")}
           </LocaleLink>
           <LocaleLink
             href="/products"
             className="mt-3 block text-center text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
           >
-            متابعة التصفح
+            {t("متابعة التصفح")}
           </LocaleLink>
         </aside>
       </div>
