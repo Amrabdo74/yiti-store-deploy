@@ -14,25 +14,26 @@ function Count({ value }: { value: number }) {
 }
 
 /**
- * Wishlist and compare links for the store header.
+ * One saved list as a header icon with its count.
  *
- * Both sit beside the cart and carry their own count, drawn the same way, so the
- * header reads as one row of the same kind of thing.
+ * The narrow bar shows the wishlist and the compare list on either side of the
+ * logo, so each is its own link rather than the pair this file used to draw.
  */
-export function SavedLinks({ variant }: { variant: "desktop" | "mobile" }) {
+export function SavedLink({ kind }: { kind: "wishlist" | "compare" }) {
   const t = useT();
   const { wishlist, compare, ready } = useSaved();
-  const base = "relative flex items-center rounded-[var(--radius-control)] px-2 py-2 text-white/85 transition-colors hover:bg-white/10 hover:text-white";
+  const value = kind === "wishlist" ? wishlist.length : compare.length;
+  const label = kind === "wishlist" ? t("المفضلة") : t("مقارنة المنتجات");
 
   return (
-    <div className="flex items-center gap-1">
-      <LocaleLink
-        href="/wishlist"
-        className={base}
-        aria-label={ready ? `${t("المفضلة")}، ${wishlist.length}` : t("المفضلة")}
-        title={t("المفضلة")}
-      >
-        <span className="relative inline-flex">
+    <LocaleLink
+      href={kind === "wishlist" ? "/wishlist" : "/compare"}
+      className="relative flex items-center rounded-[var(--radius-control)] px-2 py-2 text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+      aria-label={ready ? `${label}، ${value}` : label}
+      title={label}
+    >
+      <span className="relative inline-flex">
+        {kind === "wishlist" ? (
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
             <path
               d="M10 16.5S3.5 12.7 3.5 8.4A3.4 3.4 0 0110 6.6a3.4 3.4 0 016.5 1.8c0 4.3-6.5 8.1-6.5 8.1z"
@@ -41,31 +42,24 @@ export function SavedLinks({ variant }: { variant: "desktop" | "mobile" }) {
               strokeLinejoin="round"
             />
           </svg>
-          {ready ? <Count value={wishlist.length} /> : null}
-        </span>
-      </LocaleLink>
-
-      <LocaleLink
-        href="/compare"
-        className={base}
-        aria-label={ready ? `${t("مقارنة المنتجات")}، ${compare.length}` : t("مقارنة المنتجات")}
-        title={t("مقارنة المنتجات")}
-      >
-        <span className="relative inline-flex">
+        ) : (
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
-            <path
-              d="M4 4v12M10 4v12M16 4v12"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
+            <path d="M4 4v12M10 4v12M16 4v12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             <path d="M2.5 9h3M8.5 6h3M14.5 11h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
-          {ready ? <Count value={compare.length} /> : null}
-        </span>
-      </LocaleLink>
+        )}
+        {ready ? <Count value={value} /> : null}
+      </span>
+    </LocaleLink>
+  );
+}
 
-      {variant === "mobile" ? null : null}
+/** Both lists side by side, for a bar that has room for them. */
+export function SavedLinks() {
+  return (
+    <div className="flex items-center gap-1">
+      <SavedLink kind="wishlist" />
+      <SavedLink kind="compare" />
     </div>
   );
 }

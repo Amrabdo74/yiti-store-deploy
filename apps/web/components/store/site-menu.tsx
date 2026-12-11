@@ -70,7 +70,7 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
   const triggerClass =
     variant === "mobile"
       ? "flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] text-white/85 transition-colors hover:bg-white/10 hover:text-white"
-      : "flex items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white";
+      : "flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white";
 
   return (
     <>
@@ -81,10 +81,18 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
         aria-expanded={open}
         className={triggerClass}
       >
-        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
-          <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-        {variant === "desktop" ? <span>{t("الأقسام")}</span> : null}
+        {variant === "mobile" ? (
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
+            <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        ) : (
+          <>
+            <span>{t("الأقسام")}</span>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-4 w-4 opacity-70">
+              <path d="M5.5 8l4.5 4.5L14.5 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </>
+        )}
       </button>
 
       {open ? (
