@@ -63,3 +63,105 @@
 - **P2 (إضافات):** المراجعات، تابات المنتج، المدونة، Affiliate، خطط اشتراك البايعين، Dark mode، Reward points.
 
 > ملاحظة أمانة: الجدول ده مبني على اللي ظاهر للزائر بس. أي بند مكتوب ❓ محتاج تأكيد من الداتابيز قبل ما يتحسب في خطة التغطية.
+
+---
+
+# 2) جرد الصفحات والشكل — من متصفح حقيقي (2026-12-11، 04:35–04:37 UTC)
+
+المصدر: جولة كاملة على `yitistore.com` بمتصفح فعلي (سطح مكتب 1280×720)، سلة فيها منتج واحد (34.000 ر.ع).
+كل بند هنا **مشاهَد**، ومعه الشكل اللي المفروض يتنقل في `apps/web`.
+
+## 2.1 الهيدر (في كل صفحة)
+
+| العنصر | التفاصيل |
+| --- | --- |
+| الشريط العلوي | خلفية سوداء (تقريبًا `#0d0d0d`): اللوجو يسار، مربع بحث في الوسط بزر بحث، ثم: `SELLER LOGIN` · `ENGLISH` (قائمة) · `OMR OMAN` (قائمة) · `ACCOUNT` · أيقونة سلة + عدّاد |
+| الشريط الثاني | `HOME` · `SHOW STORES` (شارة NEW) · `BLOG` · `SAVE 30%` · `بيع في يتي` (شارة NEW) |
+| مبدّلات | اللغة والعملة **فورمات** (`form[action*=language]`, `form[action*=currency]`) — قوائم منسدلة، مش لينكات |
+| إضافات | زر `Dark mode` وزر `Menu` (موبايل) |
+
+## 2.2 الرئيسية
+
+1. **هيرو ٣ أعمدة**: يسار سلايدر صور بأسهم؛ الوسط بلوك كبير `SPECIAL OFFERS — Al Ameen Masar at Yiti` + زرّان (`High Quality & Elegant Traditional Designs`، `Luxury Collections from Omani Sources`) + `ORDER NOW`؛ يمين بانرين (`up to 30% OFF`، `Cooking basics — EXTRA Discount 5%`).
+2. **شبكة الأقسام**: ٢٤ بلاطة بصورة دائرية + اسم: 24hour offers، Home Projects، SALE، kids، Women's Fashion، men's fashion، Electronics، Coffee machines، Televisions and Devices، Home & Garden، Kitchen، Painting And Decoration، Health and Beauty، perfume، Stationery، office، Sports & Fitness، Books، CAMPING، Pets، rose، gamer، car accessories، foodstuffs.
+3. **صفوف منتجات (كاروسيل بأسهم)**: `SPECIALLY SELECTED FOR YOU` (تاب `OFFERS & DISCOUNTS`)، `COFFEE MACHINES`، `NEW`.
+4. **كارت المنتج**: صورة + شارة خصم حمراء (`-15 %`) + علامة مائية للوجو + عنوان سطرين مقطوع + السعر الجديد + السعر القديم مشطوب + زر `ADD TO CART`؛ وشارة قطرية `OUT OF STOCK` لو نافد.
+5. `LATEST NEWS` (مقالات المدونة) ثم `What people say about us:` (كاروسيل شهادات بأسماء: abdula، imran، osman) ثم الفوتر.
+
+## 2.3 الفوتر
+
+- أيقونات سوشيال: Facebook، X، Instagram، TikTok، YouTube، Snapchat، WhatsApp، LinkedIn.
+- `ABOUT`: About Us · Delivery · Privacy Policy · Terms & Conditions · My Acconut · Order History · Exchange & Return.
+- `CUSTOMER SERVICE`: Contact · Returns · Site Map · Brands · Al Sarooj promoter of trade (1280009).
+- `NEWSLETTER`: بريد + زر `SEND` + مربع `I have read and agree to the Privacy Policy`.
+- العنوان `Mabela Industrial, Street No. 3` + اللوجو + أيقونات الدفع + `Copyright © 2023, Your Store, All Rights Reserved` + زر الرجوع لفوق.
+
+## 2.4 صفحة القسم (`route=product/category&path=…`)
+
+- عنوان في الوسط بخط سفلي.
+- شريط جانبي أيسر `SIDE PRODUCTS MODULE`: كروت مصغّرة (صورة، اسم، سعر، سعر قديم، أيقونة سلة).
+- بلاطات الأقسام الفرعية بصور دائرية (مثال قسم 347: Coffee accessories، Espresso، Kitchenware، Nescafe، Turkish، V60).
+- شريط أدوات: تبديل شبكة/قائمة، أيقونة مقارنة، `Sort By` (Default، Name A-Z، Name Z-A، Price ↑، Price ↓، Rating ↑، Rating ↓، Model A-Z، Model Z-A)، `Show` (12/25/50/75/100).
+- شبكة منتجات ٤ في الصف + ترقيم (`1 2 3 4 > >|`).
+- شريط جانبي أيمن `SIDE PRODUCTS` (كاروسيل بنقاط).
+
+## 2.5 البحث / العروض / كل المنتجات
+
+- شريط فلاتر أيسر `FILTER` + زر `Clear`: `PRICE` (سلايدر 0–990 ر.ع + خانتان)، `AVAILABILITY` (In Stock / Out of Stock)، `SUBCATEGORIES` (بصور)، `BRANDS`، وفلاتر خصائص مجمّعة (`المواصفات > طول المنتج` … `OCCASION`).
+- `SEARCH CRITERIA`: نص البحث، قائمة الأقسام، `Search in subcategories`، `Search in product descriptions`، زر `SEARCH`.
+- `PRODUCTS MEETING THE SEARCH CRITERIA` + نفس أدوات الترتيب/العدد + كروت بإجراءات سريعة: `ADD TO CART`، `Add to Wish List`، `Compare this Product`، `Buy Now`، `Back`.
+
+## 2.6 صفحة المنتج
+
+- عنوان كبير (UPPERCASE) في الوسط.
+- يسار: صورة رئيسية + شارات خصم + مصغّرات (٤).
+- يمين: السعر القديم مشطوب بالأحمر، السعر الحالي كبير، `STOCK: In Stock`، تقييم نجوم + `Based on 0 reviews - Write a review`، خانة كمية بأزرار، `ADD TO CART` (أصفر)، `BUY NOW` (برتقالي)، `BACK` (أخضر)، `ADD TO WISH LIST`، `COMPARE THIS PRODUCT`، زر مشاركة.
+- تابات: `DESCRIPTION` / `REVIEWS` / `SAME CATEGORY`.
+- أعمدة جانبية: بانرات ترويجية + `SIDE PRODUCTS`، وأسفل الصفحة كاروسيل `SIDE PRODUCTS`.
+
+## 2.7 السلة
+
+- جدول: صورة، اسم المنتج، الكمية (تحديث/حذف)، الإجمالي.
+- يمين `WHAT WOULD YOU LIKE TO DO NEXT?` بأكورديونات: `USE COUPON CODE`، `ESTIMATE SHIPPING & TAXES` (country_id، zone_id، postcode، زر الحساب)، `USE GIFT CERTIFICATE`.
+- `Sub-Total` و`Total`، وزرَّي `CONTINUE SHOPPING` و`CHECKOUT`.
+
+## 2.8 الدفع (`route=checkout/checkout`) — «QUICK CHECKOUT»
+
+| البلوك | المحتوى |
+| --- | --- |
+| LOGIN OR REGISTER | ثلاثة اختيارات: Login / **Register** (افتراضي) / Guest |
+| SHIPPING METHOD | `Shipped by Yiti - 2.000 OMR` (الوحيد) |
+| PAYMENT METHOD | `thawani` (الوحيد) + أيقونات بطاقات |
+| COUPON / VOUCHER / REWARD | كوبون + Gift certificate + (Reward) |
+| YOUR PERSONAL DETAILS | Customer Group (Default / shopkeepers / Affiliate shopping)، First، Last، E-Mail، **WhatsApp number + زر VERIFY (OTP)**، Password، Confirm |
+| BILLING ADDRESS | Address 1/2، City، Post Code، Country (عمان + الخليج + مصر…)، Region/State (Muscat، Dhofar…)، «عناوين التوصيل والفاتورة واحدة» |
+| SHOPPING CART | جدول المنتجات + الإجمالي |
+| التأكيد | `CONFIRM ORDER` ثم `Pay now` (Thawani) |
+
+## 2.9 تسجيل الدخول والتسجيل
+
+- **Login**: `NEW CUSTOMER` (زر CONTINUE للتسجيل) / `RETURNING CUSTOMER` (E-Mail، Password، Forgotten Password، `LOGIN`، `LOGIN BY WHATSAPP`)، وعمود أيمن بمقال مدونة.
+- **Register**: `YOUR PERSONAL DETAILS` (مجموعة العميل + الاسم + البريد + Telephone)، `YOUR PASSWORD`، `NEWSLETTER`، `CAPTCHA`، مربع الموافقة، `CONTINUE`.
+
+## 2.10 صفحات عامة (إنجليزي)
+
+| الصفحة | المسار | ملاحظة |
+| --- | --- | --- |
+| About Us | `information/information&information_id=4` | ~978 حرف |
+| Delivery Information | `information_id=6` | ~977 |
+| Terms & Conditions | `information_id=5` | ~3009 (اسم الشركة MRWJ ALSARWJ LLTJART، رخصة 1280009) |
+| Exchange & Return | `information_id=9` | ~1310 |
+| Privacy Policy | `information_id=3` | صفحة موافقة |
+| Contact Us | `information/contact` | «Our Location» + فورم |
+| Site Map | `information/sitemap` | شجرة الأقسام + الصفحات |
+| Brands | `product/manufacturer` | فهرس A-Z للماركات |
+| Sellers | `purpletree_multivendor/sellers` | ٥ بايعين: BUNA.OM، PURE STORE، SSSXXS، Z STORE، نقطه الانطلاق (٥ في الصفحة) |
+| Blog | `journal3/blog` | مقالات + RSS + عدّادات مشاهدات/تعليقات |
+| Product Returns | `account/return/add` | **مفتوح للزائر**: ORDER INFORMATION + PRODUCT INFORMATION + CAPTCHA |
+
+## 2.11 الحدود: اللي محتاج تسجيل دخول
+
+كل دول بيرجّعوا صفحة `ACCOUNT LOGIN` للزائر:
+`account/account` (لوحة الحساب)، `account/order` (سجل الطلبات)، `account/wishlist`، `account/address`، `account/edit`، `account/password`، `account/return` (قائمة المرتجعات)، `account/transaction`، `account/download`، `account/reward`، `account/newsletter`، `account/logout`.
+**المقارنة (Compare)** تعمل بالجلسة بدون حساب؛ **Wishlist** تحتاج حساب.
+`SELLER LOGIN` بوابة منفصلة للبائعين (Purpletree).
