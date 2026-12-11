@@ -24,7 +24,7 @@ const STORE_LINKS = [
  * scrolls on its own, locks the page scroll while open, and closes on the X, on
  * a tap outside, on Escape and when a link inside it is followed.
  */
-export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
+export function SiteMenu({ variant }: { variant: "mobile" | "desktop" | "plain" }) {
   const t = useT();
   const locale = useLocale();
   const [open, setOpen] = useState(false);
@@ -71,13 +71,14 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
     variant === "mobile"
       ? "flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] text-white/85 transition-colors hover:bg-white/10 hover:text-white"
       : "flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white";
+  const label = variant === "mobile" ? t("الأقسام والقائمة") : t("الأقسام");
 
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={t("الأقسام والقائمة")}
+        aria-label={label}
         aria-expanded={open}
         className={triggerClass}
       >
@@ -86,12 +87,7 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
             <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
         ) : (
-          <>
-            <span>{t("الأقسام")}</span>
-            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-4 w-4 opacity-70">
-              <path d="M5.5 8l4.5 4.5L14.5 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </>
+          <span>{t("الأقسام")}</span>
         )}
       </button>
 

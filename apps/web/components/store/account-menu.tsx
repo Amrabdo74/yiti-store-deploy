@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LocaleLink } from "@/lib/i18n/link";
 import { useT } from "@/lib/i18n/context";
@@ -23,7 +24,7 @@ function Counter({ value }: { value: number }) {
  * wishlist with their counts. Four separate links in the bar repeated the same
  * thing, so this is one.
  */
-export function AccountMenu() {
+export function AccountMenu({ compact = false }: { compact?: boolean } = {}) {
   const t = useT();
   const { wishlist, compare, ready } = useSaved();
   const [open, setOpen] = useState(false);
@@ -56,7 +57,11 @@ export function AccountMenu() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="flex items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+        className={
+          compact
+            ? "flex min-h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-xs text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+            : "flex items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+        }
       >
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
           <circle cx="10" cy="7" r="3.2" stroke="currentColor" strokeWidth="1.5" />
@@ -92,6 +97,11 @@ export function AccountMenu() {
             <span>{t("المفضلة")}</span>
             {ready ? <Counter value={wishlist.length} /> : null}
           </LocaleLink>
+          <div className="my-1 border-t border-line" />
+          {/* The seller panel sits outside the language routes, so it takes a plain link. */}
+          <Link href="/seller/login" className={item} onClick={() => setOpen(false)}>
+            <span>{t("دخول البائع")}</span>
+          </Link>
         </div>
       ) : null}
 

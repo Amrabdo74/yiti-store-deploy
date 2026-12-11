@@ -28,7 +28,7 @@ export function SavedLink({ kind }: { kind: "wishlist" | "compare" }) {
   return (
     <LocaleLink
       href={kind === "wishlist" ? "/wishlist" : "/compare"}
-      className="relative flex items-center rounded-[var(--radius-control)] px-2 py-2 text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+      className="relative flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] text-white/85 transition-colors hover:bg-white/10 hover:text-white"
       aria-label={ready ? `${label}، ${value}` : label}
       title={label}
     >
