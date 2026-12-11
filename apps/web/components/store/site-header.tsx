@@ -21,8 +21,10 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-brand-900/40 bg-brand-900 text-white">
       <div className="mx-auto w-full max-w-6xl px-4 py-2.5">
+        {/* Visual sides, not document order: in RTL the first child sits on the
+            right, so the cart leads and the menu closes the row on the left. */}
         <div className="flex items-center justify-between gap-2 md:hidden">
-          <SiteMenu variant="mobile" />
+          <CartLink />
 
           <Link href="/" className="flex shrink-0 items-center" aria-label={siteConfig.name}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -35,7 +37,7 @@ export function SiteHeader() {
             />
           </Link>
 
-          <CartLink />
+          <SiteMenu variant="mobile" />
         </div>
 
         <form action="/search" method="get" role="search" className="mt-2 md:hidden">
