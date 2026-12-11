@@ -58,9 +58,6 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             {product.name}
           </LocaleLink>
         </h3>
-        {product.model ? (
-          <p className="mt-1 truncate text-xs text-muted">{product.model}</p>
-        ) : null}
         <p className="mt-auto flex items-baseline gap-2">
           <span className="text-base font-semibold text-brand-800">{formatPrice(product.price)}</span>
           {product.compareAt ? (
