@@ -156,6 +156,11 @@ export const btnDanger =
 export const input =
   "w-full min-w-0 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm placeholder:text-muted";
 export const fieldLabel = "text-xs font-medium text-muted";
+/** A small action inside a card: the one that acts, and the quiet one beside it. */
+export const btnSmall =
+  "inline-flex items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] bg-brand-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-800";
+export const btnSmallQuiet =
+  "inline-flex items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] px-2 py-1.5 text-xs text-muted hover:bg-danger-100 hover:text-danger-700";
 
 /**
  * A date as the store records it: the database holds the store's own local

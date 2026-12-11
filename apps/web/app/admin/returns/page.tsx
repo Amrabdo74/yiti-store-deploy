@@ -84,33 +84,27 @@ export default async function AdminReturnsPage({ searchParams }: Props) {
       <ul className="space-y-3">
         {rows.map((row) => (
           <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface">
-            <div className="space-y-1.5 p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusPill tone={orderTone(row.statusId, row.statusName)}>
-                  {row.statusName || "بدون حالة"}
-                </StatusPill>
+            <div className="space-y-1 px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="min-w-0 text-sm font-medium text-ink" dir="auto">
                   {row.product || "منتج بدون اسم"}
                 </span>
-                <StatusPill tone={row.opened ? "info" : "neutral"}>
-                  {row.opened ? "مفتوح" : "مغلق"}
+                <StatusPill tone={orderTone(row.statusId, row.statusName)}>
+                  {row.statusName || "بدون حالة"}
                 </StatusPill>
-              </div>
-
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                 <Link
                   href={`/admin/orders/${row.orderId}`}
-                  className="text-brand-700 hover:underline"
+                  className="text-xs text-brand-700 hover:underline"
                 >
                   طلب <span dir="ltr">#{row.orderId}</span>
                 </Link>
-                <span className="text-line-strong">·</span>
-                <span dir="auto">{row.customer || "بدون عميل"}</span>
-                <span className="text-line-strong">·</span>
-                <span>كمية {row.quantity}</span>
-                <span className="text-line-strong">·</span>
-                <span dir="ltr">{when(row.dateAdded)}</span>
-              </p>
+                <StatusPill tone={row.opened ? "info" : "neutral"}>
+                  {row.opened ? "مفتوح" : "مغلق"}
+                </StatusPill>
+                <span className="text-xs text-muted" dir="auto">{row.customer || "بدون عميل"}</span>
+                <span className="text-xs text-muted">كمية {row.quantity}</span>
+                <span className="text-xs text-muted" dir="ltr">{when(row.dateAdded)}</span>
+              </div>
 
               {row.comment ? (
                 <p className="w-full text-sm leading-6 text-ink-soft" dir="auto">
@@ -121,10 +115,10 @@ export default async function AdminReturnsPage({ searchParams }: Props) {
 
             <form
               action={changeStatus}
-              className="grid gap-3 border-t border-line bg-canvas p-4 sm:grid-cols-[200px_1fr_auto] sm:items-end"
+              className="flex flex-wrap items-end gap-2 border-t border-line bg-canvas px-3.5 py-2.5"
             >
               <input type="hidden" name="returnId" value={row.id} />
-              <label className="block">
+              <label className="block w-[170px] shrink-0">
                 <span className={`mb-1 block ${fieldLabel}`}>الحالة الجديدة</span>
                 <select name="statusId" required defaultValue="" className={input}>
                   <option value="" disabled>
@@ -137,19 +131,17 @@ export default async function AdminReturnsPage({ searchParams }: Props) {
                   ))}
                 </select>
               </label>
-              <label className="block">
+              <label className="block min-w-[180px] flex-1">
                 <span className={`mb-1 block ${fieldLabel}`}>ملاحظة</span>
                 <input name="comment" maxLength={1000} placeholder="اختياري" className={input} />
               </label>
-              <div className="flex items-center gap-3 sm:pb-0.5">
-                <label className="flex items-center gap-1.5 whitespace-nowrap text-xs text-ink-soft">
-                  <input type="checkbox" name="notify" className="size-4" />
-                  إشعار
-                </label>
-                <button type="submit" className={btnPrimary}>
-                  حفظ
-                </button>
-              </div>
+              <label className="flex h-[38px] items-center gap-1.5 whitespace-nowrap text-xs text-ink-soft">
+                <input type="checkbox" name="notify" className="size-4" />
+                إشعار
+              </label>
+              <button type="submit" className={btnPrimary}>
+                حفظ
+              </button>
             </form>
           </li>
         ))}

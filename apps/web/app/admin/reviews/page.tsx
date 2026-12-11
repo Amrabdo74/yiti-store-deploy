@@ -10,8 +10,8 @@ import {
   Notice,
   PageHeader,
   StatusPill,
-  btnDanger,
-  btnPrimary,
+  btnSmall,
+  btnSmallQuiet,
   when,
 } from "../ui";
 
@@ -132,9 +132,8 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
         {rows.map((row) => {
           const stars = Math.max(1, Math.min(5, row.rating));
           return (
-            <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1 space-y-1.5">
+            <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface px-3.5 py-3">
+              <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-ink" dir="auto">
                       {row.author || "بدون اسم"}
@@ -146,6 +145,23 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
                     <StatusPill tone={row.status ? "ok" : "warn"}>
                       {row.status ? "معتمد" : "بانتظار الاعتماد"}
                     </StatusPill>
+
+                    <span className="ms-auto flex items-center gap-1.5">
+                      {!row.status ? (
+                        <form action={approve}>
+                          <input type="hidden" name="reviewId" value={row.id} />
+                          <button type="submit" className={btnSmall}>
+                            اعتماد
+                          </button>
+                        </form>
+                      ) : null}
+                      <form action={remove}>
+                        <input type="hidden" name="reviewId" value={row.id} />
+                        <button type="submit" className={btnSmallQuiet}>
+                          حذف
+                        </button>
+                      </form>
+                    </span>
                   </div>
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                     <Link
@@ -162,25 +178,8 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
                   <p className="mt-1 whitespace-pre-line text-sm leading-6 text-ink-soft" dir="auto">
                     {row.text.trim()}
                   </p>
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2">
-                  {!row.status ? (
-                    <form action={approve}>
-                      <input type="hidden" name="reviewId" value={row.id} />
-                      <button type="submit" className={btnPrimary}>
-                        اعتماد
-                      </button>
-                    </form>
-                  ) : null}
-                  <form action={remove}>
-                    <input type="hidden" name="reviewId" value={row.id} />
-                    <button type="submit" className={btnDanger}>
-                      حذف
-                    </button>
-                  </form>
-                </div>
               </div>
+
             </li>
           );
         })}
