@@ -35,6 +35,8 @@ function envCount(name: string, fallback: number): number {
 const TILE_LIMIT = envCount("NEXT_PUBLIC_HOME_TILE_LIMIT", 24);
 const ROW_COUNT = envCount("NEXT_PUBLIC_HOME_ROW_COUNT", 4);
 const ROW_SIZE = 8;
+/** How many category listings are in flight at once. */
+const ROW_CONCURRENCY = 3;
 /** How many categories are tried before the row count is reached. */
 const ROW_CANDIDATES = 10;
 
@@ -121,19 +123,27 @@ async function CategoryRows() {
       ROW_CANDIDATES,
     );
 
-    // One request per candidate category, in parallel, then keep the ones that
-    // actually have products so the page never shows an empty row.
-    const loaded = await Promise.all(
-      categories.map(async (category) => {
-        const { items } = await listProducts({
-          languageId,
-          categoryId: category.id,
-          perPage: ROW_SIZE,
-          sort: "newest",
-        });
-        return { category, products: items };
-      }),
-    );
+    // One request per candidate category, a few at a time: the API is one
+    // process against one database, and a burst of ten parallel listings is
+    // what pushes its pool over the edge. Rows are kept only when they have
+    // products, so the page never shows an empty row.
+    const loaded: CategoryRow[] = [];
+    for (let index = 0; index < categories.length; index += ROW_CONCURRENCY) {
+      const batch = categories.slice(index, index + ROW_CONCURRENCY);
+      const results = await Promise.all(
+        batch.map(async (category) => {
+          const { items } = await listProducts({
+            languageId,
+            categoryId: category.id,
+            perPage: ROW_SIZE,
+            sort: "newest",
+          });
+          return { category, products: items };
+        }),
+      );
+      loaded.push(...results);
+      if (loaded.filter((row) => row.products.length > 0).length >= ROW_COUNT) break;
+    }
 
     const rows = loaded.filter((row) => row.products.length > 0).slice(0, ROW_COUNT);
     return rows.length > 0 ? { status: "ready", data: rows } : { status: "empty" };

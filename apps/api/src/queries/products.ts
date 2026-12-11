@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { db } from "../common/db";
+import { withRetry } from "../common/retry";
 import { getCategorySubtreeIds } from "./categories";
 import { decodeEntitiesOnce } from "../common/html";
 import { toNumber } from "./money";
@@ -101,15 +102,17 @@ async function specialsFor(productIds: number[]): Promise<Map<number, Special[]>
 
   let rows: SpecialRow[] = [];
   try {
-    rows = await db.$queryRaw<SpecialRow[]>`
-      SELECT product_id,
-             price,
-             CAST(date_start AS CHAR) AS date_start,
-             CAST(date_end AS CHAR) AS date_end
-      FROM oc_product_special
-      WHERE product_id IN (${Prisma.join(ids)})
-      ORDER BY priority ASC, product_special_id ASC
-    `;
+    rows = await withRetry(
+      () => db.$queryRaw<SpecialRow[]>`
+        SELECT product_id,
+               price,
+               CAST(date_start AS CHAR) AS date_start,
+               CAST(date_end AS CHAR) AS date_end
+        FROM oc_product_special
+        WHERE product_id IN (${Prisma.join(ids)})
+        ORDER BY priority ASC, product_special_id ASC
+      `,
+    );
   } catch {
     // A specials read is an enhancement, never a reason to lose the product.
     return new Map();
@@ -352,16 +355,18 @@ export async function listProducts(params: ProductListParams): Promise<Paginated
     params.categoryId !== undefined ? await getCategorySubtreeIds(params.categoryId) : null;
   const where = buildWhere(params, categoryIds);
 
-  const [rows, total] = await db.$transaction([
-    db.product.findMany({
-      where,
-      select: cardSelect(params.languageId),
-      orderBy: orderByFor(params.sort),
-      skip,
-      take: perPage,
-    }),
-    db.product.count({ where }),
-  ]);
+  const [rows, total] = await withRetry(() =>
+    db.$transaction([
+      db.product.findMany({
+        where,
+        select: cardSelect(params.languageId),
+        orderBy: orderByFor(params.sort),
+        skip,
+        take: perPage,
+      }),
+      db.product.count({ where }),
+    ]),
+  );
 
   const [names, specials] = await Promise.all([
     manufacturerNames(rows.map((row) => row.manufacturer_id)),
@@ -395,10 +400,11 @@ export async function getProduct(
 ): Promise<ProductDetail | null> {
   const { languageId } = params;
 
-  const row = await db.product.findFirst({
-    where: {
-      product_id: id,
-      status: true,
+  const row = await withRetry(() =>
+    db.product.findFirst({
+      where: {
+        product_id: id,
+        status: true,
       productToStores: { some: { store_id: params.storeId ?? DEFAULT_STORE_ID } },
       productDescriptions: { some: { language_id: languageId } },
     },
@@ -467,7 +473,8 @@ export async function getProduct(
         orderBy: [{ quantity: "asc" }, { priority: "asc" }],
       },
     },
-  });
+    }),
+  );
   if (!row) return null;
 
   const description = row.productDescriptions[0];
