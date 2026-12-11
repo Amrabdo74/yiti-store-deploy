@@ -31,11 +31,15 @@ export async function getFlatShippingQuote(languageId: number): Promise<Shipping
   // suffix differs between module versions, so the row for this language wins
   // and any other title row is the fallback.
   const titleKeys = [...values.keys()].filter((key) => /^shipping_flat_title/.test(key));
-  const title =
+  const rawTitle =
     values.get(`shipping_flat_title_${languageId}`) ??
     values.get("shipping_flat_title") ??
     (titleKeys.length > 0 ? values.get(titleKeys[0]) : undefined) ??
-    "الشحن";
+    "";
+  // The store never set a shipping title, and an empty string is not nullish, so
+  // it is trimmed here: an empty title would print as " بواسطة يتي" with nothing
+  // before the word.
+  const title = rawTitle.trim() || "الشحن";
 
   // The old checkout prints the method as "<title> بواسطة <store>"
   // ("شحن بواسطة يتي"), so the same shape is kept here.
