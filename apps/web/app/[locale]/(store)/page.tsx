@@ -7,6 +7,7 @@ import { CategoryStrip } from "@/components/store/category-strip";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { HeroSlider } from "@/components/store/hero-slider";
+import { Testimonials } from "@/components/store/testimonials";
 import { ProductGrid, ProductGridSkeleton } from "@/components/store/product-grid";
 import { homeSlidesFor } from "@/content/home";
 import { getTopLevelCategories, type TopCategory } from "@/lib/api/categories";
@@ -65,6 +66,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <Suspense fallback={<RowsSkeleton />}>
         <CategoryRows t={t} />
       </Suspense>
+
+      <Testimonials t={t} />
 
       <section id="new-products" className={`${SECTION} scroll-mt-20 pt-12`}>
         <SectionTitle title={t("وصل حديثًا")} href="/products?sort=newest" linkLabel={t("كل الجديد")} />
