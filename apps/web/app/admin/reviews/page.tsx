@@ -99,10 +99,10 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
       <ul className="space-y-3">
         {rows.map((row) => (
           <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-medium text-ink">{row.author}</span>
+                  <span className="font-medium text-ink" dir="auto">{row.author}</span>
                   <span className="text-accent-600">{"★".repeat(Math.max(1, Math.min(5, row.rating)))}</span>
                   <span className={row.status ? "text-xs text-brand-700" : "text-xs text-muted"}>
                     {row.status ? "معتمد" : "بانتظار الاعتماد"}
@@ -129,7 +129,7 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
                 </form>
               </div>
             </div>
-            <p className="mt-2 text-sm leading-6 text-ink-soft">{row.text}</p>
+            <p className="mt-2 text-sm leading-6 text-ink-soft" dir="auto">{row.text}</p>
           </li>
         ))}
       </ul>

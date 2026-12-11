@@ -475,6 +475,17 @@ export async function updateOrder(orderId: number, input: OrderEdit): Promise<bo
   return result.count === 1;
 }
 
+/** Reviews were typed into the old store with HTML entities; show them as text. */
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&nbsp;/g, " ");
+}
+
 export type AdminReviewRow = {
   id: number;
   productId: number;
@@ -513,8 +524,8 @@ export async function listReviews(params: {
     id: row.review_id,
     productId: row.product_id,
     productName: row.product.productDescriptions[0]?.name ?? "",
-    author: row.author,
-    text: row.text,
+    author: decodeEntities(row.author),
+    text: decodeEntities(row.text),
     rating: row.rating,
     status: row.status,
     dateAdded: row.date_added.toISOString(),
