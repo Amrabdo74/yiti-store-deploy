@@ -8,8 +8,10 @@ import {
   createCustomer,
   emailExists,
   findCustomerByEmail,
+  findCustomerByPhone,
   getCustomerProfile,
 } from "../queries/customers";
+import { createOtp, normalisePhone, sendWhatsAppOtp, verifyOtp } from "./otp";
 import { hashOcPassword, makeSalt, verifyOcPassword } from "./password";
 import { createSessionToken } from "./token";
 
@@ -30,6 +32,64 @@ export type SignInResult = {
 @Injectable()
 export class AuthService {
   constructor(private readonly language: LanguageService) {}
+
+  /**
+   * WhatsApp sign-in, the way the old store does it: a code goes to the phone
+   * on file, and the code logs that account in. No password is involved, so the
+   * account must already exist.
+   */
+  async requestOtp(phone: string): Promise<{ token: string; expiresInSeconds: number }> {
+    if (process.env.WHATSAPP_OTP_ENABLED !== "true") {
+      throw apiError(503, "otp_disabled", "الدخول بالواتساب غير مفعّل في البيئة دي.");
+    }
+    const normalised = normalisePhone(phone);
+    if (!normalised) throw apiError(400, "invalid_phone", "رقم الواتساب مش صحيح.");
+
+    const customer = await findCustomerByPhone(normalised);
+    if (!customer) {
+      // The same answer either way: the form must not reveal which numbers
+      // have accounts.
+      throw apiError(404, "no_account", "مفيش حساب بالرقم ده. تقدر تعمل حساب جديد.");
+    }
+
+    const challenge = createOtp(normalised);
+    if (!challenge) {
+      throw apiError(503, "no-secret", "إعدادات الجلسة مش مكتملة على السيرفر (AUTH_SECRET).");
+    }
+
+    const delivery = await sendWhatsAppOtp(normalised, challenge.code);
+    if (!delivery.sent) {
+      throw apiError(502, "otp_not_sent", "تعذّر إرسال رمز الواتساب. جرّب تاني.");
+    }
+
+    return { token: challenge.token, expiresInSeconds: challenge.expiresInSeconds };
+  }
+
+  async verifyOtpAndSignIn(token: string, code: string): Promise<SignInResult> {
+    if (process.env.WHATSAPP_OTP_ENABLED !== "true") {
+      throw apiError(503, "otp_disabled", "الدخول بالواتساب غير مفعّل في البيئة دي.");
+    }
+    const phone = verifyOtp(token, code);
+    if (!phone) throw apiError(401, "bad_code", "الرمز غلط أو انتهت صلاحيته.");
+
+    const customer = await findCustomerByPhone(phone);
+    if (!customer) throw apiError(404, "no_account", "مفيش حساب بالرقم ده.");
+    if (!customer.status) throw apiError(403, "suspended", "الحساب موقوف. كلّم خدمة العملاء.");
+
+    const sessionToken = createSessionToken(customer.id);
+    if (!sessionToken) {
+      throw apiError(503, "no-secret", "إعدادات الجلسة مش مكتملة على السيرفر (AUTH_SECRET).");
+    }
+    return {
+      token: sessionToken,
+      customer: {
+        id: customer.id,
+        firstname: customer.firstname,
+        lastname: customer.lastname,
+        email: customer.email,
+      },
+    };
+  }
 
   async signIn(input: SignInInput): Promise<SignInResult> {
     if (!EMAIL_RE.test(input.email)) {

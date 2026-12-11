@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
 import { signInSchema, signUpSchema } from "@yiti/shared";
+import { z } from "zod";
 import { parseWith } from "../common/zod";
 import { AuthService } from "./auth.service";
 import { CurrentCustomer, SessionGuard } from "./session.guard";
@@ -16,6 +17,21 @@ export class AuthController {
   @Post("sign-up")
   signUp(@Body() body: unknown) {
     return this.auth.signUp(parseWith(signUpSchema, body));
+  }
+
+  @Post("otp/request")
+  requestOtp(@Body() body: unknown) {
+    const { phone } = parseWith(z.object({ phone: z.string().trim().min(8).max(32) }), body);
+    return this.auth.requestOtp(phone);
+  }
+
+  @Post("otp/verify")
+  verifyOtp(@Body() body: unknown) {
+    const { token, code } = parseWith(
+      z.object({ token: z.string().min(10).max(2000), code: z.string().trim().min(4).max(10) }),
+      body,
+    );
+    return this.auth.verifyOtpAndSignIn(token, code);
   }
 
   @Get("me")

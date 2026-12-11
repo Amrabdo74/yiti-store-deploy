@@ -229,3 +229,36 @@ export async function emailExists(email: string): Promise<boolean> {
   });
   return row !== null;
 }
+
+/** The account behind a phone number, for the WhatsApp sign-in. */
+export async function findCustomerByPhone(telephone: string): Promise<LoginCandidate | null> {
+  const digits = telephone.replace(/\D/g, "");
+  if (digits.length < 8) return null;
+
+  const rows = await db.customer.findMany({
+    where: { telephone: { contains: digits.slice(-9) } },
+    select: {
+      customer_id: true,
+      firstname: true,
+      lastname: true,
+      email: true,
+      password: true,
+      salt: true,
+      status: true,
+      telephone: true,
+    },
+    take: 5,
+  });
+  const row = rows.find((candidate) => candidate.telephone.replace(/\D/g, "").endsWith(digits.slice(-9)));
+  if (!row) return null;
+
+  return {
+    id: row.customer_id,
+    firstname: row.firstname,
+    lastname: row.lastname,
+    email: row.email,
+    passwordHash: row.password,
+    salt: row.salt,
+    status: row.status,
+  };
+}
