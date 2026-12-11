@@ -9,7 +9,7 @@
     "lint": "eslint \"src/**/*.ts\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "pretest": "pnpm --filter @yiti/shared build",
-    "test": "node --experimental-strip-types test/cart-check.mjs && node --experimental-strip-types test/auth-check.mjs",
+    "test": "node --experimental-strip-types test/db-url-check.mjs && node --experimental-strip-types test/cart-check.mjs && node --experimental-strip-types test/auth-check.mjs",
     "db:generate": "prisma generate --schema prisma/schema",
     "db:pull": "prisma db pull --schema prisma/schema",
     "db:format": "prisma format --schema prisma/schema",
