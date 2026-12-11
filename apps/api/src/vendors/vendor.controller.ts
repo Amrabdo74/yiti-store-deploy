@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Query, UseGuards } from "@nestjs/common";
 import { num, str } from "../common/query";
 import { LanguageService } from "../catalog/language.service";
-import { listSellerProducts } from "../queries/vendors";
+import { listSellerOrders, listSellerPayments, listSellerProducts } from "../queries/vendors";
 import { CurrentSeller, VendorGuard } from "./vendor.guard";
 import { VendorAuthService } from "./vendor-auth.service";
 
@@ -41,6 +41,29 @@ export class VendorController {
     return listSellerProducts(sellerId, {
       languageId: resolved.id,
       q: str(query.q),
+      page: num(query.page),
+      perPage: num(query.perPage),
+    });
+  }
+
+  @Get("orders")
+  @UseGuards(VendorGuard)
+  async orders(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    return listSellerOrders(sellerId, {
+      languageId: resolved.id,
+      page: num(query.page),
+      perPage: num(query.perPage),
+      statusId: num(query.status),
+    });
+  }
+
+  @Get("payments")
+  @UseGuards(VendorGuard)
+  payments(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    return listSellerPayments(sellerId, {
+      from: str(query.from),
+      to: str(query.to),
       page: num(query.page),
       perPage: num(query.perPage),
     });

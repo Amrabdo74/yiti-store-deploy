@@ -61,3 +61,45 @@ export async function sellerProductsRequest(
     query: { ...params },
   });
 }
+
+export type SellerOrderRow = {
+  orderId: number;
+  productId: number;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  shipping: number;
+  statusId: number;
+  statusName: string;
+  createdAt: string;
+};
+
+export async function sellerOrdersRequest(
+  token: string,
+  params: { page?: number; perPage?: number; status?: number },
+): Promise<{ items: SellerOrderRow[]; total: number }> {
+  return apiFetch<{ items: SellerOrderRow[]; total: number }>("/api/seller/orders", {
+    token,
+    query: { ...params },
+  });
+}
+
+export type SellerPaymentRow = {
+  id: number;
+  transactionId: string;
+  amount: number;
+  paymentMode: string;
+  status: string;
+  createdAt: string;
+};
+
+export async function sellerPaymentsRequest(
+  token: string,
+  params: { from?: string; to?: string; page?: number },
+): Promise<{ items: SellerPaymentRow[]; total: number; from: string; to: string }> {
+  return apiFetch<{ items: SellerPaymentRow[]; total: number; from: string; to: string }>(
+    "/api/seller/payments",
+    { token, query: { ...params } },
+  );
+}

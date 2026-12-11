@@ -28,6 +28,12 @@ export function SellerNav() {
           <Link href="/seller/products" className="rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-canvas hover:text-brand-800">
             منتجاتي
           </Link>
+          <Link href="/seller/orders" className="rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-canvas hover:text-brand-800">
+            أوردراتي
+          </Link>
+          <Link href="/seller/payments" className="rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-canvas hover:text-brand-800">
+            المدفوعات
+          </Link>
         </nav>
         <form action={signOut} className="ms-auto">
           <button

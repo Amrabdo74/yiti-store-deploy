@@ -619,3 +619,157 @@ export async function listSellerProducts(
     total,
   };
 }
+
+export type SellerOrderRow = {
+  orderId: number;
+  productId: number;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  shipping: number;
+  statusId: number;
+  statusName: string;
+  createdAt: string;
+};
+
+/**
+ * The seller's order lines.
+ *
+ * PurpleTree keeps one row per (order, product, seller) in
+ * oc_purpletree_vendor_orders, so this is the seller's own view of an order and
+ * not the whole basket. Status names come from the store's own status table.
+ */
+export async function listSellerOrders(
+  sellerId: number,
+  params: { languageId: number; page?: number; perPage?: number; statusId?: number },
+): Promise<{ items: SellerOrderRow[]; total: number }> {
+  const perPage = Math.min(100, Math.max(10, Math.trunc(params.perPage ?? 25)));
+  const page = Math.max(1, Math.trunc(params.page ?? 1));
+  const where = {
+    seller_id: sellerId,
+    ...(params.statusId !== undefined ? { order_status_id: params.statusId } : {}),
+  };
+
+  const [rows, total, statuses] = await Promise.all([
+    db.purpletreeVendorOrders.findMany({
+      where,
+      orderBy: { created_at: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+      select: {
+        order_id: true,
+        product_id: true,
+        quantity: true,
+        unit_price: true,
+        total_price: true,
+        shipping: true,
+        order_status_id: true,
+        created_at: true,
+        product: {
+          select: {
+            productDescriptions: {
+              where: { language_id: params.languageId },
+              select: { name: true },
+              take: 1,
+            },
+          },
+        },
+      },
+    }),
+    db.purpletreeVendorOrders.count({ where }),
+    db.orderStatus.findMany({
+      where: { language_id: params.languageId },
+      select: { order_status_id: true, name: true },
+    }),
+  ]);
+
+  const names = new Map(statuses.map((status) => [status.order_status_id, status.name]));
+
+  return {
+    items: rows.map((row) => ({
+      orderId: row.order_id,
+      productId: row.product_id,
+      productName: row.product.productDescriptions[0]?.name ?? "",
+      quantity: row.quantity,
+      unitPrice: toNumber(row.unit_price),
+      total: toNumber(row.total_price),
+      shipping: toNumber(row.shipping),
+      statusId: row.order_status_id,
+      statusName: names.get(row.order_status_id) ?? "",
+      createdAt: row.created_at.toISOString(),
+    })),
+    total,
+  };
+}
+
+export type SellerPaymentRow = {
+  id: number;
+  transactionId: string;
+  amount: number;
+  paymentMode: string;
+  status: string;
+  createdAt: string;
+};
+
+/**
+ * What the store has paid this seller.
+ *
+ * The old panel has no withdrawal request at all: the admin records a payment
+ * in oc_purpletree_vendor_payments and the seller only reads the list. The
+ * list defaults to the last thirty days, exactly like the old screen, and the
+ * dates are inclusive days.
+ */
+export async function listSellerPayments(
+  sellerId: number,
+  params: { from?: string; to?: string; page?: number; perPage?: number },
+): Promise<{ items: SellerPaymentRow[]; total: number; from: string; to: string }> {
+  const perPage = Math.min(100, Math.max(10, Math.trunc(params.perPage ?? 20)));
+  const page = Math.max(1, Math.trunc(params.page ?? 1));
+
+  const today = new Date();
+  const day = (date: Date) => date.toISOString().slice(0, 10);
+  const defaultFrom = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const from = params.from?.trim() || day(defaultFrom);
+  const to = params.to?.trim() || day(today);
+
+  const where: Prisma.PurpletreeVendorPaymentsWhereInput = {
+    seller_id: sellerId,
+    created_at: {
+      gte: new Date(`${from}T00:00:00`),
+      lte: new Date(`${to}T23:59:59`),
+    },
+  };
+
+  const [rows, total] = await db.$transaction([
+    db.purpletreeVendorPayments.findMany({
+      where,
+      orderBy: { id: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+      select: {
+        id: true,
+        transaction_id: true,
+        amount: true,
+        payment_mode: true,
+        status: true,
+        created_at: true,
+      },
+    }),
+    db.purpletreeVendorPayments.count({ where }),
+  ]);
+
+  return {
+    items: rows.map((row) => ({
+      id: row.id,
+      transactionId: row.transaction_id,
+      amount: toNumber(row.amount),
+      paymentMode: row.payment_mode,
+      status: row.status,
+      createdAt: row.created_at.toISOString(),
+    })),
+    total,
+    from,
+    to,
+  };
+}
