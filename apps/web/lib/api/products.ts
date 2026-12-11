@@ -41,6 +41,17 @@ export async function getProduct(
   }
 }
 
+/** Cards for a set of ids, in the language asked for (the cart's hydration). */
+export async function getProductsByIds(
+  ids: number[],
+  params: { languageId?: number; lang?: string },
+): Promise<ProductCard[]> {
+  if (ids.length === 0) return [];
+  return apiFetch<ProductCard[]>("/api/products/batch", {
+    query: { ids: ids.join(","), languageId: params.languageId, lang: params.lang },
+  });
+}
+
 /** The products the store links to this one, in the store's own order. */
 export async function getRelatedProducts(
   productId: number,

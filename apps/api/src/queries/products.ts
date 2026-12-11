@@ -408,6 +408,40 @@ export async function listProducts(params: ProductListParams): Promise<Paginated
 }
 
 /**
+ * Cards for a set of product ids, in the language asked for. The cart stores
+ * only ids and quantities, so this is what turns a stored cart back into names,
+ * images and current prices whenever the storefront renders it.
+ */
+export async function listProductsByIds(
+  ids: number[],
+  params: { languageId: number },
+): Promise<ProductCard[]> {
+  const unique = [...new Set(ids.filter((id) => Number.isInteger(id) && id > 0))].slice(0, 100);
+  if (unique.length === 0) return [];
+
+  const languageIds = await languagePreference(params.languageId);
+  const rows = await withRetry(() =>
+    db.product.findMany({
+      where: { product_id: { in: unique }, status: true },
+      select: cardSelect(languageIds),
+    }),
+  );
+  const [names, specials] = await Promise.all([
+    manufacturerNames(rows.map((row) => row.manufacturer_id)),
+    specialsFor(rows.map((row) => row.product_id)),
+  ]);
+  const now = new Date();
+  const byId = new Map(rows.map((row) => [row.product_id, row]));
+
+  return unique
+    .map((id) => byId.get(id))
+    .filter((row): row is NonNullable<typeof row> => row !== undefined)
+    .map((row) =>
+      toCard(row, names.get(row.manufacturer_id) ?? null, specials.get(row.product_id), languageIds, now),
+    );
+}
+
+/**
  * The products the store links to this one (oc_product_related), in the order
  * the store lists them. The old product page shows the same block beside the
  * product; a disabled or missing product is skipped rather than shown empty.

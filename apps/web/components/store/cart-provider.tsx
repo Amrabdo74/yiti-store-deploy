@@ -1,81 +1,27 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
-  addItem,
   calculateTotals,
-  parseStoredCart,
-  removeItem,
-  updateQuantity,
+  clampQuantity,
+  parseStoredLines,
   type CartItem,
+  type CartLine,
   type CartTotals,
 } from "@yiti/shared";
+import { useLocale } from "@/lib/i18n/context";
 
-const STORAGE_KEY = "yiti-cart-v1";
+const STORAGE_KEY = "yiti-cart-v2";
+/** Carts saved before the switch to ids only; read once, then rewritten. */
+const LEGACY_KEY = "yiti-cart-v1";
 
 /**
- * The cart is a small external store rather than component state: the header
- * badge, the cart page and the checkout page all read the same source, and it
- * survives reloads through localStorage. Server rendering sees an empty cart
- * and React swaps in the stored one on the client.
+ * The cart holds product ids and quantities, nothing else. Names, images and
+ * prices are read from the catalogue in the language being browsed, so an item
+ * added on the English store shows its Arabic name on the Arabic one, and a
+ * price change is never hidden behind a stored copy. That is how the old store
+ * behaves too.
  */
-type CartState = { items: CartItem[]; ready: boolean };
-
-const SERVER_STATE: CartState = { items: [], ready: false };
-
-let state: CartState = SERVER_STATE;
-let loaded = false;
-const listeners = new Set<() => void>();
-
-function emit() {
-  for (const listener of listeners) listener();
-}
-
-function persist(items: CartItem[]) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  } catch {
-    // Private mode or a full quota: the cart still works for this page view.
-  }
-}
-
-function setItems(items: CartItem[]) {
-  state = { items, ready: true };
-  if (typeof window !== "undefined") persist(items);
-  emit();
-}
-
-function load() {
-  if (loaded || typeof window === "undefined") return;
-  loaded = true;
-
-  let items: CartItem[] = [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) items = parseStoredCart(JSON.parse(raw));
-  } catch {
-    // A corrupt entry just means an empty cart.
-  }
-  state = { items, ready: true };
-  emit();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  load();
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function getSnapshot(): CartState {
-  return state;
-}
-
-function getServerSnapshot(): CartState {
-  return SERVER_STATE;
-}
-
 type CartContextValue = {
   items: CartItem[];
   totals: CartTotals;
@@ -86,36 +32,142 @@ type CartContextValue = {
   clear: () => void;
 };
 
+type Details = Record<number, Omit<CartItem, "quantity">>;
+
 const CartContext = createContext<CartContextValue | null>(null);
 
+function readStoredLines(): CartLine[] {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_KEY);
+    return raw ? parseStoredLines(JSON.parse(raw)) : [];
+  } catch {
+    // A corrupt entry just means an empty cart.
+    return [];
+  }
+}
+
+function persist(lines: CartLine[]) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lines));
+    window.localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    // Private mode or a full quota: the cart still works for this page view.
+  }
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const locale = useLocale();
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [details, setDetails] = useState<Details>({});
+  const [loaded, setLoaded] = useState(false);
+  const [fetched, setFetched] = useState(false);
 
   useEffect(() => {
-    load();
+    setLines(readStoredLines());
+    setLoaded(true);
   }, []);
 
-  const add = useCallback((item: CartItem) => setItems(addItem(state.items, item)), []);
-  const setQuantity = useCallback(
-    (productId: number, quantity: number) => setItems(updateQuantity(state.items, productId, quantity)),
-    [],
-  );
-  const remove = useCallback((productId: number) => setItems(removeItem(state.items, productId)), []);
-  const clear = useCallback(() => setItems([]), []);
+  const ids = useMemo(() => lines.map((line) => line.productId), [lines]);
+  const idKey = ids.join(",");
 
-  const totals = useMemo(() => calculateTotals(snapshot.items), [snapshot.items]);
+  useEffect(() => {
+    if (!loaded) return;
+    if (ids.length === 0) {
+      setDetails({});
+      setFetched(true);
+      return;
+    }
+
+    let cancelled = false;
+    setFetched(false);
+    fetch(`/api/cart-products?ids=${idKey}&lang=${locale}`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : { items: [] }))
+      .then((body: { items: { id: number; name: string; image: string | null; model: string; price: number }[] }) => {
+        if (cancelled) return;
+        const next: Details = {};
+        for (const item of body.items ?? []) {
+          next[item.id] = { productId: item.id, name: item.name, image: item.image, model: item.model, price: item.price };
+        }
+        setDetails(next);
+        setFetched(true);
+      })
+      .catch(() => {
+        if (!cancelled) setFetched(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, idKey, locale]);
+
+  const writeLines = useCallback((next: CartLine[]) => {
+    setLines(next);
+    persist(next);
+  }, []);
+
+  const add = useCallback(
+    (item: CartItem) => {
+      const quantity = clampQuantity(item.quantity);
+      // The known details carry the row until the catalogue answers, so the
+      // cart badge and totals are right immediately.
+      setDetails((current) => ({
+        ...current,
+        [item.productId]: {
+          productId: item.productId,
+          name: item.name,
+          image: item.image,
+          model: item.model,
+          price: item.price,
+        },
+      }));
+      const existing = lines.find((line) => line.productId === item.productId);
+      writeLines(
+        existing
+          ? lines.map((line) =>
+              line.productId === item.productId
+                ? { ...line, quantity: clampQuantity(line.quantity + quantity) }
+                : line,
+            )
+          : [...lines, { productId: item.productId, quantity }],
+      );
+    },
+    [lines, writeLines],
+  );
+
+  const setQuantity = useCallback(
+    (productId: number, quantity: number) => {
+      writeLines(
+        lines.map((line) => (line.productId === productId ? { ...line, quantity: clampQuantity(quantity) } : line)),
+      );
+    },
+    [lines, writeLines],
+  );
+
+  const remove = useCallback(
+    (productId: number) => writeLines(lines.filter((line) => line.productId !== productId)),
+    [lines, writeLines],
+  );
+
+  const clear = useCallback(() => writeLines([]), [writeLines]);
+
+  // A line whose product is gone from the catalogue is dropped from the view
+  // rather than shown with a stale name and price.
+  const items = useMemo<CartItem[]>(
+    () =>
+      lines.flatMap((line): CartItem[] => {
+        const detail = details[line.productId];
+        return detail ? [{ ...detail, quantity: line.quantity }] : [];
+      }),
+    [lines, details],
+  );
+
+  const totals = useMemo(() => calculateTotals(items), [items]);
+  const ready = loaded && fetched;
 
   const value = useMemo<CartContextValue>(
-    () => ({
-      items: snapshot.items,
-      totals,
-      ready: snapshot.ready,
-      add,
-      setQuantity,
-      remove,
-      clear,
-    }),
-    [snapshot.items, snapshot.ready, totals, add, setQuantity, remove, clear],
+    () => ({ items, totals, ready, add, setQuantity, remove, clear }),
+    [items, totals, ready, add, setQuantity, remove, clear],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -3,7 +3,13 @@ import type { ProductSort } from "@yiti/shared";
 import { productSortSchema } from "@yiti/shared";
 import { apiError } from "../common/errors";
 import { bool, num, str } from "../common/query";
-import { getProduct, getProductReviews, listProducts, listRelatedProducts } from "../queries/products";
+import {
+  getProduct,
+  getProductReviews,
+  listProducts,
+  listProductsByIds,
+  listRelatedProducts,
+} from "../queries/products";
 import { LanguageService } from "./language.service";
 
 const SORTS = new Set(productSortSchema.options);
@@ -32,6 +38,18 @@ export class ProductsController {
       inStock: bool(query.inStock),
       sort: sort(query.sort),
     });
+  }
+
+  /** Declared before ":id" so the literal path is not read as a product id. */
+  @Get("batch")
+  async batch(@Query() query: Record<string, string>) {
+    const ids = (str(query.ids) ?? "")
+      .split(",")
+      .map((value) => num(value.trim()))
+      .filter((value): value is number => value !== undefined);
+
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    return listProductsByIds(ids, { languageId: resolved.id });
   }
 
   @Get(":id")

@@ -8,6 +8,16 @@
 
 export const FILS_PER_RIAL = 1000;
 
+/**
+ * What the browser stores: the product and how many of it. Names, images and
+ * prices are not stored, so the cart always shows the current language and the
+ * current price, the way the old store does.
+ */
+export type CartLine = {
+  productId: number;
+  quantity: number;
+};
+
 export type CartItem = {
   productId: number;
   name: string;
@@ -87,6 +97,28 @@ export function calculateTotals(items: CartItem[]): CartTotals {
     subtotalFils,
     subtotal: toRials(subtotalFils),
   };
+}
+
+/** Defensive read of the stored lines, including carts saved in the older shape. */
+export function parseStoredLines(value: unknown): CartLine[] {
+  if (!Array.isArray(value)) return [];
+
+  const seen = new Set<number>();
+  return value.flatMap((entry): CartLine[] => {
+    if (typeof entry !== "object" || entry === null) return [];
+    const item = entry as Partial<CartItem> & { quantity?: number };
+    if (typeof item.productId !== "number" || !Number.isInteger(item.productId) || item.productId <= 0) {
+      return [];
+    }
+    if (seen.has(item.productId)) return [];
+    seen.add(item.productId);
+    return [
+      {
+        productId: item.productId,
+        quantity: clampQuantity(typeof item.quantity === "number" ? item.quantity : 1),
+      },
+    ];
+  });
 }
 
 /** Defensive read of whatever was stored in the browser. */
