@@ -34,6 +34,7 @@ const KNOWN_TOP_LEVEL = new Set([
   "about", "delivery", "privacy", "terms", "returns", "faq",
   "products", "search", "brands", "sitemap", "contact", "cart", "checkout",
   "account", "product", "category", "order", "admin", "login", "register",
+  "wishlist", "compare",
 ]);
 
 /**
@@ -64,6 +65,12 @@ export function middleware(request: NextRequest) {
   // The dashboard is Arabic-only and has no locale prefix: it must not be
   // rewritten onto /ar.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return withNoIndex(NextResponse.next());
+  }
+
+  // The seller dashboard has no locale prefix either: /seller and /seller/login
+  // are their own pages, so they are never rewritten onto /ar.
+  if (pathname === "/seller" || pathname.startsWith("/seller/")) {
     return withNoIndex(NextResponse.next());
   }
 

@@ -2,6 +2,7 @@ import { LocaleLink } from "@/lib/i18n/link";
 import { Price } from "./price";
 import { SafeImage } from "./safe-image";
 import { Badge } from "@/components/ui/badge";
+import { SaveButtons } from "./save-buttons";
 import { productImageUrl } from "@/lib/images";
 import type { ProductCard as ProductCardData } from "@yiti/shared";
 
@@ -19,6 +20,7 @@ export function ProductCard({ product, locale }: { product: ProductCardData; loc
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface transition-colors hover:border-line-strong">
+      <div className="relative">
       <LocaleLink
         href={`/product/${product.id}`}
         className="relative block aspect-[4/5] overflow-hidden bg-canvas"
@@ -43,6 +45,12 @@ export function ProductCard({ product, locale }: { product: ProductCardData; loc
           </span>
         ) : null}
       </LocaleLink>
+        {/* Saving a product sits on the picture's trailing corner, outside the
+            link, so the heart never opens the product page. */}
+        <div className="absolute end-2 top-2 z-10">
+          <SaveButtons productId={product.id} />
+        </div>
+      </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         {product.manufacturer ? (

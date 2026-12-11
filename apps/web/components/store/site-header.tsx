@@ -2,6 +2,7 @@ import { LocaleLink } from "@/lib/i18n/link";
 import { translator } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { CartLink } from "./cart-link";
+import { SavedLinks } from "./saved-links";
 import { SearchBox } from "./search-box";
 import { SiteMenu } from "./site-menu";
 import { siteConfig } from "@/lib/site";
@@ -41,7 +42,8 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             />
           </LocaleLink>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <SavedLinks variant="mobile" />
             <CartLink />
             <SiteMenu variant="mobile" />
           </div>
@@ -97,6 +99,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           >
             {t("إنشاء حساب")}
           </LocaleLink>
+          <SavedLinks variant="desktop" />
           <CartLink />
         </div>
       </div>
