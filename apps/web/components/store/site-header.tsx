@@ -23,7 +23,8 @@ export function SiteHeader() {
       <div className="mx-auto w-full max-w-6xl px-4 py-2.5">
         {/* Visual sides, not document order: in RTL the first child sits on the
             right. The logo takes the leading edge and the two icons sit together
-            on the left, cart furthest left then the menu. */}
+            on the left; the drawer's opening icon is the outermost one, with the
+            cart immediately inside it. */}
         <div className="flex items-center justify-between gap-2 md:hidden">
           <Link href="/" className="flex shrink-0 items-center" aria-label={siteConfig.name}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -37,8 +38,8 @@ export function SiteHeader() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <SiteMenu variant="mobile" />
             <CartLink />
+            <SiteMenu variant="mobile" />
           </div>
         </div>
 
