@@ -34,9 +34,8 @@ export class PaymentsController {
   @Post("session")
   @UseGuards(SessionGuard)
   async create(@Body() body: unknown, @CurrentCustomer() customerId: number) {
-    const config = await getThawaniConfig();
-    if (!config.enabled || config.secretKey === "") throw this.disabled();
-
+    // Ownership is settled before anything else, so the answer never depends on
+    // whether payments happen to be switched on.
     const { orderId } = parseWith(sessionBody, body);
     const order = await getOrderForPayment(orderId);
     // The same answer whether the order is missing or belongs to someone else,
@@ -44,6 +43,9 @@ export class PaymentsController {
     if (!order || order.customerId !== customerId) {
       throw apiError(404, "not_found", "الطلب مش موجود.");
     }
+
+    const config = await getThawaniConfig();
+    if (!config.enabled || config.secretKey === "") throw this.disabled();
 
     const origin = process.env.PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
     const lines = await getOrderLines(order.id);
