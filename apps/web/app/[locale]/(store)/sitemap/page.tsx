@@ -8,7 +8,7 @@ import { DataUnavailable } from "@/components/store/data-unavailable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { INFO_PAGE_SLUGS, getInfoPage } from "@/content/pages";
 import { loadStoreData, type LoadState } from "@/lib/catalog-load";
-import { getCategoryTree } from "@/lib/api/categories";
+import { getCategoryCounts, getCategoryTree } from "@/lib/api/categories";
 import type { CategoryNode } from "@yiti/shared";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -67,8 +67,11 @@ async function CategoriesSection({ t }: { t: Translate }) {
   const state = await loadStoreData<CategoryNode[]>(
     "sitemap",
     async ({ languageId, lang }): Promise<LoadState<CategoryNode[]>> => {
-      const tree = await getCategoryTree({ languageId, lang });
-      return { status: "ready", data: tree };
+      const [tree, counts] = await Promise.all([
+        getCategoryTree({ languageId, lang }),
+        getCategoryCounts().catch(() => new Map<number, number>()),
+      ]);
+      return { status: "ready", data: pruneEmpty(tree, counts) };
     },
   );
 
@@ -91,30 +94,35 @@ async function CategoriesSection({ t }: { t: Translate }) {
   );
 }
 
-function CategoryLink({ category }: { category: CategoryNode }) {
+/**
+ * The catalogue holds same-named copies of a category, one per storefront, so
+ * the map lists each name once and keeps the copy that carries the products.
+ */
+function pruneEmpty(nodes: CategoryNode[], counts: Map<number, number>): CategoryNode[] {
+  const kept = nodes.map((node): CategoryNode => ({ ...node, children: pruneEmpty(node.children, counts) }));
+
+  // The catalogue holds same-named copies of a category (one per storefront);
+  // the map lists each name once, keeping the copy that carries the products.
+  const byName = new Map<string, CategoryNode>();
+  for (const node of kept) {
+    const key = node.name.trim();
+    const existing = byName.get(key);
+    if (!existing || (counts.get(node.id) ?? 0) > (counts.get(existing.id) ?? 0)) byName.set(key, node);
+  }
+  return [...byName.values()];
+}
+
+function CategoryLink({ category, depth = 0 }: { category: CategoryNode; depth?: number }) {
   return (
     <>
       <LocaleLink href={`/category/${category.id}`} className="hover:text-brand-800">
         {category.name}
       </LocaleLink>
-      {category.children.length > 0 ? (
-        <ul className="mt-1.5 space-y-1.5 ps-4 text-xs text-muted">
+      {category.children.length > 0 && depth < 4 ? (
+        <ul className={depth === 0 ? "mt-1.5 space-y-1.5 ps-4 text-xs text-muted" : "mt-1 space-y-1 ps-3"}>
           {category.children.map((child) => (
             <li key={child.id}>
-              <LocaleLink href={`/category/${child.id}`} className="hover:text-brand-800">
-                {child.name}
-              </LocaleLink>
-              {child.children.length > 0 ? (
-                <ul className="mt-1 space-y-1 ps-3">
-                  {child.children.map((grandchild) => (
-                    <li key={grandchild.id}>
-                      <LocaleLink href={`/category/${grandchild.id}`} className="hover:text-brand-800">
-                        {grandchild.name}
-                      </LocaleLink>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              <CategoryLink category={child} depth={depth + 1} />
             </li>
           ))}
         </ul>
@@ -122,3 +130,5 @@ function CategoryLink({ category }: { category: CategoryNode }) {
     </>
   );
 }
+
+
