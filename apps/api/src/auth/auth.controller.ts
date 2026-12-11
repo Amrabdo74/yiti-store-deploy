@@ -21,8 +21,16 @@ export class AuthController {
 
   @Post("otp/request")
   requestOtp(@Body() body: unknown) {
-    const { phone } = parseWith(z.object({ phone: z.string().trim().min(8).max(32) }), body);
-    return this.auth.requestOtp(phone);
+    // The previous token lets the API hold the sixty seconds itself instead of
+    // trusting the countdown in the browser.
+    const { phone, previousToken } = parseWith(
+      z.object({
+        phone: z.string().trim().min(8).max(32),
+        previousToken: z.string().min(10).max(2000).optional(),
+      }),
+      body,
+    );
+    return this.auth.requestOtp(phone, previousToken);
   }
 
   @Post("otp/verify")

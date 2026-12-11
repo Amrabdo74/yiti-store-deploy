@@ -12,7 +12,7 @@ import {
   getCustomerProfile,
   updateCustomerPassword,
 } from "../queries/customers";
-import { createOtp, normalisePhone, sendWhatsAppOtp, verifyOtp } from "./otp";
+import { createOtp, normalisePhone, resendAllowed, sendWhatsAppOtp, verifyOtp } from "./otp";
 import { createResetToken, emailDeliveryEnabled, readResetToken } from "./reset";
 import { hashOcPassword, makeSalt, verifyOcPassword } from "./password";
 import { createSessionToken } from "./token";
@@ -40,12 +40,20 @@ export class AuthService {
    * on file, and the code logs that account in. No password is involved, so the
    * account must already exist.
    */
-  async requestOtp(phone: string): Promise<{ token: string; expiresInSeconds: number }> {
+  async requestOtp(
+    phone: string,
+    previousToken?: string,
+  ): Promise<{ token: string; expiresInSeconds: number; resendInSeconds: number }> {
     if (process.env.WHATSAPP_OTP_ENABLED !== "true") {
       throw apiError(503, "otp_disabled", "الدخول بالواتساب غير مفعّل في البيئة دي.");
     }
     const normalised = normalisePhone(phone);
     if (!normalised) throw apiError(400, "invalid_phone", "رقم الواتساب مش صحيح.");
+
+    // One code a minute per phone, counted from the code already issued.
+    if (!resendAllowed(previousToken)) {
+      throw apiError(429, "resend_too_soon", "استنى دقيقة قبل ما تطلب رمز جديد.");
+    }
 
     const customer = await findCustomerByPhone(normalised);
     if (!customer) {
@@ -64,7 +72,11 @@ export class AuthService {
       throw apiError(502, "otp_not_sent", "تعذّر إرسال رمز الواتساب. جرّب تاني.");
     }
 
-    return { token: challenge.token, expiresInSeconds: challenge.expiresInSeconds };
+    return {
+      token: challenge.token,
+      expiresInSeconds: challenge.expiresInSeconds,
+      resendInSeconds: challenge.resendInSeconds,
+    };
   }
 
   async verifyOtpAndSignIn(token: string, code: string): Promise<SignInResult> {

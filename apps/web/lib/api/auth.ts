@@ -10,11 +10,25 @@ export async function signInRequest(email: string, password: string): Promise<Au
   return apiFetch<AuthResult>("/api/auth/sign-in", { method: "POST", body: { email, password } });
 }
 
-/** Asks the API to send a WhatsApp code to a phone that already has an account. */
-export async function requestOtpRequest(phone: string): Promise<{ token: string; expiresInSeconds: number }> {
-  return apiFetch<{ token: string; expiresInSeconds: number }>("/api/auth/otp/request", {
+export type OtpChallengeResult = {
+  token: string;
+  expiresInSeconds: number;
+  /** Seconds before another code may be sent to this phone; the API enforces it. */
+  resendInSeconds: number;
+};
+
+/**
+ * Asks the API to send a WhatsApp code to a phone that already has an account.
+ * Passing the previous token lets the API refuse a resend inside its own
+ * sixty-second window instead of trusting the browser.
+ */
+export async function requestOtpRequest(
+  phone: string,
+  previousToken?: string,
+): Promise<OtpChallengeResult> {
+  return apiFetch<OtpChallengeResult>("/api/auth/otp/request", {
     method: "POST",
-    body: { phone },
+    body: previousToken ? { phone, previousToken } : { phone },
   });
 }
 

@@ -98,3 +98,48 @@ export function readAdminToken(token: string | undefined, now = Date.now()): num
     return null;
   }
 }
+
+/**
+ * Seller sessions are a third kind, separate from customers and admins: the
+ * token carries the seller's customer id and a `vendor` role, so a customer
+ * token can never open a seller screen and a seller token never opens the
+ * storefront's own account pages.
+ */
+export const VENDOR_COOKIE_NAME = "yiti_vendor_session";
+export const VENDOR_MAX_AGE_SECONDS = 60 * 60 * 12;
+
+type VendorPayload = { sellerId: number; role: "vendor"; exp: number };
+
+export function createVendorToken(sellerId: number, now = Date.now()): string | null {
+  const key = secret();
+  if (!key) return null;
+  const payload: VendorPayload = {
+    sellerId,
+    role: "vendor",
+    exp: Math.floor(now / 1000) + VENDOR_MAX_AGE_SECONDS,
+  };
+  const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  return `${body}.${sign(body, key)}`;
+}
+
+export function readVendorToken(token: string | undefined, now = Date.now()): number | null {
+  const key = secret();
+  if (!key || !token) return null;
+  const [body, signature] = token.split(".");
+  if (!body || !signature) return null;
+  const expected = sign(body, key);
+  if (expected.length !== signature.length) return null;
+  try {
+    if (!timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return null;
+  } catch {
+    return null;
+  }
+  try {
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as VendorPayload;
+    if (payload.role !== "vendor" || typeof payload.sellerId !== "number") return null;
+    if (typeof payload.exp !== "number" || payload.exp * 1000 < now) return null;
+    return payload.sellerId;
+  } catch {
+    return null;
+  }
+}

@@ -1,10 +1,17 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { requestOtp, signIn, signUp, verifyOtp, type AuthState } from "@/app/[locale]/(store)/account/actions";
+import {
+  requestOtp,
+  resendOtp,
+  signIn,
+  signUp,
+  verifyOtp,
+  type AuthState,
+} from "@/app/[locale]/(store)/account/actions";
 
 const initial: AuthState = {};
 
@@ -48,7 +55,25 @@ export function WhatsAppLogin() {
   const t = useT();
   const [requestState, requestAction, requesting] = useActionState(requestOtp, initial);
   const [verifyState, verifyAction, verifying] = useActionState(verifyOtp, initial);
+  const [resendState, resendAction, resending] = useActionState(resendOtp, initial);
   const [open, setOpen] = useState(false);
+
+  const token = resendState.otpToken ?? requestState.otpToken ?? "";
+  const phone = resendState.phone ?? requestState.phone ?? "";
+  const wait = resendState.resendInSeconds ?? requestState.resendInSeconds ?? 60;
+  const notice = resendState.notice ?? requestState.notice;
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
+  // Every code starts its own sixty seconds; the API refuses a resend inside
+  // that window, so the countdown here only says what the server will answer.
+  useEffect(() => {
+    if (!token) return;
+    setSecondsLeft(wait);
+    const id = setInterval(() => {
+      setSecondsLeft((value) => (value > 0 ? value - 1 : 0));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [token, wait]);
 
   if (!open) {
     return (
@@ -71,24 +96,38 @@ export function WhatsAppLogin() {
         </Button>
       </form>
 
-      {requestState.otpToken ? (
-        <form action={verifyAction} className="space-y-3 border-t border-line pt-3" noValidate>
-          <input type="hidden" name="otpToken" value={requestState.otpToken} />
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-ink-soft">{t("رمز التحقق")}</span>
-            <Input name="code" type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" required />
-          </label>
-          {requestState.notice ? <p className="text-xs text-brand-700">{requestState.notice}</p> : null}
-          <ErrorNote message={verifyState.error} />
-          <Button type="submit" size="md" className="w-full" disabled={verifying}>
-            {verifying ? t("بيتحقق…") : t("دخول")}
-          </Button>
-          <p className="text-center text-xs text-muted">
-            <button type="submit" className="underline-offset-4 hover:underline">
-              {t("إعادة إرسال رمز التحقق")}
+      {token ? (
+        <div className="space-y-3 border-t border-line pt-3">
+          <form action={verifyAction} className="space-y-3" noValidate>
+            <input type="hidden" name="otpToken" value={token} />
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-ink-soft">{t("رمز التحقق")}</span>
+              <Input name="code" type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" required />
+            </label>
+            {notice ? <p className="text-xs text-brand-700">{notice}</p> : null}
+            <ErrorNote message={verifyState.error} />
+            <Button type="submit" size="md" className="w-full" disabled={verifying}>
+              {verifying ? t("بيتحقق…") : t("دخول")}
+            </Button>
+          </form>
+
+          <form action={resendAction} noValidate>
+            <input type="hidden" name="otpToken" value={token} />
+            <input type="hidden" name="phone" value={phone} />
+            <ErrorNote message={resendState.error} />
+            <button
+              type="submit"
+              disabled={secondsLeft > 0 || resending}
+              className="w-full text-center text-xs text-muted underline-offset-4 hover:underline disabled:no-underline disabled:opacity-60"
+            >
+              {secondsLeft > 0
+                ? `${t("إعادة الإرسال بعد")} ${secondsLeft} ${t("ثانية")}`
+                : resending
+                  ? t("بيتبعت…")
+                  : t("إعادة إرسال رمز التحقق")}
             </button>
-          </p>
-        </form>
+          </form>
+        </div>
       ) : null}
     </div>
   );

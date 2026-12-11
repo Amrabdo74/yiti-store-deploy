@@ -8,9 +8,10 @@ import { OrdersModule } from "./orders/orders.module";
 import { PaymentsController } from "./payments/payments.controller";
 import { MediaController } from "./media.controller";
 import { StoreFormsController } from "./store/store.controller";
+import { VendorsModule } from "./vendors/vendors.module";
 
 @Module({
-  imports: [CatalogModule, AuthModule, OrdersModule, AdminModule, AccountModule],
+  imports: [CatalogModule, AuthModule, OrdersModule, AdminModule, AccountModule, VendorsModule],
   controllers: [HealthController, PaymentsController, MediaController, StoreFormsController],
 })
 export class AppModule {}

@@ -6,7 +6,14 @@ import { requestOtpRequest, signInRequest, signUpRequest, verifyOtpRequest } fro
 import { logFailure } from "@/lib/log";
 import { endSession, startSession } from "@/lib/session";
 
-export type AuthState = { error?: string; notice?: string; otpToken?: string };
+export type AuthState = {
+  error?: string;
+  notice?: string;
+  otpToken?: string;
+  /** The phone the code went to, kept so a resend can name it again. */
+  phone?: string;
+  resendInSeconds?: number;
+};
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -54,9 +61,45 @@ export async function requestOtp(_prev: AuthState, formData: FormData): Promise<
 
   try {
     const challenge = await requestOtpRequest(phone);
-    return { otpToken: challenge.token, notice: "بعتنالك رمز على الواتساب. اكتبه تحت." };
+    return {
+      otpToken: challenge.token,
+      phone,
+      resendInSeconds: challenge.resendInSeconds,
+      notice: "بعتنالك رمز على الواتساب. اكتبه تحت.",
+    };
   } catch (error) {
     return { error: messageFor(error, "تعذّر إرسال الرمز. جرّب تاني.") };
+  }
+}
+
+/**
+ * A new code for the same phone.
+ *
+ * This used to be the verify form's own submit button, so pressing it sent an
+ * empty code instead of asking for a new one, and a customer whose code never
+ * arrived had no way forward. It is a separate action with its own token.
+ */
+export async function resendOtp(_prev: AuthState, formData: FormData): Promise<AuthState> {
+  const phone = text(formData, "phone").replace(/[^\d+]/g, "");
+  const previousToken = text(formData, "otpToken");
+  if (phone.length < 8) return { error: "اطلب الرمز الأول." };
+
+  try {
+    const challenge = await requestOtpRequest(phone, previousToken || undefined);
+    return {
+      otpToken: challenge.token,
+      phone,
+      resendInSeconds: challenge.resendInSeconds,
+      notice: "بعتنالك رمز جديد على نفس الرقم.",
+    };
+  } catch (error) {
+    // Keep the code the customer already has: a refused resend must not throw
+    // away a code that may still work.
+    return {
+      otpToken: previousToken,
+      phone,
+      error: messageFor(error, "تعذّر إرسال رمز جديد. جرّب تاني."),
+    };
   }
 }
 
