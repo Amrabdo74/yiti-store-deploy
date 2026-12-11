@@ -132,6 +132,8 @@ export type ManufacturerSummary = {
   id: number;
   name: string;
   image: string | null;
+  /** Products under this brand; brands with none are not listed. */
+  productCount: number;
 };
 
 export type CustomerProfile = {
