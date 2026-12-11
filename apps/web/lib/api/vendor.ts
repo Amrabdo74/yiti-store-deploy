@@ -119,6 +119,8 @@ export type SellerRegistration = {
   storeState: number;
   storeZipcode: string;
   bankDetails: string;
+  storeTin?: string;
+  sellerPaypal?: string;
 };
 
 export async function sellerRegisterRequest(payload: SellerRegistration): Promise<{

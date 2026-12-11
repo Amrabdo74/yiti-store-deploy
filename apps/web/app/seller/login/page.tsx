@@ -8,7 +8,7 @@ import { ErrorNote, btnPrimary, fieldLabel, input } from "../../admin/ui";
 export const metadata: Metadata = { title: "دخول البائع" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ error?: string }> };
+type Props = { searchParams: Promise<{ error?: string; registered?: string }> };
 
 const MESSAGES: Record<string, string> = {
   "1": "البريد الإلكتروني أو كلمة السر مش صحيحة.",
@@ -18,7 +18,7 @@ const MESSAGES: Record<string, string> = {
 };
 
 export default async function SellerLoginPage({ searchParams }: Props) {
-  const { error } = await searchParams;
+  const { error, registered } = await searchParams;
   const profile = await getVendorProfile();
   if (profile) redirect("/seller");
 
@@ -48,9 +48,23 @@ export default async function SellerLoginPage({ searchParams }: Props) {
         <h1 className="text-lg font-semibold text-ink">دخول البائع</h1>
         <p className="mt-1 text-sm text-muted">بنفس بريد وكلمة سر حسابك في يتي.</p>
 
+        {registered ? (
+          <div className="mt-4 rounded-[var(--radius-control)] border border-brand-700/30 bg-brand-50 px-3 py-2 text-xs leading-6 text-brand-800">
+            تم تسجيل طلبك، والمتجر مستني موافقة إدارة يتي. هتقدر تدخل لوحة البائع بعد ما يتفعّل، وبعدها تضيف منتجاتك وتستقبل أوردرات.
+          </div>
+        ) : null}
+
         {error ? (
           <div className="mt-4">
             <ErrorNote>{MESSAGES[error] ?? MESSAGES["4"]}</ErrorNote>
+            {error === "2" ? (
+              <p className="mt-2 text-xs text-muted">
+                الحساب ده مش مرتبط بمتجر.{" "}
+                <a className="text-brand-700 hover:underline" href="/seller/register">
+                  كمّل تسجيل متجرك
+                </a>
+              </p>
+            ) : null}
           </div>
         ) : null}
 

@@ -68,10 +68,22 @@ export function middleware(request: NextRequest) {
     return withNoIndex(NextResponse.next());
   }
 
-  // The seller dashboard has no locale prefix either: /seller and /seller/login
-  // are their own pages, so they are never rewritten onto /ar.
+  // The seller dashboard has no locale prefix of its own: /seller and
+  // /seller/login are their own pages, so they are never rewritten onto /ar.
   if (pathname === "/seller" || pathname.startsWith("/seller/")) {
     return withNoIndex(NextResponse.next());
+  }
+
+  // The same seller pages are reachable under a language prefix, so a link
+  // built for the English storefront (/en/seller/register) opens the English
+  // page instead of a 404. The prefix is dropped for the page itself.
+  const sellerInLocale = /^\/(ar|en)\/seller(\/.*)?$/.exec(pathname);
+  if (sellerInLocale) {
+    const headers = new Headers(request.headers);
+    headers.set(LOCALE_HEADER, sellerInLocale[1]);
+    const url = request.nextUrl.clone();
+    url.pathname = `/seller${sellerInLocale[2] ?? ""}`;
+    return withNoIndex(NextResponse.rewrite(url, { request: { headers } }));
   }
 
   if (pathname.startsWith("/api") || pathname.startsWith("/_next") || STATIC_FILE.test(pathname)) {

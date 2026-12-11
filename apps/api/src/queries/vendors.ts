@@ -790,6 +790,8 @@ export type NewSellerAccount = {
   storeState: number;
   storeZipcode: string;
   bankDetails: string;
+  storeTin?: string;
+  sellerPaypal?: string;
 };
 
 /** The customer group the old store puts sellers in, by name, not by id. */
@@ -868,7 +870,7 @@ export async function createSellerAccount(
         store_meta_keywords: "",
         store_meta_descriptions: "",
         store_bank_details: input.bankDetails,
-        store_tin: "",
+        store_tin: input.storeTin ?? "",
         store_shipping_type: "",
         store_shipping_order_type: "",
         store_live_chat_enable: false,
@@ -878,7 +880,7 @@ export async function createSellerAccount(
         is_removed: false,
         store_created_at: now,
         store_updated_at: now,
-        seller_paypal_id: "",
+        seller_paypal_id: input.sellerPaypal ?? "",
         store_image: "",
         store_video: "",
         google_map: "",

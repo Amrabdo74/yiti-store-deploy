@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { LocaleLink } from "@/lib/i18n/link";
 import { useT } from "@/lib/i18n/context";
@@ -98,10 +97,9 @@ export function AccountMenu({ compact = false }: { compact?: boolean } = {}) {
             {ready ? <Counter value={wishlist.length} /> : null}
           </LocaleLink>
           <div className="my-1 border-t border-line" />
-          {/* The seller panel sits outside the language routes, so it takes a plain link. */}
-          <Link href="/seller/login" className={item} onClick={() => setOpen(false)}>
+          <LocaleLink href="/seller/login" className={item} onClick={() => setOpen(false)}>
             <span>{t("دخول البائع")}</span>
-          </Link>
+          </LocaleLink>
         </div>
       ) : null}
 

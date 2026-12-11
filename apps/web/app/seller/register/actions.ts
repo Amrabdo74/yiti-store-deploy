@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { sellerRegisterRequest } from "@/lib/api/vendor";
-import { validateStep, type RegisterState } from "./validation";
+import { validateAll, type RegisterState } from "./validation";
 
 function text(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -19,10 +19,20 @@ export async function registerSeller(_prev: RegisterState, formData: FormData): 
     password: text(formData, "password"),
     confirm: text(formData, "confirm"),
     storeName: text(formData, "storeName"),
+    storePhone: text(formData, "storePhone"),
     storeCountry: text(formData, "storeCountry"),
+    storeState: text(formData, "storeState"),
+    storeCity: text(formData, "storeCity"),
+    storeZipcode: text(formData, "storeZipcode"),
+    storeAddress: text(formData, "storeAddress"),
+    bankDetails: text(formData, "bankDetails"),
+    storeTin: text(formData, "storeTin"),
+    sellerPaypal: text(formData, "sellerPaypal"),
   };
 
-  const errors = { ...validateStep(fields, 1), ...validateStep(fields, 2) };
+  // The account is only created once all three steps are complete, so the
+  // payment details the admin pays the seller from are never skipped.
+  const errors = validateAll(fields);
   if (Object.keys(errors).length > 0) return { errors };
 
   try {
@@ -34,18 +44,27 @@ export async function registerSeller(_prev: RegisterState, formData: FormData): 
       confirm: fields.confirm,
       telephone: fields.telephone,
       storeName: fields.storeName,
-      storePhone: text(formData, "storePhone"),
-      storeAddress: text(formData, "storeAddress"),
-      storeCity: text(formData, "storeCity"),
+      storePhone: fields.storePhone,
+      storeAddress: fields.storeAddress,
+      storeCity: fields.storeCity,
       storeCountry: Number(fields.storeCountry),
-      storeState: Number(text(formData, "storeState") || 0),
-      storeZipcode: text(formData, "storeZipcode"),
-      bankDetails: text(formData, "bankDetails"),
+      storeState: Number(fields.storeState || 0),
+      storeZipcode: fields.storeZipcode,
+      bankDetails: fields.bankDetails,
+      storeTin: fields.storeTin,
+      sellerPaypal: fields.sellerPaypal,
     });
   } catch (error) {
-    if (error instanceof ApiError) return { form: error.message };
+    if (error instanceof ApiError) {
+      // An address that is already taken belongs under the email field, not in
+      // a line at the bottom of a step the shopper cannot see.
+      if (error.code === "email_taken" || error.code === "invalid_email") {
+        return { errors: { email: error.message } };
+      }
+      return { form: error.message };
+    }
     return { form: "تعذّر إنشاء الحساب الآن. جرّب تاني." };
   }
 
-  redirect("/seller/register/done");
+  redirect("/seller/login?registered=1");
 }

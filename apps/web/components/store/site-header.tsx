@@ -93,6 +93,9 @@ export function SiteHeader({ locale }: { locale: Locale }) {
               <SearchBox variant="header" />
             </div>
 
+            <Suspense fallback={null}>
+              <LanguageSwitcher tone="dark" variant="menu" />
+            </Suspense>
             <AccountMenu />
             <CartMenu />
 

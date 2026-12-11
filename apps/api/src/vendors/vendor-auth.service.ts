@@ -48,6 +48,8 @@ const registerSchema = z
     storeState: z.coerce.number().int().min(0).max(9999),
     storeZipcode: z.string().trim().max(11).default(""),
     bankDetails: z.string().trim().max(356).default(""),
+    storeTin: z.string().trim().max(64).default(""),
+    sellerPaypal: z.string().trim().max(96).default(""),
   })
   .refine((value) => value.password === value.confirm, {
     message: "كلمة السر وتأكيدها مش متطابقين.",
@@ -189,6 +191,8 @@ export class VendorAuthService {
           storeState: input.storeState,
           storeZipcode: input.storeZipcode,
           bankDetails: input.bankDetails,
+          storeTin: input.storeTin,
+          sellerPaypal: input.sellerPaypal,
         },
         groupId,
       );
