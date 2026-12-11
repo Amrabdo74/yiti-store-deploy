@@ -98,6 +98,16 @@ async function AccountSection() {
           </LocaleLink>
         </div>
 
+        <div className="flex flex-wrap gap-2 pt-1">
+          <LocaleLink href="/account/edit" className="text-sm text-brand-700 underline-offset-4 hover:underline">
+            {t("تعديل بيانات الحساب")}
+          </LocaleLink>
+          <span className="text-muted">·</span>
+          <LocaleLink href="/account/password" className="text-sm text-brand-700 underline-offset-4 hover:underline">
+            {t("تغيير كلمة السر")}
+          </LocaleLink>
+        </div>
+
         {orders.length === 0 ? (
           <EmptyState
             title={t("مفيش طلبات لسه")}

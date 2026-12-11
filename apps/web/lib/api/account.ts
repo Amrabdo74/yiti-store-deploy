@@ -87,3 +87,38 @@ export async function createReturnRequest(body: {
     token: await authToken(),
   });
 }
+
+/** The customer's own details. */
+export type AccountProfile = {
+  id: number;
+  firstname: string;
+  lastname: string;
+  email: string;
+  telephone: string;
+  dateAdded: string;
+};
+
+export async function getAccountProfile(): Promise<AccountProfile> {
+  return apiFetch<AccountProfile>("/api/account/profile", { token: await authToken() });
+}
+
+export async function saveAccountProfile(body: {
+  firstname: string;
+  lastname: string;
+  email: string;
+  telephone: string;
+}): Promise<AccountProfile> {
+  return apiFetch<AccountProfile>("/api/account/profile", {
+    method: "POST",
+    body,
+    token: await authToken(),
+  });
+}
+
+export async function changeAccountPassword(body: { currentPassword: string; newPassword: string }) {
+  return apiFetch<{ ok: boolean }>("/api/account/password", {
+    method: "POST",
+    body,
+    token: await authToken(),
+  });
+}

@@ -9,6 +9,8 @@ import {
   listAddresses,
   listCountries,
 } from "../queries/addresses";
+import { getCustomerProfile } from "../queries/customers";
+import { changePassword, updateProfile, type ProfileInput } from "./profile";
 
 const addressSchema = z.object({
   firstname: z.string().trim().min(1).max(32),
@@ -31,6 +33,25 @@ export class AccountService {
 
   countries() {
     return listCountries();
+  }
+
+  /** The customer's own details, and the two writes they are allowed on them. */
+  async profile(customerId: number) {
+    const profile = await getCustomerProfile(customerId);
+    if (!profile) throw apiError(404, "not_found", "الحساب مش موجود.");
+    return profile;
+  }
+
+  async saveProfile(customerId: number, body: unknown) {
+    if (!dbWritesEnabled()) throw apiError(403, "writes_disabled", "تعديل البيانات متوقف في البيئة دي.");
+    return updateProfile(customerId, (body ?? {}) as ProfileInput);
+  }
+
+  async savePassword(customerId: number, body: unknown) {
+    if (!dbWritesEnabled()) throw apiError(403, "writes_disabled", "تغيير كلمة السر متوقف في البيئة دي.");
+    const raw = (body ?? {}) as { currentPassword?: unknown; newPassword?: unknown };
+    await changePassword(customerId, String(raw.currentPassword ?? ""), String(raw.newPassword ?? ""));
+    return { ok: true };
   }
 
   async add(customerId: number, body: unknown) {

@@ -8,6 +8,21 @@ import type { Locale } from "./config";
  * which keeps a half-translated screen honest instead of blank.
  */
 const en: Record<string, string> = {
+  "تعديل بيانات الحساب": "Edit account details",
+  "غيّر اسمك أو بريدك أو رقم هاتفك.": "Change your name, email or phone number.",
+  "تم حفظ بياناتك.": "Your details were saved.",
+  "البريد ده مستخدم في حساب تاني.": "That email is used by another account.",
+  "حفظ التعديلات": "Save changes",
+  "تغيير كلمة السر": "Change password",
+  "اكتب كلمة السر الحالية وبعدها الجديدة.": "Enter your current password, then the new one.",
+  "كلمة السر الحالية": "Current password",
+  "كلمة السر الجديدة": "New password",
+  "تأكيد كلمة السر الجديدة": "Confirm new password",
+  "حفظ كلمة السر": "Save password",
+  "تم تغيير كلمة السر.": "Your password was changed.",
+  "كلمة السر الحالية غلط.": "The current password is wrong.",
+  "كلمة السر الجديدة وتأكيدها مش زي بعض.": "The new password and its confirmation do not match.",
+  "كلمة السر الجديدة لازم تكون ٦ حروف على الأقل.": "The new password must be at least 6 characters.",
   "كل الطلبات المسجّلة على حسابك.": "Every order placed on your account.",
   "استعادة كلمة السر": "Reset your password",
   "اكتب بريدك اللي سجلت بيه، وهنراجع طلبك.": "Enter the email you signed up with and we will review your request.",

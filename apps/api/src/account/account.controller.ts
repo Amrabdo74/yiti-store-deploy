@@ -28,6 +28,25 @@ export class AccountController {
     return this.account.remove(customerId, addressId);
   }
 
+  /** The customer's own details, for the account screen. */
+  @Get("account/profile")
+  @UseGuards(SessionGuard)
+  profile(@CurrentCustomer() customerId: number) {
+    return this.account.profile(customerId);
+  }
+
+  @Post("account/profile")
+  @UseGuards(SessionGuard)
+  saveProfile(@CurrentCustomer() customerId: number, @Body() body: unknown) {
+    return this.account.saveProfile(customerId, body);
+  }
+
+  @Post("account/password")
+  @UseGuards(SessionGuard)
+  savePassword(@CurrentCustomer() customerId: number, @Body() body: unknown) {
+    return this.account.savePassword(customerId, body);
+  }
+
   @Get("countries")
   countries() {
     return this.account.countries();
