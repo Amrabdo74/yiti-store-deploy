@@ -1,7 +1,9 @@
 import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AppModule } from "./app.module";
 import { AllExceptionsFilter } from "./common/all-exceptions.filter";
+import { UPLOAD_DIR, ensureUploadDir } from "./admin/product-images";
 
 /**
  * API entrypoint.
@@ -10,9 +12,12 @@ import { AllExceptionsFilter } from "./common/all-exceptions.filter";
  * no database access of its own.
  */
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.setGlobalPrefix("api");
   app.useGlobalFilters(new AllExceptionsFilter());
+  // Product pictures the dashboard uploaded, served next to the API.
+  ensureUploadDir();
+  app.useStaticAssets(UPLOAD_DIR, { prefix: "/uploads/" });
 
   const origin = process.env.CORS_ORIGIN;
   if (origin) {

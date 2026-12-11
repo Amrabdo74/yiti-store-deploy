@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Product pictures are uploaded through a server action, so the action body
+  // has to accept a few images rather than the 1 MB default.
+  experimental: {
+    serverActions: { bodySizeLimit: "32mb" },
+  },
   partialPrefetching: true,
   // Hostinger runs the storefront as a plain Node app. The standalone output is
   // a server.js plus only the files it actually needs, so the host never has to

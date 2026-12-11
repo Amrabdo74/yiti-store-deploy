@@ -1,5 +1,5 @@
 import { adminToken } from "../admin-session";
-import { ApiError, apiFetch } from "./client";
+import { ApiError, apiBase, apiFetch } from "./client";
 
 export type AdminState = {
   setupRequired: boolean;
@@ -194,6 +194,7 @@ export type AdminProductDetail = {
   quantity: number;
   status: boolean;
   image: string | null;
+  images: { id: number; url: string }[];
   categoryIds: number[];
   dateAdded: string;
 };
@@ -309,5 +310,50 @@ export async function adminSaveSettings(
     method: "POST",
     body: { group, ...patch },
     token: await adminToken(),
+  });
+}
+
+/**
+ * Product pictures.
+ *
+ * The upload goes to the API as multipart form data: the file bytes never touch
+ * this app's own storage, and the API is the only place that writes the rows.
+ */
+export type ProductImageRow = { id: number; url: string };
+
+async function imageRequest<T>(path: string, init: RequestInit): Promise<T> {
+  const token = await adminToken();
+  const response = await fetch(`${apiBase()}${path}`, {
+    ...init,
+    headers: { accept: "application/json", authorization: `Bearer ${token}`, ...(init.headers ?? {}) },
+    cache: "no-store",
+  });
+  const raw = await response.text();
+  const payload = raw === "" ? null : (JSON.parse(raw) as { code?: string; message?: string });
+  if (!response.ok) {
+    throw new ApiError(response.status, payload?.code ?? "request_failed", payload?.message ?? "تعذّر تنفيذ الطلب.");
+  }
+  return payload as T;
+}
+
+export async function adminUploadImages(productId: number, files: File[]) {
+  const form = new FormData();
+  for (const file of files) form.append("images", file);
+  return imageRequest<{ ok: boolean }>(`/api/admin/products/${productId}/images`, { method: "POST", body: form });
+}
+
+export async function adminSetPrimaryImage(productId: number, imageId: number) {
+  return imageRequest<{ ok: boolean }>(`/api/admin/products/${productId}/images/${imageId}/primary`, { method: "POST" });
+}
+
+export async function adminDeleteImage(productId: number, imageId: number) {
+  return imageRequest<{ ok: boolean }>(`/api/admin/products/${productId}/images/${imageId}`, { method: "DELETE" });
+}
+
+export async function adminReorderImages(productId: number, ids: number[]) {
+  return imageRequest<{ ok: boolean }>(`/api/admin/products/${productId}/images/order`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ids }),
   });
 }

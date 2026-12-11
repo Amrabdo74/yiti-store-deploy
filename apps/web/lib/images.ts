@@ -5,8 +5,24 @@
  */
 const IMAGE_BASE_URL = (process.env.NEXT_PUBLIC_IMAGE_BASE_URL ?? "").replace(/\/+$/, "");
 
+/**
+ * Pictures uploaded from the dashboard live on the API host under /uploads,
+ * while the old catalogue's paths are relative to the old store's image folder.
+ * The two are told apart by the path itself, so nothing has to be duplicated in
+ * the database.
+ */
+const UPLOAD_BASE_URL = (
+  process.env.NEXT_PUBLIC_UPLOAD_BASE_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  ""
+).replace(/\/+$/, "");
+
 export function productImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (/^(https?:)?\/\//i.test(path) || /^data:/i.test(path)) return path;
-  return IMAGE_BASE_URL ? `${IMAGE_BASE_URL}/${path.replace(/^\/+/, "")}` : `/${path.replace(/^\/+/, "")}`;
+  const clean = path.replace(/^\/+/, "");
+  if (clean.startsWith("uploads/")) {
+    return UPLOAD_BASE_URL ? `${UPLOAD_BASE_URL}/${clean}` : `/${clean}`;
+  }
+  return IMAGE_BASE_URL ? `${IMAGE_BASE_URL}/${clean}` : `/${clean}`;
 }

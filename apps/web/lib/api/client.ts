@@ -55,6 +55,12 @@ type RequestOptions = {
   query?: Query;
 };
 
+/** The API's own address, for the few calls that send a body apiFetch cannot build. */
+export function apiBase(): string {
+  announceBaseUrl();
+  return BASE_URL;
+}
+
 function buildUrl(path: string, query?: Query): string {
   const url = new URL(BASE_URL + path);
   if (query) {
