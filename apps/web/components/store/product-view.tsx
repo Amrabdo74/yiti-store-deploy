@@ -18,7 +18,7 @@ const SECTION = "mx-auto w-full max-w-6xl px-4";
  * The product screen, presentational only: the page loads the data and this
  * component decides the layout. Nothing here talks to the database.
  */
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 export async function ProductView({
   product,
@@ -33,6 +33,7 @@ export async function ProductView({
   related?: ProductCardData[];
 }) {
   const t = await getT();
+  const locale = await getLocale();
   const now = new Date();
   const special = product.specials.find(
     (entry) => !entry.dateEnd || new Date(entry.dateEnd) > now,
@@ -80,10 +81,10 @@ export async function ProductView({
           </div>
 
           <div className="flex flex-wrap items-end gap-3 border-y border-line py-5">
-            <p className="text-2xl font-semibold text-brand-800"><Price value={price} /></p>
+            <p className="text-2xl font-semibold text-brand-800"><Price value={price} locale={locale} /></p>
             {hasDiscount ? (
               <>
-                <p className="text-sm text-muted line-through"><Price value={product.price} /></p>
+                <p className="text-sm text-muted line-through"><Price value={product.price} locale={locale} /></p>
                 <Badge tone="accent">{t("خصم")} {discountPercent}%</Badge>
               </>
             ) : null}
@@ -130,7 +131,7 @@ export async function ProductView({
                         {value.priceDelta > 0 ? (
                           <span className="text-xs text-muted">
                             {value.pricePrefix === "-" ? "-" : "+"}
-                            <Price value={value.priceDelta} />
+                            <Price value={value.priceDelta} locale={locale} />
                           </span>
                         ) : null}
                         {value.quantity <= 0 ? (
@@ -153,7 +154,7 @@ export async function ProductView({
                     <span className="text-ink-soft">
                       {discount.quantity} {t("قطعة أو أكثر")}
                     </span>
-                    <span className="font-medium text-brand-800"><Price value={discount.price} /></span>
+                    <span className="font-medium text-brand-800"><Price value={discount.price} locale={locale} /></span>
                   </li>
                 ))}
               </ul>

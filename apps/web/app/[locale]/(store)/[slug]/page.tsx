@@ -45,7 +45,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, locale } = await params;
   const t = translator(normalizeLocale(locale));
   const state = await loadPage(slug);
-  const title = state.status === "ready" ? (normalizeLocale(locale) === "en" ? state.data.titleEn : state.data.title) : "صفحة";
+  // A page the store does not have is a 404, and it is decided here rather than
+  // in the body: metadata is resolved before the response starts streaming, so
+  // the status is the real one instead of a 200 with a not-found body.
+  if (state.status !== "ready") notFound();
+  const title = normalizeLocale(locale) === "en" ? state.data.titleEn : state.data.title;
   return { title: t(title), alternates: { canonical: canonicalFor(normalizeLocale(locale), `/${slug}`) } };
 }
 
