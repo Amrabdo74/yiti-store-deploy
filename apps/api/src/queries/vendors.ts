@@ -170,3 +170,174 @@ export async function getSellerProfile(sellerId: number): Promise<SellerProfile 
     store: await getSellerStore(row.customer_id),
   };
 }
+
+export type StoreListing = {
+  id: number;
+  name: string;
+  logo: string | null;
+  banner: string | null;
+  city: string;
+  area: string;
+  country: string;
+};
+
+export type StorePage = StoreListing & {
+  description: string;
+  email: string;
+  phone: string;
+  shippingPolicy: string;
+  returnPolicy: string;
+  social: { facebook: string | null; instagram: string | null; twitter: string | null; whatsapp: string | null; website: string | null };
+  timings: { day: string; open: string; close: string }[];
+  productCount: number;
+};
+
+/**
+ * Shops the storefront may show.
+ *
+ * PurpleTree keeps every shop it ever created, including closed ones and shops
+ * whose seller was removed, so a public page filters on both switches.
+ */
+const publishedStore = { store_status: true, is_removed: false } as const;
+
+function timeLabel(value: Date): string {
+  return value.toISOString().slice(11, 16);
+}
+
+export async function listPublicStores(params: {
+  q?: string;
+  page?: number;
+  perPage?: number;
+}): Promise<{ items: StoreListing[]; total: number }> {
+  const perPage = Math.min(48, Math.max(1, Math.trunc(params.perPage ?? 24)));
+  const page = Math.max(1, Math.trunc(params.page ?? 1));
+  const search = params.q?.trim();
+
+  const where = {
+    ...publishedStore,
+    ...(search ? { store_name: { contains: search } } : {}),
+  };
+
+  const [rows, total] = await db.$transaction([
+    db.purpletreeVendorStores.findMany({
+      where,
+      orderBy: [{ sort_order: "asc" }, { store_name: "asc" }],
+      skip: (page - 1) * perPage,
+      take: perPage,
+      select: {
+        id: true,
+        store_name: true,
+        store_logo: true,
+        store_banner: true,
+        store_city: true,
+        store_area: true,
+        store_country: true,
+      },
+    }),
+    db.purpletreeVendorStores.count({ where }),
+  ]);
+
+  const countries = await countryNames(rows.map((row) => row.store_country));
+  return {
+    items: rows.map((row) => ({
+      id: row.id,
+      name: row.store_name,
+      logo: row.store_logo || null,
+      banner: row.store_banner || null,
+      city: row.store_city,
+      area: row.store_area,
+      country: countries.get(row.store_country) ?? "",
+    })),
+    total,
+  };
+}
+
+async function countryNames(ids: number[]): Promise<Map<number, string>> {
+  const unique = [...new Set(ids.filter((id) => id > 0))];
+  if (unique.length === 0) return new Map();
+  const rows = await db.country.findMany({
+    where: { country_id: { in: unique } },
+    select: { country_id: true, name: true },
+  });
+  return new Map(rows.map((row) => [row.country_id, row.name]));
+}
+
+export async function getPublicStore(id: number): Promise<StorePage | null> {
+  const row = await db.purpletreeVendorStores.findFirst({
+    where: { id, ...publishedStore },
+    select: {
+      id: true,
+      seller_id: true,
+      store_name: true,
+      store_logo: true,
+      store_banner: true,
+      store_description: true,
+      store_email: true,
+      store_phone: true,
+      store_city: true,
+      store_area: true,
+      store_country: true,
+      store_shipping_policy: true,
+      store_return_policy: true,
+      store_timings: true,
+    },
+  });
+  if (!row) return null;
+
+  const [countries, social, times, productCount] = await Promise.all([
+    countryNames([row.store_country]),
+    db.purpletreeVendorSocialLinks.findFirst({
+      where: { store_id: row.id },
+      select: {
+        facebook_link: true,
+        instagram_link: true,
+        twitter_link: true,
+        whatsapp_link: true,
+        wesbsite_link: true,
+      },
+    }),
+    db.purpletreeVendorStoreTime.findMany({
+      where: { store_id: row.id },
+      orderBy: { day_id: "asc" },
+      select: { day_name: true, open_time: true, close_time: true },
+    }),
+    db.purpletreeVendorProducts.count({ where: { seller_id: row.seller_id, is_approved: true } }),
+  ]);
+
+  return {
+    id: row.id,
+    name: row.store_name,
+    logo: row.store_logo || null,
+    banner: row.store_banner || null,
+    description: row.store_description,
+    email: row.store_email,
+    phone: row.store_phone,
+    city: row.store_city,
+    area: row.store_area,
+    country: countries.get(row.store_country) ?? "",
+    shippingPolicy: row.store_shipping_policy,
+    returnPolicy: row.store_return_policy,
+    social: {
+      facebook: social?.facebook_link || null,
+      instagram: social?.instagram_link || null,
+      twitter: social?.twitter_link || null,
+      whatsapp: social?.whatsapp_link || null,
+      website: social?.wesbsite_link || null,
+    },
+    timings: times.map((time) => ({
+      day: time.day_name,
+      open: timeLabel(time.open_time),
+      close: timeLabel(time.close_time),
+    })),
+    productCount,
+  };
+}
+
+/** The seller id behind a shop, for the product listing. */
+export async function getStoreSellerId(id: number): Promise<number | null> {
+  const row = await db.purpletreeVendorStores.findFirst({
+    where: { id, ...publishedStore },
+    select: { seller_id: true },
+  });
+  return row?.seller_id ?? null;
+}

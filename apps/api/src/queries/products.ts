@@ -55,6 +55,8 @@ export type ProductListParams = {
   maxPrice?: number;
   inStock?: boolean;
   sort?: ProductSort;
+  /** Only the products a PurpleTree seller owns and the admin approved. */
+  sellerId?: number;
 };
 
 function paging(page?: number, perPage?: number) {
@@ -332,6 +334,9 @@ function buildWhere(
     productToStores: { some: { store_id: params.storeId ?? DEFAULT_STORE_ID } },
     ...(categoryIds ? { productToCategories: { some: { category_id: { in: categoryIds } } } } : {}),
     ...(params.manufacturerId !== undefined ? { manufacturer_id: params.manufacturerId } : {}),
+    ...(params.sellerId !== undefined
+      ? { purpletreeVendorProducts: { some: { seller_id: params.sellerId, is_approved: true } } }
+      : {}),
     ...(params.inStock ? { quantity: { gt: 0 } } : {}),
     ...(params.minPrice !== undefined || params.maxPrice !== undefined ? { price: priceRange } : {}),
     // A term matches the product's own name/description/tags OR its model/sku.

@@ -9,6 +9,9 @@ export const metadata: Metadata = { title: "دخول البائع" };
 /** The form reads the session per request. */
 export const instant = false;
 
+/** Reads the seller cookie and shop per request. */
+export const instant = false;
+
 type Props = { searchParams: Promise<{ error?: string }> };
 
 const MESSAGES: Record<string, string> = {

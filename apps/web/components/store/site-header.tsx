@@ -8,6 +8,7 @@ import { SiteMenu } from "./site-menu";
 import { siteConfig } from "@/lib/site";
 
 const NAV = [
+  { href: "/stores", label: "المتاجر" },
   { href: "/products", label: "كل المنتجات" },
   { href: "/#categories", label: "الأقسام" },
   { href: "/#new-products", label: "وصل حديثًا" },
