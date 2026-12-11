@@ -76,6 +76,16 @@ check("line total is price x quantity", round(line.total) === round(price * QTY)
 check("subtotal equals the line total", round(priced.data.subtotal) === round(price * QTY), `${priced.data.subtotal}`);
 check("no cart problems", (priced.data.problems ?? []).length === 0, JSON.stringify(priced.data.problems));
 
+// Shipping comes from the store's settings, so the test reports what it found
+// and checks the total adds up; a store with shipping off simply quotes none.
+const shippingCost = priced.data.shipping?.cost ?? 0;
+console.log(`  shipping: ${priced.data.shipping ? `${priced.data.shipping.title} ${shippingCost}` : "none quoted"}`);
+check(
+  "total equals subtotal plus shipping",
+  round(priced.data.total) === round(priced.data.subtotal + shippingCost),
+  `${priced.data.total} vs ${priced.data.subtotal} + ${shippingCost}`,
+);
+
 const placed = await call("POST", "/api/orders", {
   items,
   fields: {
