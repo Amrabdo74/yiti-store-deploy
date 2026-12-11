@@ -1,14 +1,15 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CategoryStrip } from "@/components/store/category-strip";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { HeroSlider } from "@/components/store/hero-slider";
 import { ProductGrid, ProductGridSkeleton } from "@/components/store/product-grid";
-import { homeCategoryTiles, homeSlides } from "@/content/home";
-import { loadStoreData } from "@/lib/catalog-load";
-import { findCategoryIdsByNames } from "@/lib/api/categories";
+import { homeSlides } from "@/content/home";
+import { getTopLevelCategories, type TopCategory } from "@/lib/api/categories";
 import { listProducts } from "@/lib/api/products";
+import { loadStoreData } from "@/lib/catalog-load";
 import type { ProductCard } from "@yiti/shared";
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
@@ -16,33 +17,47 @@ const SECTION = "mx-auto w-full max-w-6xl px-4";
 /**
  * Home page.
  *
- * Every block is the old store's own content: its slider images, its category
- * tiles, and the sections it shows by name ("Coffee machines", "New"). No copy
- * is written here. The customer-testimonials block of the old page is left out
- * because its text could not be captured; it is recorded as missing.
+ * Every block reads the live catalogue: the slider images are the old store's
+ * own, the tiles and row headings are the categories the API returns, and the
+ * products are the products it returns. Nothing is written here.
+ *
+ * Two numbers are configuration, because the choice is still open:
+ *   NEXT_PUBLIC_HOME_TILE_LIMIT  tiles to show (0 = every top-level category)
+ *   NEXT_PUBLIC_HOME_ROW_COUNT   product rows under the tiles
  */
+function envCount(name: string, fallback: number): number {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const value = Number(raw);
+  return Number.isInteger(value) && value >= 0 ? value : fallback;
+}
+
+const TILE_LIMIT = envCount("NEXT_PUBLIC_HOME_TILE_LIMIT", 24);
+const ROW_COUNT = envCount("NEXT_PUBLIC_HOME_ROW_COUNT", 4);
+const ROW_SIZE = 8;
+/** How many categories are tried before the row count is reached. */
+const ROW_CANDIDATES = 10;
+
 export default function HomePage() {
   return (
     <>
       <HeroSlider slides={homeSlides} />
 
-      <section className={`${SECTION} pt-10`}>
-        <Suspense fallback={<CategoryStripSkeleton />}>
-          <CategoryTilesSection />
-        </Suspense>
-      </section>
-
-      <section id="coffee" className={`${SECTION} scroll-mt-20 pt-12`}>
-        <SectionTitle title="Coffee machines" />
+      <section id="categories" className={`${SECTION} scroll-mt-20 pt-10`}>
+        <SectionTitle title="الأقسام" href="/products" linkLabel="كل المنتجات" />
         <div className="mt-5">
-          <Suspense fallback={<ProductGridSkeleton count={4} />}>
-            <ProductsSection section="coffee" heading="Coffee machines" limit={4} />
+          <Suspense fallback={<CategoryStripSkeleton />}>
+            <CategoryTilesSection />
           </Suspense>
         </div>
       </section>
 
-      <section id="new" className={`${SECTION} scroll-mt-20 pt-12`}>
-        <SectionTitle title="New" />
+      <Suspense fallback={<RowsSkeleton />}>
+        <CategoryRows />
+      </Suspense>
+
+      <section id="new-products" className={`${SECTION} scroll-mt-20 pt-12`}>
+        <SectionTitle title="وصل حديثًا" href="/products?sort=newest" linkLabel="كل الجديد" />
         <div className="mt-5">
           <Suspense fallback={<ProductGridSkeleton count={8} />}>
             <NewProductsSection />
@@ -53,72 +68,111 @@ export default function HomePage() {
   );
 }
 
-function SectionTitle({ title }: { title: string }) {
+function SectionTitle({
+  title,
+  href,
+  linkLabel,
+}: {
+  title: string;
+  href?: string;
+  linkLabel?: string;
+}) {
   return (
     <div className="flex items-end justify-between gap-4 border-b border-line pb-3">
       <h2 className="text-xl font-semibold text-ink sm:text-2xl">{title}</h2>
+      {href && linkLabel ? (
+        <Link href={href} className="shrink-0 text-sm font-medium text-brand-700 hover:text-brand-900">
+          {linkLabel}
+        </Link>
+      ) : null}
     </div>
   );
 }
 
 async function CategoryTilesSection() {
-  const state = await loadStoreData<string[]>("home:category-names", async ({ languageId }) => {
-    const ids = await findCategoryIdsByNames(
-      homeCategoryTiles.map((tile) => tile.name),
-      { languageId },
-    );
-    // The href is resolved on the server so the tiles never link to a dead id.
-    return {
-      status: "ready",
-      data: homeCategoryTiles.map((tile) => {
-        const id = ids.get(tile.name.toLowerCase());
-        return id ? `/category/${id}` : `/search?q=${encodeURIComponent(tile.name)}`;
-      }),
-    };
-  });
-
-  const hrefs = state.status === "ready" ? state.data : null;
-
-  return (
-    <CategoryStrip
-      tiles={homeCategoryTiles}
-      hrefFor={(name) => {
-        const index = homeCategoryTiles.findIndex((tile) => tile.name === name);
-        return hrefs?.[index] ?? `/search?q=${encodeURIComponent(name)}`;
-      }}
-    />
-  );
-}
-
-async function ProductsSection({
-  heading,
-  limit,
-}: {
-  section: string;
-  heading: string;
-  limit: number;
-}) {
-  const state = await loadStoreData<ProductCard[]>("home:coffee", async ({ languageId }) => {
-    const ids = await findCategoryIdsByNames([heading], { languageId });
-    const categoryId = ids.get(heading.toLowerCase());
-    if (!categoryId) return { status: "empty" };
-
-    const { items } = await listProducts({ languageId, categoryId, perPage: limit, sort: "newest" });
-    return items.length > 0 ? { status: "ready", data: items } : { status: "empty" };
+  const state = await loadStoreData<TopCategory[]>("home:categories", async ({ languageId }) => {
+    const categories = await getTopLevelCategories(languageId);
+    return categories.length > 0 ? { status: "ready", data: categories } : { status: "empty" };
   });
 
   if (state.status === "error" || state.status === "no-language") {
-    return <DataUnavailable section={heading} />;
+    return <DataUnavailable section="الأقسام" />;
+  }
+  if (state.status === "empty") {
+    return <EmptyState title="مفيش أقسام" description="الداتابيز مفيهاش أقسام منشورة لحد الآن." />;
+  }
+
+  return <CategoryStrip categories={state.data} limit={TILE_LIMIT} />;
+}
+
+type CategoryRow = { category: TopCategory; products: ProductCard[] };
+
+async function CategoryRows() {
+  const state = await loadStoreData<CategoryRow[]>("home:rows", async ({ languageId }) => {
+    const all = await getTopLevelCategories(languageId);
+    if (all.length === 0) return { status: "empty" };
+
+    // The rows show the categories that actually hold products, biggest first.
+    // If the counts endpoint is unavailable the API order is used instead; each
+    // row still hides itself when its category turns out to have no products.
+    const counted = all.filter((category) => category.count > 0);
+    const categories = (counted.length > 0 ? counted.sort((a, b) => b.count - a.count) : all).slice(
+      0,
+      ROW_CANDIDATES,
+    );
+
+    // One request per candidate category, in parallel, then keep the ones that
+    // actually have products so the page never shows an empty row.
+    const loaded = await Promise.all(
+      categories.map(async (category) => {
+        const { items } = await listProducts({
+          languageId,
+          categoryId: category.id,
+          perPage: ROW_SIZE,
+          sort: "newest",
+        });
+        return { category, products: items };
+      }),
+    );
+
+    const rows = loaded.filter((row) => row.products.length > 0).slice(0, ROW_COUNT);
+    return rows.length > 0 ? { status: "ready", data: rows } : { status: "empty" };
+  });
+
+  if (state.status === "error" || state.status === "no-language") {
+    return (
+      <section className={`${SECTION} pt-12`}>
+        <DataUnavailable section="المنتجات" />
+      </section>
+    );
   }
   if (state.status === "empty") {
     return (
-      <EmptyState
-        title={`مفيش منتجات في "${heading}"`}
-        description="مفيش قسم بالاسم ده في الداتابيز، أو مفيش منتجات منشورة فيه."
-      />
+      <section className={`${SECTION} pt-12`}>
+        <EmptyState
+          title="مفيش منتجات في الأقسام"
+          description="الأقسام موجودة لكن مفيهاش منتجات منشورة لحد الآن."
+        />
+      </section>
     );
   }
-  return <ProductGrid products={state.data} />;
+
+  return (
+    <>
+      {state.data.map((row) => (
+        <section key={row.category.id} className={`${SECTION} pt-12`}>
+          <SectionTitle
+            title={row.category.name}
+            href={`/category/${row.category.id}`}
+            linkLabel="عرض الكل"
+          />
+          <div className="mt-5">
+            <ProductGrid products={row.products} />
+          </div>
+        </section>
+      ))}
+    </>
+  );
 }
 
 async function NewProductsSection() {
@@ -138,10 +192,25 @@ async function NewProductsSection() {
 
 function CategoryStripSkeleton() {
   return (
-    <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
       {Array.from({ length: 6 }, (_, index) => (
-        <Skeleton key={index} className="aspect-[3/4] rounded-[var(--radius-card)]" />
+        <Skeleton key={index} className="aspect-square rounded-[var(--radius-card)]" />
       ))}
     </div>
+  );
+}
+
+function RowsSkeleton() {
+  return (
+    <>
+      {[0, 1].map((row) => (
+        <section key={row} className={`${SECTION} pt-12`}>
+          <Skeleton className="h-6 w-40" />
+          <div className="mt-5">
+            <ProductGridSkeleton count={4} />
+          </div>
+        </section>
+      ))}
+    </>
   );
 }

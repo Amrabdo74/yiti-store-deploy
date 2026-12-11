@@ -24,6 +24,7 @@ export default async function ProductsPage({ searchParams }: Props) {
     const listing = await listProducts({
       languageId,
       page: filters.page,
+      perPage: filters.perPage,
       minPrice: filters.minPrice,
       maxPrice: filters.maxPrice,
       inStock: filters.inStock,

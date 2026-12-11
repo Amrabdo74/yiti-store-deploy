@@ -2,6 +2,7 @@ import { Controller, Get, Param, Query } from "@nestjs/common";
 import { apiError } from "../common/errors";
 import { num, str } from "../common/query";
 import {
+  categoryProductCounts,
   findCategoryIdsByNames,
   getCategory,
   getCategoryBreadcrumb,
@@ -18,6 +19,12 @@ export class CategoriesController {
   async tree(@Query() query: Record<string, string>) {
     const resolved = await this.language.resolve(num(query.languageId));
     return getCategoryTree({ languageId: resolved.id });
+  }
+
+  /** Products per category, for the home page's tiles and rows. */
+  @Get("counts")
+  async counts() {
+    return categoryProductCounts();
   }
 
   /** Declared before :id so "ids" is not read as a category id. */

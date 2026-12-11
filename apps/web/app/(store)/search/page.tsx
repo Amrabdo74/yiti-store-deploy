@@ -29,6 +29,7 @@ export default async function SearchPage({ searchParams }: Props) {
           term,
           languageId,
           page: filters.page,
+          perPage: filters.perPage,
           minPrice: filters.minPrice,
           maxPrice: filters.maxPrice,
           inStock: filters.inStock,

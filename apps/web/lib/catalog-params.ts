@@ -9,6 +9,7 @@ import type { ProductSort } from "@yiti/shared";
 
 export type CatalogFilters = {
   page: number;
+  perPage: number;
   sort: ProductSort;
   minPrice?: number;
   maxPrice?: number;
@@ -28,6 +29,13 @@ export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
 ];
 
 const SORT_VALUES = new Set<string>(SORT_OPTIONS.map((option) => option.value));
+
+/**
+ * The page sizes the old store's toolbar offers (Show 12 / 25 / 50 / 75 / 100).
+ * 12 is its default.
+ */
+export const PER_PAGE_OPTIONS = [12, 25, 50, 75, 100] as const;
+export const DEFAULT_PER_PAGE = 12;
 
 function firstValue(value: string | string[] | undefined): string {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -49,8 +57,13 @@ export function parseCatalogParams(input: SearchParamsInput): CatalogFilters {
   const q = firstValue(input.q).trim().slice(0, 100);
   const brandRaw = Number(firstValue(input.brand));
 
+  const perPageRaw = Number(firstValue(input.per));
+
   return {
     page: Number.isFinite(pageRaw) && pageRaw >= 1 ? Math.trunc(pageRaw) : 1,
+    perPage: (PER_PAGE_OPTIONS as readonly number[]).includes(perPageRaw)
+      ? perPageRaw
+      : DEFAULT_PER_PAGE,
     sort: SORT_VALUES.has(sortRaw) ? (sortRaw as ProductSort) : "newest",
     // A reversed range would silently return nothing; swap it instead.
     minPrice: minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice ? maxPrice : minPrice,
@@ -70,6 +83,7 @@ export function catalogQueryString(filters: Partial<CatalogFilters>): string {
   if (filters.maxPrice !== undefined) params.set("max", String(filters.maxPrice));
   if (filters.inStock) params.set("stock", "1");
   if (filters.brand !== undefined) params.set("brand", String(filters.brand));
+  if (filters.perPage && filters.perPage !== DEFAULT_PER_PAGE) params.set("per", String(filters.perPage));
   if (filters.page && filters.page > 1) params.set("page", String(filters.page));
   return params.toString();
 }

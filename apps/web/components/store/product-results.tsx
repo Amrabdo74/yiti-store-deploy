@@ -1,6 +1,7 @@
 import { EmptyState } from "./empty-state";
 import { FilterPanel } from "./filter-panel";
 import { Pagination } from "./pagination";
+import { PerPageSelect } from "./per-page-select";
 import { ProductGrid } from "./product-grid";
 import { SortSelect } from "./sort-select";
 import type { CatalogFilters } from "@/lib/catalog-params";
@@ -62,7 +63,10 @@ export function ProductResults({
               "مفيش نتائج"
             )}
           </p>
-          <SortSelect pathname={pathname} filters={filters} />
+          <div className="flex flex-wrap items-center gap-4">
+            <PerPageSelect pathname={pathname} filters={filters} />
+            <SortSelect pathname={pathname} filters={filters} />
+          </div>
         </div>
 
         {result.items.length === 0 ? (

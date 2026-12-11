@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { db } from "../common/db";
 import { getCategorySubtreeIds } from "./categories";
+import { decodeEntitiesOnce } from "../common/html";
 import { toNumber } from "./money";
 import type {
   Paginated,
@@ -53,7 +54,26 @@ function cardSelect(languageId: number): Prisma.ProductSelect {
     date_added: true,
     manufacturer_id: true,
     productDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
+    // The running specials, so a card can show the old price next to the new
+    // one. OpenCart keeps one row per special with its own date window.
+    productSpecials: {
+      select: { price: true, date_start: true, date_end: true },
+      orderBy: { priority: "asc" },
+    },
   };
+}
+
+/** The first special that is running right now, or null. */
+function activeSpecial(
+  specials: { price: Prisma.Decimal; date_start: Date | null; date_end: Date | null }[],
+  now: Date,
+): { price: Prisma.Decimal } | null {
+  for (const special of specials) {
+    const started = !special.date_start || special.date_start <= now;
+    const running = !special.date_end || special.date_end >= now;
+    if (started && running) return special;
+  }
+  return null;
 }
 
 /**
@@ -89,6 +109,35 @@ async function categoryNames(ids: number[], languageId: number): Promise<Map<num
     },
   });
   return new Map(rows.map((row) => [row.category_id, row.categoryDescriptions[0]?.name ?? ""]));
+}
+
+/** Attribute group names and order, read separately for the same reason as manufacturers. */
+async function attributeGroupInfo(
+  ids: number[],
+  languageId: number,
+): Promise<Map<number, { name: string; order: number }>> {
+  const wanted = [...new Set(ids.filter((id) => id > 0))];
+  if (wanted.length === 0) return new Map();
+
+  const rows = await db.attributeGroup.findMany({
+    where: { attribute_group_id: { in: wanted } },
+    select: {
+      attribute_group_id: true,
+      sort_order: true,
+      attributeGroupDescriptions: {
+        where: { language_id: languageId },
+        select: { name: true },
+        take: 1,
+      },
+    },
+  });
+
+  return new Map(
+    rows.map((row) => [
+      row.attribute_group_id,
+      { name: row.attributeGroupDescriptions[0]?.name ?? "", order: row.sort_order },
+    ]),
+  );
 }
 
 function orderByFor(sort: ProductSort | undefined): Prisma.ProductOrderByWithRelationInput[] {
@@ -131,12 +180,22 @@ function buildWhere(
   return {
     status: true,
     productToStores: { some: { store_id: params.storeId ?? DEFAULT_STORE_ID } },
-    productDescriptions: { some: descriptionWhere },
     ...(categoryIds ? { productToCategories: { some: { category_id: { in: categoryIds } } } } : {}),
     ...(params.manufacturerId !== undefined ? { manufacturer_id: params.manufacturerId } : {}),
     ...(params.inStock ? { quantity: { gt: 0 } } : {}),
     ...(params.minPrice !== undefined || params.maxPrice !== undefined ? { price: priceRange } : {}),
-    ...(search ? { OR: [{ model: { contains: search } }, { sku: { contains: search } }] } : {}),
+    // A term matches the product's own name/description/tags OR its model/sku.
+    // Both used to sit at the top level, so the query asked for a product that
+    // matched both groups at once and every search came back empty.
+    ...(search
+      ? {
+          OR: [
+            { productDescriptions: { some: descriptionWhere } },
+            { model: { contains: search } },
+            { sku: { contains: search } },
+          ],
+        }
+      : { productDescriptions: { some: descriptionWhere } }),
   };
 }
 
@@ -149,14 +208,24 @@ function toCard(
     date_added: Date;
     manufacturer_id: number;
     productDescriptions: { name: string }[];
+    productSpecials: { price: Prisma.Decimal; date_start: Date | null; date_end: Date | null }[];
   },
   manufacturer: string | null,
+  now: Date,
 ): ProductCard {
+  const regular = toNumber(row.price);
+  const special = activeSpecial(row.productSpecials, now);
+  const specialPrice = special ? toNumber(special.price) : null;
+  // A special only counts when it is actually cheaper; the old store keeps
+  // expired and zero-value rows around.
+  const price = specialPrice !== null && specialPrice > 0 && specialPrice < regular ? specialPrice : regular;
+
   return {
     id: row.product_id,
-    name: row.productDescriptions[0]?.name ?? "",
+    name: decodeEntitiesOnce(row.productDescriptions[0]?.name ?? ""),
     image: row.image,
-    price: toNumber(row.price),
+    price,
+    compareAt: price < regular ? regular : null,
     inStock: row.quantity > 0,
     manufacturer,
     addedAt: row.date_added.toISOString(),
@@ -182,9 +251,10 @@ export async function listProducts(params: ProductListParams): Promise<Paginated
   ]);
 
   const names = await manufacturerNames(rows.map((row) => row.manufacturer_id));
+  const now = new Date();
 
   return {
-    items: rows.map((row) => toCard(row, names.get(row.manufacturer_id) ?? null)),
+    items: rows.map((row) => toCard(row, names.get(row.manufacturer_id) ?? null, now)),
     page,
     perPage,
     total,
@@ -245,21 +315,11 @@ export async function getProduct(
           attribute: {
             select: {
               attribute_id: true,
+              attribute_group_id: true,
               attributeDescriptions: {
                 where: { language_id: languageId },
                 select: { name: true },
                 take: 1,
-              },
-              attribute_group: {
-                select: {
-                  attribute_group_id: true,
-                  sort_order: true,
-                  attributeGroupDescriptions: {
-                    where: { language_id: languageId },
-                    select: { name: true },
-                    take: 1,
-                  },
-                },
               },
             },
           },
@@ -334,19 +394,29 @@ export async function getProduct(
   ]);
 
   // Attributes are grouped for display, ordered by the group's sort_order.
+  // The group is read as a separate lookup: attribute_group_id is a required
+  // column that can point at a group that no longer exists, and selecting it as
+  // a relation would fail the whole product page instead of showing the
+  // attribute without a group heading.
+  const attributeGroups = await attributeGroupInfo(
+    row.productAttributes.map((link) => link.attribute.attribute_group_id),
+    languageId,
+  );
+
   const groups = new Map<number, ProductAttributeGroup & { order: number }>();
   for (const link of row.productAttributes) {
     const attribute = link.attribute;
     const name = attribute.attributeDescriptions[0]?.name;
     if (!name) continue;
-    const groupId = attribute.attribute_group.attribute_group_id;
+    const groupId = attribute.attribute_group_id;
+    const info = attributeGroups.get(groupId);
     const group =
       groups.get(groupId) ??
       ({
         groupId,
-        groupName: attribute.attribute_group.attributeGroupDescriptions[0]?.name ?? "",
+        groupName: info?.name ?? "",
         attributes: [],
-        order: attribute.attribute_group.sort_order,
+        order: info?.order ?? Number.MAX_SAFE_INTEGER,
       } satisfies ProductAttributeGroup & { order: number });
     group.attributes.push({ name, value: link.text });
     groups.set(groupId, group);
@@ -368,8 +438,9 @@ export async function getProduct(
 
   return {
     id: row.product_id,
-    name: description?.name ?? "",
-    description: description?.description ?? "",
+    name: decodeEntitiesOnce(description?.name ?? ""),
+    // Stored escaped by the seller's paste; decoded one level for rendering.
+    description: decodeEntitiesOnce(description?.description ?? ""),
     model: row.model,
     sku: row.sku,
     image: row.image,
@@ -403,9 +474,9 @@ export async function getProduct(
       price: toNumber(discount.price),
     })),
     meta: {
-      title: description?.meta_title ?? "",
-      description: description?.meta_description ?? "",
-      keywords: description?.meta_keyword ?? "",
+      title: decodeEntitiesOnce(description?.meta_title ?? ""),
+      description: decodeEntitiesOnce(description?.meta_description ?? ""),
+      keywords: decodeEntitiesOnce(description?.meta_keyword ?? ""),
     },
   };
 }

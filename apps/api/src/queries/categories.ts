@@ -11,6 +11,27 @@ import type { CategoryDetail, CategoryNode, CategorySummary } from "@yiti/shared
  * reaches the storefront.
  */
 
+export type CategoryProductCount = { id: number; count: number };
+
+/**
+ * How many products hang directly off each category.
+ *
+ * The old catalogue repeats a top-level name under several ids and the copies
+ * do not hold the same products (آلات القهوة appears with 2, 38 and 50), so the
+ * storefront needs the real numbers to pick the copy worth showing. Counted
+ * for products that are enabled and assigned to the store, the same filters the
+ * listing uses.
+ */
+export async function categoryProductCounts(storeId = 0): Promise<CategoryProductCount[]> {
+  const rows = await db.productToCategory.groupBy({
+    by: ["category_id"],
+    where: { product: { status: true, productToStores: { some: { store_id: storeId } } } },
+    _count: { product_id: true },
+  });
+
+  return rows.map((row) => ({ id: row.category_id, count: row._count.product_id }));
+}
+
 /** Every active category as a tree, built in one query. */
 export async function getCategoryTree(params: { languageId: number }): Promise<CategoryNode[]> {
   const rows = await db.category.findMany({

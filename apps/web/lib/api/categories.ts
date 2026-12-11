@@ -5,6 +5,65 @@ export async function getCategoryTree(params: { languageId: number }): Promise<C
   return apiFetch<CategoryNode[]>("/api/categories", { query: { languageId: params.languageId } });
 }
 
+export type TopCategory = {
+  id: number;
+  name: string;
+  image: string | null;
+  /** Products attached directly to this category, from /api/categories/counts. */
+  count: number;
+};
+
+/** Same name ignoring case and repeated spaces. */
+function categoryKey(name: string): string {
+  return name.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/** Products per category, so a repeated name can point at the copy that has stock. */
+export async function getCategoryCounts(): Promise<Map<number, number>> {
+  const rows = await apiFetch<{ id: number; count: number }[]>("/api/categories/counts");
+  return new Map(rows.map((row) => [row.id, row.count]));
+}
+
+/**
+ * Top-level categories in the API's own order, one entry per name.
+ *
+ * The old catalogue grew by import and now holds several roots that share a
+ * name under different ids, with different products under each (آلات القهوة
+ * appears with 2, 38 and 50). The storefront shows one tile per name, keeps the
+ * position of the first one, and points at whichever copy holds the most
+ * products. The stored data is left untouched.
+ */
+export async function getTopLevelCategories(languageId: number): Promise<TopCategory[]> {
+  const [tree, counts] = await Promise.all([
+    getCategoryTree({ languageId }),
+    // Counts are a nice-to-have: the tiles still render if that call fails.
+    getCategoryCounts().catch(() => new Map<number, number>()),
+  ]);
+
+  const groups = new Map<string, TopCategory[]>();
+  const order: string[] = [];
+
+  for (const node of tree) {
+    const name = node.name.replace(/\s+/g, " ").trim();
+    if (!name) continue;
+    const key = categoryKey(name);
+    const entry: TopCategory = { id: node.id, name, image: node.image, count: counts.get(node.id) ?? 0 };
+    const group = groups.get(key);
+    if (group) {
+      group.push(entry);
+    } else {
+      groups.set(key, [entry]);
+      order.push(key);
+    }
+  }
+
+  return order.map((key) => {
+    const group = groups.get(key) ?? [];
+    // Richest copy wins; on a tie the first id in the API order stays.
+    return group.reduce((best, entry) => (entry.count > best.count ? entry : best), group[0]);
+  });
+}
+
 export async function getCategoryChildren(
   parentId: number,
   params: { languageId: number },

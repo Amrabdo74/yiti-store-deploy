@@ -71,6 +71,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         languageId,
         categoryId: id,
         page: filters.page,
+        perPage: filters.perPage,
         minPrice: filters.minPrice,
         maxPrice: filters.maxPrice,
         inStock: filters.inStock,

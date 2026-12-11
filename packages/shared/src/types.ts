@@ -46,6 +46,8 @@ export type ProductCard = {
   name: string;
   image: string | null;
   price: number;
+  /** Regular price when a special is running, so the card can show the saving. */
+  compareAt: number | null;
   inStock: boolean;
   manufacturer: string | null;
   /** ISO timestamp. */
