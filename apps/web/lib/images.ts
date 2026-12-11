@@ -11,6 +11,14 @@ const IMAGE_BASE_URL = (process.env.NEXT_PUBLIC_IMAGE_BASE_URL ?? "").replace(/\
  * The two are told apart by the path itself, so nothing has to be duplicated in
  * the database.
  */
+/**
+ * Uploaded pictures (paths under uploads/) are served by this app's own
+ * /uploads route. The old catalogue keeps loading from the store's image folder,
+ * which serves them to any referrer; that is the address the catalogue's rows
+ * already point at, so nothing is copied or rewritten.
+ */
+const SERVE_LOCALLY = (process.env.NEXT_PUBLIC_IMAGE_MODE ?? "legacy") === "local";
+
 const UPLOAD_BASE_URL = (
   process.env.NEXT_PUBLIC_UPLOAD_BASE_URL ??
   process.env.NEXT_PUBLIC_API_URL ??
@@ -21,9 +29,11 @@ export function productImageUrl(path: string | null | undefined): string | null 
   if (!path) return null;
   if (/^(https?:)?\/\//i.test(path) || /^data:/i.test(path)) return path;
   const clean = path.replace(/^\/+/, "");
-  // Everything the store shows comes from our own server: an uploaded picture
-  // is already there, and a catalogue picture is pulled there on first request.
-  if (UPLOAD_BASE_URL) return `${UPLOAD_BASE_URL}/uploads/${clean}`;
-  if (clean.startsWith("uploads/")) return `/${clean}`;
+  // A picture uploaded from the dashboard lives on our own server.
+  if (clean.startsWith("uploads/")) {
+    return SERVE_LOCALLY && UPLOAD_BASE_URL ? `${UPLOAD_BASE_URL}/${clean}` : `/${clean}`;
+  }
+  // A catalogue picture keeps the address its row already has.
+  if (SERVE_LOCALLY) return `/uploads/${clean}`;
   return IMAGE_BASE_URL ? `${IMAGE_BASE_URL}/${clean}` : `/${clean}`;
 }

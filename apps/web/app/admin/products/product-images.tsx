@@ -1,4 +1,5 @@
 import { productImageUrl } from "@/lib/images";
+import { SafeImage } from "@/components/store/safe-image";
 import { btnPrimary, btnSecondary, SectionTitle } from "../ui";
 
 type ImageRow = { id: number; url: string };
@@ -46,10 +47,7 @@ export function ProductImages({ images, mainImage, upload, setPrimary, remove, m
               return (
                 <li key={image.id} className="overflow-hidden rounded-[var(--radius-card)] border border-line">
                   <div className="relative aspect-square bg-surface-2">
-                    {url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={url} alt="" className="size-full object-cover" loading="lazy" />
-                    ) : null}
+                    <SafeImage src={url} alt="" className="size-full object-cover" />
                     {isMain ? (
                       <span className="absolute start-2 top-2 rounded-full bg-brand-800 px-2 py-0.5 text-[11px] font-medium text-white">
                         الصورة الأساسية

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { productImageUrl } from "@/lib/images";
+import { SafeImage } from "./safe-image";
 import { cn } from "@/lib/cn";
 
 /**
@@ -24,8 +25,7 @@ export function ProductGallery({ name, images }: { name: string; images: string[
   return (
     <div className="space-y-3">
       <div className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <SafeImage
           src={current ?? list[0]}
           alt={name}
           className="aspect-square w-full bg-canvas object-cover"
@@ -46,8 +46,7 @@ export function ProductGallery({ name, images }: { name: string; images: string[
                   index === selected ? "border-brand-600" : "border-line hover:border-line-strong",
                 )}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                <SafeImage src={url} alt="" className="h-full w-full object-cover" />
               </button>
             </li>
           ))}
