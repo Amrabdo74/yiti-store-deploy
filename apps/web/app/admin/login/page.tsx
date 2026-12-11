@@ -29,7 +29,7 @@ export default async function AdminLoginPage({ searchParams }: Props) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-sm">
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-sm flex-col justify-center">
       <h1 className="text-xl font-semibold text-ink">دخول لوحة التحكم</h1>
       <p className="mt-1 text-sm text-muted">بنفس حساب الأدمن الخاص بالمتجر.</p>
       {error ? (

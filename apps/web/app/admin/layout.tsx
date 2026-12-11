@@ -25,7 +25,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <Link href="/admin/orders" className="text-sm font-semibold text-brand-800">
               لوحة تحكم يتي
             </Link>
-            <nav className="flex items-center gap-4 text-sm text-ink-soft">
+            <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
               <Link href="/admin/orders" className="hover:text-brand-800">الطلبات</Link>
               <Link href="/admin/products" className="hover:text-brand-800">المنتجات</Link>
               <Link href="/admin/reviews" className="hover:text-brand-800">التقييمات</Link>

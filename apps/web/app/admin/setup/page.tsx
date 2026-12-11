@@ -39,7 +39,7 @@ export default async function AdminSetupPage({ searchParams }: Props) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md">
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-md flex-col justify-center">
       <h1 className="text-xl font-semibold text-ink">إنشاء حساب الأدمن</h1>
       <p className="mt-1 text-sm text-muted">
         الشاشة دي بتظهر مرة واحدة بس، قبل ما يكون فيه أي حساب أدمن. بعد كده الدخول بيكون من صفحة الدخول.
