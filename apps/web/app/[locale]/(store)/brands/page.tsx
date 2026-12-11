@@ -65,6 +65,9 @@ function groupKey(name: string): string {
   const first = name.trim().charAt(0).toUpperCase();
   if (!first) return "#";
   if (/[0-9]/.test(first)) return "0 - 9";
+  // Punctuation and symbols (a brand stored as ".Panasonic") get one shared
+  // group instead of a heading that is a bare dot.
+  if (!/[\p{L}]/u.test(first)) return "#";
   return first;
 }
 

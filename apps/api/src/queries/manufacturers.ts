@@ -1,5 +1,6 @@
 import type { ManufacturerSummary } from "@yiti/shared";
 import { db } from "../common/db";
+import { decodeEntitiesOnce } from "../common/html";
 
 /**
  * Brands for the brands page.
@@ -31,7 +32,7 @@ export async function listManufacturers(storeId = 0): Promise<ManufacturerSummar
   return rows
     .map((row) => ({
       id: row.manufacturer_id,
-      name: row.name.replace(/\s+/g, " ").trim(),
+      name: decodeEntitiesOnce(row.name).replace(/\s+/g, " ").trim(),
       image: row.image,
       productCount: countsById.get(row.manufacturer_id) ?? 0,
     }))
