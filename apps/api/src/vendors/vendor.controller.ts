@@ -1,4 +1,7 @@
-import { Body, Controller, Get, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Post, Query, UseGuards } from "@nestjs/common";
+import { num, str } from "../common/query";
+import { LanguageService } from "../catalog/language.service";
+import { listSellerProducts } from "../queries/vendors";
 import { CurrentSeller, VendorGuard } from "./vendor.guard";
 import { VendorAuthService } from "./vendor-auth.service";
 
@@ -11,7 +14,10 @@ import { VendorAuthService } from "./vendor-auth.service";
  */
 @Controller("seller")
 export class VendorController {
-  constructor(private readonly auth: VendorAuthService) {}
+  constructor(
+    private readonly auth: VendorAuthService,
+    private readonly language: LanguageService,
+  ) {}
 
   @Post("auth/login")
   login(@Body() body: unknown) {
@@ -26,6 +32,18 @@ export class VendorController {
   @Post("auth/otp/verify")
   verifyOtp(@Body() body: unknown) {
     return this.auth.verifyOtp(body);
+  }
+
+  @Get("products")
+  @UseGuards(VendorGuard)
+  async products(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    return listSellerProducts(sellerId, {
+      languageId: resolved.id,
+      q: str(query.q),
+      page: num(query.page),
+      perPage: num(query.perPage),
+    });
   }
 
   @Get("me")

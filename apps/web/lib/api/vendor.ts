@@ -40,3 +40,24 @@ export async function vendorLoginRequest(email: string, password: string): Promi
 export async function vendorMeRequest(token: string): Promise<VendorProfile> {
   return apiFetch<VendorProfile>("/api/seller/me", { token });
 }
+
+export type SellerProductRow = {
+  productId: number;
+  name: string;
+  model: string | null;
+  price: number;
+  quantity: number;
+  enabled: boolean;
+  approved: boolean;
+  featured: boolean;
+};
+
+export async function sellerProductsRequest(
+  token: string,
+  params: { q?: string; page?: number; perPage?: number },
+): Promise<{ items: SellerProductRow[]; total: number }> {
+  return apiFetch<{ items: SellerProductRow[]; total: number }>("/api/seller/products", {
+    token,
+    query: { ...params },
+  });
+}

@@ -545,3 +545,77 @@ export async function getAdminVendor(storeId: number): Promise<AdminVendorDetail
     })),
   };
 }
+
+export type SellerProductRow = {
+  productId: number;
+  name: string;
+  model: string | null;
+  price: number;
+  quantity: number;
+  enabled: boolean;
+  approved: boolean;
+  featured: boolean;
+};
+
+/**
+ * The seller's own products.
+ *
+ * Read from the PurpleTree link table, because that is what says a product
+ * belongs to a shop. A product row that no longer exists is skipped by the
+ * relation rather than shown as an empty line.
+ */
+export async function listSellerProducts(
+  sellerId: number,
+  params: { languageId: number; q?: string; page?: number; perPage?: number },
+): Promise<{ items: SellerProductRow[]; total: number }> {
+  const perPage = Math.min(100, Math.max(10, Math.trunc(params.perPage ?? 25)));
+  const page = Math.max(1, Math.trunc(params.page ?? 1));
+  const search = params.q?.trim();
+
+  const where: Prisma.PurpletreeVendorProductsWhereInput = {
+    seller_id: sellerId,
+    ...(search ? { product: { productDescriptions: { some: { name: { contains: search } } } } } : {}),
+  };
+
+  const [rows, total] = await db.$transaction([
+    db.purpletreeVendorProducts.findMany({
+      where,
+      orderBy: { id: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+      select: {
+        product_id: true,
+        is_approved: true,
+        is_featured: true,
+        product: {
+          select: {
+            price: true,
+            quantity: true,
+            status: true,
+            model: true,
+            productDescriptions: {
+              where: { language_id: params.languageId },
+              select: { name: true },
+              take: 1,
+            },
+          },
+        },
+      },
+    }),
+    db.purpletreeVendorProducts.count({ where }),
+  ]);
+
+  return {
+    items: rows.map((row) => ({
+      productId: row.product_id,
+      name: row.product.productDescriptions[0]?.name ?? "",
+      model: row.product.model || null,
+      price: toNumber(row.product.price),
+      quantity: row.product.quantity,
+      enabled: row.product.status,
+      approved: row.is_approved,
+      featured: row.is_featured > 0,
+    })),
+    total,
+  };
+}
