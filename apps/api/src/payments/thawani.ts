@@ -9,19 +9,28 @@ import { db } from "../common/db";
  * on its own: the session is read back from Thawani with the secret key and the
  * amount is compared before an order is marked paid.
  *
- * Everything is off unless THAWANI_ENABLED=true, and the keys come from the
- * store's settings (payment_thawani_*) — never from the code or a chat.
+ * The store's own settings are the only source of truth (oc_setting, group
+ * payment_thawani): the switch, the keys and the status a paid order moves to.
+ * The old store works the same way, and the host panel has proved it does not
+ * keep an environment variable, so nothing here depends on one. THAWANI_ENABLED
+ * is left as an optional kill switch: an explicit `false` turns payment off, and
+ * anything else (or nothing at all) leaves the database in charge.
  */
 export type ThawaniConfig = {
   enabled: boolean;
   /** The store's own switch: payment_thawani_status = 1 in oc_setting. */
   configured: boolean;
+  /** The database on its own: switch on, and both keys stored. */
+  enabledFromDb: boolean;
+  hasSecretKey: boolean;
+  hasPublishableKey: boolean;
+  /** Why payment is off, in the order it was checked. Empty when it is on. */
+  blockedBy: ("status_off" | "no_secret_key" | "no_publishable_key" | "env_switch_off")[];
   /**
-   * What the environment variable looks like, without its value: a host panel
-   * that silently drops a variable, or a value typed as `TRUE` or `1`, is the
-   * usual reason payment stays off while the settings look right.
+   * What the optional kill switch looks like, without its value: a host panel
+   * that drops a variable, or a value typed `FALSE`, is worth being able to see.
    */
-  envFlag: "unset" | "true" | "other";
+  envFlag: "unset" | "true" | "false" | "other";
   baseUrl: string;
   /** "uat" for the test gateway, "live" for the real one. */
   mode: "uat" | "live";
@@ -29,6 +38,19 @@ export type ThawaniConfig = {
   publishableKey: string;
   paidStatusId: number | null;
 };
+
+/**
+ * Reads the optional kill switch. Host panels store what people type, so the
+ * value is trimmed and unquoted first: `TRUE`, `1` and `yes` all mean on.
+ */
+function readEnvSwitch(raw: string | undefined): ThawaniConfig["envFlag"] {
+  if (raw === undefined) return "unset";
+  const value = raw.trim().replace(/^["']|["']$/g, "").trim().toLowerCase();
+  if (value === "") return "unset";
+  if (["true", "1", "yes", "on"].includes(value)) return "true";
+  if (["false", "0", "no", "off"].includes(value)) return "false";
+  return "other";
+}
 
 export async function getThawaniConfig(): Promise<ThawaniConfig> {
   const rows = await db.setting.findMany({
@@ -41,17 +63,32 @@ export async function getThawaniConfig(): Promise<ThawaniConfig> {
   const mode: "uat" | "live" = test === "uat" ? "uat" : "live";
   const statusId = Number(values.get("payment_thawani_order_status_id") ?? "");
   const configured = values.get("payment_thawani_status") === "1";
-  const raw = process.env.THAWANI_ENABLED;
-  const envFlag = raw === undefined ? "unset" : raw === "true" ? "true" : "other";
+  const secretKey = values.get("payment_thawani_secret_key") ?? "";
+  const publishableKey = values.get("payment_thawani_publishable_key") ?? "";
+  const hasSecretKey = secretKey !== "";
+  const hasPublishableKey = publishableKey !== "";
+  const envFlag = readEnvSwitch(process.env.THAWANI_ENABLED);
+
+  const blockedBy: ThawaniConfig["blockedBy"] = [];
+  if (!configured) blockedBy.push("status_off");
+  if (!hasSecretKey) blockedBy.push("no_secret_key");
+  if (!hasPublishableKey) blockedBy.push("no_publishable_key");
+  if (envFlag === "false") blockedBy.push("env_switch_off");
+
+  const enabledFromDb = configured && hasSecretKey && hasPublishableKey;
 
   return {
-    enabled: envFlag === "true" && configured,
+    enabled: enabledFromDb && envFlag !== "false",
     configured,
+    enabledFromDb,
+    hasSecretKey,
+    hasPublishableKey,
+    blockedBy,
     envFlag,
     mode,
     baseUrl: mode === "uat" ? "https://uatcheckout.thawani.om" : "https://checkout.thawani.om",
-    secretKey: values.get("payment_thawani_secret_key") ?? "",
-    publishableKey: values.get("payment_thawani_publishable_key") ?? "",
+    secretKey,
+    publishableKey,
     paidStatusId: Number.isInteger(statusId) && statusId > 0 ? statusId : null,
   };
 }

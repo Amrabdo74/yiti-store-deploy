@@ -39,11 +39,15 @@ export async function placeOrderRequest(
 
 export type PaymentState = {
   thawaniEnabled: boolean;
+  /** The store's own settings on their own, before the optional kill switch. */
+  enabledFromDb?: boolean;
   configured: boolean;
   hasSecretKey: boolean;
   hasPublishableKey: boolean;
-  /** Whether the API process got the switch variable: "unset" | "true" | "other". */
-  envFlag?: "unset" | "true" | "other";
+  /** Why payment is off, when it is: status_off | no_secret_key | no_publishable_key | env_switch_off. */
+  blockedBy?: string[];
+  /** What the optional kill switch looks like: "unset" | "true" | "false" | "other". */
+  envFlag?: "unset" | "true" | "false" | "other";
   mode?: "uat" | "live";
   paidStatusId?: number | null;
 };

@@ -42,10 +42,13 @@ export class PaymentsController {
   async state() {
     const config = await getThawaniConfig();
     return {
-      thawaniEnabled: config.enabled && config.secretKey !== "",
+      thawaniEnabled: config.enabled,
+      /** The database on its own, before the optional environment kill switch. */
+      enabledFromDb: config.enabledFromDb,
       configured: config.configured,
-      hasSecretKey: config.secretKey !== "",
-      hasPublishableKey: config.publishableKey !== "",
+      hasSecretKey: config.hasSecretKey,
+      hasPublishableKey: config.hasPublishableKey,
+      blockedBy: config.blockedBy,
       envFlag: config.envFlag,
       mode: config.mode,
       paidStatusId: config.paidStatusId,
