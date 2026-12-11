@@ -6,6 +6,7 @@ import { parseWith } from "../common/zod";
 import { hashOcPassword, makeSalt, verifyOcPassword } from "../auth/password";
 import { createAdminToken, readAdminToken } from "../auth/token";
 import { LanguageService } from "../catalog/language.service";
+import { readSettings, saveSettings as saveSettingsRows } from "./settings";
 import { deleteOrder as deleteOrderRow, setOrderStatus } from "../queries/orders";
 import {
   countAdmins,
@@ -334,6 +335,24 @@ export class AdminService {
     const customer = await getCustomer(customerId, language.id);
     if (!customer) throw apiError(404, "not_found", "العميل مش موجود.");
     return customer;
+  }
+
+  async settings(token: string | undefined) {
+    await this.requireAdmin(token);
+    return readSettings();
+  }
+
+  async saveSettings(token: string | undefined, body: unknown) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "تعديل الإعدادات متوقف في البيئة دي.");
+    }
+    if (typeof body !== "object" || body === null || Array.isArray(body)) {
+      throw apiError(400, "invalid_request", "البيانات المرسلة مش صحيحة.");
+    }
+    const language = await this.language.resolve();
+    await saveSettingsRows(body as Record<string, unknown>, language.id);
+    return readSettings();
   }
 
   async categories(token: string | undefined) {

@@ -1,5 +1,6 @@
 import { STORE_NAME } from "@yiti/shared";
 import { db } from "../common/db";
+import { cancelStatusId as cancelStatusIdFromSettings } from "../admin/settings";
 import type { CatalogRow } from "../orders/pricing";
 import { toNumber } from "./money";
 
@@ -73,8 +74,8 @@ export async function setOrderStatus(
   comment = "",
   notify = false,
 ): Promise<void> {
-  const cancelStatusId = Number(process.env.ORDER_CANCEL_STATUS_ID ?? "");
-  if (Number.isInteger(cancelStatusId) && cancelStatusId > 0 && cancelStatusId === orderStatusId) {
+  const cancelStatusId = await cancelStatusIdFromSettings();
+  if (cancelStatusId !== null && cancelStatusId === orderStatusId) {
     // Cancelling gives the quantities back; the order already took them at
     // creation, so a cancelled order must not keep stock reserved.
     await releaseOrderStock(orderId);

@@ -13,6 +13,7 @@ const ICONS = {
   reviews: "m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4 7.2 18.9l.9-5.4L4.2 9.7l5.4-.8L12 4Z",
   returns: "M4 10h9a5 5 0 0 1 0 10H8M4 10l4-4M4 10l4 4",
   customers: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8a8 8 0 0 1 16 0",
+  settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8-3a8 8 0 0 0-.2-1.7l2-1.5-2-3.4-2.3 1a8 8 0 0 0-2.9-1.7L14.2 2h-4l-.4 2.7a8 8 0 0 0-2.9 1.7l-2.3-1-2 3.4 2 1.5a8 8 0 0 0 0 3.4l-2 1.5 2 3.4 2.3-1a8 8 0 0 0 2.9 1.7l.4 2.7h4l.4-2.7a8 8 0 0 0 2.9-1.7l2.3 1 2-3.4-2-1.5c.13-.55.2-1.12.2-1.7Z",
 } as const;
 
 const ITEMS: Item[] = [
@@ -21,6 +22,7 @@ const ITEMS: Item[] = [
   { href: "/admin/reviews", label: "التقييمات", icon: "reviews" },
   { href: "/admin/returns", label: "المرتجعات", icon: "returns" },
   { href: "/admin/customers", label: "العملاء", icon: "customers" },
+  { href: "/admin/settings", label: "الإعدادات", icon: "settings" },
 ];
 
 function Glyph({ name, className = "size-5" }: { name: keyof typeof ICONS; className?: string }) {

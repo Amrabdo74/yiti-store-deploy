@@ -291,3 +291,20 @@ export async function adminCustomer(customerId: number) {
     token: await adminToken(),
   });
 }
+
+export type AdminSettings = {
+  values: Record<string, string>;
+  keys: { secretKey: boolean; publishableKey: boolean };
+};
+
+export async function adminSettings() {
+  return apiFetch<AdminSettings>("/api/admin/settings", { token: await adminToken() });
+}
+
+export async function adminSaveSettings(patch: Record<string, string | string[] | boolean>) {
+  return apiFetch<AdminSettings>("/api/admin/settings", {
+    method: "POST",
+    body: patch,
+    token: await adminToken(),
+  });
+}

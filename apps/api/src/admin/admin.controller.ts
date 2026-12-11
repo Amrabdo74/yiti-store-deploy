@@ -161,6 +161,16 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  @Get("settings")
+  settings(@Headers("authorization") authorization?: string) {
+    return this.admin.settings(this.token(authorization));
+  }
+
+  @Post("settings")
+  saveSettings(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    return this.admin.saveSettings(this.token(authorization), body);
+  }
+
   @Get("customers")
   customers(
     @Headers("authorization") authorization: string | undefined,
