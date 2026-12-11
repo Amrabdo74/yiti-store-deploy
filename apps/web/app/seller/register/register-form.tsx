@@ -159,9 +159,9 @@ export function RegisterForm({ countries }: { countries: Option[] }) {
         </p>
       </div>
 
-      {state.error ? (
+      {state.form ? (
         <p role="alert" className="rounded-[var(--radius-control)] border border-accent-500/40 bg-accent-100 px-3 py-2 text-xs text-accent-600">
-          {state.error}
+          {state.form}
         </p>
       ) : null}
 
