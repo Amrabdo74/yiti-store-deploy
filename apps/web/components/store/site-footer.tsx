@@ -12,8 +12,10 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const t = translator(locale);
   return (
     <footer className="mt-16 bg-brand-900 text-white">
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-12 sm:grid-cols-3 lg:grid-cols-5 lg:gap-10">
-        <div className="space-y-4">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-12 sm:grid-cols-4 lg:grid-cols-5 lg:gap-10">
+        {/* Below lg the brand takes its own row, so the four link blocks sit in a
+            deliberate 2x2 (mobile) or single row (tablet) instead of scattering. */}
+        <div className="col-span-2 min-w-0 space-y-4 sm:col-span-4 lg:col-span-1">
           <LocaleLink href="/" aria-label={siteConfig.name}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -24,7 +26,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
               height={1400}
             />
           </LocaleLink>
-          <p className="max-w-xs text-xs leading-6 text-white/60">{t(siteConfig.description)}</p>
+          <p className="max-w-xs text-xs leading-6 break-words text-white/60">{t(siteConfig.description)}</p>
         </div>
 
         <div className="space-y-3">
