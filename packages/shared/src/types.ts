@@ -151,6 +151,8 @@ export type CustomerProfile = {
 
 export type OrderSummary = {
   id: number;
+  /** 0 means the old checkout wrote the order and never set a status. */
+  statusId: number;
   statusName: string;
   total: number;
   currencyCode: string;

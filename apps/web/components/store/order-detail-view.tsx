@@ -15,7 +15,7 @@ export function OrderDetailView({ order }: { order: OrderDetail }) {
             {formatDate(order.dateAdded)} · {order.itemCount} منتج
           </p>
         </div>
-        <Badge tone="brand">{order.statusName}</Badge>
+        <Badge tone={order.statusId > 0 ? "brand" : "neutral"}>{order.statusName}</Badge>
       </header>
 
       {/* Lines: a table on wide screens, cards on phones. */}

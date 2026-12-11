@@ -82,6 +82,20 @@ async function orderStatusNames(languageId: number): Promise<Map<number, string>
   return new Map(rows.map((row) => [row.order_status_id, row.name]));
 }
 
+/**
+ * What to show for an order's status id.
+ *
+ * 2,235 orders in the store carry order_status_id = 0 and no oc_order_status
+ * row exists for 0: the old checkout wrote the order and never gave it a
+ * status. That is not a status, so it gets a neutral label rather than a name
+ * or a raw number. Any other id with no row is treated the same way.
+ */
+const STATUS_UNSET_LABEL = "لم تُحدَّد الحالة";
+
+function statusLabel(statusId: number, names: Map<number, string>): string {
+  return names.get(statusId) ?? STATUS_UNSET_LABEL;
+}
+
 export async function listOrdersForCustomer(
   customerId: number,
   params: { languageId: number; limit?: number },
@@ -105,7 +119,8 @@ export async function listOrdersForCustomer(
 
   return rows.map((row) => ({
     id: row.order_id,
-    statusName: statuses.get(row.order_status_id) ?? String(row.order_status_id),
+    statusId: row.order_status_id,
+    statusName: statusLabel(row.order_status_id, statuses),
     total: toNumber(row.total),
     currencyCode: row.currency_code,
     dateAdded: row.date_added.toISOString(),
@@ -156,7 +171,8 @@ export async function getOrderForCustomer(
 
   return {
     id: row.order_id,
-    statusName: statuses.get(row.order_status_id) ?? String(row.order_status_id),
+    statusId: row.order_status_id,
+    statusName: statusLabel(row.order_status_id, statuses),
     total: toNumber(row.total),
     currencyCode: row.currency_code,
     dateAdded: row.date_added.toISOString(),
