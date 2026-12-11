@@ -234,3 +234,60 @@ export async function adminUpdateProduct(productId: number, body: ProductInput) 
     token: await adminToken(),
   });
 }
+
+export type AdminCustomerRow = {
+  id: number;
+  name: string;
+  email: string;
+  telephone: string;
+  status: boolean;
+  dateAdded: string;
+  orders: number;
+  spent: number;
+};
+
+export type AdminCustomerAddress = {
+  id: number;
+  name: string;
+  company: string;
+  line1: string;
+  line2: string;
+  city: string;
+  postcode: string;
+  country: string;
+  zone: string;
+};
+
+export type AdminCustomerDetail = {
+  id: number;
+  name: string;
+  email: string;
+  telephone: string;
+  status: boolean;
+  newsletter: boolean;
+  dateAdded: string;
+  orders: number;
+  spent: number;
+  addresses: AdminCustomerAddress[];
+  recentOrders: {
+    id: number;
+    dateAdded: string;
+    total: number;
+    currencyCode: string;
+    statusId: number;
+    statusName: string;
+  }[];
+};
+
+export async function adminCustomers(query: { q?: string; page?: number } = {}) {
+  return apiFetch<{ rows: AdminCustomerRow[]; total: number }>("/api/admin/customers", {
+    token: await adminToken(),
+    query: { q: query.q, page: query.page },
+  });
+}
+
+export async function adminCustomer(customerId: number) {
+  return apiFetch<AdminCustomerDetail>(`/api/admin/customers/${customerId}`, {
+    token: await adminToken(),
+  });
+}
