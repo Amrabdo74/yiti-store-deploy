@@ -204,6 +204,26 @@ const publishedStore: Prisma.PurpletreeVendorStoresWhereInput = {
   is_removed: false,
 };
 
+/**
+ * A shop worth listing.
+ *
+ * The old database keeps 579 published shops, but 527 of them never had a
+ * product approved: their names and cities are leftovers, and listing them
+ * makes the shops page look broken. A shop appears in the list once it has at
+ * least one product a customer can actually buy.
+ */
+const listedStore: Prisma.PurpletreeVendorStoresWhereInput = {
+  ...publishedStore,
+  seller: {
+    purpletreeVendorProducts: {
+      some: {
+        is_approved: true,
+        product: { status: true, productToStores: { some: { store_id: 0 } } },
+      },
+    },
+  },
+};
+
 function timeLabel(value: Date): string {
   return value.toISOString().slice(11, 16);
 }
@@ -218,7 +238,7 @@ export async function listPublicStores(params: {
   const search = params.q?.trim();
 
   const where = {
-    ...publishedStore,
+    ...listedStore,
     ...(search ? { store_name: { contains: search } } : {}),
   };
 
