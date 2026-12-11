@@ -44,6 +44,106 @@ export async function getCatalogRows(
   }));
 }
 
+/**
+ * Moves an order to a status and records the change, the way the old store
+ * does: one row in oc_order_history per change, order.date_modified refreshed.
+ * Status ids come from the store's own settings, never from a guess.
+ */
+export async function setOrderStatus(
+  orderId: number,
+  orderStatusId: number,
+  comment = "",
+  notify = false,
+): Promise<void> {
+  const cancelStatusId = Number(process.env.ORDER_CANCEL_STATUS_ID ?? "");
+  if (Number.isInteger(cancelStatusId) && cancelStatusId > 0 && cancelStatusId === orderStatusId) {
+    // Cancelling gives the quantities back; the order already took them at
+    // creation, so a cancelled order must not keep stock reserved.
+    await releaseOrderStock(orderId);
+  }
+
+  const now = new Date();
+  await db.$transaction([
+    db.order.update({
+      where: { order_id: orderId },
+      data: { order_status_id: orderStatusId, date_modified: now },
+    }),
+    db.orderHistory.create({
+      data: {
+        order_id: orderId,
+        order_status_id: orderStatusId,
+        notify,
+        comment,
+        user_id: "",
+        vendor_order_id: "",
+        date_added: now,
+      },
+    }),
+  ]);
+}
+
+/** Puts an order's quantities back when it is cancelled. */
+export async function releaseOrderStock(orderId: number): Promise<void> {
+  const lines = await db.orderProduct.findMany({
+    where: { order_id: orderId },
+    select: { product_id: true, quantity: true },
+  });
+  await db.$transaction(
+    lines.map((line) =>
+      db.product.updateMany({
+        where: { product_id: line.product_id },
+        data: { quantity: { increment: line.quantity } },
+      }),
+    ),
+  );
+}
+
+/** The lines of an order, for the gateway receipt. */
+export async function getOrderLines(
+  orderId: number,
+): Promise<{ name: string; quantity: number; unitAmountBaisa: number }[]> {
+  const rows = await db.orderProduct.findMany({
+    where: { order_id: orderId },
+    select: { name: true, quantity: true, price: true },
+  });
+  return rows.map((row) => ({
+    name: row.name,
+    quantity: row.quantity,
+    unitAmountBaisa: Math.round(toNumber(row.price) * 1000),
+  }));
+}
+
+export async function getOrderForPayment(orderId: number): Promise<{
+  id: number;
+  total: number;
+  statusId: number;
+  customerName: string;
+  email: string;
+  currencyCode: string;
+} | null> {
+  const row = await db.order.findUnique({
+    where: { order_id: orderId },
+    select: {
+      order_id: true,
+      total: true,
+      order_status_id: true,
+      firstname: true,
+      lastname: true,
+      email: true,
+      currency_code: true,
+    },
+  });
+  if (!row) return null;
+  return {
+    id: row.order_id,
+    total: toNumber(row.total),
+    statusId: row.order_status_id,
+    customerName: `${row.firstname} ${row.lastname}`.trim(),
+    email: row.email,
+    currencyCode: row.currency_code,
+  };
+}
+
 /** A line could not be taken from stock; the caller turns this into a 409. */
 export class OutOfStockError extends Error {
   constructor(readonly productId: number, readonly available: number) {

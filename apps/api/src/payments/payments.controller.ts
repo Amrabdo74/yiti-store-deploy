@@ -1,0 +1,88 @@
+import { Controller, Get, Post, Body, Query } from "@nestjs/common";
+import { z } from "zod";
+import { apiError } from "../common/errors";
+import { logFailure } from "../common/log";
+import { num, str } from "../common/query";
+import { parseWith } from "../common/zod";
+import { getOrderForPayment, getOrderLines, releaseOrderStock, setOrderStatus } from "../queries/orders";
+import { createThawaniSession, fetchThawaniSession, getThawaniConfig } from "./thawani";
+
+const sessionBody = z.object({ orderId: z.number().int().positive() });
+
+/**
+ * Card payment through Thawani, behind THAWANI_ENABLED.
+ *
+ * The order total is read from the database, never from the request, and a
+ * payment is only accepted after the session is read back from Thawani and its
+ * amount matches the order.
+ */
+@Controller("payments/thawani")
+export class PaymentsController {
+  private disabled() {
+    return apiError(503, "payments_disabled", "الدفع بالبطاقة غير مفعّل في البيئة دي.");
+  }
+
+  @Post("session")
+  async create(@Body() body: unknown) {
+    const config = await getThawaniConfig();
+    if (!config.enabled || config.secretKey === "") throw this.disabled();
+
+    const { orderId } = parseWith(sessionBody, body);
+    const order = await getOrderForPayment(orderId);
+    if (!order) throw apiError(404, "not_found", "الطلب مش موجود.");
+
+    const origin = process.env.PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
+    const lines = await getOrderLines(order.id);
+    try {
+      const session = await createThawaniSession(
+        config,
+        { id: order.id, total: order.total, customerName: order.customerName, lines },
+        {
+          success: `${origin}/api/payments/thawani/callback?session_id={session_id}`,
+          cancel: `${origin}/checkout/failure`,
+        },
+      );
+      return { orderId: order.id, payUrl: session.payUrl };
+    } catch (error) {
+      logFailure("thawani:session", error);
+      throw apiError(502, "payment_unavailable", "تعذّر بدء الدفع. جرّب تاني.");
+    }
+  }
+
+  @Get("callback")
+  async callback(@Query() query: Record<string, string>) {
+    const config = await getThawaniConfig();
+    if (!config.enabled || config.secretKey === "") throw this.disabled();
+
+    const sessionId = str(query.session_id);
+    if (!sessionId) throw apiError(400, "missing_session", "الجلسة مش موجودة.");
+
+    const session = await fetchThawaniSession(config, sessionId);
+    if (!session) throw apiError(502, "payment_unavailable", "تعذّر التحقق من الدفع.");
+
+    const orderId = num(str(query.order_id) ?? "") ?? null;
+    if (orderId === null) {
+      // Without our own order id the payment cannot be attributed: refuse
+      // rather than guess which order was paid.
+      throw apiError(400, "missing_order", "رقم الطلب مش موجود.");
+    }
+
+    const order = await getOrderForPayment(orderId);
+    if (!order) throw apiError(404, "not_found", "الطلب مش موجود.");
+
+    const expectedBaisa = Math.round(order.total * 1000);
+    if (session.paymentStatus !== "paid" || Math.abs(session.totalBaisa - expectedBaisa) > 1) {
+      throw apiError(409, "payment_mismatch", "الدفع مش مطابق للطلب.", [
+        `الحالة: ${session.paymentStatus}`,
+        `المبلغ: ${session.totalBaisa} بيسة`,
+      ]);
+    }
+
+    if (config.paidStatusId === null) {
+      throw apiError(503, "status_missing", "حالة الطلب بعد الدفع غير مضبوطة في إعدادات المتجر.");
+    }
+
+    await setOrderStatus(orderId, config.paidStatusId, `Payment made with Thawani, session ${sessionId}`, false);
+    return { orderId, paid: true };
+  }
+}

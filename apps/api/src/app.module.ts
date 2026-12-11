@@ -3,9 +3,10 @@ import { AuthModule } from "./auth/auth.module";
 import { CatalogModule } from "./catalog/catalog.module";
 import { HealthController } from "./common/health.controller";
 import { OrdersModule } from "./orders/orders.module";
+import { PaymentsController } from "./payments/payments.controller";
 
 @Module({
   imports: [CatalogModule, AuthModule, OrdersModule],
-  controllers: [HealthController],
+  controllers: [HealthController, PaymentsController],
 })
 export class AppModule {}
