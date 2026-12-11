@@ -4,29 +4,39 @@ import type { CouponRules } from "../orders/coupon";
 /** A coupon row with the store's own restrictions, ready for the rules. */
 export type CouponRecord = CouponRules & { id: number };
 
-/** OpenCart stores "no date" as a zero date, which is not a real date. */
-function optionalDate(value: Date): Date | null {
-  return value.getFullYear() < 2000 ? null : value;
+/**
+ * OpenCart stores "no date" as 0000-00-00, which no Date can hold: Prisma
+ * throws P2020 on it. The coupon row is therefore read with the dates cast to
+ * text, and a zero date becomes null here.
+ */
+function optionalDate(value: string | null): Date | null {
+  if (!value) return null;
+  if (value.startsWith("0000")) return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
 export async function findCouponByCode(code: string): Promise<CouponRecord | null> {
-  const row = await db.coupon.findFirst({
-    where: { code: code.trim() },
-    select: {
-      coupon_id: true,
-      code: true,
-      type: true,
-      discount: true,
-      shipping: true,
-      total: true,
-      date_start: true,
-      date_end: true,
-      uses_total: true,
-      uses_customer: true,
-      status: true,
-      logged: true,
-    },
-  });
+  const rows = await db.$queryRaw<
+    {
+      coupon_id: number;
+      code: string;
+      type: string;
+      discount: string;
+      shipping: number;
+      total: string;
+      date_start: string | null;
+      date_end: string | null;
+      uses_total: number;
+      uses_customer: string;
+      status: number;
+      logged: number;
+    }[]
+  >`SELECT coupon_id, code, type, discount, shipping, total,
+           CAST(date_start AS CHAR) AS date_start, CAST(date_end AS CHAR) AS date_end,
+           uses_total, uses_customer, status, logged
+      FROM oc_coupon WHERE code = ${code.trim()} LIMIT 1`;
+  const row = rows[0];
   if (!row) return null;
 
   const [products, categories] = await Promise.all([
@@ -39,14 +49,14 @@ export async function findCouponByCode(code: string): Promise<CouponRecord | nul
     code: row.code,
     type: row.type,
     discount: Number(row.discount),
-    freeShipping: row.shipping,
+    freeShipping: Boolean(row.shipping),
     minimumFils: Math.round(Number(row.total) * 1000),
     startsAt: optionalDate(row.date_start),
     endsAt: optionalDate(row.date_end),
     usesTotal: row.uses_total,
     usesCustomer: Number(row.uses_customer) || 0,
-    status: row.status,
-    loggedOnly: row.logged,
+    status: Boolean(row.status),
+    loggedOnly: Boolean(row.logged),
     productIds: products.map((entry) => entry.product_id),
     categoryIds: categories.map((entry) => entry.category_id),
   };
