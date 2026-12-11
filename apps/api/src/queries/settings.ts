@@ -15,10 +15,13 @@ export type ShippingQuote = {
  * so the order total stays the subtotal.
  */
 export async function getFlatShippingQuote(languageId: number): Promise<ShippingQuote> {
-  const rows = await db.setting.findMany({
-    where: { code: "shipping_flat" },
-    select: { key: true, value: true },
-  });
+  const [rows, store] = await Promise.all([
+    db.setting.findMany({
+      where: { code: "shipping_flat" },
+      select: { key: true, value: true },
+    }),
+    db.store.findFirst({ select: { name: true } }),
+  ]);
 
   const values = new Map(rows.map((row) => [row.key, row.value]));
   const enabled = values.get("shipping_flat_status") === "1";
@@ -31,13 +34,16 @@ export async function getFlatShippingQuote(languageId: number): Promise<Shipping
     values.get(`shipping_flat_title_${languageId}`) ??
     values.get("shipping_flat_title") ??
     (titleKeys.length > 0 ? values.get(titleKeys[0]) : undefined) ??
-    // The module keeps no title row here; this is the label the old checkout
-    // quotes for the same method ("شحن بواسطة يتي").
-    "شحن بواسطة يتي";
+    "الشحن";
+
+  // The old checkout prints the method as "<title> بواسطة <store>"
+  // ("شحن بواسطة يتي"), so the same shape is kept here.
+  const storeName = store?.name?.trim() ?? "";
+  const label = storeName !== "" && !title.includes("بواسطة") ? `${title} بواسطة ${storeName}` : title;
 
   if (!enabled || !Number.isFinite(cost) || cost <= 0) {
-    return { enabled: false, code: "flat.flat", title, cost: 0 };
+    return { enabled: false, code: "flat.flat", title: label, cost: 0 };
   }
 
-  return { enabled: true, code: "flat.flat", title, cost };
+  return { enabled: true, code: "flat.flat", title: label, cost };
 }
