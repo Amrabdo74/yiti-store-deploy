@@ -416,6 +416,7 @@ export type AdminProductDetail = {
   quantity: number;
   status: boolean;
   image: string | null;
+  images: { id: number; url: string }[];
   categoryIds: number[];
   dateAdded: string;
 };
@@ -435,6 +436,10 @@ export async function getProduct(productId: number, languageId: number): Promise
       date_added: true,
       productDescriptions: { where: { language_id: languageId }, select: { name: true, description: true }, take: 1 },
       productToCategories: { select: { category_id: true } },
+      productImages: {
+        select: { product_image_id: true, image: true },
+        orderBy: [{ sort_order: "asc" }, { product_image_id: "asc" }],
+      },
     },
   });
   if (!row) return null;
@@ -448,6 +453,9 @@ export async function getProduct(productId: number, languageId: number): Promise
     quantity: row.quantity,
     status: row.status,
     image: row.image,
+    images: row.productImages
+      .filter((entry) => entry.image !== null)
+      .map((entry) => ({ id: entry.product_image_id, url: entry.image as string })),
     categoryIds: row.productToCategories.map((entry) => entry.category_id),
     dateAdded: row.date_added?.toISOString() ?? "",
   };

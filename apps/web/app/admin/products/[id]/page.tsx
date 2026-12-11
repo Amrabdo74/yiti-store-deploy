@@ -167,7 +167,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
       ) : null}
 
       <ProductImages
-        images={product.images}
+        images={product.images ?? []}
         mainImage={product.image}
         upload={uploadImages}
         setPrimary={setPrimaryImage}
