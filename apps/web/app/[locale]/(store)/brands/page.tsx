@@ -11,16 +11,20 @@ import { loadStoreData, type LoadState } from "@/lib/catalog-load";
 import type { ManufacturerSummary } from "@yiti/shared";
 import { listManufacturers } from "@/lib/api/manufacturers";
 
-export const metadata: Metadata = { title: "Find Your Favorite Brand" };
+/** The old store's own wording for this screen. */
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const t = translator(normalizeLocale((await params).locale));
+  return { title: t("الشركة") };
+}
 
 export default async function BrandsPage({ params }: { params: Promise<{ locale: string }> }) {
   const t = translator(normalizeLocale((await params).locale));
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
-      <Breadcrumbs items={[{ label: t("الرئيسية"), href: "/" }, { label: "Brands" }]} />
+      <Breadcrumbs items={[{ label: t("الرئيسية"), href: "/" }, { label: t("الشركة") }]} />
       <header className="mt-5 space-y-2 border-b border-line pb-6">
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">Find Your Favorite Brand</h1>
-        <p className="text-sm text-muted">{t("كل الماركات المسجّلة في المتجر.")}</p>
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("الشركة")}</h1>
+        <p className="text-sm text-muted">{t("ابحث عن الشركة المفضلة لك")}</p>
       </header>
 
       <div className="mt-8">
@@ -50,8 +54,54 @@ async function BrandsSection({ t }: { t: Translate }) {
         ) : brands.length === 0 ? (
           <EmptyState title={t("مفيش ماركات")} description={t("جدول الماركات فاضي في الداتابيز.")} />
         ) : (
+          <BrandList brands={brands} t={t} />
+        )}
+    </>
+  );
+}
+
+/** First letter a brand is filed under: digits share one group, like the old index. */
+function groupKey(name: string): string {
+  const first = name.trim().charAt(0).toUpperCase();
+  if (!first) return "#";
+  if (/[0-9]/.test(first)) return "0 - 9";
+  return first;
+}
+
+/**
+ * The brands page as the old store has it: an index of letters at the top and
+ * the brands filed under them, so a long list stays navigable.
+ */
+function BrandList({ brands, t }: { brands: ManufacturerSummary[]; t: Translate }) {
+  const groups = new Map<string, ManufacturerSummary[]>();
+  for (const brand of brands) {
+    const key = groupKey(brand.name);
+    const bucket = groups.get(key);
+    if (bucket) bucket.push(brand);
+    else groups.set(key, [brand]);
+  }
+  const order = [...groups.keys()].sort((a, b) => {
+    if (a === "0 - 9") return -1;
+    if (b === "0 - 9") return 1;
+    return a.localeCompare(b);
+  });
+
+  return (
+    <div className="space-y-8">
+      <nav aria-label={t("فهرس الشركة")} className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+        <span className="font-semibold text-ink">{t("فهرس الشركة:")}</span>
+        {order.map((key) => (
+          <a key={key} href={`#${encodeURIComponent(key)}`} className="text-ink-soft hover:text-brand-800">
+            {key}
+          </a>
+        ))}
+      </nav>
+
+      {order.map((key) => (
+        <section key={key} id={key} className="scroll-mt-24">
+          <h2 className="mb-3 text-sm font-semibold text-ink">{key}</h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {brands.map((brand) => (
+            {groups.get(key)!.map((brand) => (
               <li key={brand.id}>
                 <LocaleLink
                   href={`/products?brand=${brand.id}`}
@@ -62,8 +112,9 @@ async function BrandsSection({ t }: { t: Translate }) {
               </li>
             ))}
           </ul>
-        )}
-    </>
+        </section>
+      ))}
+    </div>
   );
 }
 

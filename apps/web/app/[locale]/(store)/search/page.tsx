@@ -15,9 +15,14 @@ const SECTION = "mx-auto w-full max-w-6xl px-4";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParamsInput> };
 
-export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const t = translator(normalizeLocale((await params).locale));
-  return { title: t("البحث"), robots: { index: false, follow: true } };
+  const term = parseCatalogParams(await searchParams).q;
+  // The old store titles this screen "بحث - <term>".
+  return {
+    title: term ? `${t("بحث")} - ${term}` : t("البحث"),
+    robots: { index: false, follow: true },
+  };
 }
 
 export default async function SearchPage({ params, searchParams }: Props) {
@@ -49,7 +54,9 @@ export default async function SearchPage({ params, searchParams }: Props) {
       <Breadcrumbs label={t("مسار التصفح")} items={[{ label: t("الرئيسية"), href: "/" }, { label: t("البحث") }]} />
 
       <header className="mt-5 space-y-4 border-b border-line pb-6">
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("البحث في المتجر")}</h1>
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">
+          {term ? `${t("بحث")} - ${term}` : t("البحث في المتجر")}
+        </h1>
         <SearchBox variant="page" initialQuery={term} autoFocus />
       </header>
 
