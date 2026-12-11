@@ -3,7 +3,7 @@ import type { ProductSort } from "@yiti/shared";
 import { productSortSchema } from "@yiti/shared";
 import { apiError } from "../common/errors";
 import { bool, num, str } from "../common/query";
-import { getProduct, getProductReviews, listProducts, listRelatedProducts } from "../queries/products";
+import { getProduct, getProductReviews, listProducts } from "../queries/products";
 import { LanguageService } from "./language.service";
 
 const SORTS = new Set(productSortSchema.options);
@@ -43,18 +43,6 @@ export class ProductsController {
     const product = await getProduct(productId, { languageId: resolved.id });
     if (!product) throw apiError(404, "not_found", "المنتج مش موجود.");
     return product;
-  }
-
-  @Get(":id/related")
-  async related(@Param("id") id: string, @Query() query: Record<string, string>) {
-    const productId = num(id);
-    if (productId === undefined) throw apiError(404, "not_found", "المنتج مش موجود.");
-
-    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
-    return listRelatedProducts(productId, {
-      languageId: resolved.id,
-      limit: num(query.limit),
-    });
   }
 
   @Get(":id/reviews")
