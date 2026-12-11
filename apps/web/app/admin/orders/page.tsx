@@ -82,7 +82,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
             />
             <select name="status" defaultValue={status ?? ""} className={`${input} sm:w-44`}>
               <option value="">كل الحالات</option>
-              <option value="0">طلبات مفقودة</option>
+              <option value="0">قيد الانتظار (بدون حالة مسجّلة)</option>
               {statuses.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.name}

@@ -73,7 +73,9 @@ export function orderTone(statusId: number, name: string): Tone {
  * is named that way instead of reading as an unknown status.
  */
 export function statusLabel(statusId: number, name: string): string {
-  if (statusId === 0) return "طلبات مفقودة";
+  // The old store wrote 0 for years, and 0 is not a status row: those orders are
+  // waiting for a status the store never gave them, so they read as pending.
+  if (statusId === 0) return "قيد الانتظار";
   return name || "لم تُحدَّد الحالة";
 }
 
