@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SafeImage } from "./safe-image";
 import type { TopCategory } from "@/lib/api/categories";
 import { productImageUrl } from "@/lib/images";
 
@@ -29,19 +30,11 @@ export function CategoryStrip({
               className="group flex flex-col items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface p-3 text-center transition-colors hover:border-line-strong"
             >
               <span className="relative block aspect-square w-full overflow-hidden rounded-[var(--radius-control)] bg-canvas">
-                {image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={image}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <span className="flex h-full w-full items-center justify-center text-lg font-semibold text-brand-300">
-                    {tile.name.slice(0, 1)}
-                  </span>
-                )}
+                {/* A missing path, or one the image host no longer serves, shows the logo. */}
+                <SafeImage
+                  src={image}
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
               </span>
               <span className="line-clamp-2 text-xs font-medium text-ink-soft group-hover:text-brand-800">
                 {tile.name}

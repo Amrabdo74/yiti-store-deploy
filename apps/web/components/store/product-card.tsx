@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SafeImage } from "./safe-image";
 import { Badge } from "@/components/ui/badge";
 import { formatPrice } from "@/lib/format";
 import { productImageUrl } from "@/lib/images";
@@ -21,21 +22,15 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         href={`/product/${product.id}`}
         className="relative block aspect-[4/5] overflow-hidden bg-canvas"
       >
-        {image ? (
-          // Images come from the store's own media folder; the optimizer is
-          // configured once the media host is decided.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={image}
-            alt=""
-            loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-50 to-canvas text-2xl font-semibold text-brand-300">
-            {product.name.slice(0, 1)}
-          </span>
-        )}
+        {/* Images come from the store's own media folder; the optimizer is
+            configured once the media host is decided. A path that is missing or
+            404s shows the store logo rather than a broken icon. */}
+        <SafeImage
+          src={image}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          fallbackClassName="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-50 to-canvas"
+          logoClassName="h-1/3 w-1/3 object-contain opacity-50"
+        />
         {discount ? (
           <span className="absolute start-2 top-2 rounded bg-[#e02b27] px-1.5 py-0.5 text-[11px] font-semibold text-white">
             -{discount} %
