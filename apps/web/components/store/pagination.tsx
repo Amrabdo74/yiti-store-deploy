@@ -1,3 +1,5 @@
+"use client";
+
 import { LocaleLink } from "@/lib/i18n/link";
 import { useLocale, useT } from "@/lib/i18n/context";
 import { localeHref } from "@/lib/i18n/config";
