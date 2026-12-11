@@ -26,14 +26,14 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <div className="mx-auto w-full max-w-4xl px-4 py-10">
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("السلة")}</h1>
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("سلة الشراء")}</h1>
         <div className="mt-6">
           <EmptyState
-            title={t("السلة فاضية")}
+            title={t("سلة الشراء فارغة !")}
             description={t("مفيش منتجات في السلة لحد الآن.")}
             action={
-              <LocaleLink href="/products" className={buttonClasses({ variant: "outline", size: "sm" })}>
-                {t("تصفّح المنتجات")}
+              <LocaleLink href="/" className={buttonClasses({ variant: "outline", size: "sm" })}>
+                {t("متابعة")}
               </LocaleLink>
             }
           />
@@ -44,7 +44,7 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
-      <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("السلة")}</h1>
+      <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("سلة الشراء")}</h1>
       <p className="mt-1 text-sm text-muted">
         {totals.lineCount} {t("منتج")} · {totals.itemCount} {t("قطعة")}
       </p>
