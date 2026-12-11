@@ -1,0 +1,194 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/store/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCart } from "@/components/store/cart-provider";
+import {
+  emptyCheckout,
+  isValid,
+  validateCheckout,
+  type CheckoutErrors,
+  type CheckoutFields,
+} from "@/lib/checkout";
+import { formatPrice } from "@/lib/format";
+
+const FIELDS: {
+  name: keyof CheckoutFields;
+  label: string;
+  type?: string;
+  required?: boolean;
+  autoComplete?: string;
+  hint?: string;
+}[] = [
+  { name: "name", label: "الاسم الكامل", required: true, autoComplete: "name" },
+  { name: "phone", label: "رقم الهاتف", type: "tel", required: true, autoComplete: "tel" },
+  { name: "email", label: "البريد الإلكتروني (اختياري)", type: "email", autoComplete: "email" },
+  { name: "city", label: "المدينة", required: true, autoComplete: "address-level2" },
+  { name: "address", label: "العنوان", required: true, autoComplete: "street-address" },
+];
+
+export default function CheckoutPage() {
+  const { items, totals, ready, clear } = useCart();
+  const [fields, setFields] = useState<CheckoutFields>(emptyCheckout);
+  const [errors, setErrors] = useState<CheckoutErrors>({});
+  const [submitted, setSubmitted] = useState(false);
+
+  if (!ready) {
+    return (
+      <div className="mx-auto w-full max-w-5xl px-4 py-10">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="mt-6 h-72 w-full rounded-[var(--radius-card)]" />
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 py-10">
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">إتمام الطلب</h1>
+        <div className="mt-6">
+          <EmptyState
+            title="السلة فاضية"
+            description="ضيف منتجات للسلة الأول، وبعدين تقدر تكمل الطلب."
+            action={
+              <Link href="/products" className={buttonClasses({ variant: "outline", size: "sm" })}>
+                تصفّح المنتجات
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const update = (name: keyof CheckoutFields, value: string) => {
+    setFields((current) => ({ ...current, [name]: value }));
+    setErrors((current) => ({ ...current, [name]: undefined }));
+    setSubmitted(false);
+  };
+
+  const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nextErrors = validateCheckout(fields);
+    setErrors(nextErrors);
+    if (!isValid(nextErrors)) return;
+    setSubmitted(true);
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
+      <h1 className="text-2xl font-semibold text-ink sm:text-3xl">إتمام الطلب</h1>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+        <form onSubmit={onSubmit} noValidate className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {FIELDS.map((field) => (
+              <label
+                key={field.name}
+                className={field.name === "address" ? "sm:col-span-2" : undefined}
+              >
+                <span className="mb-1.5 block text-xs font-medium text-ink-soft">
+                  {field.label}
+                  {field.required ? <span className="text-accent-600"> *</span> : null}
+                </span>
+                <Input
+                  name={field.name}
+                  type={field.type ?? "text"}
+                  value={fields[field.name]}
+                  onChange={(event) => update(field.name, event.target.value)}
+                  autoComplete={field.autoComplete}
+                  invalid={Boolean(errors[field.name])}
+                  aria-describedby={errors[field.name] ? `${field.name}-error` : undefined}
+                />
+                {errors[field.name] ? (
+                  <span id={`${field.name}-error`} className="mt-1 block text-xs text-accent-600">
+                    {errors[field.name]}
+                  </span>
+                ) : null}
+              </label>
+            ))}
+
+            <label className="sm:col-span-2">
+              <span className="mb-1.5 block text-xs font-medium text-ink-soft">
+                ملاحظات على الطلب (اختياري)
+              </span>
+              <textarea
+                name="notes"
+                value={fields.notes}
+                onChange={(event) => update("notes", event.target.value)}
+                rows={3}
+                className="w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink transition-colors placeholder:text-muted hover:border-ink-soft/60 focus:border-brand-500 focus:outline-none"
+              />
+              {errors.notes ? (
+                <span className="mt-1 block text-xs text-accent-600">{errors.notes}</span>
+              ) : null}
+            </label>
+          </div>
+
+          <Button type="submit" size="lg" className="w-full sm:w-auto">
+            تأكيد الطلب
+          </Button>
+
+          {submitted ? (
+            <div
+              role="status"
+              className="rounded-[var(--radius-card)] border border-line bg-canvas p-4 text-sm leading-6 text-ink-soft"
+            >
+              <p className="font-medium text-ink">البيانات مكتملة وصحيحة.</p>
+              <p className="mt-1">
+                حفظ الطلبات في قاعدة البيانات لسه مش متوصل في النسخة دي، فالطلب مش اتسجّل. أول ما
+                الربط يتم، نفس الفورم هيبعت الطلب لجدول الطلبات.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  clear();
+                  setFields(emptyCheckout);
+                  setSubmitted(false);
+                }}
+                className="mt-3 text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
+              >
+                تفريغ السلة
+              </button>
+            </div>
+          ) : null}
+        </form>
+
+        <aside className="h-fit rounded-[var(--radius-card)] border border-line bg-surface p-5">
+          <h2 className="text-sm font-semibold text-ink">ملخص الطلب</h2>
+          <ul className="mt-3 space-y-2 text-sm">
+            {items.map((item) => (
+              <li key={item.productId} className="flex items-start justify-between gap-3">
+                <span className="min-w-0 text-ink-soft">
+                  <span className="line-clamp-2">{item.name}</span>
+                  <span className="mt-0.5 block text-xs text-muted">× {item.quantity}</span>
+                </span>
+                <span className="shrink-0 text-ink-soft">{formatPrice(item.price * item.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
+            <div className="flex items-center justify-between">
+              <dt className="text-muted">الإجمالي الفرعي</dt>
+              <dd className="text-ink-soft">{formatPrice(totals.subtotal)}</dd>
+            </div>
+            <div className="flex items-center justify-between text-base">
+              <dt className="font-semibold text-ink">الإجمالي</dt>
+              <dd className="font-semibold text-brand-800">{formatPrice(totals.subtotal)}</dd>
+            </div>
+          </dl>
+          <Link
+            href="/cart"
+            className="mt-4 block text-center text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
+          >
+            تعديل السلة
+          </Link>
+        </aside>
+      </div>
+    </div>
+  );
+}

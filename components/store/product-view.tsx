@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDate, formatPrice, plainText } from "@/lib/format";
 import { sanitizeDescription } from "@/lib/sanitize";
 import type { Paginated, ProductDetail, ReviewItem } from "@/lib/queries/types";
+import { AddToCart } from "./add-to-cart";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 import { ProductGallery } from "./product-gallery";
 import { RatingStars } from "./rating-stars";
@@ -82,6 +83,17 @@ export function ProductView({
               )}
             </span>
           </div>
+
+          <AddToCart
+            product={{
+              id: product.id,
+              name: product.name,
+              image: product.image,
+              model: product.model,
+              price,
+              inStock: product.inStock,
+            }}
+          />
 
           {product.options.length > 0 ? (
             <div className="space-y-4">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CartLink } from "./cart-link";
 import { siteConfig } from "@/lib/site";
 
 const NAV = [
@@ -64,6 +65,8 @@ export function SiteHeader() {
               </Link>
             ))}
           </nav>
+
+          <CartLink />
         </div>
 
         <nav aria-label="روابط المتجر" className="mt-2 flex gap-1 overflow-x-auto text-sm md:hidden">

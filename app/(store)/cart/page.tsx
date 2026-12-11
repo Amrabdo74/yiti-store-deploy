@@ -1,0 +1,146 @@
+"use client";
+
+import Link from "next/link";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/store/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCart } from "@/components/store/cart-provider";
+import { MAX_QUANTITY, clampQuantity } from "@/lib/cart";
+import { formatPrice } from "@/lib/format";
+import { productImageUrl } from "@/lib/images";
+
+export default function CartPage() {
+  const { items, totals, ready, setQuantity, remove } = useCart();
+
+  if (!ready) {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 py-10">
+        <Skeleton className="h-8 w-40" />
+        <Skeleton className="mt-6 h-40 w-full rounded-[var(--radius-card)]" />
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 py-10">
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">السلة</h1>
+        <div className="mt-6">
+          <EmptyState
+            title="السلة فاضية"
+            description="مفيش منتجات في السلة لحد الآن."
+            action={
+              <Link href="/products" className={buttonClasses({ variant: "outline", size: "sm" })}>
+                تصفّح المنتجات
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:py-10">
+      <h1 className="text-2xl font-semibold text-ink sm:text-3xl">السلة</h1>
+      <p className="mt-1 text-sm text-muted">
+        {totals.lineCount} منتج · {totals.itemCount} قطعة
+      </p>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+        <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+          {items.map((item) => {
+            const image = productImageUrl(item.image);
+            return (
+              <li key={item.productId} className="flex gap-4 p-4">
+                <Link
+                  href={`/product/${item.productId}`}
+                  className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-control)] bg-canvas"
+                >
+                  {image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={image} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-lg font-semibold text-brand-300">
+                      {item.name.slice(0, 1)}
+                    </span>
+                  )}
+                </Link>
+
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/product/${item.productId}`}
+                    className="line-clamp-2 text-sm font-medium text-ink hover:text-brand-800"
+                  >
+                    {item.name}
+                  </Link>
+                  {item.model ? <p className="mt-0.5 text-xs text-muted">كود: {item.model}</p> : null}
+                  <p className="mt-1 text-sm text-ink-soft">{formatPrice(item.price)}</p>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-3">
+                    <div className="flex items-center rounded-[var(--radius-control)] border border-line-strong">
+                      <button
+                        type="button"
+                        aria-label="تقليل الكمية"
+                        onClick={() => setQuantity(item.productId, clampQuantity(item.quantity - 1))}
+                        disabled={item.quantity <= 1}
+                        className="h-9 w-9 text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
+                      >
+                        −
+                      </button>
+                      <span className="w-8 text-center text-sm">{item.quantity}</span>
+                      <button
+                        type="button"
+                        aria-label="زيادة الكمية"
+                        onClick={() => setQuantity(item.productId, clampQuantity(item.quantity + 1))}
+                        disabled={item.quantity >= MAX_QUANTITY}
+                        className="h-9 w-9 text-ink-soft transition-colors hover:text-ink disabled:opacity-40"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => remove(item.productId)}
+                      className="text-xs text-muted underline-offset-4 hover:text-accent-600 hover:underline"
+                    >
+                      إزالة
+                    </button>
+
+                    <span className="ms-auto text-sm font-semibold text-brand-800">
+                      {formatPrice(item.price * item.quantity)}
+                    </span>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        <aside className="h-fit rounded-[var(--radius-card)] border border-line bg-surface p-5">
+          <h2 className="text-sm font-semibold text-ink">ملخص الطلب</h2>
+          <dl className="mt-4 space-y-2 text-sm">
+            <div className="flex items-center justify-between">
+              <dt className="text-muted">الإجمالي الفرعي</dt>
+              <dd className="text-ink-soft">{formatPrice(totals.subtotal)}</dd>
+            </div>
+            <div className="flex items-center justify-between border-t border-line pt-2 text-base">
+              <dt className="font-semibold text-ink">الإجمالي</dt>
+              <dd className="font-semibold text-brand-800">{formatPrice(totals.subtotal)}</dd>
+            </div>
+          </dl>
+          <Link href="/checkout" className={buttonClasses({ size: "lg", className: "mt-5 w-full" })}>
+            متابعة الدفع
+          </Link>
+          <Link
+            href="/products"
+            className="mt-3 block text-center text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
+          >
+            متابعة التصفح
+          </Link>
+        </aside>
+      </div>
+    </div>
+  );
+}
