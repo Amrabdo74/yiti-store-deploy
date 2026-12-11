@@ -75,6 +75,25 @@ export class AdminController {
     return this.admin.deleteOrder(this.token(authorization), orderId);
   }
 
+  @Get("vendors")
+  vendors(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.vendors(this.token(authorization), {
+      q: query.q,
+      published: query.published,
+      page: query.page,
+    });
+  }
+
+  @Get("vendors/:id")
+  vendor(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    const storeId = num(id);
+    if (storeId === undefined) throw apiError(404, "not_found", "المتجر مش موجود.");
+    return this.admin.vendor(this.token(authorization), storeId);
+  }
+
   @Get("statuses")
   statuses(@Headers("authorization") authorization?: string) {
     return this.admin.statuses(this.token(authorization));

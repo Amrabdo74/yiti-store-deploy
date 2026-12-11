@@ -8,6 +8,7 @@ import { createAdminToken, readAdminToken } from "../auth/token";
 import { LanguageService } from "../catalog/language.service";
 import { readSettings, saveSettings as saveSettingsRows } from "./settings";
 import { deleteOrder as deleteOrderRow, setOrderStatus } from "../queries/orders";
+import { getAdminVendor, listAdminVendors } from "../queries/vendors";
 import {
   countAdmins,
   createAdmin,
@@ -362,6 +363,25 @@ export class AdminService {
     await this.requireAdmin(token);
     const language = await this.language.resolve();
     return listCategories(language.id);
+  }
+
+  /** The seller list: every shop, with its product and order counts. */
+  async vendors(token: string | undefined, query: { q?: string; published?: string; page?: string }) {
+    await this.requireAdmin(token);
+    const page = Number(query.page ?? "1");
+    return listAdminVendors({
+      q: query.q,
+      published:
+        query.published === "1" ? true : query.published === "0" ? false : undefined,
+      page: Number.isFinite(page) ? page : 1,
+    });
+  }
+
+  async vendor(token: string | undefined, storeId: number) {
+    await this.requireAdmin(token);
+    const vendor = await getAdminVendor(storeId);
+    if (!vendor) throw apiError(404, "not_found", "المتجر مش موجود.");
+    return vendor;
   }
 
   private async requireAdmin(token: string | undefined): Promise<void> {

@@ -457,3 +457,37 @@ export async function adminSaveInformationPage(body: {
 }) {
   return apiFetch<{ ok: boolean }>("/api/admin/information", { method: "POST", body, token: await adminToken() });
 }
+
+export type AdminVendorRow = {
+  storeId: number;
+  sellerId: number;
+  storeName: string;
+  owner: string;
+  email: string;
+  phone: string;
+  published: boolean;
+  removed: boolean;
+  products: number;
+  orders: number;
+  createdAt: string;
+};
+
+export type AdminVendorDetail = AdminVendorRow & {
+  city: string;
+  area: string;
+  commission: number | null;
+  recentOrders: { orderId: number; quantity: number; total: number; statusId: number; createdAt: string }[];
+};
+
+export async function adminVendors(query: { q?: string; published?: string; page?: number } = {}) {
+  return apiFetch<{ items: AdminVendorRow[]; total: number }>("/api/admin/vendors", {
+    token: await adminToken(),
+    query: { q: query.q, published: query.published, page: query.page },
+  });
+}
+
+export async function adminVendor(storeId: number) {
+  return apiFetch<AdminVendorDetail>(`/api/admin/vendors/${storeId}`, {
+    token: await adminToken(),
+  });
+}

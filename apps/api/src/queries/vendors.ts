@@ -341,3 +341,175 @@ export async function getStoreSellerId(id: number): Promise<number | null> {
   });
   return row?.seller_id ?? null;
 }
+
+export type AdminVendorRow = {
+  storeId: number;
+  sellerId: number;
+  storeName: string;
+  owner: string;
+  email: string;
+  phone: string;
+  published: boolean;
+  removed: boolean;
+  products: number;
+  orders: number;
+  createdAt: string;
+};
+
+/** The admin's seller list: every shop, published or not, with its counts. */
+export async function listAdminVendors(params: {
+  q?: string;
+  published?: boolean;
+  page?: number;
+  perPage?: number;
+}): Promise<{ items: AdminVendorRow[]; total: number }> {
+  const perPage = Math.min(100, Math.max(10, Math.trunc(params.perPage ?? 25)));
+  const page = Math.max(1, Math.trunc(params.page ?? 1));
+  const search = params.q?.trim();
+
+  const where = {
+    ...(params.published === undefined ? {} : { store_status: params.published }),
+    ...(search
+      ? { OR: [{ store_name: { contains: search } }, { store_email: { contains: search } }] }
+      : {}),
+  };
+
+  const [rows, total] = await db.$transaction([
+    db.purpletreeVendorStores.findMany({
+      where,
+      orderBy: { store_created_at: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+      select: {
+        id: true,
+        seller_id: true,
+        store_name: true,
+        store_email: true,
+        store_phone: true,
+        store_status: true,
+        is_removed: true,
+        store_created_at: true,
+      },
+    }),
+    db.purpletreeVendorStores.count({ where }),
+  ]);
+
+  const sellerIds = [...new Set(rows.map((row) => row.seller_id))];
+  const [owners, productCounts, orderCounts] = await Promise.all([
+    db.customer.findMany({
+      where: { customer_id: { in: sellerIds } },
+      select: { customer_id: true, firstname: true, lastname: true },
+    }),
+    db.purpletreeVendorProducts.groupBy({
+      by: ["seller_id"],
+      where: { seller_id: { in: sellerIds } },
+      _count: { _all: true },
+    }),
+    db.purpletreeVendorOrders.groupBy({
+      by: ["seller_id"],
+      where: { seller_id: { in: sellerIds } },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const ownerNames = new Map(
+    owners.map((owner) => [owner.customer_id, `${owner.firstname} ${owner.lastname}`.trim()]),
+  );
+  const products = new Map(productCounts.map((row) => [row.seller_id, row._count._all]));
+  const orders = new Map(orderCounts.map((row) => [row.seller_id, row._count._all]));
+
+  return {
+    items: rows.map((row) => ({
+      storeId: row.id,
+      sellerId: row.seller_id,
+      storeName: row.store_name,
+      owner: ownerNames.get(row.seller_id) ?? "",
+      email: row.store_email,
+      phone: row.store_phone,
+      published: row.store_status,
+      removed: row.is_removed,
+      products: products.get(row.seller_id) ?? 0,
+      orders: orders.get(row.seller_id) ?? 0,
+      createdAt: row.store_created_at.toISOString(),
+    })),
+    total,
+  };
+}
+
+export type AdminVendorDetail = AdminVendorRow & {
+  city: string;
+  area: string;
+  commission: number | null;
+  recentOrders: {
+    orderId: number;
+    quantity: number;
+    total: number;
+    statusId: number;
+    createdAt: string;
+  }[];
+};
+
+export async function getAdminVendor(storeId: number): Promise<AdminVendorDetail | null> {
+  const row = await db.purpletreeVendorStores.findUnique({
+    where: { id: storeId },
+    select: {
+      id: true,
+      seller_id: true,
+      store_name: true,
+      store_email: true,
+      store_phone: true,
+      store_city: true,
+      store_area: true,
+      store_status: true,
+      is_removed: true,
+      store_commission: true,
+      store_created_at: true,
+    },
+  });
+  if (!row) return null;
+
+  const [owner, products, orders, recent] = await Promise.all([
+    db.customer.findUnique({
+      where: { customer_id: row.seller_id },
+      select: { firstname: true, lastname: true },
+    }),
+    db.purpletreeVendorProducts.count({ where: { seller_id: row.seller_id } }),
+    db.purpletreeVendorOrders.count({ where: { seller_id: row.seller_id } }),
+    db.purpletreeVendorOrders.findMany({
+      where: { seller_id: row.seller_id },
+      orderBy: { created_at: "desc" },
+      take: 10,
+      select: {
+        order_id: true,
+        quantity: true,
+        total_price: true,
+        order_status_id: true,
+        created_at: true,
+      },
+    }),
+  ]);
+
+  return {
+    storeId: row.id,
+    sellerId: row.seller_id,
+    storeName: row.store_name,
+    owner: owner ? `${owner.firstname} ${owner.lastname}`.trim() : "",
+    email: row.store_email,
+    phone: row.store_phone,
+    published: row.store_status,
+    removed: row.is_removed,
+    products,
+    orders,
+    createdAt: row.store_created_at.toISOString(),
+    city: row.store_city,
+    area: row.store_area,
+    commission: row.store_commission === null ? null : toNumber(row.store_commission),
+    recentOrders: recent.map((order) => ({
+      orderId: order.order_id,
+      quantity: order.quantity,
+      total: toNumber(order.total_price),
+      statusId: order.order_status_id,
+      createdAt: order.created_at.toISOString(),
+    })),
+  };
+}
