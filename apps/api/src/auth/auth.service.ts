@@ -1,0 +1,140 @@
+import { Injectable } from "@nestjs/common";
+import type { CustomerProfile, SignInInput, SignUpInput } from "@yiti/shared";
+import { LanguageService } from "../catalog/language.service";
+import { apiError } from "../common/errors";
+import { dbWritesEnabled } from "../common/flags";
+import { logFailure } from "../common/log";
+import {
+  createCustomer,
+  emailExists,
+  findCustomerByEmail,
+  getCustomerProfile,
+} from "../queries/customers";
+import { hashOcPassword, makeSalt, verifyOcPassword } from "./password";
+import { createSessionToken } from "./token";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export type SignInResult = {
+  token: string;
+  customer: { id: number; firstname: string; lastname: string; email: string };
+};
+
+/**
+ * Sign-in and sign-up.
+ *
+ * Customers keep the password they already have in the old store, so the
+ * OpenCart hash in oc_customer is verified here rather than replaced with a
+ * parallel account system. The session is a signed token, not a table row.
+ */
+@Injectable()
+export class AuthService {
+  constructor(private readonly language: LanguageService) {}
+
+  async signIn(input: SignInInput): Promise<SignInResult> {
+    if (!EMAIL_RE.test(input.email)) {
+      throw apiError(400, "invalid_email", "البريد الإلكتروني مش صحيح.");
+    }
+
+    let customer;
+    try {
+      customer = await findCustomerByEmail(input.email);
+    } catch (error) {
+      logFailure("auth:sign-in", error);
+      throw apiError(502, "store_unavailable", "تعذّر تسجيل الدخول الآن. جرّب تاني بعد شوية.");
+    }
+
+    // Same message for "no such account" and "wrong password": the form must
+    // not reveal which emails exist.
+    if (!customer || !verifyOcPassword(input.password, customer.passwordHash, customer.salt)) {
+      throw apiError(401, "bad_credentials", "البريد الإلكتروني أو كلمة السر مش صحيحة.");
+    }
+    if (!customer.status) {
+      throw apiError(403, "suspended", "الحساب موقوف. كلّم خدمة العملاء.");
+    }
+
+    const token = createSessionToken(customer.id);
+    if (!token) {
+      throw apiError(
+        503,
+        "no-secret",
+        "تسجيل الدخول مش مفعّل في البيئة دي (AUTH_SECRET مش مضبوط).",
+      );
+    }
+
+    return {
+      token,
+      customer: {
+        id: customer.id,
+        firstname: customer.firstname,
+        lastname: customer.lastname,
+        email: customer.email,
+      },
+    };
+  }
+
+  async signUp(input: SignUpInput): Promise<SignInResult> {
+    if (!dbWritesEnabled()) {
+      throw apiError(
+        403,
+        "writes_disabled",
+        "إنشاء الحسابات متوقف في البيئة دي (ENABLE_DB_WRITES=false).",
+      );
+    }
+
+    if (!EMAIL_RE.test(input.email)) {
+      throw apiError(400, "invalid_email", "البريد الإلكتروني مش صحيح.");
+    }
+    const telephone = input.telephone.replace(/[\s()-]/g, "");
+    if (!/^\+?\d{8,15}$/.test(telephone)) {
+      throw apiError(400, "invalid_phone", "رقم الهاتف مش صحيح.");
+    }
+
+    try {
+      if (await emailExists(input.email)) {
+        throw apiError(409, "email_taken", "فيه حساب مسجّل بالبريد ده بالفعل.");
+      }
+
+      const language = await this.language.resolve();
+      const salt = makeSalt();
+      const customerId = await createCustomer({
+        languageId: language.id,
+        firstname: input.firstname.slice(0, 32),
+        lastname: input.lastname.slice(0, 32),
+        email: input.email.slice(0, 96),
+        telephone: telephone.slice(0, 32),
+        passwordHash: hashOcPassword(input.password, salt),
+        salt,
+      });
+
+      const token = createSessionToken(customerId);
+      if (!token) {
+        throw apiError(
+          503,
+          "no-secret",
+          "تم إنشاء الحساب، بس تسجيل الدخول مش مفعّل في البيئة دي.",
+        );
+      }
+
+      return {
+        token,
+        customer: {
+          id: customerId,
+          firstname: input.firstname,
+          lastname: input.lastname,
+          email: input.email,
+        },
+      };
+    } catch (error) {
+      if (error instanceof Error && "getStatus" in error) throw error;
+      logFailure("auth:sign-up", error);
+      throw apiError(502, "store_unavailable", "تعذّر إنشاء الحساب الآن. جرّب تاني بعد شوية.");
+    }
+  }
+
+  async me(customerId: number): Promise<CustomerProfile> {
+    const profile = await getCustomerProfile(customerId);
+    if (!profile) throw apiError(404, "not_found", "الحساب مش موجود.");
+    return profile;
+  }
+}

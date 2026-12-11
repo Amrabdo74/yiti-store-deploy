@@ -1,0 +1,39 @@
+{
+  "name": "@yiti/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "start": "node dist/main.js",
+    "lint": "eslint \"src/**/*.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "pnpm --filter @yiti/shared build",
+    "test": "node --experimental-strip-types test/cart-check.mjs && node --experimental-strip-types test/auth-check.mjs",
+    "db:generate": "prisma generate --schema prisma/schema",
+    "db:pull": "prisma db pull --schema prisma/schema",
+    "db:format": "prisma format --schema prisma/schema",
+    "db:validate": "prisma validate --schema prisma/schema",
+    "postinstall": "prisma generate --schema prisma/schema"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.6",
+    "@nestjs/core": "^11.1.6",
+    "@nestjs/platform-express": "^11.1.6",
+    "@prisma/client": "6.19.3",
+    "@yiti/shared": "workspace:*",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.10",
+    "@nestjs/schematics": "^11.0.8",
+    "@types/express": "^5.0.3",
+    "@types/node": "^20",
+    "eslint": "^10",
+    "prisma": "6.19.3",
+    "typescript": "^5",
+    "typescript-eslint": "^8.46.0"
+  }
+}
