@@ -10,16 +10,28 @@ import { LOCALE_HEADER, defaultLocale, isLocale } from "@/lib/i18n/config";
  */
 const STATIC_FILE = /\.(?:png|jpe?g|gif|svg|webp|avif|ico|css|js|map|txt|xml|json|webmanifest|woff2?|ttf|otf)$/i;
 
+/**
+ * Every response carries this: the store currently runs on a temporary domain
+ * and must not be indexed. It is set here rather than in the host's config
+ * because the app is the only place that sees every response.
+ */
+const NOINDEX = { key: "X-Robots-Tag", value: "noindex, nofollow" };
+
+function withNoIndex(response: NextResponse): NextResponse {
+  response.headers.set(NOINDEX.key, NOINDEX.value);
+  return response;
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // The dashboard is Arabic-only and has no locale prefix: it must not be
   // rewritten onto /ar.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-    return NextResponse.next();
+    return withNoIndex(NextResponse.next());
   }
 
   if (pathname.startsWith("/api") || pathname.startsWith("/_next") || STATIC_FILE.test(pathname)) {
-    return NextResponse.next();
+    return withNoIndex(NextResponse.next());
   }
 
   const headers = new Headers(request.headers);
@@ -28,13 +40,13 @@ export function middleware(request: NextRequest) {
 
   if (isLocale(first)) {
     headers.set(LOCALE_HEADER, first);
-    return NextResponse.next({ request: { headers } });
+    return withNoIndex(NextResponse.next({ request: { headers } }));
   }
 
   headers.set(LOCALE_HEADER, defaultLocale);
   const url = request.nextUrl.clone();
   url.pathname = `/${defaultLocale}${pathname}`;
-  return NextResponse.rewrite(url, { request: { headers } });
+  return withNoIndex(NextResponse.rewrite(url, { request: { headers } }));
 }
 
 export const config = {

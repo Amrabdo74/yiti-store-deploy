@@ -1,9 +1,10 @@
-import { Controller, Get, Post, Body, Query } from "@nestjs/common";
+import { Controller, Get, Post, Body, Query, UseGuards } from "@nestjs/common";
 import { z } from "zod";
 import { apiError } from "../common/errors";
 import { logFailure } from "../common/log";
 import { num, str } from "../common/query";
 import { parseWith } from "../common/zod";
+import { CurrentCustomer, SessionGuard } from "../auth/session.guard";
 import { getOrderForPayment, getOrderLines, releaseOrderStock, setOrderStatus } from "../queries/orders";
 import { createThawaniSession, fetchThawaniSession, getThawaniConfig } from "./thawani";
 
@@ -22,14 +23,27 @@ export class PaymentsController {
     return apiError(503, "payments_disabled", "الدفع بالبطاقة غير مفعّل في البيئة دي.");
   }
 
+  /**
+   * Starts a payment session for an order.
+   *
+   * The order id alone is not proof of anything: it is a small number anyone
+   * could guess. The caller must hold the session of the customer the order
+   * belongs to, and an order that belongs to no account cannot be paid this
+   * way, because nothing would prove the payer owns it.
+   */
   @Post("session")
-  async create(@Body() body: unknown) {
+  @UseGuards(SessionGuard)
+  async create(@Body() body: unknown, @CurrentCustomer() customerId: number) {
     const config = await getThawaniConfig();
     if (!config.enabled || config.secretKey === "") throw this.disabled();
 
     const { orderId } = parseWith(sessionBody, body);
     const order = await getOrderForPayment(orderId);
-    if (!order) throw apiError(404, "not_found", "الطلب مش موجود.");
+    // The same answer whether the order is missing or belongs to someone else,
+    // so the endpoint cannot be used to discover other people's orders.
+    if (!order || order.customerId !== customerId) {
+      throw apiError(404, "not_found", "الطلب مش موجود.");
+    }
 
     const origin = process.env.PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "";
     const lines = await getOrderLines(order.id);

@@ -156,6 +156,8 @@ export async function getOrderForPayment(orderId: number): Promise<{
   id: number;
   total: number;
   statusId: number;
+  /** 0 on a guest order: there is no account that could prove ownership. */
+  customerId: number;
   customerName: string;
   email: string;
   currencyCode: string;
@@ -166,6 +168,7 @@ export async function getOrderForPayment(orderId: number): Promise<{
       order_id: true,
       total: true,
       order_status_id: true,
+      customer_id: true,
       firstname: true,
       lastname: true,
       email: true,
@@ -177,6 +180,7 @@ export async function getOrderForPayment(orderId: number): Promise<{
     id: row.order_id,
     total: toNumber(row.total),
     statusId: row.order_status_id,
+    customerId: row.customer_id,
     customerName: `${row.firstname} ${row.lastname}`.trim(),
     email: row.email,
     currencyCode: row.currency_code,
