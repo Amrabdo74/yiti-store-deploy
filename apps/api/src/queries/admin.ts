@@ -500,3 +500,98 @@ export async function deleteReview(reviewId: number): Promise<boolean> {
   const result = await db.review.deleteMany({ where: { review_id: reviewId } });
   return result.count === 1;
 }
+
+export type AdminReturnRow = {
+  id: number;
+  orderId: number;
+  customer: string;
+  product: string;
+  quantity: number;
+  opened: boolean;
+  statusId: number;
+  statusName: string;
+  comment: string;
+  dateAdded: string;
+};
+
+export async function listReturns(params: { languageId: number; limit?: number }): Promise<AdminReturnRow[]> {
+  const rows = await db.return.findMany({
+    select: {
+      return_id: true,
+      order_id: true,
+      firstname: true,
+      lastname: true,
+      product: true,
+      quantity: true,
+      opened: true,
+      return_status_id: true,
+      comment: true,
+      date_added: true,
+    },
+    orderBy: { return_id: "desc" },
+    take: Math.min(100, Math.max(10, params.limit ?? 50)),
+  });
+  const statuses = await db.returnStatus.findMany({
+    where: { language_id: params.languageId },
+    select: { return_status_id: true, name: true },
+  });
+  const names = new Map(statuses.map((row) => [row.return_status_id, row.name]));
+  return rows.map((row) => ({
+    id: row.return_id,
+    orderId: row.order_id,
+    customer: `${row.firstname} ${row.lastname}`.trim(),
+    product: row.product,
+    quantity: row.quantity,
+    opened: row.opened,
+    statusId: row.return_status_id,
+    statusName: names.get(row.return_status_id) ?? "",
+    comment: row.comment ?? "",
+    dateAdded: row.date_added.toISOString(),
+  }));
+}
+
+/** The statuses a return can move to, from the store's own table. */
+export async function listReturnStatuses(languageId: number): Promise<{ id: number; name: string }[]> {
+  const rows = await db.returnStatus.findMany({
+    where: { language_id: languageId },
+    select: { return_status_id: true, name: true },
+    orderBy: { return_status_id: "asc" },
+  });
+  return rows.map((row) => ({ id: row.return_status_id, name: row.name }));
+}
+
+export async function returnStatusExists(statusId: number, languageId: number): Promise<boolean> {
+  const row = await db.returnStatus.findFirst({
+    where: { return_status_id: statusId, language_id: languageId },
+    select: { return_status_id: true },
+  });
+  return row !== null;
+}
+
+/** Moves a return to another status and records it in oc_return_history. */
+export async function setReturnStatus(input: {
+  returnId: number;
+  statusId: number;
+  comment: string;
+  notify: boolean;
+}): Promise<boolean> {
+  const now = new Date();
+  const exists = await db.return.findUnique({ where: { return_id: input.returnId }, select: { return_id: true } });
+  if (!exists) return false;
+  await db.$transaction([
+    db.return.update({
+      where: { return_id: input.returnId },
+      data: { return_status_id: input.statusId, date_modified: now },
+    }),
+    db.returnHistory.create({
+      data: {
+        return_id: input.returnId,
+        return_status_id: input.statusId,
+        notify: input.notify,
+        comment: input.comment,
+        date_added: now,
+      },
+    }),
+  ]);
+  return true;
+}

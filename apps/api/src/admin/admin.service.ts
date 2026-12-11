@@ -18,7 +18,11 @@ import {
   deleteReview as deleteReviewRow,
   getProduct,
   listCategories,
+  listReturnStatuses,
+  listReturns,
   listReviews,
+  returnStatusExists,
+  setReturnStatus,
   setReviewStatus,
   listStatuses,
   orderExists,
@@ -46,6 +50,12 @@ const editOrderSchema = z.object({
   paymentMethod: z.string().trim().max(128).default(""),
   shippingMethod: z.string().trim().max(128).default(""),
   comment: z.string().trim().max(1000).default(""),
+});
+
+const changeReturnStatusSchema = z.object({
+  statusId: z.number().int().positive(),
+  comment: z.string().trim().max(1000).default(""),
+  notify: z.boolean().default(false),
 });
 
 const loginSchema = z.object({
@@ -194,6 +204,38 @@ export class AdminService {
     const removed = await deleteOrderRow(orderId);
     if (!removed) throw apiError(404, "not_found", "الطلب مش موجود.");
     return { ok: true, orderId };
+  }
+
+  async returns(token: string | undefined) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    return listReturns({ languageId: language.id });
+  }
+
+  async returnStatuses(token: string | undefined) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    return listReturnStatuses(language.id);
+  }
+
+  async changeReturnStatus(token: string | undefined, returnId: number, body: unknown) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "تعديل المرتجعات متوقف في البيئة دي.");
+    }
+    const input = parseWith(changeReturnStatusSchema, body);
+    const language = await this.language.resolve();
+    if (!(await returnStatusExists(input.statusId, language.id))) {
+      throw apiError(400, "unknown_status", "حالة الإرجاع مش معرّفة في المتجر.");
+    }
+    const updated = await setReturnStatus({
+      returnId,
+      statusId: input.statusId,
+      comment: input.comment,
+      notify: input.notify,
+    });
+    if (!updated) throw apiError(404, "not_found", "طلب الإرجاع مش موجود.");
+    return { ok: true, returnId, statusId: input.statusId };
   }
 
   async reviews(token: string | undefined, pendingOnly: boolean) {

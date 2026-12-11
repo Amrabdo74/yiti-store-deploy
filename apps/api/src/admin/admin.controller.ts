@@ -112,6 +112,27 @@ export class AdminController {
     return this.admin.deleteReview(this.token(authorization), reviewId);
   }
 
+  @Get("returns")
+  returns(@Headers("authorization") authorization?: string) {
+    return this.admin.returns(this.token(authorization));
+  }
+
+  @Get("return-statuses")
+  returnStatuses(@Headers("authorization") authorization?: string) {
+    return this.admin.returnStatuses(this.token(authorization));
+  }
+
+  @Post("returns/:id/status")
+  changeReturnStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const returnId = num(id);
+    if (returnId === undefined) throw apiError(404, "not_found", "طلب الإرجاع مش موجود.");
+    return this.admin.changeReturnStatus(this.token(authorization), returnId, body);
+  }
+
   @Get("categories")
   categories(@Headers("authorization") authorization?: string) {
     return this.admin.categories(this.token(authorization));

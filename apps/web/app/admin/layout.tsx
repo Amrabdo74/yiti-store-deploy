@@ -29,6 +29,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <Link href="/admin/orders" className="hover:text-brand-800">الطلبات</Link>
               <Link href="/admin/products" className="hover:text-brand-800">المنتجات</Link>
               <Link href="/admin/reviews" className="hover:text-brand-800">التقييمات</Link>
+              <Link href="/admin/returns" className="hover:text-brand-800">المرتجعات</Link>
             </nav>
           </div>
         </header>

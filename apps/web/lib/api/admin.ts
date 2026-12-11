@@ -150,3 +150,32 @@ export async function adminDeleteReview(reviewId: number) {
     token: await adminToken(),
   });
 }
+
+export type AdminReturnRow = {
+  id: number;
+  orderId: number;
+  customer: string;
+  product: string;
+  quantity: number;
+  opened: boolean;
+  statusId: number;
+  statusName: string;
+  comment: string;
+  dateAdded: string;
+};
+
+export async function adminReturns() {
+  return apiFetch<AdminReturnRow[]>("/api/admin/returns", { token: await adminToken() });
+}
+
+export async function adminReturnStatuses() {
+  return apiFetch<{ id: number; name: string }[]>("/api/admin/return-statuses", { token: await adminToken() });
+}
+
+export async function adminChangeReturnStatus(returnId: number, body: { statusId: number; comment: string; notify: boolean }) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/returns/${returnId}/status`, {
+    method: "POST",
+    body,
+    token: await adminToken(),
+  });
+}
