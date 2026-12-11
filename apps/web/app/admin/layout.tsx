@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <html lang="ar" dir="rtl">
       <body className="min-h-screen bg-canvas text-ink antialiased">
         <AdminNav username={username} />
-        <main className="mx-auto w-full max-w-6xl px-4 py-5 pb-24 md:pb-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-5 pb-8">{children}</main>
       </body>
     </html>
   );

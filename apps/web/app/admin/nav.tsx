@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import { logout } from "./logout";
 
 type Item = { href: string; label: string; icon: keyof typeof ICONS };
@@ -20,26 +21,60 @@ const ITEMS: Item[] = [
   { href: "/admin/returns", label: "المرتجعات", icon: "returns" },
 ];
 
-function Glyph({ name }: { name: keyof typeof ICONS }) {
+function Glyph({ name, className = "size-5" }: { name: keyof typeof ICONS; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="size-5 shrink-0">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`${className} shrink-0`}>
       <path d={ICONS[name]} />
     </svg>
   );
 }
 
-/** The admin's top bar: logo, sections, and the signed-in admin. */
+/**
+ * The admin's navigation: a bar with the sections on a wide screen, and on a
+ * phone a menu button that slides the same sections in from the right.
+ */
 export function AdminNav({ username }: { username: string }) {
   const pathname = usePathname() ?? "";
   const bare = pathname.startsWith("/admin/login") || pathname.startsWith("/admin/setup");
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-2.5">
+          {bare ? null : (
+            <button
+              type="button"
+              data-menu
+              onClick={() => setOpen(true)}
+              aria-label="القائمة"
+              aria-expanded={open}
+              className="-ms-1 flex size-9 items-center justify-center rounded-[var(--radius-control)] text-ink-soft hover:bg-canvas md:hidden"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden className="size-5">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
+          )}
+
           <Link href="/admin/orders" className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/yiti-logo.png" alt="يتي" className="size-9 rounded-full object-contain" />
+            <img src="/yiti-logo.png" alt="يتي" className="h-8 w-auto max-w-[3rem] object-contain" />
             <span className="hidden text-sm font-semibold text-brand-800 sm:block">لوحة تحكم يتي</span>
           </Link>
 
@@ -68,12 +103,12 @@ export function AdminNav({ username }: { username: string }) {
 
               <div className="ms-auto flex items-center gap-2">
                 {username ? (
-                  <span className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-ink-soft sm:flex">
+                  <span className="flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs text-ink-soft">
                     <span className="size-1.5 rounded-full bg-brand-500" aria-hidden />
                     {username}
                   </span>
                 ) : null}
-                <form action={logout}>
+                <form action={logout} className="hidden md:block">
                   <button type="submit" className="rounded-[var(--radius-control)] px-2 py-1.5 text-xs text-muted hover:bg-canvas hover:text-danger-700">
                     خروج
                   </button>
@@ -85,29 +120,73 @@ export function AdminNav({ username }: { username: string }) {
       </header>
 
       {bare ? null : (
-        <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface md:hidden">
-          <ul className="mx-auto grid max-w-lg grid-cols-4">
-            {ITEMS.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={
-                      active
-                        ? "flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium text-brand-800"
-                        : "flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] text-muted"
-                    }
-                  >
-                    <Glyph name={item.icon} />
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        <>
+          <div
+            onClick={() => setOpen(false)}
+            aria-hidden
+            className={`fixed inset-0 z-40 bg-ink/40 transition-opacity md:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          />
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="أقسام اللوحة"
+            className={`fixed inset-y-0 start-0 z-50 flex w-72 max-w-[85%] flex-col border-e border-line bg-surface shadow-xl transition-transform duration-200 md:hidden ${
+              open ? "translate-x-0" : "translate-x-full"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
+              <span className="text-sm font-semibold text-brand-800">لوحة تحكم يتي</span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="إغلاق"
+                className="flex size-8 items-center justify-center rounded-[var(--radius-control)] text-ink-soft hover:bg-canvas"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden className="size-4">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto p-2">
+              <ul className="grid gap-1">
+                {ITEMS.map((item) => {
+                  const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={
+                          active
+                            ? "flex items-center gap-2.5 rounded-[var(--radius-control)] bg-brand-50 px-3 py-2.5 text-sm font-medium text-brand-800"
+                            : "flex items-center gap-2.5 rounded-[var(--radius-control)] px-3 py-2.5 text-sm text-ink-soft hover:bg-canvas"
+                        }
+                      >
+                        <Glyph name={item.icon} />
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+
+            <div className="border-t border-line p-3">
+              {username ? (
+                <p className="mb-2 flex items-center gap-1.5 px-1 text-xs text-muted">
+                  <span className="size-1.5 rounded-full bg-brand-500" aria-hidden />
+                  {username}
+                </p>
+              ) : null}
+              <form action={logout}>
+                <button type="submit" className="w-full rounded-[var(--radius-control)] border border-line px-3 py-2 text-sm text-danger-700 hover:bg-danger-100">
+                  خروج
+                </button>
+              </form>
+            </div>
+          </aside>
+        </>
       )}
     </>
   );
