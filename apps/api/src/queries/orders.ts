@@ -1,0 +1,208 @@
+import { db } from "../common/db";
+import type { CatalogRow } from "../orders/pricing";
+import { toNumber } from "./money";
+
+/**
+ * Order writes.
+ *
+ * Every function here runs only when ENABLE_DB_WRITES is on: it writes to the
+ * same tables the live store uses. Prices are read here, never taken from the
+ * browser.
+ */
+
+export async function getCatalogRows(
+  ids: number[],
+  params: { languageId: number },
+): Promise<CatalogRow[]> {
+  if (ids.length === 0) return [];
+
+  const rows = await db.product.findMany({
+    where: {
+      product_id: { in: ids },
+      status: true,
+      productDescriptions: { some: { language_id: params.languageId } },
+    },
+    select: {
+      product_id: true,
+      model: true,
+      price: true,
+      quantity: true,
+      productDescriptions: {
+        where: { language_id: params.languageId },
+        select: { name: true },
+        take: 1,
+      },
+    },
+  });
+
+  return rows.map((row) => ({
+    id: row.product_id,
+    name: row.productDescriptions[0]?.name ?? "",
+    model: row.model,
+    price: toNumber(row.price),
+    inStock: row.quantity > 0,
+  }));
+}
+
+export type NewOrder = {
+  customerId: number;
+  customerGroupId: number;
+  languageId: number;
+  currencyCode: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+  telephone: string;
+  address: string;
+  city: string;
+  notes: string;
+  ip: string;
+  userAgent: string;
+  lines: {
+    productId: number;
+    name: string;
+    model: string;
+    quantity: number;
+    priceFils: number;
+    totalFils: number;
+  }[];
+  subtotalFils: number;
+};
+
+/**
+ * Writes the order, its lines and its totals in one transaction.
+ *
+ * Many oc_order columns are NOT NULL with no default (they come from the old
+ * checkout flow), so every one of them is filled here. Zone is left empty and
+ * the order status is 0 ("no status yet") because those ids differ per
+ * installation and are not guessed.
+ */
+export async function createOrder(order: NewOrder): Promise<number> {
+  const [store, currency, country] = await Promise.all([
+    db.store.findFirst({ select: { name: true, url: true } }),
+    db.currency.findFirst({ where: { code: order.currencyCode }, select: { currency_id: true } }),
+    db.country.findFirst({ where: { iso_code_2: "OM" }, select: { country_id: true, name: true } }),
+  ]);
+
+  if (!currency || !country) {
+    throw new Error("store currency or country is missing from the database");
+  }
+
+  const now = new Date();
+  const common = {
+    firstname: order.firstname,
+    lastname: order.lastname,
+    email: order.email,
+    telephone: order.telephone,
+    fax: "",
+    company: "",
+    address_1: order.address,
+    address_2: "",
+    city: order.city,
+    postcode: "",
+    country: country.name,
+    country_id: country.country_id,
+    zone: "",
+    zone_id: 0,
+    address_format: "",
+    custom_field: "",
+  };
+
+  return db.$transaction(async (tx) => {
+    const created = await tx.order.create({
+      data: {
+        invoice_prefix: "",
+        store_id: 0,
+        store_name: store?.name ?? "",
+        store_url: store?.url ?? "",
+        customer_id: order.customerId,
+        customer_group_id: order.customerGroupId,
+        ...common,
+        payment_firstname: common.firstname,
+        payment_lastname: common.lastname,
+        payment_company: common.company,
+        payment_address_1: common.address_1,
+        payment_address_2: common.address_2,
+        payment_city: common.city,
+        payment_postcode: common.postcode,
+        payment_country: common.country,
+        payment_country_id: common.country_id,
+        payment_zone: common.zone,
+        payment_zone_id: common.zone_id,
+        payment_address_format: common.address_format,
+        payment_custom_field: common.custom_field,
+        payment_method: "",
+        payment_code: "",
+        shipping_firstname: common.firstname,
+        shipping_lastname: common.lastname,
+        shipping_company: common.company,
+        shipping_address_1: common.address_1,
+        shipping_address_2: common.address_2,
+        shipping_city: common.city,
+        shipping_postcode: common.postcode,
+        shipping_country: common.country,
+        shipping_country_id: common.country_id,
+        shipping_zone: common.zone,
+        shipping_zone_id: common.zone_id,
+        shipping_address_format: common.address_format,
+        shipping_custom_field: common.custom_field,
+        shipping_method: "",
+        shipping_code: "",
+        comment: order.notes,
+        total: order.subtotalFils / 1000,
+        affiliate_id: 0,
+        commission: 0,
+        marketing_id: 0,
+        tracking: "",
+        language_id: order.languageId,
+        currency_id: currency.currency_id,
+        currency_code: order.currencyCode,
+        ip: order.ip,
+        forwarded_ip: "",
+        user_agent: order.userAgent,
+        accept_language: "",
+        order_status_id: 0,
+        date_added: now,
+        date_modified: now,
+      },
+      select: { order_id: true },
+    });
+
+    await tx.orderProduct.createMany({
+      data: order.lines.map((line) => ({
+        order_id: created.order_id,
+        product_id: line.productId,
+        name: line.name,
+        model: line.model,
+        quantity: line.quantity,
+        price: line.priceFils / 1000,
+        total: line.totalFils / 1000,
+        tax: 0,
+        reward: 0,
+        cost: "",
+        vendor_id: "",
+      })),
+    });
+
+    await tx.orderTotal.createMany({
+      data: [
+        {
+          order_id: created.order_id,
+          code: "sub_total",
+          title: "الإجمالي الفرعي",
+          value: order.subtotalFils / 1000,
+          sort_order: 1,
+        },
+        {
+          order_id: created.order_id,
+          code: "total",
+          title: "الإجمالي",
+          value: order.subtotalFils / 1000,
+          sort_order: 2,
+        },
+      ],
+    });
+
+    return created.order_id;
+  });
+}
