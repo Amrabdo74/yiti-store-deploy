@@ -1,8 +1,13 @@
 import { Body, Controller, Get, Post, Query, UseGuards } from "@nestjs/common";
+import { z } from "zod";
+import { apiError } from "../common/errors";
+import { dbWritesEnabled } from "../common/flags";
+import { parseWith } from "../common/zod";
 import { num, str } from "../common/query";
 import { LanguageService } from "../catalog/language.service";
 import {
   listSellerCommissions,
+  createSellerProduct,
   listSellerOrders,
   listSellerPayments,
   listSellerProducts,
@@ -61,6 +66,29 @@ export class VendorController {
       page: num(query.page),
       perPage: num(query.perPage),
     });
+  }
+
+  /** A new product for this shop; it waits for the admin's approval. */
+  @Post("products")
+  @UseGuards(VendorGuard)
+  async createProduct(@CurrentSeller() sellerId: number, @Body() body: unknown) {
+    if (!dbWritesEnabled()) {
+      throw apiError(503, "writes_disabled", "إضافة المنتجات مقفولة مؤقتًا في البيئة دي.");
+    }
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(2).max(255),
+        description: z.string().trim().max(20000).default(""),
+        model: z.string().trim().max(64).default(""),
+        sku: z.string().trim().max(64).default(""),
+        price: z.coerce.number().min(0).max(1_000_000),
+        quantity: z.coerce.number().int().min(0).max(1_000_000),
+        categoryIds: z.array(z.coerce.number().int().positive()).max(20).default([]),
+      }),
+      body,
+    );
+    const resolved = await this.language.resolve();
+    return createSellerProduct(sellerId, input, resolved.id);
   }
 
   @Get("orders")

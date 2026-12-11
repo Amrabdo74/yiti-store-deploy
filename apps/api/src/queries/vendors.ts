@@ -1095,3 +1095,112 @@ export async function createCommissionInvoice(
     };
   });
 }
+
+export type NewSellerProduct = {
+  name: string;
+  description: string;
+  model: string;
+  sku: string;
+  price: number;
+  quantity: number;
+  categoryIds: number[];
+};
+
+/**
+ * A product a seller adds, written the way the old dashboard writes one: the
+ * product row, its description in the store's language, its store and category
+ * links, and the PurpleTree row that makes the seller its owner. It starts
+ * unapproved, so the admin's approval is what puts it in the storefront.
+ */
+export async function createSellerProduct(
+  sellerId: number,
+  input: NewSellerProduct,
+  languageId: number,
+): Promise<{ productId: number }> {
+  return db.$transaction(async (tx) => {
+    const now = new Date();
+    const product = await tx.product.create({
+      data: {
+        model: input.model,
+        sku: input.sku,
+        upc: "",
+        ean: "",
+        jan: "",
+        isbn: "",
+        mpn: "",
+        location: "",
+        maximum: "",
+        auto_generate_seo: "",
+        cost: "",
+        qoyod_product_id: "",
+        vendor_id: 0,
+        quantity: input.quantity,
+        stock_status_id: 0,
+        image: null,
+        manufacturer_id: 0,
+        shipping: true,
+        price: input.price,
+        points: 0,
+        tax_class_id: 0,
+        date_available: now,
+        weight: 0,
+        weight_class_id: 0,
+        length: 0,
+        width: 0,
+        height: 0,
+        length_class_id: 0,
+        subtract: true,
+        minimum: 1,
+        sort_order: 0,
+        status: false,
+        viewed: 0,
+        date_added: now,
+        date_modified: now,
+      },
+      select: { product_id: true },
+    });
+
+    await tx.productDescription.create({
+      data: {
+        product_id: product.product_id,
+        language_id: languageId,
+        name: input.name,
+        description: input.description,
+        tag: "",
+        meta_title: input.name,
+        meta_description: "",
+        meta_keyword: "",
+      },
+    });
+
+    await tx.productToStore.create({
+      data: { product_id: product.product_id, store_id: 0 },
+    });
+
+    if (input.categoryIds.length > 0) {
+      await tx.productToCategory.createMany({
+        data: input.categoryIds.map((categoryId) => ({
+          product_id: product.product_id,
+          category_id: categoryId,
+        })),
+      });
+    }
+
+    await tx.purpletreeVendorProducts.create({
+      data: {
+        seller_id: sellerId,
+        product_id: product.product_id,
+        is_featured: 0,
+        is_category_featured: 0,
+        delivery_address: "",
+        deliveraddresslat: "",
+        is_approved: false,
+        created_at: now,
+        updated_at: now,
+        vacation: false,
+      },
+    });
+
+    return { productId: product.product_id };
+  });
+}
