@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
 import { useLocale } from "@/lib/i18n/context";
-import { LocaleLink } from "@/lib/i18n/link";
+import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
 
 const OPTIONS: { locale: Locale; label: string }[] = [
@@ -21,10 +21,12 @@ export function LanguageSwitcher({ className }: { className?: string }) {
   const locale = useLocale();
   const pathname = usePathname() || "/";
   const rest = pathname.replace(/^\/(ar|en)(?=\/|$)/, "") || "/";
-  // Arabic keeps its own unprefixed paths; English lives under /en.
+  // Absolute targets, built here and not re-prefixed: Arabic keeps its own
+  // unprefixed paths and English lives under /en, so switching away from /en
+  // actually leaves /en.
   const hrefFor = (next: Locale) => {
     if (next === "ar") return rest;
-    return rest === "/" ? `/${next}` : `/${next}${rest}`;
+    return rest === "/" ? "/en" : `/en${rest}`;
   };
 
   return (
@@ -39,7 +41,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       {OPTIONS.map((option) => {
         const active = option.locale === locale;
         return (
-          <LocaleLink
+          <Link
             key={option.locale}
             href={hrefFor(option.locale)}
             hrefLang={option.locale}
@@ -50,7 +52,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
             )}
           >
             {option.label}
-          </LocaleLink>
+          </Link>
         );
       })}
     </div>

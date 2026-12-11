@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { LanguageSwitcher } from "./language-switcher";
 import { LocaleLink } from "@/lib/i18n/link";
 import { translator } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
@@ -84,6 +86,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             © {siteConfig.name} — {t("جميع الحقوق محفوظة. الأسعار بالريال العماني")} ({siteConfig.currency}).
           </p>
           <p>{t("الأسعار معروضة بثلاث خانات عشرية.")}</p>
+          <Suspense fallback={null}>
+            <LanguageSwitcher />
+          </Suspense>
         </div>
       </div>
     </footer>
