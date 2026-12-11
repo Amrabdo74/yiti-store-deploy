@@ -99,13 +99,13 @@ export function SiteFooter({ locale }: { locale: Locale }) {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-4 text-[11px] text-white/50 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-3 px-4 py-4 text-[11px] text-white/50 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {siteConfig.name} — {t("جميع الحقوق محفوظة. الأسعار بالريال العماني")} ({siteConfig.currency}).
           </p>
           <p>{t("الأسعار معروضة بثلاث خانات عشرية.")}</p>
           <Suspense fallback={null}>
-            <LanguageSwitcher />
+            <LanguageSwitcher tone="dark" className="self-start sm:order-first sm:self-auto" />
           </Suspense>
         </div>
       </div>
