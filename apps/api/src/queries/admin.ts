@@ -1,0 +1,319 @@
+import { db } from "../common/db";
+
+/**
+ * Admin reads and the one admin write (creating the first account).
+ *
+ * Accounts live in oc_user, the table the old store's admin uses, so the same
+ * username and password keep working and no parallel account system appears.
+ */
+
+export async function countAdmins(): Promise<number> {
+  return db.user.count();
+}
+
+export type NewAdmin = {
+  username: string;
+  passwordHash: string;
+  salt: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+};
+
+export async function createAdmin(input: NewAdmin): Promise<number> {
+  // The old store's first group is the full administrator group.
+  const group = await db.userGroup.findFirst({ orderBy: { user_group_id: "asc" }, select: { user_group_id: true } });
+  const row = await db.user.create({
+    data: {
+      user_group_id: group?.user_group_id ?? 1,
+      username: input.username,
+      password: input.passwordHash,
+      salt: input.salt,
+      firstname: input.firstname,
+      lastname: input.lastname,
+      email: input.email,
+      image: "",
+      code: "",
+      ip: "",
+      status: true,
+      date_added: new Date(),
+    },
+    select: { user_id: true },
+  });
+  return row.user_id;
+}
+
+export type AdminRow = {
+  id: number;
+  username: string;
+  password: string;
+  salt: string;
+  status: boolean;
+  firstname: string;
+  lastname: string;
+};
+
+export async function findAdminByUsername(username: string): Promise<AdminRow | null> {
+  const row = await db.user.findFirst({
+    where: { username },
+    select: {
+      user_id: true,
+      username: true,
+      password: true,
+      salt: true,
+      status: true,
+      firstname: true,
+      lastname: true,
+    },
+  });
+  if (!row) return null;
+  return {
+    id: row.user_id,
+    username: row.username,
+    password: row.password,
+    salt: row.salt,
+    status: row.status,
+    firstname: row.firstname,
+    lastname: row.lastname,
+  };
+}
+
+export async function getAdminById(adminId: number): Promise<{ id: number; username: string; firstname: string } | null> {
+  const row = await db.user.findUnique({
+    where: { user_id: adminId },
+    select: { user_id: true, username: true, firstname: true, status: true },
+  });
+  if (!row || !row.status) return null;
+  return { id: row.user_id, username: row.username, firstname: row.firstname };
+}
+
+export type AdminOrderRow = {
+  id: number;
+  dateAdded: string;
+  customer: string;
+  email: string;
+  total: number;
+  currencyCode: string;
+  paymentMethod: string;
+  statusId: number;
+  statusName: string;
+};
+
+/** Status names per language, as a lookup (id 0 has no row: it is "no status"). */
+export async function adminStatusNames(languageId: number): Promise<Map<number, string>> {
+  const rows = await db.orderStatus.findMany({
+    where: { language_id: languageId },
+    select: { order_status_id: true, name: true },
+  });
+  return new Map(rows.map((row) => [row.order_status_id, row.name]));
+}
+
+export async function listOrders(params: {
+  languageId: number;
+  query?: string;
+  page?: number;
+  perPage?: number;
+}): Promise<{ rows: AdminOrderRow[]; total: number }> {
+  const perPage = Math.min(100, Math.max(10, params.perPage ?? 25));
+  const page = Math.max(1, params.page ?? 1);
+  const query = params.query?.trim();
+
+  const where = query
+    ? {
+        OR: [
+          ...(Number.isInteger(Number(query)) && Number(query) > 0
+            ? [{ order_id: Number(query) }]
+            : []),
+          { firstname: { contains: query } },
+          { lastname: { contains: query } },
+          { email: { contains: query } },
+          { telephone: { contains: query } },
+        ],
+      }
+    : {};
+
+  const [rows, total, statuses] = await Promise.all([
+    db.order.findMany({
+      where,
+      select: {
+        order_id: true,
+        date_added: true,
+        firstname: true,
+        lastname: true,
+        email: true,
+        total: true,
+        currency_code: true,
+        payment_method: true,
+        order_status_id: true,
+      },
+      orderBy: { order_id: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+    }),
+    db.order.count({ where }),
+    adminStatusNames(params.languageId),
+  ]);
+
+  return {
+    total,
+    rows: rows.map((row) => ({
+      id: row.order_id,
+      dateAdded: row.date_added.toISOString(),
+      customer: `${row.firstname} ${row.lastname}`.trim(),
+      email: row.email,
+      total: Number(row.total),
+      currencyCode: row.currency_code,
+      paymentMethod: row.payment_method,
+      statusId: row.order_status_id,
+      statusName: statuses.get(row.order_status_id) ?? "",
+    })),
+  };
+}
+
+export type AdminOrderDetail = AdminOrderRow & {
+  telephone: string;
+  shippingMethod: string;
+  lines: { id: number; productId: number; name: string; model: string; quantity: number; price: number; total: number }[];
+  totals: { title: string; value: number }[];
+  history: { id: number; statusId: number; statusName: string; dateAdded: string; comment: string; notify: boolean }[];
+};
+
+export async function getOrder(orderId: number, languageId: number): Promise<AdminOrderDetail | null> {
+  const row = await db.order.findUnique({
+    where: { order_id: orderId },
+    select: {
+      order_id: true,
+      date_added: true,
+      firstname: true,
+      lastname: true,
+      email: true,
+      telephone: true,
+      total: true,
+      currency_code: true,
+      payment_method: true,
+      shipping_method: true,
+      order_status_id: true,
+      orderProducts: {
+        select: {
+          order_product_id: true,
+          product_id: true,
+          name: true,
+          model: true,
+          quantity: true,
+          price: true,
+          total: true,
+        },
+      },
+      orderTotals: { select: { title: true, value: true, sort_order: true }, orderBy: { sort_order: "asc" } },
+      orderHistories: {
+        select: {
+          order_history_id: true,
+          order_status_id: true,
+          date_added: true,
+          comment: true,
+          notify: true,
+        },
+        orderBy: { order_history_id: "desc" },
+      },
+    },
+  });
+  if (!row) return null;
+
+  const statuses = await adminStatusNames(languageId);
+
+  return {
+    id: row.order_id,
+    dateAdded: row.date_added.toISOString(),
+    customer: `${row.firstname} ${row.lastname}`.trim(),
+    email: row.email,
+    telephone: row.telephone,
+    total: Number(row.total),
+    currencyCode: row.currency_code,
+    paymentMethod: row.payment_method,
+    shippingMethod: row.shipping_method,
+    statusId: row.order_status_id,
+    statusName: statuses.get(row.order_status_id) ?? "",
+    lines: row.orderProducts.map((line) => ({
+      id: line.order_product_id,
+      productId: line.product_id,
+      name: line.name,
+      model: line.model,
+      quantity: line.quantity,
+      price: Number(line.price),
+      total: Number(line.total),
+    })),
+    totals: row.orderTotals.map((total) => ({ title: total.title, value: Number(total.value) })),
+    history: row.orderHistories.map((entry) => ({
+      id: entry.order_history_id,
+      statusId: entry.order_status_id,
+      statusName: statuses.get(entry.order_status_id) ?? "",
+      dateAdded: entry.date_added.toISOString(),
+      comment: entry.comment,
+      notify: entry.notify,
+    })),
+  };
+}
+
+export type AdminProductRow = {
+  id: number;
+  name: string;
+  model: string;
+  price: number;
+  quantity: number;
+  status: boolean;
+};
+
+export async function listProducts(params: {
+  languageId: number;
+  query?: string;
+  page?: number;
+  perPage?: number;
+}): Promise<{ rows: AdminProductRow[]; total: number }> {
+  const perPage = Math.min(100, Math.max(10, params.perPage ?? 25));
+  const page = Math.max(1, params.page ?? 1);
+  const query = params.query?.trim();
+
+  const where = query
+    ? {
+        OR: [
+          { model: { contains: query } },
+          { sku: { contains: query } },
+          { productDescriptions: { some: { language_id: params.languageId, name: { contains: query } } } },
+        ],
+      }
+    : {};
+
+  const [rows, total] = await Promise.all([
+    db.product.findMany({
+      where,
+      select: {
+        product_id: true,
+        model: true,
+        price: true,
+        quantity: true,
+        status: true,
+        productDescriptions: {
+          where: { language_id: params.languageId },
+          select: { name: true },
+          take: 1,
+        },
+      },
+      orderBy: { product_id: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+    }),
+    db.product.count({ where }),
+  ]);
+
+  return {
+    total,
+    rows: rows.map((row) => ({
+      id: row.product_id,
+      name: row.productDescriptions[0]?.name ?? "",
+      model: row.model,
+      price: Number(row.price),
+      quantity: row.quantity,
+      status: row.status,
+    })),
+  };
+}

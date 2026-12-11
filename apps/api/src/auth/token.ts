@@ -58,3 +58,43 @@ export function readSessionToken(token: string | undefined, now = Date.now()): n
     return null;
   }
 }
+
+/** Admin sessions are separate from customer ones: different cookie, role claim. */
+export const ADMIN_COOKIE_NAME = "yiti_admin_session";
+export const ADMIN_MAX_AGE_SECONDS = 60 * 60 * 12;
+
+type AdminPayload = { adminId: number; role: "admin"; exp: number };
+
+export function createAdminToken(adminId: number, now = Date.now()): string | null {
+  const key = secret();
+  if (!key) return null;
+  const payload: AdminPayload = {
+    adminId,
+    role: "admin",
+    exp: Math.floor(now / 1000) + ADMIN_MAX_AGE_SECONDS,
+  };
+  const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  return `${body}.${sign(body, key)}`;
+}
+
+export function readAdminToken(token: string | undefined, now = Date.now()): number | null {
+  const key = secret();
+  if (!key || !token) return null;
+  const [body, signature] = token.split(".");
+  if (!body || !signature) return null;
+  const expected = sign(body, key);
+  if (expected.length !== signature.length) return null;
+  try {
+    if (!timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) return null;
+  } catch {
+    return null;
+  }
+  try {
+    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as AdminPayload;
+    if (payload.role !== "admin" || typeof payload.adminId !== "number") return null;
+    if (typeof payload.exp !== "number" || payload.exp * 1000 < now) return null;
+    return payload.adminId;
+  } catch {
+    return null;
+  }
+}

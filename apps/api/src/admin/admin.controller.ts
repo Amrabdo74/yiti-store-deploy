@@ -1,0 +1,59 @@
+import { Body, Controller, Get, Headers, Param, Post, Query } from "@nestjs/common";
+import { apiError } from "../common/errors";
+import { num } from "../common/query";
+import { AdminService } from "./admin.service";
+
+/**
+ * The admin API.
+ *
+ * Every read passes the admin token in the Authorization header, the same way
+ * the storefront passes a customer token; the token is signed with AUTH_SECRET
+ * and carries the admin role, so a customer token cannot open these routes.
+ */
+@Controller("admin")
+export class AdminController {
+  constructor(private readonly admin: AdminService) {}
+
+  private token(header: string | undefined): string | undefined {
+    const value = header ?? "";
+    return value.startsWith("Bearer ") ? value.slice("Bearer ".length).trim() : undefined;
+  }
+
+  @Get("state")
+  state(@Headers("authorization") authorization?: string) {
+    return this.admin.state(this.token(authorization));
+  }
+
+  @Post("setup")
+  setup(@Body() body: unknown) {
+    return this.admin.setup(body);
+  }
+
+  @Post("login")
+  login(@Body() body: unknown) {
+    return this.admin.login(body);
+  }
+
+  @Get("orders")
+  orders(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.orders(this.token(authorization), { q: query.q, page: query.page });
+  }
+
+  @Get("orders/:id")
+  order(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    const orderId = num(id);
+    if (orderId === undefined) throw apiError(404, "not_found", "الطلب مش موجود.");
+    return this.admin.order(this.token(authorization), orderId);
+  }
+
+  @Get("products")
+  products(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.products(this.token(authorization), { q: query.q, page: query.page });
+  }
+}

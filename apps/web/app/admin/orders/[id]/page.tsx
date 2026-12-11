@@ -1,0 +1,115 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { ApiError } from "@/lib/api/client";
+import { adminOrder, adminState } from "@/lib/api/admin";
+
+export const metadata: Metadata = { title: "تفاصيل الطلب" };
+export const instant = false;
+
+type Props = { params: Promise<{ id: string }> };
+
+function money(value: number) {
+  return `${value.toFixed(3)} ر.ع.`;
+}
+
+export default async function AdminOrderPage({ params }: Props) {
+  const state = await adminState();
+  if (!state) redirect("/admin/login");
+  if (state.setupRequired) redirect("/admin/setup");
+  if (!state.signedIn) redirect("/admin/login");
+
+  const { id } = await params;
+  const orderId = Number(id);
+  if (!Number.isInteger(orderId) || orderId <= 0) notFound();
+
+  let order: Awaited<ReturnType<typeof adminOrder>> | null = null;
+  try {
+    order = await adminOrder(orderId);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    if (error instanceof ApiError && error.status === 401) redirect("/admin/login");
+    throw error;
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
+        <div>
+          <h1 className="text-xl font-semibold text-ink">طلب #{order.id}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {new Date(order.dateAdded).toISOString().slice(0, 16).replace("T", " ")} · {order.customer || "—"} · {order.email}
+          </p>
+        </div>
+        <div className="text-end">
+          <div className="text-lg font-semibold text-ink">{money(order.total)}</div>
+          <div className={order.statusId > 0 ? "text-sm text-ink-soft" : "text-sm text-muted"}>
+            {order.statusName || "لم تُحدَّد الحالة"}
+          </div>
+        </div>
+      </div>
+
+      <section className="overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface">
+        <table className="w-full min-w-[620px] text-sm">
+          <thead className="bg-canvas text-xs text-muted">
+            <tr>
+              <th className="px-4 py-2.5 text-start font-medium">المنتج</th>
+              <th className="px-4 py-2.5 text-start font-medium">الكود</th>
+              <th className="px-4 py-2.5 text-start font-medium">الكمية</th>
+              <th className="px-4 py-2.5 text-start font-medium">السعر</th>
+              <th className="px-4 py-2.5 text-start font-medium">الإجمالي</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {order.lines.map((line) => (
+              <tr key={line.id}>
+                <td className="px-4 py-2.5 text-ink">{line.name}</td>
+                <td className="px-4 py-2.5 text-ink-soft">{line.model}</td>
+                <td className="px-4 py-2.5 text-ink-soft">{line.quantity}</td>
+                <td className="whitespace-nowrap px-4 py-2.5 text-ink-soft">{money(line.price)}</td>
+                <td className="whitespace-nowrap px-4 py-2.5 font-medium text-ink">{money(line.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+          <h2 className="text-sm font-semibold text-ink">الإجماليات</h2>
+          <dl className="mt-3 space-y-2 text-sm">
+            {order.totals.map((total, index) => (
+              <div key={`${total.title}-${index}`} className="flex items-center justify-between">
+                <dt className="text-ink-soft">{total.title}</dt>
+                <dd className="font-medium text-ink">{money(total.value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+          <h2 className="text-sm font-semibold text-ink">سجل الحالات</h2>
+          {order.history.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">مفيش تغييرات حالة على الطلب ده لحد الآن.</p>
+          ) : (
+            <ul className="mt-3 space-y-3 text-sm">
+              {order.history.map((entry) => (
+                <li key={entry.id} className="border-b border-line pb-2 last:border-0 last:pb-0">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-ink">{entry.statusName || "لم تُحدَّد الحالة"}</span>
+                    <span className="text-xs text-muted">{new Date(entry.dateAdded).toISOString().slice(0, 16).replace("T", " ")}</span>
+                  </div>
+                  {entry.comment ? <p className="mt-1 text-ink-soft">{entry.comment}</p> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <p className="text-sm">
+        <Link href="/admin/orders" className="text-brand-700 hover:underline">رجوع لكل الطلبات</Link>
+      </p>
+    </div>
+  );
+}

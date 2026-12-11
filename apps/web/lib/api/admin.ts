@@ -1,0 +1,84 @@
+import { adminToken } from "../admin-session";
+import { ApiError, apiFetch } from "./client";
+
+export type AdminState = {
+  setupRequired: boolean;
+  signedIn: boolean;
+  admin: { id: number; username: string; firstname: string } | null;
+};
+
+export type AdminOrderRow = {
+  id: number;
+  dateAdded: string;
+  customer: string;
+  email: string;
+  total: number;
+  currencyCode: string;
+  paymentMethod: string;
+  statusId: number;
+  statusName: string;
+};
+
+export type AdminOrderDetail = AdminOrderRow & {
+  telephone: string;
+  shippingMethod: string;
+  lines: { id: number; productId: number; name: string; model: string; quantity: number; price: number; total: number }[];
+  totals: { title: string; value: number }[];
+  history: { id: number; statusId: number; statusName: string; dateAdded: string; comment: string; notify: boolean }[];
+};
+
+export type AdminProductRow = {
+  id: number;
+  name: string;
+  model: string;
+  price: number;
+  quantity: number;
+  status: boolean;
+};
+
+export async function adminState(): Promise<AdminState | null> {
+  try {
+    return await apiFetch<AdminState>("/api/admin/state", { token: await adminToken() });
+  } catch (error) {
+    if (error instanceof ApiError) return null;
+    throw error;
+  }
+}
+
+export async function adminSignIn(body: { username: string; password: string }) {
+  return apiFetch<{ token: string; admin: { id: number; username: string; firstname: string } }>(
+    "/api/admin/login",
+    { method: "POST", body },
+  );
+}
+
+export async function adminSetup(body: {
+  username: string;
+  password: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+}) {
+  return apiFetch<{ token: string; admin: { id: number; username: string; firstname: string } }>(
+    "/api/admin/setup",
+    { method: "POST", body },
+  );
+}
+
+export async function adminOrders(query: { q?: string; page?: number }) {
+  return apiFetch<{ rows: AdminOrderRow[]; total: number }>("/api/admin/orders", {
+    token: await adminToken(),
+    query: { q: query.q, page: query.page },
+  });
+}
+
+export async function adminOrder(orderId: number) {
+  return apiFetch<AdminOrderDetail>(`/api/admin/orders/${orderId}`, { token: await adminToken() });
+}
+
+export async function adminProducts(query: { q?: string; page?: number }) {
+  return apiFetch<{ rows: AdminProductRow[]; total: number }>("/api/admin/products", {
+    token: await adminToken(),
+    query: { q: query.q, page: query.page },
+  });
+}

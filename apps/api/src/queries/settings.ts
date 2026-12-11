@@ -1,3 +1,4 @@
+import { STORE_NAME_SHORT } from "@yiti/shared";
 import { db } from "../common/db";
 
 export type ShippingQuote = {
@@ -38,7 +39,10 @@ export async function getFlatShippingQuote(languageId: number): Promise<Shipping
 
   // The old checkout prints the method as "<title> بواسطة <store>"
   // ("شحن بواسطة يتي"), so the same shape is kept here.
-  const storeName = store?.name?.trim() ?? "";
+  // oc_store is empty in this installation (as it is in the old store), so the
+  // store name falls back to the store's own short name instead of dropping
+  // the "بواسطة" part of the label.
+  const storeName = store?.name?.trim() || STORE_NAME_SHORT;
   const label = storeName !== "" && !title.includes("بواسطة") ? `${title} بواسطة ${storeName}` : title;
 
   if (!enabled || !Number.isFinite(cost) || cost <= 0) {

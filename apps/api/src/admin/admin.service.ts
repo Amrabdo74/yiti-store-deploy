@@ -1,0 +1,126 @@
+import { Injectable } from "@nestjs/common";
+import { z } from "zod";
+import { apiError } from "../common/errors";
+import { dbWritesEnabled } from "../common/flags";
+import { parseWith } from "../common/zod";
+import { hashOcPassword, makeSalt, verifyOcPassword } from "../auth/password";
+import { createAdminToken, readAdminToken } from "../auth/token";
+import { LanguageService } from "../catalog/language.service";
+import {
+  countAdmins,
+  createAdmin,
+  findAdminByUsername,
+  getAdminById,
+  getOrder,
+  listOrders,
+  listProducts,
+} from "../queries/admin";
+
+const setupSchema = z.object({
+  username: z.string().trim().min(3).max(20),
+  password: z.string().min(8).max(200),
+  firstname: z.string().trim().min(2).max(32),
+  lastname: z.string().trim().min(1).max(32),
+  email: z.string().trim().max(96),
+});
+
+const loginSchema = z.object({
+  username: z.string().trim().min(1).max(20),
+  password: z.string().min(1).max(200),
+});
+
+/**
+ * Admin sign-in and the first-run setup.
+ *
+ * The setup route exists only while oc_user holds no row, and that check runs
+ * here on the server: hiding the screen is not what closes it. Passwords use the
+ * old store's own hash, so the same account works in both panels.
+ */
+@Injectable()
+export class AdminService {
+  constructor(private readonly language: LanguageService) {}
+
+  async state(token: string | undefined) {
+    const admins = await countAdmins();
+    const adminId = readAdminToken(token);
+    const admin = adminId === null ? null : await getAdminById(adminId);
+    return {
+      setupRequired: admins === 0,
+      signedIn: admin !== null,
+      admin: admin === null ? null : { id: admin.id, username: admin.username, firstname: admin.firstname },
+    };
+  }
+
+  async setup(body: unknown) {
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "إنشاء الحساب متوقف في البيئة دي.");
+    }
+    const input = parseWith(setupSchema, body);
+    if ((await countAdmins()) > 0) {
+      throw apiError(409, "setup_closed", "فيه حساب أدمن بالفعل. سجّل الدخول.");
+    }
+
+    const salt = makeSalt();
+    const id = await createAdmin({
+      username: input.username,
+      passwordHash: hashOcPassword(input.password, salt),
+      salt,
+      firstname: input.firstname,
+      lastname: input.lastname,
+      email: input.email,
+    });
+
+    const token = createAdminToken(id);
+    if (!token) throw apiError(503, "no-secret", "إعدادات الجلسة مش مكتملة على السيرفر.");
+    return { token, admin: { id, username: input.username, firstname: input.firstname } };
+  }
+
+  async login(body: unknown) {
+    const input = parseWith(loginSchema, body);
+    const admin = await findAdminByUsername(input.username);
+    // Same answer for an unknown username and a wrong password.
+    if (!admin || !admin.status || !verifyOcPassword(input.password, admin.password, admin.salt)) {
+      throw apiError(401, "bad_credentials", "اسم المستخدم أو كلمة المرور غلط.");
+    }
+    const token = createAdminToken(admin.id);
+    if (!token) throw apiError(503, "no-secret", "إعدادات الجلسة مش مكتملة على السيرفر.");
+    return { token, admin: { id: admin.id, username: admin.username, firstname: admin.firstname } };
+  }
+
+  async orders(token: string | undefined, query: { q?: string; page?: string }) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    const page = Number(query.page ?? "1");
+    return listOrders({
+      languageId: language.id,
+      query: query.q,
+      page: Number.isFinite(page) ? page : 1,
+    });
+  }
+
+  async order(token: string | undefined, orderId: number) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    const order = await getOrder(orderId, language.id);
+    if (!order) throw apiError(404, "not_found", "الطلب مش موجود.");
+    return order;
+  }
+
+  async products(token: string | undefined, query: { q?: string; page?: string }) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    const page = Number(query.page ?? "1");
+    return listProducts({
+      languageId: language.id,
+      query: query.q,
+      page: Number.isFinite(page) ? page : 1,
+    });
+  }
+
+  private async requireAdmin(token: string | undefined): Promise<void> {
+    const adminId = readAdminToken(token);
+    if (adminId === null) throw apiError(401, "unauthenticated", "سجّل الدخول.");
+    const admin = await getAdminById(adminId);
+    if (!admin) throw apiError(401, "unauthenticated", "سجّل الدخول.");
+  }
+}
