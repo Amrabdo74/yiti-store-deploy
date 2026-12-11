@@ -5,13 +5,23 @@ import { Breadcrumbs } from "./breadcrumbs";
  * A static information page. Same words as the old store, set in the new
  * typography; the body direction follows the captured text.
  */
-export function InfoPageView({ page, children }: { page: InfoPage; children?: React.ReactNode }) {
+export function InfoPageView({
+  page,
+  title,
+  children,
+}: {
+  page: InfoPage;
+  /** The heading in the language being browsed. */
+  title?: string;
+  children?: React.ReactNode;
+}) {
+  const heading = title ?? page.title;
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
-      <Breadcrumbs items={[{ label: "الرئيسية", href: "/" }, { label: page.title }]} />
+      <Breadcrumbs items={[{ label: "الرئيسية", href: "/" }, { label: heading }]} />
 
       <article className="mt-6 max-w-3xl">
-        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{page.title}</h1>
+        <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{heading}</h1>
         <div
           dir={page.direction}
           className={`mt-6 space-y-4 text-sm leading-7 text-ink-soft ${page.direction === "ltr" ? "text-left" : ""}`}

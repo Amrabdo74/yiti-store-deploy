@@ -8,6 +8,11 @@ import type { Locale } from "./config";
  * which keeps a half-translated screen honest instead of blank.
  */
 const en: Record<string, string> = {
+  "من نحن": "About Us",
+  "الشحن والتوصيل": "Delivery Information",
+  "سياسية الخصوصية": "Privacy Policy",
+  "الأحكام والشروط": "Terms & Conditions",
+  "الاستبدال والإرجاع": "Exchange & Return",
   "سلة الشراء": "Shopping cart",
   "سلة الشراء فارغة !": "Your shopping cart is empty!",
   "متابعة": "Continue",

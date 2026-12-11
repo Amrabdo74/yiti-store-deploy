@@ -98,12 +98,25 @@ function toBlocks(body: string, title: string): ContentBlock[] {
  */
 const TITLE_ONLY_SLUGS = new Set(["faq", "trademarks"]);
 
+/**
+ * The heading the old store actually prints on each page, taken from its own
+ * <h1>. The captured "title" is the browser title, which the old store kept in
+ * English even on its Arabic pages.
+ */
+const HEADINGS: Record<string, string> = {
+  privacy: "سياسية الخصوصية",
+  about: "من نحن",
+  terms: "الأحكام والشروط",
+  delivery: "الشحن والتوصيل",
+  returns: "الاستبدال والإرجاع",
+};
+
 export function getInfoPage(slug: string): InfoPage | null {
   const page = bySlug.get(slug);
   if (!page) return null;
   return {
     slug,
-    title: page.title,
+    title: HEADINGS[slug] ?? page.title,
     blocks: TITLE_ONLY_SLUGS.has(slug) ? [] : toBlocks(page.body, page.title),
     direction: /[\u0600-\u06FF]/.test(page.body) ? "rtl" : "ltr",
   };
