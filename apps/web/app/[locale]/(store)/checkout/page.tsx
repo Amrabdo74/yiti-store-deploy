@@ -221,7 +221,7 @@ export default function CheckoutPage() {
             </div>
             {shipping ? (
               <div className="flex items-center justify-between">
-                <dt className="text-muted">{shipping.title}</dt>
+                <dt className="text-muted">{t(shipping.title)}</dt>
                 <dd className="text-ink-soft"><Price value={shipping.cost} /></dd>
               </div>
             ) : null}
