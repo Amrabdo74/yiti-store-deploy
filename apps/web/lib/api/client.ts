@@ -5,6 +5,8 @@
  * API_URL, server-side, so the browser never sees an internal address.
  */
 
+import { logFailure } from "../log";
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -19,7 +21,30 @@ export class ApiError extends Error {
   }
 }
 
-const BASE_URL = (process.env.API_URL ?? "http://localhost:4000").replace(/\/+$/, "");
+/**
+ * Where the API is.
+ *
+ * `API_URL` is the normal source. Two fallbacks exist because a host can hand
+ * its variables to the build step and not to the running process:
+ *
+ * - `API_INTERNAL_URL`, for a host where the public hostname is not reachable
+ *   from the app itself.
+ * - `YITI_BUILD_API_URL`, which next.config.ts bakes in from `API_URL` at build
+ *   time, so a build-only variable still reaches the server.
+ */
+const RUNTIME_BASE = (process.env.API_INTERNAL_URL || process.env.API_URL || "").trim();
+const BUILD_BASE = (process.env.YITI_BUILD_API_URL ?? "").trim();
+const BASE_URL = (RUNTIME_BASE || BUILD_BASE || "http://localhost:4000").replace(/\/+$/, "");
+
+let announced = false;
+
+/** Says once, in the server log, which API address the app is actually using. */
+function announceBaseUrl(): void {
+  if (announced) return;
+  announced = true;
+  const source = RUNTIME_BASE ? "runtime env" : BUILD_BASE ? "baked at build" : "default";
+  console.log(`[web] api base: ${BASE_URL} (${source})`);
+}
 
 type Query = Record<string, string | number | boolean | undefined | null>;
 
@@ -46,6 +71,8 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.token) headers.authorization = `Bearer ${options.token}`;
 
+  announceBaseUrl();
+
   let response: Response;
   try {
     response = await fetch(buildUrl(path, options.query), {
@@ -55,7 +82,9 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
       // Store data is per-request; a cached copy would show stale prices.
       cache: "no-store",
     });
-  } catch {
+  } catch (error) {
+    // The path, never the query: a search term is the visitor's own text.
+    logFailure(`api:fetch ${options.method ?? "GET"} ${BASE_URL}${path}`, error);
     throw new ApiError(503, "api_unreachable", "تعذّر الوصول لخدمة المتجر.");
   }
 
