@@ -1,0 +1,203 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type NavCategory = { id: number; name: string; children: { id: number; name: string }[] };
+
+const STORE_LINKS = [
+  { href: "/products", label: "كل المنتجات" },
+  { href: "/#new-products", label: "وصل حديثًا" },
+  { href: "/brands", label: "البراندات" },
+  { href: "/cart", label: "السلة" },
+];
+
+/**
+ * The store menu: one icon that opens the whole category tree.
+ *
+ * Every top-level category is listed with its children; a category that has
+ * children expands in place and a leaf navigates to its listing. The panel
+ * scrolls on its own, locks the page scroll while open, and closes on the X, on
+ * a tap outside, on Escape and when a link inside it is followed.
+ */
+export function SiteMenu({ variant }: { variant: "mobile" | "desktop" }) {
+  const [open, setOpen] = useState(false);
+  const [categories, setCategories] = useState<NavCategory[] | null>(null);
+  const [expanded, setExpanded] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || categories !== null) return;
+    let active = true;
+
+    fetch("/api/nav-categories")
+      .then((response) => response.json())
+      .then((data: { categories?: NavCategory[] }) => {
+        if (active) setCategories(data.categories ?? []);
+      })
+      .catch(() => {
+        if (active) setCategories([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [open, categories]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const triggerClass =
+    variant === "mobile"
+      ? "flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+      : "flex items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white";
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="الأقسام والقائمة"
+        aria-expanded={open}
+        className={triggerClass}
+      >
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
+          <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+        {variant === "desktop" ? <span>الأقسام</span> : null}
+      </button>
+
+      {open ? (
+        <div className="fixed inset-0 z-50">
+          <button
+            type="button"
+            aria-label="إغلاق القائمة"
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-black/50"
+          />
+          <div className="absolute inset-y-0 end-0 flex w-[88%] max-w-sm flex-col bg-surface text-ink shadow-xl">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <span className="text-sm font-semibold">الأقسام</span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="إغلاق"
+                className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] text-ink-soft hover:bg-canvas"
+              >
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
+                  <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto overscroll-contain px-2 py-3">
+              {categories === null ? (
+                <div className="space-y-2 px-2">
+                  {Array.from({ length: 8 }, (_, index) => (
+                    <div key={index} className="h-4 w-2/3 animate-pulse rounded bg-canvas" />
+                  ))}
+                </div>
+              ) : categories.length === 0 ? (
+                <p className="px-2 text-sm text-muted">مفيش أقسام متاحة دلوقتي.</p>
+              ) : (
+                <ul>
+                  {categories.map((category) => {
+                    const isOpen = expanded === category.id;
+                    const hasChildren = category.children.length > 0;
+
+                    return (
+                      <li key={category.id} className="border-b border-line/60 last:border-0">
+                        <div className="flex items-center">
+                          <Link
+                            href={`/category/${category.id}`}
+                            onClick={() => setOpen(false)}
+                            className="flex-1 px-2 py-2.5 text-sm text-ink-soft hover:text-ink"
+                          >
+                            {category.name}
+                          </Link>
+                          {hasChildren ? (
+                            <button
+                              type="button"
+                              onClick={() => setExpanded(isOpen ? null : category.id)}
+                              aria-label={isOpen ? `إغلاق ${category.name}` : `فتح ${category.name}`}
+                              aria-expanded={isOpen}
+                              className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-ink-soft hover:bg-canvas"
+                            >
+                              <svg
+                                viewBox="0 0 20 20"
+                                fill="none"
+                                aria-hidden="true"
+                                className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                              >
+                                <path d="M5 8l5 5 5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                              </svg>
+                            </button>
+                          ) : null}
+                        </div>
+
+                        {hasChildren && isOpen ? (
+                          <ul className="pb-2 ps-4">
+                            {category.children.map((child) => (
+                              <li key={child.id}>
+                                <Link
+                                  href={`/category/${child.id}`}
+                                  onClick={() => setOpen(false)}
+                                  className="block px-2 py-2 text-sm text-muted hover:text-ink"
+                                >
+                                  {child.name}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            <div className="border-t border-line px-2 py-3">
+              <ul>
+                <li>
+                  <Link
+                    href="/account"
+                    onClick={() => setOpen(false)}
+                    className="block px-2 py-2.5 text-sm text-ink-soft hover:text-ink"
+                  >
+                    حسابي
+                  </Link>
+                </li>
+                {STORE_LINKS.map((link) => (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      onClick={() => setOpen(false)}
+                      className="block px-2 py-2.5 text-sm text-ink-soft hover:text-ink"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}

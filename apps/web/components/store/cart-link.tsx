@@ -17,7 +17,7 @@ export function CartLink() {
   return (
     <Link
       href="/cart"
-      className="relative flex items-center gap-2 rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+      className="relative flex items-center rounded-[var(--radius-control)] px-2 py-2 text-white/85 transition-colors hover:bg-white/10 hover:text-white"
       aria-label={ready ? `السلة، ${count} قطعة` : "السلة"}
     >
       <span className="relative inline-flex">
@@ -38,7 +38,6 @@ export function CartLink() {
           </span>
         ) : null}
       </span>
-      <span className="hidden sm:inline">السلة</span>
     </Link>
   );
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { connection } from "next/server";
 import { getDefaultLanguage } from "@/lib/api/languages";
-import { getTopLevelCategories } from "@/lib/api/categories";
+import { getCategoryNav } from "@/lib/api/categories";
 import { logFailure } from "@/lib/log";
 
 /**
@@ -18,10 +18,8 @@ export async function GET() {
     const language = await getDefaultLanguage();
     if (!language) return NextResponse.json({ categories: [] });
 
-    const categories = await getTopLevelCategories(language.id);
-    return NextResponse.json({
-      categories: categories.map((category) => ({ id: category.id, name: category.name })),
-    });
+    const categories = await getCategoryNav(language.id);
+    return NextResponse.json({ categories });
   } catch (error) {
     logFailure("nav:categories", error);
     return NextResponse.json({ categories: [] }, { status: 200 });
