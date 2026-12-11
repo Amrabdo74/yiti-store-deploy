@@ -12,6 +12,12 @@ const STATIC_FILE = /\.(?:png|jpe?g|gif|svg|webp|avif|ico|css|js|map|txt|xml|jso
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // The dashboard is Arabic-only and has no locale prefix: it must not be
+  // rewritten onto /ar.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return NextResponse.next();
+  }
+
   if (pathname.startsWith("/api") || pathname.startsWith("/_next") || STATIC_FILE.test(pathname)) {
     return NextResponse.next();
   }
