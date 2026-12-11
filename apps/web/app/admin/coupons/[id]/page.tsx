@@ -59,7 +59,7 @@ export default async function EditCouponPage({ params, searchParams }: Props) {
       ) : null}
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface">
-        <form action={save} className="grid gap-3 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <form action={save} className="grid gap-4 p-3.5 sm:grid-cols-2 lg:grid-cols-3">
           <label className="block">
             <span className={`mb-1 block ${fieldLabel}`}>الاسم</span>
             <input name="name" defaultValue={coupon.name} required maxLength={128} className={input} />
@@ -95,7 +95,7 @@ export default async function EditCouponPage({ params, searchParams }: Props) {
             <span className={`mb-1 block ${fieldLabel}`}>إلى تاريخ</span>
             <DateField name="dateEnd" label="إلى تاريخ" defaultValue={coupon.dateEnd} />
           </label>
-          <div className="flex flex-wrap items-end gap-3 sm:col-span-2 lg:col-span-4">
+          <div className="flex flex-wrap items-center gap-4 border-t border-line pt-3 sm:col-span-2 lg:col-span-3">
             <label className="flex items-center gap-2 text-sm text-ink-soft">
               <input type="checkbox" name="status" defaultChecked={coupon.status} className="size-4" />
               مفعّل

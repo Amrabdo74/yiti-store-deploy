@@ -93,11 +93,15 @@ export type NewReturn = {
  * request cannot name an order or a product that is not theirs.
  */
 export async function createReturn(
-  customerId: number,
+  owner: { customerId: number } | { email: string },
   input: NewReturn,
 ): Promise<{ returnId: number } | { error: "order" | "line" }> {
+  const customerId = "customerId" in owner ? owner.customerId : 0;
   const order = await db.order.findFirst({
-    where: { order_id: input.orderId, customer_id: customerId },
+    where:
+      "customerId" in owner
+        ? { order_id: input.orderId, customer_id: owner.customerId }
+        : { order_id: input.orderId, email: owner.email },
     select: {
       order_id: true,
       firstname: true,
@@ -157,4 +161,23 @@ export async function createReturn(
   });
 
   return { returnId: created.return_id };
+}
+
+/**
+ * The lines of an order, for the guest return form.
+ *
+ * A guest has no session, so the order is opened with the email it was placed
+ * with: the pair is the proof, and a wrong pair answers exactly like a missing
+ * order.
+ */
+export async function guestOrderLines(
+  orderId: number,
+  email: string,
+): Promise<{ id: number; name: string; quantity: number }[] | null> {
+  const order = await db.order.findFirst({
+    where: { order_id: orderId, email: email.trim().toLowerCase() },
+    select: { order_id: true, orderProducts: { select: { product_id: true, name: true, quantity: true } } },
+  });
+  if (!order) return null;
+  return order.orderProducts.map((line) => ({ id: line.product_id, name: line.name, quantity: line.quantity }));
 }

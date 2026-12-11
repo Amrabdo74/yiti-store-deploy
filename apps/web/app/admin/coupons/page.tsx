@@ -49,7 +49,7 @@ export default async function CouponsPage({ searchParams }: Props) {
         <div className="border-b border-line px-3.5 py-2.5">
           <h2 className="text-sm font-semibold text-ink">إضافة كوبون</h2>
         </div>
-        <form action={createCoupon} className="grid gap-3 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <form action={createCoupon} className="grid gap-4 p-3.5 sm:grid-cols-2 lg:grid-cols-3">
           <label className="block">
             <span className={`mb-1 block ${fieldLabel}`}>الاسم</span>
             <input name="name" required maxLength={128} className={input} />
@@ -85,7 +85,7 @@ export default async function CouponsPage({ searchParams }: Props) {
             <span className={`mb-1 block ${fieldLabel}`}>إلى تاريخ</span>
             <DateField name="dateEnd" label="إلى تاريخ" />
           </label>
-          <div className="flex flex-wrap items-end gap-3 sm:col-span-2 lg:col-span-4">
+          <div className="flex flex-wrap items-center gap-4 border-t border-line pt-3 sm:col-span-2 lg:col-span-3">
             <label className="flex items-center gap-2 text-sm text-ink-soft">
               <input type="checkbox" name="status" defaultChecked className="size-4" />
               مفعّل

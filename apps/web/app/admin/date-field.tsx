@@ -34,15 +34,15 @@ export function DateField({
   const years = Array.from({ length: 8 }, (_, index) => String(new Date().getFullYear() - 1 + index));
 
   return (
-    <label className="block">
+    <div className="block">
       <span className="mb-1 block text-xs font-medium text-muted">{label}</span>
       <input type="hidden" name={name} value={value} />
-      <span className="flex items-center gap-1.5" dir="ltr">
+      <div className="grid grid-cols-3 gap-1.5" dir="ltr">
         <select
           aria-label={`${label} — اليوم`}
           value={day}
           onChange={(event) => setDay(event.target.value)}
-          className={`${input} w-auto`}
+          className={input}
         >
           <option value="">يوم</option>
           {Array.from({ length: 31 }, (_, index) => String(index + 1).padStart(2, "0")).map((option) => (
@@ -53,7 +53,7 @@ export function DateField({
           aria-label={`${label} — الشهر`}
           value={month}
           onChange={(event) => setMonth(event.target.value)}
-          className={`${input} w-auto`}
+          className={input}
         >
           <option value="">شهر</option>
           {MONTHS.map((option, index) => (
@@ -64,14 +64,14 @@ export function DateField({
           aria-label={`${label} — السنة`}
           value={year}
           onChange={(event) => setYear(event.target.value)}
-          className={`${input} w-auto`}
+          className={input}
         >
           <option value="">سنة</option>
           {years.map((option) => (
             <option key={option} value={option}>{option}</option>
           ))}
         </select>
-      </span>
-    </label>
+      </div>
+    </div>
   );
 }

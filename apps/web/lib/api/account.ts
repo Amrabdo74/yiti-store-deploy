@@ -122,3 +122,23 @@ export async function changeAccountPassword(body: { currentPassword: string; new
     token: await authToken(),
   });
 }
+
+/** A guest's order lines, for the return form. */
+export async function guestReturnLines(orderId: number, email: string) {
+  return apiFetch<{ lines: { id: number; name: string; quantity: number }[] }>("/api/returns/order", {
+    method: "POST",
+    body: { orderId, email },
+  });
+}
+
+export async function createGuestReturn(body: {
+  orderId: number;
+  email: string;
+  productId: number;
+  quantity: number;
+  reasonId: number;
+  opened: boolean;
+  comment: string;
+}) {
+  return apiFetch<{ returnId: number }>("/api/returns/request", { method: "POST", body });
+}

@@ -64,7 +64,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
         <div className="border-b border-line px-3.5 py-2.5">
           <h2 className="text-sm font-semibold text-ink">إضافة قسم</h2>
         </div>
-        <form action={createCategory} className="grid gap-3 p-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <form action={createCategory} className="grid gap-4 p-3.5 sm:grid-cols-2 lg:grid-cols-3">
           <label className="block">
             <span className={`mb-1 block ${fieldLabel}`}>اسم القسم</span>
             <input name="name" required maxLength={255} className={input} />
@@ -84,7 +84,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
             <span className={`mb-1 block ${fieldLabel}`}>الترتيب</span>
             <input name="sortOrder" type="number" defaultValue={0} dir="ltr" className={input} />
           </label>
-          <div className="flex items-end gap-3">
+          <div className="flex items-center gap-4 border-t border-line pt-3 sm:col-span-2 lg:col-span-3">
             <label className="flex items-center gap-2 text-sm text-ink-soft">
               <input type="checkbox" name="status" defaultChecked className="size-4" />
               مفعّل

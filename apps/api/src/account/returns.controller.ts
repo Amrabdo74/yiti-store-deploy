@@ -19,6 +19,21 @@ export class ReturnsController {
     return this.returns.create(customerId, body);
   }
 
+  /** A guest's order lines, opened with the order number and its email. */
+  @Post("returns/order")
+  guestLines(@Body() body: unknown) {
+    const raw = (body ?? {}) as { orderId?: unknown; email?: unknown };
+    const orderId = Number(raw.orderId ?? 0);
+    if (!Number.isInteger(orderId) || orderId <= 0) return { lines: [] };
+    return this.returns.guestLines(orderId, String(raw.email ?? ""));
+  }
+
+  /** A return asked for without an account. */
+  @Post("returns/request")
+  createGuest(@Body() body: unknown) {
+    return this.returns.createGuest(body);
+  }
+
   @Get("return-reasons")
   reasons() {
     return this.returns.reasons();
