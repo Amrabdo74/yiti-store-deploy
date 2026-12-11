@@ -26,7 +26,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 }
 
 export default async function SearchPage({ params, searchParams }: Props) {
-  const t = translator(normalizeLocale((await params).locale));
+  const locale = normalizeLocale((await params).locale);
+  const t = translator(locale);
   const filters = parseCatalogParams(await searchParams);
   const term = filters.q;
   const pathname = "/search";
@@ -71,6 +72,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
         ) : state?.status === "ready" ? (
           <ProductResults
             t={t}
+            locale={locale}
             pathname={pathname}
             filters={filters}
             result={state.data}

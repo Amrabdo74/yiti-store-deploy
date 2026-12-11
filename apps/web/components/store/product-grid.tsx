@@ -6,16 +6,19 @@ const DEFAULT_COLUMNS = "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4";
 
 export function ProductGrid({
   products,
+  locale,
   columnsClassName = DEFAULT_COLUMNS,
 }: {
   products: ProductCardData[];
+  /** The language of the page, so a price prints in that language's currency. */
+  locale: string;
   /** Lets a listing with a filter column use fewer, wider cards. */
   columnsClassName?: string;
 }) {
   return (
     <div className={`grid gap-4 ${columnsClassName}`}>
       {products.map((product) => (
-        <ProductCard key={product.id} product={product} />
+        <ProductCard key={product.id} product={product} locale={locale} />
       ))}
     </div>
   );

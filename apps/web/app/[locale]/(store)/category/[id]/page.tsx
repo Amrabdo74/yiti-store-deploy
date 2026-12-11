@@ -155,6 +155,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       <div className="mt-8">
         <ProductResults
           t={t}
+          locale={locale}
           pathname={pathname}
           filters={filters}
           result={listing}

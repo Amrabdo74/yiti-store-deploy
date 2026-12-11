@@ -20,6 +20,7 @@ export function ProductResults({
   emptyTitle,
   emptyDescription,
   t,
+  locale,
   showFilters = true,
 }: {
   pathname: string;
@@ -28,6 +29,8 @@ export function ProductResults({
   emptyTitle: string;
   emptyDescription: string;
   t: Translate;
+  /** The page's language, for prices. */
+  locale: string;
   showFilters?: boolean;
 }) {
   const count = result.total;
@@ -78,6 +81,7 @@ export function ProductResults({
           <>
             <ProductGrid
               products={result.items}
+              locale={locale}
               columnsClassName={
                 showFilters ? "grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : undefined
               }

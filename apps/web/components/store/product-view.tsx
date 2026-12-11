@@ -240,7 +240,7 @@ export async function ProductView({
       {related.length > 0 ? (
         <section className="mt-12 border-t border-line pt-8">
           <h2 className="mb-6 text-lg font-semibold text-ink">{t("المنتجات الجانبية")}</h2>
-          <ProductGrid products={related} />
+          <ProductGrid products={related} locale={locale} />
         </section>
       ) : null}
     </div>

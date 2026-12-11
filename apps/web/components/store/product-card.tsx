@@ -12,7 +12,7 @@ function discountPercent(price: number, compareAt: number): number | null {
   return percent > 0 ? percent : null;
 }
 
-export function ProductCard({ product }: { product: ProductCardData }) {
+export function ProductCard({ product, locale }: { product: ProductCardData; locale: string }) {
   const image = productImageUrl(product.image);
   const discount = product.compareAt ? discountPercent(product.price, product.compareAt) : null;
 
@@ -59,9 +59,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           </LocaleLink>
         </h3>
         <p className="mt-auto flex items-baseline gap-2">
-          <span className="text-base font-semibold text-brand-800"><Price value={product.price} /></span>
+          <span className="text-base font-semibold text-brand-800"><Price value={product.price} locale={locale} /></span>
           {product.compareAt ? (
-            <span className="text-xs text-ink-soft line-through"><Price value={product.compareAt} /></span>
+            <span className="text-xs text-ink-soft line-through"><Price value={product.compareAt} locale={locale} /></span>
           ) : null}
         </p>
       </div>

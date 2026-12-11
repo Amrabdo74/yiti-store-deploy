@@ -13,7 +13,7 @@ export type OfferTab = { key: string; label: string; products: ProductCard[] };
  * The tabs hold no data of their own; the products arrive from the server, so
  * a tab with nothing in it simply is not rendered.
  */
-export function OffersTabs({ tabs }: { tabs: OfferTab[] }) {
+export function OffersTabs({ tabs, locale }: { tabs: OfferTab[]; locale: string }) {
   const [active, setActive] = useState(0);
   const visible = tabs.filter((tab) => tab.products.length > 0);
   if (visible.length === 0) return null;
@@ -44,7 +44,7 @@ export function OffersTabs({ tabs }: { tabs: OfferTab[] }) {
       </div>
 
       <div className="mt-5">
-        <ProductGrid products={current.products} />
+        <ProductGrid products={current.products} locale={locale} />
       </div>
     </section>
   );

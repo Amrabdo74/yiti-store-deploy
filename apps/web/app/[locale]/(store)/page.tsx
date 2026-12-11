@@ -72,11 +72,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </Suspense>
 
       <Suspense fallback={<RowsSkeleton />}>
-        <CategoryRows t={t} />
+        <CategoryRows t={t} locale={locale} />
       </Suspense>
 
       <Suspense fallback={<ProductGridSkeleton count={4} />}>
-        <OffersSection t={t} />
+        <OffersSection t={t} locale={locale} />
       </Suspense>
 
       <Testimonials t={t} />
@@ -85,7 +85,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <SectionTitle title={t("وصل حديثًا")} href="/products?sort=newest" linkLabel={t("كل الجديد")} />
         <div className="mt-5">
           <Suspense fallback={<ProductGridSkeleton count={8} />}>
-            <NewProductsSection t={t} />
+            <NewProductsSection t={t} locale={locale} />
           </Suspense>
         </div>
       </section>
@@ -103,7 +103,7 @@ const OFFER_TABS: { id: number; label: string }[] = [
   { id: 332, label: "العروض والخصومات" },
 ];
 
-async function OffersSection({ t }: { t: Translate }) {
+async function OffersSection({ t, locale }: { t: Translate; locale: string }) {
   const state = await loadStoreData<OfferTab[]>("home:offers", async ({ languageId, lang }) => {
     const tabs: OfferTab[] = [];
     for (const tab of OFFER_TABS) {
@@ -120,7 +120,7 @@ async function OffersSection({ t }: { t: Translate }) {
   });
 
   if (state.status !== "ready") return null;
-  return <OffersTabs tabs={state.data} />;
+  return <OffersTabs tabs={state.data} locale={locale} />;
 }
 
 function SectionTitle({
@@ -186,7 +186,7 @@ async function CatalogCount({ t }: { t: Translate }) {
 
 type CategoryRow = { category: TopCategory; products: ProductCard[] };
 
-async function CategoryRows({ t }: { t: Translate }) {
+async function CategoryRows({ t, locale }: { t: Translate; locale: string }) {
   const state = await loadStoreData<CategoryRow[]>("home:rows", async ({ languageId, lang }) => {
     const all = await getTopLevelCategories(languageId, lang);
     if (all.length === 0) return { status: "empty" };
@@ -255,7 +255,7 @@ async function CategoryRows({ t }: { t: Translate }) {
             linkLabel={t("عرض الكل")}
           />
           <div className="mt-5">
-            <ProductGrid products={row.products} />
+            <ProductGrid products={row.products} locale={locale} />
           </div>
         </section>
       ))}
@@ -263,7 +263,7 @@ async function CategoryRows({ t }: { t: Translate }) {
   );
 }
 
-async function NewProductsSection({ t }: { t: Translate }) {
+async function NewProductsSection({ t, locale }: { t: Translate; locale: string }) {
   const state = await loadStoreData<ProductCard[]>("home:new", async ({ languageId, lang }) => {
     const { items } = await listProducts({
           lang, languageId, perPage: 8, sort: "newest" });
@@ -276,7 +276,7 @@ async function NewProductsSection({ t }: { t: Translate }) {
   if (state.status === "empty") {
     return <EmptyState title={t("مفيش منتجات منشورة")} description={t("المتجر مفيهوش منتجات مفعّلة لحد الآن.")} />;
   }
-  return <ProductGrid products={state.data} />;
+  return <ProductGrid products={state.data} locale={locale} />;
 }
 
 function CategoryStripSkeleton() {

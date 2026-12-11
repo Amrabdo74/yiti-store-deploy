@@ -26,7 +26,8 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
 }
 
 export default async function ProductsPage({ params, searchParams }: Props) {
-  const t = translator(normalizeLocale((await params).locale));
+  const locale = normalizeLocale((await params).locale);
+  const t = translator(locale);
   const filters = parseCatalogParams(await searchParams);
   const pathname = "/products";
 
@@ -60,6 +61,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
         ) : state.status === "ready" ? (
           <ProductResults
             t={t}
+            locale={locale}
             pathname={pathname}
             filters={filters}
             result={state.data}
