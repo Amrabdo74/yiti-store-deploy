@@ -76,7 +76,6 @@ export default function CartPage() {
                   >
                     {item.name}
                   </LocaleLink>
-                  {item.model ? <p className="mt-0.5 text-xs text-muted">{t("كود:")} {item.model}</p> : null}
                   <p className="mt-1 text-sm text-ink-soft"><Price value={item.price} /></p>
 
                   <div className="mt-2 flex flex-wrap items-center gap-3">
