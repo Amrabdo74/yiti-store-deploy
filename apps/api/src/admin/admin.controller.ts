@@ -248,6 +248,24 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** The newsletter list, and removing an address from it. */
+  @Get("newsletter")
+  async newsletter(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listSubscribers } = await import("../queries/newsletter");
+    return { rows: await listSubscribers() };
+  }
+
+  @Post("newsletter/:id/delete")
+  async deleteSubscriber(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const subscriberId = num(id);
+    if (subscriberId === undefined) throw apiError(404, "not_found", "المشترك مش موجود.");
+    const { deleteSubscriber } = await import("../queries/newsletter");
+    await deleteSubscriber(subscriberId);
+    return { ok: true };
+  }
+
   /** Customers waiting for approval, and clearing them. */
   @Get("approvals")
   async approvals(@Headers("authorization") authorization?: string) {

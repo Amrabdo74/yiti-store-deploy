@@ -280,6 +280,16 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminSubscriber = { id: number; email: string; name: string; ip: string };
+
+export async function adminNewsletter() {
+  return apiFetch<{ rows: AdminSubscriber[] }>("/api/admin/newsletter", { token: await adminToken() });
+}
+
+export async function adminDeleteSubscriber(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/newsletter/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
 export type AdminApprovalRow = {
   customerId: number;
   name: string;

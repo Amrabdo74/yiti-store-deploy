@@ -27,6 +27,7 @@ const ITEMS: Item[] = [
   { href: "/admin/options", label: "خيارات المنتج", icon: "products" },
   { href: "/admin/coupons", label: "الكوبونات", icon: "products" },
   { href: "/admin/pages", label: "الصفحات", icon: "settings" },
+  { href: "/admin/newsletter", label: "النشرة البريدية", icon: "reviews" },
   { href: "/admin/reviews", label: "التقييمات", icon: "reviews" },
   { href: "/admin/returns", label: "المرتجعات", icon: "returns" },
   { href: "/admin/order-statuses", label: "حالات الطلب", icon: "orders" },
