@@ -19,6 +19,10 @@ export async function AccountNav() {
     { href: "/account/addresses", label: t("دفتر العناوين") },
     { href: "/wishlist", label: t("قائمة المفضلة") },
     { href: "/account/orders", label: t("الطلبات") },
+    { href: "/account/downloads", label: t("التنزيلات") },
+    { href: "/account/reward-points", label: t("نقاط المكافآت") },
+    { href: "/account/transactions", label: t("المعاملات") },
+    { href: "/account/newsletter", label: t("إعدادات النشرة") },
     { href: "/account/returns", label: t("المرتجعات") },
   ];
 

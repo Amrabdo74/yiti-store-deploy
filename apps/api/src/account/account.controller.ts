@@ -47,6 +47,13 @@ export class AccountController {
     return this.account.savePassword(customerId, body);
   }
 
+  /** Downloads, reward points and transactions: read only, and only this customer's. */
+  @Get("account/history")
+  @UseGuards(SessionGuard)
+  history(@CurrentCustomer() customerId: number) {
+    return this.account.history(customerId);
+  }
+
   @Get("countries")
   countries() {
     return this.account.countries();

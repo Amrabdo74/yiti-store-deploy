@@ -142,3 +142,22 @@ export async function createGuestReturn(body: {
 }) {
   return apiFetch<{ returnId: number }>("/api/returns/request", { method: "POST", body });
 }
+
+/** The customer's downloads, reward points and transactions, read only. */
+export type HistoryTable = {
+  table: string;
+  exists: boolean;
+  count: number;
+  items: Record<string, unknown>[];
+};
+
+export type AccountHistory = {
+  downloads: HistoryTable;
+  rewardPoints: HistoryTable;
+  transactions: HistoryTable;
+  newsletter: { available: boolean; subscribed: boolean | null };
+};
+
+export async function getAccountHistory(): Promise<AccountHistory> {
+  return apiFetch<AccountHistory>("/api/account/history");
+}

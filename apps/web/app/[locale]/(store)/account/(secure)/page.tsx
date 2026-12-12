@@ -10,8 +10,7 @@ import { signOut } from "@/app/[locale]/(store)/account/actions";
 import { getSessionCustomerId } from "@/lib/session";
 import { logFailure } from "@/lib/log";
 import { formatDate } from "@/lib/format";
-import { getT } from "@/lib/i18n/server";
-import { getLocale } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 import { translate } from "@/lib/i18n/dictionaries";
 import { OrderTable } from "@/components/store/order-table";
 import { getCustomerProfile, listOrdersForCustomer } from "@/lib/api/customers";
@@ -41,6 +40,7 @@ type AccountData = { profile: CustomerProfile; orders: OrderSummary[] };
 
 async function AccountSection() {
   const t = await getT();
+  const locale = await getLocale();
   let data: AccountData | null = null;
   try {
     const [profile, orders] = await Promise.all([
@@ -78,16 +78,8 @@ async function AccountSection() {
             {profile.firstname} {profile.lastname}
           </h1>
           <p className="mt-1 text-sm text-muted">{profile.email}</p>
-          <p className="text-xs text-muted">{t("عضو معانا من")} {formatDate(profile.dateAdded)}</p>
+          <p className="text-xs text-muted">{t("عضو معانا من")} {formatDate(profile.dateAdded, locale)}</p>
         </div>
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 py-2 text-sm text-ink-soft transition-colors hover:border-ink-soft hover:text-ink"
-          >
-            {t("خروج")}
-          </button>
-        </form>
       </header>
 
       <section className="space-y-4">

@@ -73,8 +73,12 @@ export function formatPrice(value: number, locale?: string | null): string {
   return `${priceFormatter.format(value)} ${currencyLabelFor(locale)}`;
 }
 
-export function formatDate(value: Date | string): string {
-  return new Intl.DateTimeFormat("ar-OM-u-nu-latn", {
+export function formatDate(value: Date | string, locale: "ar" | "en" = "ar"): string {
+  // The Arabic store keeps its own month names and Latin digits; the English one
+  // reads its dates in English rather than with Arabic month names inside an
+  // English sentence.
+  const tag = locale === "en" ? "en-GB" : "ar-OM-u-nu-latn";
+  return new Intl.DateTimeFormat(tag, {
     year: "numeric",
     month: "long",
     day: "numeric",

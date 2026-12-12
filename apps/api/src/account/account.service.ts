@@ -10,6 +10,7 @@ import {
   listCountries,
 } from "../queries/addresses";
 import { getCustomerProfile } from "../queries/customers";
+import { customerHistory } from "../queries/customer-history";
 import { changePassword, updateProfile, type ProfileInput } from "./profile";
 
 const addressSchema = z.object({
@@ -33,6 +34,11 @@ export class AccountService {
 
   countries() {
     return listCountries();
+  }
+
+  /** What the customer has downloaded, earned and paid, and their newsletter switch. */
+  history(customerId: number) {
+    return customerHistory(customerId);
   }
 
   /** The customer's own details, and the two writes they are allowed on them. */

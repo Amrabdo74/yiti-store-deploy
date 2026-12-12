@@ -261,16 +261,13 @@ async function CategoryRows({ t, locale }: { t: Translate; locale: string }) {
   return (
     <>
       {state.data.map((row) => (
-        <section key={row.category.id} className={`${SECTION} pt-12`}>
-          <SectionTitle
-            title={row.category.name}
-            href={`/category/${row.category.id}`}
-            linkLabel={t("عرض الكل")}
-          />
-          <div className="mt-5">
-            <ProductGrid products={row.products} locale={locale} />
-          </div>
-        </section>
+        <ProductCarousel
+          key={row.category.id}
+          title={row.category.name}
+          href={`/category/${row.category.id}`}
+          products={row.products}
+          locale={locale}
+        />
       ))}
     </>
   );
@@ -289,7 +286,14 @@ async function NewProductsSection({ t, locale }: { t: Translate; locale: string 
   if (state.status === "empty") {
     return <EmptyState title={t("مفيش منتجات منشورة")} description={t("المتجر مفيهوش منتجات مفعّلة لحد الآن.")} />;
   }
-  return <ProductGrid products={state.data} locale={locale} />;
+  return (
+    <ProductCarousel
+      title={t("وصل حديثًا")}
+      href="/products?sort=newest"
+      products={state.data}
+      locale={locale}
+    />
+  );
 }
 
 function CategoryStripSkeleton() {
