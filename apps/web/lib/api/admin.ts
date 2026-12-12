@@ -280,6 +280,29 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminApprovalRow = {
+  customerId: number;
+  name: string;
+  email: string;
+  telephone: string;
+  group: string;
+  type: string;
+  at: string;
+  status: boolean;
+};
+
+export async function adminApprovals() {
+  return apiFetch<{ rows: AdminApprovalRow[] }>("/api/admin/approvals", { token: await adminToken() });
+}
+
+export async function adminDecideApproval(customerId: number, approve: boolean) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/approvals/${customerId}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { approve },
+  });
+}
+
 export type AdminStockStatus = {
   id: number;
   name: string;

@@ -248,6 +248,30 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** Customers waiting for approval, and clearing them. */
+  @Get("approvals")
+  async approvals(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listApprovals } = await import("../queries/approvals");
+    return { rows: await listApprovals() };
+  }
+
+  @Post("approvals/:customerId")
+  async decideApproval(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("customerId") customerIdParam: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const customerId = num(customerIdParam);
+    if (customerId === undefined) throw apiError(404, "not_found", "العميل مش موجود.");
+    const input = parseWith(z.object({ approve: z.boolean() }), body);
+    const { approveCustomer, refuseCustomer } = await import("../queries/approvals");
+    if (input.approve) await approveCustomer(customerId);
+    else await refuseCustomer(customerId);
+    return { ok: true };
+  }
+
   /** Stock statuses and the units lengths and weights are measured in. */
   @Get("stock-units")
   async stockUnits(@Headers("authorization") authorization?: string) {
