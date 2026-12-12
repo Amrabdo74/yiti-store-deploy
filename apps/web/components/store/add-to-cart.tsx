@@ -17,10 +17,13 @@ import { useT } from "@/lib/i18n/context";
 export function AddToCart({
   product,
   compact = false,
+  showQuantityLabel = false,
 }: {
   product: { id: number; name: string; image: string | null; model: string; price: number; inStock: boolean };
   /** One row, for the list view: quantity, then the button, nothing stacked. */
   compact?: boolean;
+  /** The old store names the quantity field before it, in its quick view. */
+  showQuantityLabel?: boolean;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -36,6 +39,9 @@ export function AddToCart({
 
   return (
     <div className={compact ? "space-y-2" : "space-y-3"}>
+      {showQuantityLabel ? (
+        <span className="block text-xs font-medium text-ink-soft">{t("الكمية")}</span>
+      ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center rounded-[var(--radius-control)] border border-line-strong bg-surface">
           <button
