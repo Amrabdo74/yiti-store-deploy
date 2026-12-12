@@ -155,10 +155,12 @@ type LayoutInput = {
   storeName: string;
   title: string;
   body: string;
+  /** An absolute URL: the message is read outside the store, where a relative path means nothing. */
+  logoUrl: string;
 };
 
 /** The shell every message shares: a green masthead, a cream page, a quiet footer. */
-function layout({ locale, storeName, title, body }: LayoutInput): string {
+function layout({ locale, storeName, title, body, logoUrl }: LayoutInput): string {
   const copy = COPY[locale];
   return `<!doctype html>
 <html lang="${locale}" dir="${copy.dir}">
@@ -167,8 +169,8 @@ function layout({ locale, storeName, title, body }: LayoutInput): string {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${BRAND.canvas};padding:24px 12px;">
   <tr><td align="center">
     <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid ${BRAND.line};border-radius:14px;overflow:hidden;font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:${BRAND.ink};">
-      <tr><td style="background:${BRAND.ink};padding:20px 24px;text-align:${copy.align};">
-        <span style="color:#ffffff;font-size:20px;font-weight:700;letter-spacing:.5px;">${esc(storeName)}</span>
+      <tr><td style="background:${BRAND.ink};padding:18px 24px;text-align:${copy.align};">
+        <img src="${esc(logoUrl)}" alt="${esc(storeName)}" width="70" height="82" style="display:inline-block;height:40px;width:auto;border:0;outline:none;text-decoration:none;" />
       </td></tr>
       <tr><td style="padding:24px;text-align:${copy.align};">${body}</td></tr>
       <tr><td style="background:${BRAND.canvas};border-top:1px solid ${BRAND.line};padding:16px 24px;text-align:${copy.align};color:${BRAND.muted};font-size:12px;">
@@ -277,6 +279,7 @@ export function orderConfirmationEmail(input: {
   order: MailOrder;
   locale: MailLocale;
   storeName: string;
+  logoUrl: string;
   link: string;
   linkLabel?: string;
 }): MailContent {
@@ -303,7 +306,7 @@ export function orderConfirmationEmail(input: {
     subject:
       locale === "ar" ? `طلبك #${order.id} وصلنا — ${storeName}` : `Your order #${order.id} is with us — ${storeName}`,
     text: orderText(order, locale, link),
-    html: layout({ locale, storeName, title: copy.orderThanks, body }),
+    html: layout({ locale, storeName, title: copy.orderThanks, body, logoUrl: input.logoUrl }),
   };
 }
 
@@ -312,6 +315,7 @@ export function newOrderAlertEmail(input: {
   order: MailOrder;
   locale: MailLocale;
   storeName: string;
+  logoUrl: string;
   link?: string;
 }): MailContent {
   const { order, locale, storeName } = input;
@@ -336,7 +340,7 @@ export function newOrderAlertEmail(input: {
   return {
     subject: `${copy.newOrder} #${order.id} — ${money(order.total, locale, order.currencyCode)}`,
     text: [copy.newOrderIntro, "", orderText(order, locale, input.link ?? "")].join("\n"),
-    html: layout({ locale, storeName, title: copy.newOrder, body }),
+    html: layout({ locale, storeName, title: copy.newOrder, body, logoUrl: input.logoUrl }),
   };
 }
 
@@ -348,6 +352,7 @@ export function contactAlertEmail(input: {
   message: string;
   locale: MailLocale;
   storeName: string;
+  logoUrl: string;
 }): MailContent {
   const { locale, storeName } = input;
   const copy = COPY[locale];
@@ -367,12 +372,12 @@ export function contactAlertEmail(input: {
   return {
     subject: `${copy.contactSubject} — ${input.name}`,
     text: [copy.contactIntro, "", `${copy.name}: ${input.name}`, `${copy.email}: ${input.email}`, `${copy.phone}: ${input.phone}`, "", input.message].join("\n"),
-    html: layout({ locale, storeName, title: copy.contactSubject, body }),
+    html: layout({ locale, storeName, title: copy.contactSubject, body, logoUrl: input.logoUrl }),
   };
 }
 
 /** The password reset link. */
-export function resetEmail(input: { url: string; locale: MailLocale; storeName: string }): MailContent {
+export function resetEmail(input: { url: string; locale: MailLocale; storeName: string; logoUrl: string }): MailContent {
   const { url, locale, storeName } = input;
   const copy = COPY[locale];
   const body = [
@@ -384,12 +389,18 @@ export function resetEmail(input: { url: string; locale: MailLocale; storeName: 
   return {
     subject: copy.resetSubject,
     text: [copy.resetIntro, "", url, "", copy.resetNote].join("\n"),
-    html: layout({ locale, storeName, title: copy.resetSubject, body }),
+    html: layout({ locale, storeName, title: copy.resetSubject, body, logoUrl: input.logoUrl }),
   };
 }
 
 /** A welcome note when an account is created, the way the old store mailed one. */
-export function welcomeEmail(input: { firstname: string; locale: MailLocale; storeName: string; link: string }): MailContent {
+export function welcomeEmail(input: {
+  firstname: string;
+  locale: MailLocale;
+  storeName: string;
+  logoUrl: string;
+  link: string;
+}): MailContent {
   const { firstname, locale, storeName, link } = input;
   const copy = COPY[locale];
   const body = [
@@ -401,6 +412,6 @@ export function welcomeEmail(input: { firstname: string; locale: MailLocale; sto
   return {
     subject: `${copy.welcomeSubject} — ${storeName}`,
     text: [copy.welcomeIntro(firstname), "", copy.welcomeBody, "", link].join("\n"),
-    html: layout({ locale, storeName, title: copy.welcomeSubject, body }),
+    html: layout({ locale, storeName, title: copy.welcomeSubject, body, logoUrl: input.logoUrl }),
   };
 }

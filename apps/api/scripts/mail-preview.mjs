@@ -31,6 +31,7 @@ const PORT = 1025;
 const FROM = "info@yitistore.com";
 const STORE = "يتي | Yiti";
 const WEB = "https://yitistore.com";
+const LOGO = `file://${process.cwd()}/../web/public/yiti-logo.png`;
 
 /** A stand-in order: two lines, a coupon and the flat shipping rate. */
 const order = {
@@ -63,6 +64,7 @@ const messages = [
       order,
       locale: "ar",
       storeName: STORE,
+      logoUrl: LOGO,
       link: `${WEB}/account/orders/3964`,
     }),
   },
@@ -73,6 +75,7 @@ const messages = [
       order: { ...order, paymentMethod: "Cash on delivery", shippingMethod: "Yiti delivery" },
       locale: "en",
       storeName: "Yiti",
+      logoUrl: LOGO,
       link: `${WEB}/en/account/orders/3964`,
     }),
   },
@@ -83,6 +86,7 @@ const messages = [
       order,
       locale: "ar",
       storeName: STORE,
+      logoUrl: LOGO,
       link: `${WEB}/admin/orders/3964`,
     }),
   },
@@ -96,6 +100,7 @@ const messages = [
       message: "عندي سؤال عن موعد وصول الطلب #3964، وكمان عايزة أعرف لو فيه إمكانية الاستبدال.",
       locale: "ar",
       storeName: STORE,
+      logoUrl: LOGO,
     }),
   },
   {
@@ -105,6 +110,7 @@ const messages = [
       url: `${WEB}/ar/account/reset?token=sample.token.value`,
       locale: "ar",
       storeName: STORE,
+      logoUrl: LOGO,
     }),
   },
   {
@@ -114,6 +120,7 @@ const messages = [
       firstname: "Ahmed",
       locale: "en",
       storeName: "Yiti",
+      logoUrl: LOGO,
       link: `${WEB}/en/account/login`,
     }),
   },

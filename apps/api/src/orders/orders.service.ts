@@ -323,7 +323,8 @@ export class OrdersService {
             ? `${web}/order?token=${encodeURIComponent(orderToken)}`
             : `${web}`;
 
-      const customerMail = orderConfirmationEmail({ order, locale, storeName, link });
+      const logoUrl = `${web}/yiti-logo.png`;
+      const customerMail = orderConfirmationEmail({ order, locale, storeName, logoUrl, link });
       if (order.email) {
         sendMailInBackground({ to: order.email, ...customerMail, about: "order-confirmation" });
       }
@@ -334,6 +335,7 @@ export class OrdersService {
           order,
           locale,
           storeName,
+          logoUrl,
           link: `${web}/admin/orders/${orderId}`,
         });
         sendMailInBackground({ to: recipients.join(", "), ...alert, about: "new-order-alert" });

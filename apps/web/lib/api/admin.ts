@@ -280,6 +280,26 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminMessageRow = {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  message: string;
+  createdAt: string;
+};
+
+export async function adminMessages() {
+  return apiFetch<{ rows: AdminMessageRow[] }>("/api/admin/messages", { token: await adminToken() });
+}
+
+export async function adminDeleteMessage(messageId: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/messages/${messageId}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
 export async function adminCustomers(query: { q?: string; page?: number } = {}) {
   return apiFetch<{ rows: AdminCustomerRow[]; total: number }>("/api/admin/customers", {
     token: await adminToken(),

@@ -171,7 +171,7 @@ export class AuthService {
       const locale: MailLocale = language.code.toLowerCase().startsWith("en") ? "en" : "ar";
       const storeName = await storeDisplayName();
       const url = `${storeWebUrl()}/${locale}/account/reset?token=${encodeURIComponent(token)}`;
-      const content = resetEmail({ url, locale, storeName });
+      const content = resetEmail({ url, locale, storeName, logoUrl: `${storeWebUrl()}/yiti-logo.png` });
       sendMailInBackground({ to: customer.email, ...content, about: "password-reset" });
       return { delivered: true };
     }
@@ -276,6 +276,7 @@ export class AuthService {
         firstname: input.firstname,
         locale,
         storeName,
+        logoUrl: `${storeWebUrl()}/yiti-logo.png`,
         link: `${storeWebUrl()}/${locale}/account/login`,
       });
       sendMailInBackground({ to: input.email, ...content, about: "welcome" });

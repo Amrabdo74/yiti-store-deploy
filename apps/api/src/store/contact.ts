@@ -1,6 +1,6 @@
 import { db } from "../common/db";
 import { apiError } from "../common/errors";
-import { alertRecipients, mailState, sendMailInBackground, storeDisplayName } from "../common/mail";
+import { alertRecipients, mailState, sendMailInBackground, storeDisplayName, storeWebUrl } from "../common/mail";
 import { contactAlertEmail } from "../common/mail-templates";
 import { logFailure } from "../common/log";
 
@@ -70,7 +70,12 @@ async function mailMessage(value: { name: string; email: string; phone: string; 
     const recipients = await alertRecipients();
     if (recipients.length === 0) return;
     const storeName = await storeDisplayName();
-    const content = contactAlertEmail({ ...value, locale: "ar", storeName });
+    const content = contactAlertEmail({
+      ...value,
+      locale: "ar",
+      storeName,
+      logoUrl: `${storeWebUrl()}/yiti-logo.png`,
+    });
     sendMailInBackground({ to: recipients.join(", "), ...content, about: "contact-message" });
   } catch (error) {
     logFailure("contact:mail", error);

@@ -17,6 +17,7 @@ const ICONS = {
 } as const;
 
 const ITEMS: Item[] = [
+  { href: "/admin", label: "نظرة عامة", icon: "orders" },
   { href: "/admin/orders", label: "الطلبات", icon: "orders" },
   { href: "/admin/products", label: "المنتجات", icon: "products" },
   { href: "/admin/categories", label: "الأقسام", icon: "products" },
@@ -25,6 +26,7 @@ const ITEMS: Item[] = [
   { href: "/admin/reviews", label: "التقييمات", icon: "reviews" },
   { href: "/admin/returns", label: "المرتجعات", icon: "returns" },
   { href: "/admin/customers", label: "العملاء", icon: "customers" },
+  { href: "/admin/messages", label: "الرسائل", icon: "reviews" },
   { href: "/admin/reports", label: "التقارير", icon: "orders" },
   { href: "/admin/vendors", label: "البائعون", icon: "products" },
   { href: "/admin/settings", label: "الإعدادات", icon: "settings" },
