@@ -280,6 +280,64 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminStockStatus = {
+  id: number;
+  name: string;
+  names: { languageCode: string; name: string }[];
+  productCount: number;
+};
+
+export type AdminUnitRow = { id: number; title: string; unit: string; value: number; productCount: number };
+
+export async function adminStockUnits() {
+  return apiFetch<{ statuses: AdminStockStatus[]; lengths: AdminUnitRow[]; weights: AdminUnitRow[] }>(
+    "/api/admin/stock-units",
+    { token: await adminToken() },
+  );
+}
+
+export async function adminCreateStockStatus(name: string) {
+  return apiFetch<{ id: number }>("/api/admin/stock-statuses", { method: "POST", token: await adminToken(), body: { name } });
+}
+
+export async function adminRenameStockStatus(id: number, name: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/stock-statuses/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { name },
+  });
+}
+
+export async function adminDeleteStockStatus(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/stock-statuses/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
+export async function adminCreateUnitClass(body: { kind: "length" | "weight"; title: string; unit: string; value: number }) {
+  return apiFetch<{ id: number }>("/api/admin/unit-classes", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateUnitClass(
+  kind: "length" | "weight",
+  id: number,
+  body: { title?: string; unit?: string; value?: number },
+) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/unit-classes/${kind}/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
+}
+
+export async function adminDeleteUnitClass(kind: "length" | "weight", id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/unit-classes/${kind}/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
 export type AdminLanguageRow = { id: number; name: string; code: string; status: boolean; isDefault: boolean };
 export type AdminCurrencyRow = { id: number; title: string; code: string; value: number; status: boolean; isStore: boolean };
 export type AdminCountryRow = { id: number; name: string; isoCode: string; status: boolean; zoneCount: number };

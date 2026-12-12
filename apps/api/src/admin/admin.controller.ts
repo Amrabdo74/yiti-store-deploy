@@ -248,6 +248,119 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** Stock statuses and the units lengths and weights are measured in. */
+  @Get("stock-units")
+  async stockUnits(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listLengthClasses, listStockStatuses, listWeightClasses } = await import("../queries/stock-units");
+    const [statuses, lengths, weights] = await Promise.all([
+      listStockStatuses(),
+      listLengthClasses(),
+      listWeightClasses(),
+    ]);
+    return { statuses, lengths, weights };
+  }
+
+  @Post("stock-statuses")
+  async createStockStatus(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(32) }), body);
+    const { createStockStatus } = await import("../queries/stock-units");
+    return { id: await createStockStatus(input.name) };
+  }
+
+  @Post("stock-statuses/:id")
+  async renameStockStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const statusId = num(id);
+    if (statusId === undefined) throw apiError(404, "not_found", "الحالة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(32) }), body);
+    const { renameStockStatus } = await import("../queries/stock-units");
+    await renameStockStatus(statusId, input.name);
+    return { ok: true };
+  }
+
+  @Post("stock-statuses/:id/delete")
+  async deleteStockStatus(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const statusId = num(id);
+    if (statusId === undefined) throw apiError(404, "not_found", "الحالة مش موجودة.");
+    const { deleteStockStatus } = await import("../queries/stock-units");
+    try {
+      await deleteStockStatus(statusId);
+    } catch {
+      throw apiError(409, "status_in_use", "فيه منتجات على الحالة دي، انقلها الأول.");
+    }
+    return { ok: true };
+  }
+
+  @Post("unit-classes")
+  async createUnitClass(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({
+        kind: z.enum(["length", "weight"]),
+        title: z.string().trim().min(1).max(32),
+        unit: z.string().trim().min(1).max(4),
+        value: z.number().min(0).max(1000000),
+      }),
+      body,
+    );
+    const { createLengthClass, createWeightClass } = await import("../queries/stock-units");
+    const id =
+      input.kind === "length"
+        ? await createLengthClass(input)
+        : await createWeightClass(input);
+    return { id };
+  }
+
+  @Post("unit-classes/:kind/:id")
+  async updateUnitClass(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("kind") kindParam: string,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const kind = kindParam === "weight" ? "weight" : "length";
+    const unitId = num(id);
+    if (unitId === undefined) throw apiError(404, "not_found", "الوحدة مش موجودة.");
+    const input = parseWith(
+      z.object({
+        title: z.string().trim().min(1).max(32).optional(),
+        unit: z.string().trim().min(1).max(4).optional(),
+        value: z.number().min(0).max(1000000).optional(),
+      }),
+      body,
+    );
+    const { updateUnitClass } = await import("../queries/stock-units");
+    await updateUnitClass(kind, unitId, input);
+    return { ok: true };
+  }
+
+  @Post("unit-classes/:kind/:id/delete")
+  async deleteUnitClass(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("kind") kindParam: string,
+    @Param("id") id: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const kind = kindParam === "weight" ? "weight" : "length";
+    const unitId = num(id);
+    if (unitId === undefined) throw apiError(404, "not_found", "الوحدة مش موجودة.");
+    const { deleteUnitClass } = await import("../queries/stock-units");
+    try {
+      await deleteUnitClass(kind, unitId);
+    } catch {
+      throw apiError(409, "unit_in_use", "الوحدة مستخدمة في منتجات، شيلها من المنتجات الأول.");
+    }
+    return { ok: true };
+  }
+
   /** Languages, currencies and countries, as the storefront offers them. */
   @Get("store-settings")
   async storeSettings(@Headers("authorization") authorization?: string) {
