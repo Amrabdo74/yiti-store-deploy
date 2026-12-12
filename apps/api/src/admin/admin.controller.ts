@@ -248,6 +248,72 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** Languages, currencies and countries, as the storefront offers them. */
+  @Get("store-settings")
+  async storeSettings(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listCountries, listCurrencies, listLanguages } = await import("../queries/store-settings");
+    const [languages, currencies, countries] = await Promise.all([
+      listLanguages(),
+      listCurrencies(),
+      listCountries(),
+    ]);
+    return { languages, currencies, countries };
+  }
+
+  @Post("store-settings/language/:id")
+  async setLanguageStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const languageId = num(id);
+    if (languageId === undefined) throw apiError(404, "not_found", "اللغة مش موجودة.");
+    const input = parseWith(z.object({ status: z.boolean() }), body);
+    const { setLanguageStatus } = await import("../queries/store-settings");
+    try {
+      await setLanguageStatus(languageId, input.status);
+    } catch {
+      throw apiError(409, "language_locked", "مش ممكن تقفل اللغة الافتراضية أو آخر لغة مفتوحة.");
+    }
+    return { ok: true };
+  }
+
+  @Post("store-settings/currency/:id")
+  async setCurrencyStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const currencyId = num(id);
+    if (currencyId === undefined) throw apiError(404, "not_found", "العملة مش موجودة.");
+    const input = parseWith(z.object({ status: z.boolean() }), body);
+    const { setCurrencyStatus } = await import("../queries/store-settings");
+    try {
+      await setCurrencyStatus(currencyId, input.status);
+    } catch {
+      throw apiError(409, "currency_locked", "مش ممكن تقفل عملة المتجر أو آخر عملة مفتوحة.");
+    }
+    return { ok: true };
+  }
+
+  @Post("store-settings/country/:id")
+  async setCountryStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const countryId = num(id);
+    if (countryId === undefined) throw apiError(404, "not_found", "الدولة مش موجودة.");
+    const input = parseWith(z.object({ status: z.boolean() }), body);
+    const { setCountryStatus } = await import("../queries/store-settings");
+    await setCountryStatus(countryId, input.status);
+    return { ok: true };
+  }
+
   /** Tax rates, the geo zones they apply to, and the classes that use them. */
   @Get("taxes")
   async taxes(@Headers("authorization") authorization?: string) {

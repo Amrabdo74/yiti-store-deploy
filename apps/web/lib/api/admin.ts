@@ -280,6 +280,41 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminLanguageRow = { id: number; name: string; code: string; status: boolean; isDefault: boolean };
+export type AdminCurrencyRow = { id: number; title: string; code: string; value: number; status: boolean; isStore: boolean };
+export type AdminCountryRow = { id: number; name: string; isoCode: string; status: boolean; zoneCount: number };
+
+export async function adminStoreSettings() {
+  return apiFetch<{ languages: AdminLanguageRow[]; currencies: AdminCurrencyRow[]; countries: AdminCountryRow[] }>(
+    "/api/admin/store-settings",
+    { token: await adminToken() },
+  );
+}
+
+export async function adminSetLanguageStatus(id: number, status: boolean) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/store-settings/language/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { status },
+  });
+}
+
+export async function adminSetCurrencyStatus(id: number, status: boolean) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/store-settings/currency/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { status },
+  });
+}
+
+export async function adminSetCountryStatus(id: number, status: boolean) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/store-settings/country/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { status },
+  });
+}
+
 export type AdminTaxRate = {
   id: number;
   name: string;
