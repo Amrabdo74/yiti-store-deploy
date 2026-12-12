@@ -29,6 +29,7 @@ const ITEMS: Item[] = [
   { href: "/admin/pages", label: "الصفحات", icon: "settings" },
   { href: "/admin/reviews", label: "التقييمات", icon: "reviews" },
   { href: "/admin/returns", label: "المرتجعات", icon: "returns" },
+  { href: "/admin/order-statuses", label: "حالات الطلب", icon: "orders" },
   { href: "/admin/customers", label: "العملاء", icon: "customers" },
   { href: "/admin/customer-groups", label: "مجموعات العملاء", icon: "customers" },
   { href: "/admin/rewards", label: "نقاط المكافآت", icon: "reviews" },

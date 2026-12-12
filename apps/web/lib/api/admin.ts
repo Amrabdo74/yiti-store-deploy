@@ -280,6 +280,40 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminStatusRow = {
+  id: number;
+  name: string;
+  names: { languageId: number; languageCode: string; name: string }[];
+  orderCount: number;
+};
+
+export async function adminOrderStatuses() {
+  return apiFetch<{ rows: AdminStatusRow[] }>("/api/admin/order-statuses", { token: await adminToken() });
+}
+
+export async function adminCreateOrderStatus(name: string) {
+  return apiFetch<{ id: number }>("/api/admin/order-statuses", {
+    method: "POST",
+    token: await adminToken(),
+    body: { name },
+  });
+}
+
+export async function adminRenameOrderStatus(id: number, name: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/order-statuses/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { name },
+  });
+}
+
+export async function adminDeleteOrderStatus(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/order-statuses/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
 export type AdminCustomerGroup = {
   id: number;
   name: string;

@@ -248,6 +248,51 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** The statuses an order moves through, with how many orders sit in each. */
+  @Get("order-statuses")
+  async orderStatuses(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listOrderStatuses } = await import("../queries/order-statuses");
+    return { rows: await listOrderStatuses() };
+  }
+
+  @Post("order-statuses")
+  async createOrderStatus(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(32) }), body);
+    const { createOrderStatus } = await import("../queries/order-statuses");
+    return { id: await createOrderStatus(input.name) };
+  }
+
+  @Post("order-statuses/:id")
+  async renameOrderStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const statusId = num(id);
+    if (statusId === undefined) throw apiError(404, "not_found", "الحالة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(32) }), body);
+    const { renameOrderStatus } = await import("../queries/order-statuses");
+    await renameOrderStatus(statusId, input.name);
+    return { ok: true };
+  }
+
+  @Post("order-statuses/:id/delete")
+  async deleteOrderStatus(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const statusId = num(id);
+    if (statusId === undefined) throw apiError(404, "not_found", "الحالة مش موجودة.");
+    const { deleteOrderStatus } = await import("../queries/order-statuses");
+    try {
+      await deleteOrderStatus(statusId);
+    } catch {
+      throw apiError(409, "status_in_use", "فيه طلبات على الحالة دي، انقلها الأول.");
+    }
+    return { ok: true };
+  }
+
   /** Customer groups, with how many customers each one holds. */
   @Get("customer-groups")
   async customerGroups(@Headers("authorization") authorization?: string) {
