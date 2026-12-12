@@ -187,13 +187,13 @@ async function Body({
             <tbody>
               {data.rows.map((row) => (
                 <tr key={row.id} className={trHover}>
-                  <td className={td}>
+                  <td className={td} data-label="الكود">
                     <p className="font-mono text-xs text-ink" dir="ltr">
                       {row.code}
                     </p>
                     <p className="text-xs text-muted">#{row.id}</p>
                   </td>
-                  <td className={td}>
+                  <td className={td} data-label="من → إلى">
                     <p className="text-ink">{row.fromName}</p>
                     <p className="text-xs text-muted" dir="ltr">
                       {row.fromEmail} → {row.toName}
@@ -205,13 +205,13 @@ async function Body({
                   <td className={`${td} text-ink-soft`} dir="ltr">
                     {money(Math.max(row.amount - row.spent, 0))}
                   </td>
-                  <td className={td}>
+                  <td className={td} data-label="المبلغ">
                     {row.status ? <StatusPill tone="ok">مفتوح</StatusPill> : <StatusPill tone="neutral">مقفول</StatusPill>}
                   </td>
                   <td className={`${td} text-xs text-muted`} dir="ltr">
                     {row.dateAdded.slice(0, 10)}
                   </td>
-                  <td className={td}>
+                  <td className={td} data-label="المتبقي">
                     <div className="flex items-center gap-3">
                       <form action={toggle}>
                         <input type="hidden" name="id" value={row.id} />

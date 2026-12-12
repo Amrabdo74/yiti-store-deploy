@@ -181,7 +181,7 @@ async function Rows({
         <tbody>
           {rows.map((row) => (
             <tr key={row.id} className={trHover}>
-              <td className={td}>
+              <td className={td} data-label="الملف">
                 <p className="font-medium text-ink">{row.name || "—"}</p>
                 <p className="text-xs text-muted" dir="ltr">
                   {row.nameEn || "—"} · #{row.id}
@@ -190,14 +190,14 @@ async function Rows({
                   {row.filename}
                 </p>
               </td>
-              <td className={td}>
+              <td className={td} data-label="الحالة">
                 {row.available ? <StatusPill tone="ok">جاهز</StatusPill> : <StatusPill tone="warn">الملف مش على السيرفر</StatusPill>}
               </td>
-              <td className={`${td} text-ink-soft`}>{size(row.sizeBytes)}</td>
+              <td className={`${td} text-ink-soft`} data-label="الحجم">{size(row.sizeBytes)}</td>
               <td className={`${td} text-ink-soft`} dir="ltr">
                 {when(row.dateAdded)}
               </td>
-              <td className={td}>
+              <td className={td} data-label="أضيف في">
                 <details>
                   <summary className="cursor-pointer text-xs text-brand-700 hover:underline">تعديل</summary>
                   <form action={update} className="mt-2 flex flex-col gap-2">
@@ -220,7 +220,7 @@ async function Rows({
                   </form>
                 </details>
               </td>
-              <td className={td}>
+              <td className={td} data-label="تعديل">
                 <div className="flex flex-col items-start gap-2">
                   {row.available ? (
                     <a href={`/api/admin-downloads/${row.id}/file`} className="text-xs text-brand-700 hover:underline">

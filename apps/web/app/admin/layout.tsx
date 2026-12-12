@@ -20,8 +20,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ar" dir="rtl">
       <body className="min-h-screen bg-canvas text-ink antialiased">
-        <AdminNav />
-        <main className="mx-auto w-full max-w-6xl px-4 py-5 pb-8">{children}</main>
+        <div className="md:flex">
+          <AdminNav />
+          <main className="min-w-0 flex-1">
+            <div className="mx-auto w-full max-w-[1200px] px-4 py-5 sm:px-6 sm:py-6">{children}</div>
+          </main>
+        </div>
       </body>
     </html>
   );

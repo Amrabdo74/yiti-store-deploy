@@ -20,9 +20,9 @@ export function PageHeader({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-      <div className="flex min-w-0 items-baseline gap-2">
-        <h1 className="text-lg font-semibold leading-tight text-ink">{title}</h1>
-        {meta ? <span className="whitespace-nowrap text-xs text-muted">{meta}</span> : null}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h1 className="text-[19px] font-semibold leading-tight text-ink">{title}</h1>
+        {meta ? <span className="text-xs text-muted">{meta}</span> : null}
       </div>
       {action ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{action}</div> : null}
     </div>
@@ -84,11 +84,26 @@ export function flagTone(on: boolean): Tone {
   return on ? "ok" : "neutral";
 }
 
-export const tableWrap = "overflow-x-auto rounded-[var(--radius-card)] border border-line bg-surface";
-export const tableHead = "border-b border-line bg-canvas text-xs text-muted";
-export const th = "px-3 py-2 text-start font-medium";
-export const td = "px-3 py-2 align-middle";
-export const trHover = "hover:bg-canvas";
+/**
+ * One table, everywhere.
+ *
+ * Wide: a bordered card with a 44px row, a sticky header and zebra rows.
+ * Narrow: the same rows as stacked cards, each cell labelled from its own
+ * `data-label`, so nothing has to be read sideways.
+ */
+export const tableWrap =
+  "overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[0_1px_2px_rgba(16,24,40,0.05)] " +
+  "max-md:border-0 max-md:bg-transparent max-md:shadow-none " +
+  "[&_table]:w-full [&_table]:text-[13px] " +
+  "[&_thead]:max-md:hidden " +
+  "md:[&_tbody_tr:nth-child(even)]:bg-canvas/40 " +
+  "[&_tbody_tr]:max-md:mb-2 [&_tbody_tr]:max-md:block [&_tbody_tr]:max-md:rounded-[var(--radius-card)] [&_tbody_tr]:max-md:border [&_tbody_tr]:max-md:border-line [&_tbody_tr]:max-md:bg-surface [&_tbody_tr]:max-md:p-3 [&_tbody_tr]:max-md:shadow-[0_1px_2px_rgba(16,24,40,0.05)] " +
+  "[&_td]:max-md:block [&_td]:max-md:px-0 [&_td]:max-md:py-1 " +
+  "[&_td]:max-md:before:me-2 [&_td]:max-md:before:shrink-0 [&_td]:max-md:before:text-xs [&_td]:max-md:before:text-muted [&_td]:max-md:before:content-[attr(data-label)]";
+export const tableHead = "border-b border-line bg-canvas text-[12px] text-muted";
+export const th = "px-3 py-2.5 text-start font-medium";
+export const td = "h-11 px-3 align-middle";
+export const trHover = "transition-colors hover:bg-brand-50/40";
 
 /** A card list for narrow screens: the same row, stacked and labelled. */
 export function MobileRow({

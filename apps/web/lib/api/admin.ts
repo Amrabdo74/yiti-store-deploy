@@ -1274,3 +1274,45 @@ export async function adminSetVoucherStatus(id: number, status: boolean) {
 export async function adminDeleteVoucher(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/vouchers/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminApiUser = {
+  id: number;
+  username: string;
+  key: string;
+  status: boolean;
+  dateAdded: string;
+  ips: { id: number; ip: string }[];
+  sessions: number;
+};
+
+export async function adminApiUsers() {
+  return apiFetch<{ rows: AdminApiUser[] }>("/api/admin/api-users", { token: await adminToken() });
+}
+
+export async function adminCreateApiUser(username: string, ip: string) {
+  return apiFetch<{ id: number; key: string }>("/api/admin/api-users", {
+    method: "POST",
+    body: { username, ip },
+    token: await adminToken(),
+  });
+}
+
+export async function adminSetApiUserStatus(id: number, status: boolean) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/api-users/${id}`, { method: "POST", body: { status }, token: await adminToken() });
+}
+
+export async function adminRegenerateApiKey(id: number) {
+  return apiFetch<{ key: string }>(`/api/admin/api-users/${id}/key`, { method: "POST", token: await adminToken() });
+}
+
+export async function adminAddApiIp(id: number, ip: string) {
+  return apiFetch<{ id: number }>(`/api/admin/api-users/${id}/ips`, { method: "POST", body: { ip }, token: await adminToken() });
+}
+
+export async function adminDeleteApiIp(ipId: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/api-ips/${ipId}/delete`, { method: "POST", token: await adminToken() });
+}
+
+export async function adminDeleteApiUser(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/api-users/${id}/delete`, { method: "POST", token: await adminToken() });
+}
