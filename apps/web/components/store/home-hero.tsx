@@ -55,9 +55,10 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 pt-3">
-      <div className={hasBanners ? "grid items-stretch gap-[7.5px] lg:grid-cols-[7fr_3fr]" : ""}>
+      <div className={hasBanners ? "grid items-start gap-[7.5px] lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]" : ""}>
         <div
-          className="relative overflow-hidden bg-canvas lg:aspect-[2000/700]"
+          data-hero-slider
+          className="relative w-full min-w-0 overflow-hidden bg-canvas lg:aspect-[2000/700]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocus={() => setPaused(true)}
@@ -136,14 +137,24 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
         </div>
 
         {hasBanners ? (
-          <div className="grid gap-[7.5px] sm:grid-cols-2 lg:h-full lg:grid-cols-1 lg:grid-rows-[3fr_2fr]">
+          <div
+            data-hero-banners
+            className="grid min-h-0 gap-[7.5px] sm:grid-cols-2 lg:h-full lg:grid-cols-1 lg:grid-rows-[minmax(0,3fr)_minmax(0,2fr)]"
+          >
             {banners.slice(0, 2).map((banner) => (
-              <LocaleLink key={banner.url} href={banner.href} className="block overflow-hidden bg-canvas lg:h-full">
+              <LocaleLink
+                key={banner.url}
+                href={banner.href}
+                className="relative block aspect-[2.45/1] overflow-hidden bg-canvas lg:aspect-auto lg:h-full"
+              >
+                {/* Absolute, so the picture never decides the column's height:
+                    the slider's own ratio does, and the banners fill their share
+                    of it. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={banner.url}
                   alt={banner.title}
-                  className="h-full w-full object-cover object-center"
+                  className="absolute inset-0 h-full w-full object-cover object-center"
                   loading="lazy"
                 />
               </LocaleLink>
