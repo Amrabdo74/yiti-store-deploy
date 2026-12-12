@@ -6,6 +6,8 @@ import { useCart } from "./cart-provider";
 import { Price } from "./price";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { localizeName } from "@/lib/geo-names";
+import { useLocale } from "@/lib/i18n/context";
 
 type Country = { id: number; name: string; zones: { id: number; name: string }[] };
 
@@ -30,6 +32,7 @@ export function CartExtras({
   onTotals: (totals: { discount: number; shipping: number | null; shippingTitle: string }) => void;
 }) {
   const t = useT();
+  const locale = useLocale();
   const { items } = useCart();
 
   const [code, setCode] = useState("");
@@ -93,9 +96,9 @@ export function CartExtras({
     onTotals({
       discount: answer?.valid ? answer.discount : 0,
       shipping: quote?.enabled ? quote.cost : null,
-      shippingTitle: quote?.title ?? "",
+      shippingTitle: quote?.title ? localizeName(quote.title, locale) : "",
     });
-  }, [answer, quote, onTotals]);
+  }, [answer, quote, locale, onTotals]);
 
   const zones = countries.find((country) => country.id === countryId)?.zones ?? [];
 
@@ -162,7 +165,7 @@ export function CartExtras({
             >
               {countries.map((country) => (
                 <option key={country.id} value={country.id}>
-                  {country.name}
+                  {localizeName(country.name, locale)}
                 </option>
               ))}
             </select>
@@ -177,7 +180,7 @@ export function CartExtras({
             >
               {zones.map((zone) => (
                 <option key={zone.id} value={zone.id}>
-                  {zone.name}
+                  {localizeName(zone.name, locale)}
                 </option>
               ))}
             </select>
@@ -195,7 +198,7 @@ export function CartExtras({
 
           {quote?.enabled ? (
             <p className="text-sm text-ink-soft">
-              {quote.title} — <Price value={quote.cost} />
+              {localizeName(quote.title, locale)} — <Price value={quote.cost} />
             </p>
           ) : null}
         </div>
