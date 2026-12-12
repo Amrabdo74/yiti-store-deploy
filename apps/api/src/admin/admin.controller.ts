@@ -248,6 +248,94 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** Filter groups and the filters inside them. */
+  @Get("filters")
+  async filters(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listFilterGroups } = await import("../queries/filters");
+    return { groups: await listFilterGroups() };
+  }
+
+  @Post("filters")
+  async createFilterGroup(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { createFilterGroup } = await import("../queries/filters");
+    return { id: await createFilterGroup(input.name) };
+  }
+
+  @Post("filters/:id")
+  async renameFilterGroup(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const groupId = num(id);
+    if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { renameFilterGroup } = await import("../queries/filters");
+    await renameFilterGroup(groupId, input.name);
+    return { ok: true };
+  }
+
+  @Post("filters/:id/delete")
+  async deleteFilterGroup(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const groupId = num(id);
+    if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    const { deleteFilterGroup } = await import("../queries/filters");
+    try {
+      await deleteFilterGroup(groupId);
+    } catch {
+      throw apiError(409, "group_in_use", "المجموعة مستخدمة في منتجات، شيلها من المنتجات الأول.");
+    }
+    return { ok: true };
+  }
+
+  @Post("filters/:id/values")
+  async createFilter(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const groupId = num(id);
+    if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { createFilter } = await import("../queries/filters");
+    return { id: await createFilter(groupId, input.name) };
+  }
+
+  @Post("filter-values/:id")
+  async renameFilter(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const filterId = num(id);
+    if (filterId === undefined) throw apiError(404, "not_found", "القيمة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { renameFilter } = await import("../queries/filters");
+    await renameFilter(filterId, input.name);
+    return { ok: true };
+  }
+
+  @Post("filter-values/:id/delete")
+  async deleteFilter(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const filterId = num(id);
+    if (filterId === undefined) throw apiError(404, "not_found", "القيمة مش موجودة.");
+    const { deleteFilter } = await import("../queries/filters");
+    try {
+      await deleteFilter(filterId);
+    } catch {
+      throw apiError(409, "filter_in_use", "القيمة مستخدمة في منتجات، شيلها من المنتجات الأول.");
+    }
+    return { ok: true };
+  }
+
   /** Every brand, with how many products each one holds. */
   @Get("manufacturers")
   async manufacturers(@Headers("authorization") authorization?: string) {
