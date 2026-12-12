@@ -501,3 +501,35 @@ export async function adminGenerateCommissionInvoice(
     { method: "POST", token: await adminToken(), body: range },
   );
 }
+
+export type AdminSalesReport = {
+  from: string;
+  to: string;
+  orderCount: number;
+  total: number;
+  topProducts: { productId: number; name: string; quantity: number; total: number }[];
+};
+
+export async function adminSalesReport(range: { from?: string; to?: string } = {}) {
+  return apiFetch<AdminSalesReport>("/api/admin/reports/sales", {
+    token: await adminToken(),
+    query: { from: range.from, to: range.to },
+  });
+}
+
+export type AdminProductsReport = {
+  topViewed: { productId: number; name: string; viewed: number }[];
+  topSold: { productId: number; name: string; quantity: number; total: number }[];
+};
+
+export async function adminProductsReport() {
+  return apiFetch<AdminProductsReport>("/api/admin/reports/products", { token: await adminToken() });
+}
+
+export type AdminCustomersReport = {
+  rows: { customerId: number; name: string; email: string; orderCount: number; total: number }[];
+};
+
+export async function adminCustomersReport() {
+  return apiFetch<AdminCustomersReport>("/api/admin/reports/customers", { token: await adminToken() });
+}

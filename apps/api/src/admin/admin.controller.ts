@@ -2,6 +2,7 @@ import { Body, Controller, Get, Headers, Param, Post, Query } from "@nestjs/comm
 import { apiError } from "../common/errors";
 import { num } from "../common/query";
 import { AdminService } from "./admin.service";
+import { customersReport, productsReport, salesReport } from "./reports";
 import { readAdminToken } from "../auth/token";
 
 /**
@@ -33,6 +34,34 @@ export class AdminController {
   @Post("login")
   login(@Body() body: unknown) {
     return this.admin.login(body);
+  }
+
+  /** Sales over a period, the products people look at and buy, and the best customers. */
+  @Get("reports/sales")
+  async sales(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const end = to ? new Date(to) : new Date();
+    const start = from ? new Date(from) : new Date(end.getTime() - 29 * 24 * 60 * 60 * 1000);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      throw apiError(400, "bad_range", "التاريخ مش مقروء.");
+    }
+    return salesReport({ from: start, to: end });
+  }
+
+  @Get("reports/products")
+  async productReport(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    return productsReport();
+  }
+
+  @Get("reports/customers")
+  async customerReport(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    return customersReport();
   }
 
   @Get("orders")
