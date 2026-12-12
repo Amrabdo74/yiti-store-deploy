@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { OrderDetail, OrderSummary, PlaceOrderInput } from "@yiti/shared";
 import { STORE_CURRENCY, isValid, toRials, validateCheckout } from "@yiti/shared";
 import { LanguageService } from "../catalog/language.service";
+import { checkVoucher, voucherThemes } from "./vouchers";
 import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
 import { logFailure } from "../common/log";
@@ -38,6 +39,17 @@ export type PricedCart = {
 @Injectable()
 export class OrdersService {
   constructor(private readonly language: LanguageService) {}
+
+  /** The certificate styles the store sells, in the language being read. */
+  async voucherThemes(lang?: string) {
+    const language = await this.language.resolve(undefined, lang);
+    return voucherThemes([language.id]);
+  }
+
+  /** Whether a certificate code can be spent; the answer says why when it cannot. */
+  checkVoucher(code: string) {
+    return checkVoucher(code);
+  }
 
   async priceCartFor(items: unknown): Promise<PricedCart> {
     const requests = parseCartRequest(items);

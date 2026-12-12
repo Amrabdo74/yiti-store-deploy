@@ -6,7 +6,7 @@ import { ErrorNote, PageHeader, tableWrap, td, th, trHover, input, btnPrimary } 
 export const metadata: Metadata = { title: "التقارير" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ from?: string; to?: string }> };
+type Props = { searchParams: Promise<{ from?: string; to?: string; unconfirmed?: string }> };
 
 function money(value: number) {
   return `${value.toFixed(3)} ر.ع.`;
@@ -36,6 +36,9 @@ export default async function AdminReportsPage({ searchParams }: Props) {
   const to = day(query.to, today);
   // The end of the chosen day, so the day itself is included.
   const toEnd = new Date(to.getTime() + 24 * 60 * 60 * 1000 - 1);
+  // The old store left 61% of its orders with no status at all; counting them is
+  // the reader's choice, not a decision baked into the report.
+  const includeUnconfirmed = query.unconfirmed === "1";
 
   const iso = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -45,9 +48,9 @@ export default async function AdminReportsPage({ searchParams }: Props) {
   let failed = false;
   try {
     [sales, products, customers] = await Promise.all([
-      adminSalesReport({ from: from.toISOString(), to: toEnd.toISOString() }),
+      adminSalesReport({ from: from.toISOString(), to: toEnd.toISOString() }, includeUnconfirmed),
       adminProductsReport(),
-      adminCustomersReport(),
+      adminCustomersReport(includeUnconfirmed),
     ]);
   } catch {
     failed = true;
@@ -65,6 +68,16 @@ export default async function AdminReportsPage({ searchParams }: Props) {
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-ink-soft">إلى</span>
           <input type="date" name="to" defaultValue={iso(to)} className={input} />
+        </label>
+        <label className="flex items-center gap-2 pb-2 text-sm text-ink-soft">
+          <input
+            type="checkbox"
+            name="unconfirmed"
+            value="1"
+            defaultChecked={includeUnconfirmed}
+            className="size-4"
+          />
+          احسب الطلبات اللي من غير حالة
         </label>
         <button type="submit" className={btnPrimary}>
           اعرض

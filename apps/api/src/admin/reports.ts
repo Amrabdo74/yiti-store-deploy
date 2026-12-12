@@ -22,6 +22,12 @@ export type SalesReport = {
 };
 
 const CONFIRMED = { order_status_id: { gt: 0 } } as const;
+const ANY_STATUS = {} as const;
+
+/** Whether to count the orders the old store left with no status at all. */
+function statusFilter(includeUnconfirmed: boolean) {
+  return includeUnconfirmed ? ANY_STATUS : CONFIRMED;
+}
 
 function money(value: unknown): number {
   const number = Number(value ?? 0);
@@ -29,8 +35,8 @@ function money(value: unknown): number {
 }
 
 /** Orders placed in the range, what they came to, and what sold most in them. */
-export async function salesReport(range: Range): Promise<SalesReport> {
-  const where = { date_added: { gte: range.from, lte: range.to }, ...CONFIRMED };
+export async function salesReport(range: Range, includeUnconfirmed = false): Promise<SalesReport> {
+  const where = { date_added: { gte: range.from, lte: range.to }, ...statusFilter(includeUnconfirmed) };
 
   const [count, sum, top] = await Promise.all([
     db.order.count({ where }),
@@ -104,10 +110,10 @@ export type CustomersReport = {
 };
 
 /** The customers who ordered the most, by what they spent. */
-export async function customersReport(): Promise<CustomersReport> {
+export async function customersReport(includeUnconfirmed = false): Promise<CustomersReport> {
   const grouped = await db.order.groupBy({
     by: ["customer_id"],
-    where: CONFIRMED,
+    where: statusFilter(includeUnconfirmed),
     _count: { _all: true },
     _sum: { total: true },
     orderBy: { _sum: { total: "desc" } },

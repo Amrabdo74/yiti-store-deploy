@@ -510,10 +510,13 @@ export type AdminSalesReport = {
   topProducts: { productId: number; name: string; quantity: number; total: number }[];
 };
 
-export async function adminSalesReport(range: { from?: string; to?: string } = {}) {
+export async function adminSalesReport(
+  range: { from?: string; to?: string } = {},
+  includeUnconfirmed = false,
+) {
   return apiFetch<AdminSalesReport>("/api/admin/reports/sales", {
     token: await adminToken(),
-    query: { from: range.from, to: range.to },
+    query: { from: range.from, to: range.to, unconfirmed: includeUnconfirmed ? 1 : undefined },
   });
 }
 
@@ -530,6 +533,9 @@ export type AdminCustomersReport = {
   rows: { customerId: number; name: string; email: string; orderCount: number; total: number }[];
 };
 
-export async function adminCustomersReport() {
-  return apiFetch<AdminCustomersReport>("/api/admin/reports/customers", { token: await adminToken() });
+export async function adminCustomersReport(includeUnconfirmed = false) {
+  return apiFetch<AdminCustomersReport>("/api/admin/reports/customers", {
+    token: await adminToken(),
+    query: { unconfirmed: includeUnconfirmed ? 1 : undefined },
+  });
 }

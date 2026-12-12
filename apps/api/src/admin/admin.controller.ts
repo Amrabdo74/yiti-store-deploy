@@ -42,6 +42,7 @@ export class AdminController {
     @Headers("authorization") authorization: string | undefined,
     @Query("from") from?: string,
     @Query("to") to?: string,
+    @Query("unconfirmed") unconfirmed?: string,
   ) {
     await this.admin.state(this.token(authorization));
     const end = to ? new Date(to) : new Date();
@@ -49,7 +50,7 @@ export class AdminController {
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
       throw apiError(400, "bad_range", "التاريخ مش مقروء.");
     }
-    return salesReport({ from: start, to: end });
+    return salesReport({ from: start, to: end }, unconfirmed === "1");
   }
 
   @Get("reports/products")
@@ -59,9 +60,12 @@ export class AdminController {
   }
 
   @Get("reports/customers")
-  async customerReport(@Headers("authorization") authorization?: string) {
+  async customerReport(
+    @Headers("authorization") authorization?: string,
+    @Query("unconfirmed") unconfirmed?: string,
+  ) {
     await this.admin.state(this.token(authorization));
-    return customersReport();
+    return customersReport(unconfirmed === "1");
   }
 
   @Get("orders")
