@@ -1255,12 +1255,26 @@ export type AdminGroup = {
   modify: string[];
 };
 
-/** Reads the stored permission JSON the old admin writes: {access:[], modify:[]}. */
+/**
+ * Reads the stored permission JSON the old admin writes: {access:[], modify:[]}.
+ *
+ * Some groups hold the same route more than once (the old admin appended the
+ * list more than once over the years). A route is either granted or it is not,
+ * so repeats carry nothing extra: they are dropped here, which keeps the count
+ * on the groups list equal to the number of rows the tree renders. A repeat is
+ * never a grant that exists only once.
+ */
 function readPermission(raw: string): { access: string[]; modify: string[] } {
   try {
     const parsed = JSON.parse(raw || "{}") as { access?: unknown; modify?: unknown };
-    const list = (value: unknown): string[] =>
-      Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+    const list = (value: unknown): string[] => {
+      if (!Array.isArray(value)) return [];
+      const seen = new Set<string>();
+      for (const entry of value) {
+        if (typeof entry === "string") seen.add(entry);
+      }
+      return [...seen];
+    };
     return { access: list(parsed.access), modify: list(parsed.modify) };
   } catch {
     return { access: [], modify: [] };
@@ -1302,9 +1316,11 @@ export async function saveUserGroupPermission(input: {
   access: string[];
   modify: string[];
 }): Promise<boolean> {
+  // A route repeated in the form is still one grant, so the row is written once.
+  const unique = (routes: string[]): string[] => [...new Set(routes)];
   const result = await db.userGroup.updateMany({
     where: { user_group_id: input.id },
-    data: { permission: JSON.stringify({ access: input.access, modify: input.modify }) },
+    data: { permission: JSON.stringify({ access: unique(input.access), modify: unique(input.modify) }) },
   });
   return result.count === 1;
 }
