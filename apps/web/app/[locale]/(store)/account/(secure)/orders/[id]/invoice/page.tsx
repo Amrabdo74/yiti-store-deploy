@@ -102,10 +102,10 @@ async function Invoice({ orderId }: { orderId: number }) {
         </div>
       </section>
 
-      <table className="mt-6 w-full text-sm">
+      <table className="mt-6 w-full table-fixed text-sm">
         <thead className="border-y border-line bg-canvas text-xs text-ink-soft">
           <tr>
-            <th className="px-3 py-2 text-start font-medium">{t("المنتج")}</th>
+            <th className="w-[58%] px-3 py-2 text-start font-medium">{t("المنتج")}</th>
             <th className="px-3 py-2 text-start font-medium">{t("الكمية")}</th>
             <th className="px-3 py-2 text-start font-medium">{t("السعر")}</th>
             <th className="px-3 py-2 text-start font-medium">{t("الإجمالي")}</th>
@@ -114,13 +114,13 @@ async function Invoice({ orderId }: { orderId: number }) {
         <tbody>
           {order.lines.map((line) => (
             <tr key={line.id} className="border-b border-line/60">
-              <td className="px-3 py-2 text-ink">
-                {line.name}
-                {line.model ? <span className="ms-2 text-xs text-muted">{line.model}</span> : null}
+              <td className="px-3 py-2 align-top text-ink">
+                <span className="block break-words">{line.name}</span>
+                {line.model ? <span className="mt-0.5 block break-words text-xs text-muted">{line.model}</span> : null}
               </td>
-              <td className="px-3 py-2 text-ink-soft">{line.quantity}</td>
-              <td className="px-3 py-2 text-ink-soft"><Price value={line.price} locale={locale} /></td>
-              <td className="px-3 py-2 text-ink"><Price value={line.total} locale={locale} /></td>
+              <td className="px-3 py-2 align-top text-ink-soft">{line.quantity}</td>
+              <td className="px-3 py-2 align-top text-ink-soft"><Price value={line.price} locale={locale} /></td>
+              <td className="px-3 py-2 align-top text-ink"><Price value={line.total} locale={locale} /></td>
             </tr>
           ))}
         </tbody>
