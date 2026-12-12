@@ -414,6 +414,74 @@ export class AdminController {
     return { ok: true };
   }
 
+  /** The layouts a page is built from, with the pages each one covers. */
+  @Get("layouts")
+  async layouts(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listLayouts } = await import("../queries/layouts");
+    return listLayouts();
+  }
+
+  @Post("layouts")
+  async createLayout(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { createLayout } = await import("../queries/layouts");
+    return { id: await createLayout(input.name) };
+  }
+
+  @Post("layouts/:id")
+  async renameLayout(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const layoutId = num(id);
+    if (layoutId === undefined) throw apiError(404, "not_found", "الليّاوت مش موجود.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { renameLayout } = await import("../queries/layouts");
+    await renameLayout(layoutId, input.name);
+    return { ok: true };
+  }
+
+  @Post("layouts/:id/delete")
+  async deleteLayout(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const layoutId = num(id);
+    if (layoutId === undefined) throw apiError(404, "not_found", "الليّاوت مش موجود.");
+    const { deleteLayout } = await import("../queries/layouts");
+    await deleteLayout(layoutId);
+    return { ok: true };
+  }
+
+  @Post("layouts/:id/routes")
+  async addLayoutRoute(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const layoutId = num(id);
+    if (layoutId === undefined) throw apiError(404, "not_found", "الليّاوت مش موجود.");
+    const input = parseWith(
+      z.object({ route: z.string().trim().max(64), storeId: z.number().int().positive().optional() }),
+      body,
+    );
+    const { addLayoutRoute } = await import("../queries/layouts");
+    return { id: await addLayoutRoute(layoutId, input.route, input.storeId ?? 0) };
+  }
+
+  @Post("layout-routes/:id/delete")
+  async deleteLayoutRoute(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const routeId = num(id);
+    if (routeId === undefined) throw apiError(404, "not_found", "الصفحة مش موجودة على الليّاوت.");
+    const { deleteLayoutRoute } = await import("../queries/layouts");
+    await deleteLayoutRoute(routeId);
+    return { ok: true };
+  }
+
   /** The newsletter list, and removing an address from it. */
   @Get("newsletter")
   async newsletter(@Headers("authorization") authorization?: string) {

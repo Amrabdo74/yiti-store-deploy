@@ -1169,3 +1169,43 @@ export async function adminDownloadBytes(id: number): Promise<Response | null> {
     cache: "no-store",
   });
 }
+
+export type AdminLayoutRoute = { id: number; route: string; storeId: number; storeName: string };
+export type AdminLayoutModule = { id: number; code: string; name: string; position: string; sortOrder: number };
+export type AdminLayout = {
+  id: number;
+  name: string;
+  routes: AdminLayoutRoute[];
+  modules: AdminLayoutModule[];
+  productCount: number;
+};
+
+export async function adminLayouts() {
+  return apiFetch<{ rows: AdminLayout[]; stores: { id: number; name: string }[] }>("/api/admin/layouts", {
+    token: await adminToken(),
+  });
+}
+
+export async function adminCreateLayout(name: string) {
+  return apiFetch<{ id: number }>("/api/admin/layouts", { method: "POST", body: { name }, token: await adminToken() });
+}
+
+export async function adminRenameLayout(id: number, name: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/layouts/${id}`, { method: "POST", body: { name }, token: await adminToken() });
+}
+
+export async function adminDeleteLayout(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/layouts/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
+export async function adminAddLayoutRoute(id: number, route: string, storeId: number) {
+  return apiFetch<{ id: number }>(`/api/admin/layouts/${id}/routes`, {
+    method: "POST",
+    body: { route, storeId },
+    token: await adminToken(),
+  });
+}
+
+export async function adminDeleteLayoutRoute(routeId: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/layout-routes/${routeId}/delete`, { method: "POST", token: await adminToken() });
+}

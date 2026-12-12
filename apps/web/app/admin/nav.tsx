@@ -31,6 +31,7 @@ const ITEMS: Item[] = [
   { href: "/admin/banners", label: "البانرات", icon: "settings" },
   { href: "/admin/seo-urls", label: "روابط SEO", icon: "settings" },
   { href: "/admin/downloads", label: "ملفات التحميل", icon: "settings" },
+  { href: "/admin/layouts", label: "الليّاوتس", icon: "settings" },
   { href: "/admin/reviews", label: "التقييمات", icon: "reviews" },
   { href: "/admin/returns", label: "المرتجعات", icon: "returns" },
   { href: "/admin/order-statuses", label: "حالات الطلب", icon: "orders" },
