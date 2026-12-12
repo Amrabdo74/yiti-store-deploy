@@ -31,10 +31,12 @@ import {
   listCategories,
   listReturnStatuses,
   listReturns,
+  getReview,
   listReviews,
   returnStatusExists,
   setReturnStatus,
   setReviewStatus,
+  updateReview as updateReviewRow,
   listStatuses,
   orderExists,
   statusExists,
@@ -59,6 +61,13 @@ const productSchema = z.object({
   quantity: z.number().int().min(0).max(1000000),
   status: z.boolean().default(true),
   categoryIds: z.array(z.number().int().positive()).max(20).default([]),
+});
+
+const reviewSchema = z.object({
+  author: z.string().trim().min(1).max(64),
+  text: z.string().trim().min(1).max(3000),
+  rating: z.number().int().min(1).max(5),
+  status: z.boolean().default(false),
 });
 
 const changeStatusSchema = z.object({
@@ -370,6 +379,27 @@ export class AdminService {
       throw apiError(404, "not_found", "التقييم مش موجود.");
     }
     return { ok: true, reviewId, approved };
+  }
+
+  /** One review, for its editor. */
+  async review(token: string | undefined, reviewId: number) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    const review = await getReview(reviewId, language.id);
+    if (!review) throw apiError(404, "not_found", "التقييم مش موجود.");
+    return review;
+  }
+
+  /** The review editor's save: the same four fields the old admin edits. */
+  async updateReview(token: string | undefined, reviewId: number, body: unknown) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "تعديل التقييمات متوقف في البيئة دي.");
+    }
+    const input = parseWith(reviewSchema, body);
+    const updated = await updateReviewRow({ reviewId, ...input });
+    if (!updated) throw apiError(404, "not_found", "التقييم مش موجود.");
+    return { ok: true, reviewId };
   }
 
   async deleteReview(token: string | undefined, reviewId: number) {

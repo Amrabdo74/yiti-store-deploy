@@ -147,6 +147,9 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
                     </StatusPill>
 
                     <span className="ms-auto flex items-center gap-1.5">
+                      <Link href={`/admin/reviews/${row.id}`} className={btnSmallQuiet}>
+                        تحرير
+                      </Link>
                       {!row.status ? (
                         <form action={approve}>
                           <input type="hidden" name="reviewId" value={row.id} />

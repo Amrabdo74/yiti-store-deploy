@@ -578,6 +578,59 @@ export async function setReviewStatus(reviewId: number, approved: boolean): Prom
   return result.count === 1;
 }
 
+/** One review as its editor loads it. */
+export async function getReview(reviewId: number, languageId: number): Promise<AdminReviewRow | null> {
+  const row = await db.review.findUnique({
+    where: { review_id: reviewId },
+    select: {
+      review_id: true,
+      product_id: true,
+      author: true,
+      text: true,
+      rating: true,
+      status: true,
+      date_added: true,
+      product: {
+        select: {
+          productDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
+        },
+      },
+    },
+  });
+  if (!row) return null;
+  return {
+    id: row.review_id,
+    productId: row.product_id,
+    productName: row.product.productDescriptions[0]?.name ?? "",
+    author: decodeEntities(row.author),
+    text: decodeEntities(row.text),
+    rating: row.rating,
+    status: row.status,
+    dateAdded: row.date_added.toISOString(),
+  };
+}
+
+/** Writes the fields the review editor owns: who wrote it, the words, the stars, shown or not. */
+export async function updateReview(input: {
+  reviewId: number;
+  author: string;
+  text: string;
+  rating: number;
+  status: boolean;
+}): Promise<boolean> {
+  const result = await db.review.updateMany({
+    where: { review_id: input.reviewId },
+    data: {
+      author: input.author,
+      text: input.text,
+      rating: input.rating,
+      status: input.status,
+      date_modified: new Date(),
+    },
+  });
+  return result.count === 1;
+}
+
 /** Deletes one review. */
 export async function deleteReview(reviewId: number): Promise<boolean> {
   const result = await db.review.deleteMany({ where: { review_id: reviewId } });

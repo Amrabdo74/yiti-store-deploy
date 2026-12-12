@@ -208,6 +208,24 @@ export class AdminController {
     return this.admin.reviews(this.token(authorization), query.pending === "1");
   }
 
+  @Get("reviews/:id")
+  review(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    const reviewId = num(id);
+    if (reviewId === undefined) throw apiError(404, "not_found", "التقييم مش موجود.");
+    return this.admin.review(this.token(authorization), reviewId);
+  }
+
+  @Post("reviews/:id/update")
+  updateReview(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const reviewId = num(id);
+    if (reviewId === undefined) throw apiError(404, "not_found", "التقييم مش موجود.");
+    return this.admin.updateReview(this.token(authorization), reviewId, body);
+  }
+
   @Post("reviews/:id/approve")
   approveReview(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
     const reviewId = num(id);
