@@ -94,7 +94,7 @@ async function Rows({ decide }: { decide: (formData: FormData) => Promise<void> 
         <tbody>
           {rows.map((row) => (
             <tr key={`${row.customerId}-${row.type}`}>
-              <td className={td}>
+              <td className={td} data-label="العميل">
                 <p className="font-medium text-ink">{row.name || "—"}</p>
                 <p className="text-xs text-muted" dir="ltr">
                   {row.email}
@@ -105,13 +105,13 @@ async function Rows({ decide }: { decide: (formData: FormData) => Promise<void> 
                   </p>
                 ) : null}
               </td>
-              <td className={`${td} text-ink-soft`}>{row.group || "—"}</td>
-              <td className={`${td} text-ink-soft`}>{TYPE_LABELS[row.type] ?? row.type}</td>
-              <td className={`${td} whitespace-nowrap text-ink-soft`}>{dateLabel(row.at)}</td>
-              <td className={td}>
+              <td className={`${td} text-ink-soft`} data-label="المجموعة">{row.group || "—"}</td>
+              <td className={`${td} text-ink-soft`} data-label="نوع الطلب">{TYPE_LABELS[row.type] ?? row.type}</td>
+              <td className={`${td} whitespace-nowrap text-ink-soft`} data-label="التاريخ">{dateLabel(row.at)}</td>
+              <td className={td} data-label="الحساب">
                 <StatusPill tone={row.status ? "ok" : "warn"}>{row.status ? "مفتوح" : "مقفول"}</StatusPill>
               </td>
-              <td className={td}>
+              <td className={td} data-label="قرار">
                 <div className="flex items-center gap-2">
                   <form action={decide}>
                     <input type="hidden" name="customerId" value={row.customerId} />

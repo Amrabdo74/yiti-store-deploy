@@ -145,17 +145,17 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
               <tbody className="divide-y divide-line">
                 {rows.map((row) => (
                   <tr key={row.id} className={trHover}>
-                    <td className={`${td} font-medium text-brand-700`}>{row.id}</td>
-                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr">{when(row.dateAdded)}</td>
-                    <td className={td}>
+                    <td className={`${td} font-medium text-brand-700`} data-label="الطلب">{row.id}</td>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="التاريخ">{when(row.dateAdded)}</td>
+                    <td className={td} data-label="العميل">
                       <span className="block text-ink">{row.customer || "—"}</span>
                       <span className="block text-xs text-muted">{row.email}</span>
                     </td>
-                    <td className={`${td} whitespace-nowrap font-medium text-ink`}>
+                    <td className={`${td} whitespace-nowrap font-medium text-ink`} data-label="الإجمالي">
                       {money(row.total, row.currencyCode)}
                     </td>
-                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`}>{row.paymentMethod || "—"}</td>
-                    <td className={td}>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} data-label="الدفع">{row.paymentMethod || "—"}</td>
+                    <td className={td} data-label="الحالة">
                       <StatusPill tone={orderTone(row.statusId, row.statusName)}>{statusName(row)}</StatusPill>
                     </td>
                     <td className={td}>

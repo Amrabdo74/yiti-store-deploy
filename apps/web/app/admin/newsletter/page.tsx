@@ -85,12 +85,12 @@ async function Rows({ remove }: { remove: (formData: FormData) => Promise<void> 
         <tbody>
           {rows.map((row) => (
             <tr key={row.id}>
-              <td className={`${td} text-muted`}>{row.id}</td>
-              <td className={`${td} font-medium text-ink`} dir="ltr">
+              <td className={`${td} text-muted`} data-label="#">{row.id}</td>
+              <td className={`${td} font-medium text-ink`} dir="ltr" data-label="البريد">
                 {row.email || "—"}
               </td>
-              <td className={`${td} text-ink-soft`}>{row.name || "—"}</td>
-              <td className={`${td} text-xs text-muted`} dir="ltr">
+              <td className={`${td} text-ink-soft`} data-label="الاسم">{row.name || "—"}</td>
+              <td className={`${td} text-xs text-muted`} dir="ltr" data-label="IP">
                 {row.ip || "—"}
               </td>
               <td className={td}>

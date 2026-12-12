@@ -178,17 +178,17 @@ async function Users() {
         <tbody>
           {rows.map((user) => (
             <tr key={user.id} className={trHover}>
-              <td className={td}>
+              <td className={td} data-label="المستخدم">
                 <p className="font-medium text-ink">{user.name || user.username}</p>
                 <p className="text-xs text-muted" dir="ltr">
                   {user.username}
                 </p>
               </td>
-              <td className={`${td} text-ink-soft`} dir="ltr">
+              <td className={`${td} text-ink-soft`} dir="ltr" data-label="البريد">
                 {user.email}
               </td>
-              <td className={`${td} text-ink-soft`}>{user.group}</td>
-              <td className={td}>
+              <td className={`${td} text-ink-soft`} data-label="المجموعة">{user.group}</td>
+              <td className={td} data-label="الحالة">
                 <form action={toggleUser} className="flex items-center gap-2">
                   <input type="hidden" name="id" value={user.id} />
                   <input type="hidden" name="status" value={user.status ? "0" : "1"} />
@@ -198,7 +198,7 @@ async function Users() {
                   </button>
                 </form>
               </td>
-              <td className={td}>
+              <td className={td} data-label="كلمة مرور جديدة">
                 <form action={changePassword} className="flex items-center gap-2">
                   <input type="hidden" name="id" value={user.id} />
                   <input name="password" type="password" minLength={8} placeholder="٨ حروف على الأقل" className={`${input} w-40`} dir="ltr" />

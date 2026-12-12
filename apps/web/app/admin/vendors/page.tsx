@@ -95,16 +95,16 @@ export default async function AdminVendorsPage({ searchParams }: Props) {
             <tbody>
               {rows.map((row) => (
                 <tr key={row.storeId} className={trHover}>
-                  <td className={td}>
+                  <td className={td} data-label="المتجر">
                     <Link href={`/admin/vendors/${row.storeId}`} className="font-medium text-brand-800 hover:underline">
                       {row.storeName || `متجر #${row.storeId}`}
                     </Link>
                     <span className="block text-xs text-muted" dir="ltr">{row.email}</span>
                   </td>
-                  <td className={td}>{row.owner || "—"}</td>
-                  <td className={td}>{row.products.toLocaleString("en-OM")}</td>
-                  <td className={td}>{row.orders.toLocaleString("en-OM")}</td>
-                  <td className={td}>
+                  <td className={td} data-label="البائع">{row.owner || "—"}</td>
+                  <td className={td} data-label="المنتجات">{row.products.toLocaleString("en-OM")}</td>
+                  <td className={td} data-label="الأوردرات">{row.orders.toLocaleString("en-OM")}</td>
+                  <td className={td} data-label="الحالة">
                     {row.removed ? (
                       <StatusPill tone="danger">متشال</StatusPill>
                     ) : row.published ? (
@@ -113,7 +113,7 @@ export default async function AdminVendorsPage({ searchParams }: Props) {
                       <StatusPill tone="warn">مستني موافقة</StatusPill>
                     )}
                   </td>
-                  <td className={td}>{when(row.createdAt)}</td>
+                  <td className={td} data-label="اتفتح">{when(row.createdAt)}</td>
                 </tr>
               ))}
             </tbody>

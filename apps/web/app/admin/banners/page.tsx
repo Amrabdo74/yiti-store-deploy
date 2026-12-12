@@ -204,18 +204,18 @@ async function Rows(actions: Actions) {
                 ) : (
                   banner.images.map((image) => (
                     <tr key={image.id}>
-                      <td className={td}>
+                      <td className={td} data-label="الصورة">
                         <span className="block w-24 truncate text-xs text-ink-soft" dir="ltr" title={image.image}>
                           {image.image || "—"}
                         </span>
                       </td>
-                      <td className={`${td} text-ink`}>{image.title || "—"}</td>
-                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">
+                      <td className={`${td} text-ink`} data-label="العنوان">{image.title || "—"}</td>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr" data-label="الرابط">
                         {image.link || "—"}
                       </td>
-                      <td className={`${td} text-ink-soft`}>{image.sortOrder}</td>
-                      <td className={`${td} text-xs text-muted`}>{image.languageCode || "—"}</td>
-                      <td className={td}>
+                      <td className={`${td} text-ink-soft`} data-label="الترتيب">{image.sortOrder}</td>
+                      <td className={`${td} text-xs text-muted`} data-label="اللغة">{image.languageCode || "—"}</td>
+                      <td className={td} data-label="تعديل">
                         <form action={actions.updateSlide} className="flex flex-wrap items-center gap-2">
                           <input type="hidden" name="id" value={image.id} />
                           <input name="title" defaultValue={image.title} maxLength={64} placeholder="العنوان" className={`${input} w-32`} />

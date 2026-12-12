@@ -187,15 +187,15 @@ function UnitTable({
             ) : (
               rows.map((row) => (
                 <tr key={row.id}>
-                  <td className={`${td} font-medium text-ink`}>{row.title || "—"}</td>
-                  <td className={`${td} text-ink-soft`} dir="ltr">
+                  <td className={`${td} font-medium text-ink`} data-label="الوحدة">{row.title || "—"}</td>
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="الرمز">
                     {row.unit}
                   </td>
-                  <td className={`${td} text-ink-soft`} dir="ltr">
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="القيمة">
                     {row.value}
                   </td>
-                  <td className={`${td} text-ink-soft`}>{row.productCount}</td>
-                  <td className={td}>
+                  <td className={`${td} text-ink-soft`} data-label="منتجات">{row.productCount}</td>
+                  <td className={td} data-label="تعديل">
                     <form action={actions.updateUnit} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="kind" value={kind} />
                       <input type="hidden" name="id" value={row.id} />
@@ -270,17 +270,17 @@ async function Body(actions: Actions) {
             <tbody>
               {data.statuses.map((status) => (
                 <tr key={status.id}>
-                  <td className={`${td} text-muted`}>{status.id}</td>
-                  <td className={`${td} font-medium text-ink`}>{status.name || "—"}</td>
-                  <td className={`${td} text-xs text-ink-soft`}>
+                  <td className={`${td} text-muted`} data-label="#">{status.id}</td>
+                  <td className={`${td} font-medium text-ink`} data-label="الحالة">{status.name || "—"}</td>
+                  <td className={`${td} text-xs text-ink-soft`} data-label="الأسماء باللغات">
                     {status.names.map((entry) => (
                       <span key={entry.languageCode} className="me-2 whitespace-nowrap">
                         {entry.languageCode}: {entry.name}
                       </span>
                     ))}
                   </td>
-                  <td className={`${td} text-ink-soft`}>{status.productCount}</td>
-                  <td className={td}>
+                  <td className={`${td} text-ink-soft`} data-label="منتجات">{status.productCount}</td>
+                  <td className={td} data-label="تعديل">
                     <form action={actions.renameStatus} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={status.id} />
                       <input name="name" defaultValue={status.name} maxLength={32} className={`${input} w-40`} />

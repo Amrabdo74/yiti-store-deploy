@@ -117,14 +117,14 @@ async function Body(actions: Actions) {
             <tbody>
               {languages.map((language) => (
                 <tr key={language.id}>
-                  <td className={`${td} font-medium text-ink`}>
+                  <td className={`${td} font-medium text-ink`} data-label="اللغة">
                     {language.name}
                     {language.isDefault ? <span className="ms-2 text-xs text-muted">(الافتراضية)</span> : null}
                   </td>
-                  <td className={`${td} text-ink-soft`} dir="ltr">
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="الكود">
                     {language.code}
                   </td>
-                  <td className={td}>
+                  <td className={td} data-label="الحالة">
                     <StatusPill tone={language.status ? "ok" : "neutral"}>{language.status ? "مفتوحة" : "مقفولة"}</StatusPill>
                   </td>
                   <td className={td}>
@@ -163,17 +163,17 @@ async function Body(actions: Actions) {
             <tbody>
               {currencies.map((currency) => (
                 <tr key={currency.id}>
-                  <td className={`${td} font-medium text-ink`}>
+                  <td className={`${td} font-medium text-ink`} data-label="العملة">
                     {currency.title}
                     {currency.isStore ? <span className="ms-2 text-xs text-muted">(عملة المتجر)</span> : null}
                   </td>
-                  <td className={`${td} text-ink-soft`} dir="ltr">
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="الكود">
                     {currency.code}
                   </td>
-                  <td className={`${td} text-ink-soft`} dir="ltr">
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="القيمة">
                     {currency.value}
                   </td>
-                  <td className={td}>
+                  <td className={td} data-label="الحالة">
                     <StatusPill tone={currency.status ? "ok" : "neutral"}>{currency.status ? "مفتوحة" : "مقفولة"}</StatusPill>
                   </td>
                   <td className={td}>
@@ -214,12 +214,12 @@ async function Body(actions: Actions) {
             <tbody>
               {countries.map((country) => (
                 <tr key={country.id}>
-                  <td className={`${td} font-medium text-ink`}>{country.name}</td>
-                  <td className={`${td} text-ink-soft`} dir="ltr">
+                  <td className={`${td} font-medium text-ink`} data-label="الدولة">{country.name}</td>
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="الكود">
                     {country.isoCode}
                   </td>
-                  <td className={`${td} text-ink-soft`}>{country.zoneCount}</td>
-                  <td className={td}>
+                  <td className={`${td} text-ink-soft`} data-label="مناطق">{country.zoneCount}</td>
+                  <td className={td} data-label="الحالة">
                     <StatusPill tone={country.status ? "ok" : "neutral"}>{country.status ? "مفتوحة" : "مقفولة"}</StatusPill>
                   </td>
                   <td className={td}>

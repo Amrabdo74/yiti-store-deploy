@@ -201,9 +201,9 @@ async function Groups(actions: Actions) {
                 ) : (
                   group.attributes.map((attribute) => (
                     <tr key={attribute.id}>
-                      <td className={`${td} font-medium text-ink`}>{attribute.name || "—"}</td>
-                      <td className={`${td} text-ink-soft`}>{attribute.productCount}</td>
-                      <td className={td}>
+                      <td className={`${td} font-medium text-ink`} data-label="الخصائصة">{attribute.name || "—"}</td>
+                      <td className={`${td} text-ink-soft`} data-label="منتجات">{attribute.productCount}</td>
+                      <td className={td} data-label="تعديل">
                         <form action={actions.renameAttribute} className="flex items-center gap-2">
                           <input type="hidden" name="id" value={attribute.id} />
                           <input name="name" defaultValue={attribute.name} maxLength={64} className={`${input} w-40`} />

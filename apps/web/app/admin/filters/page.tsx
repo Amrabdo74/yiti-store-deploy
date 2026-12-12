@@ -200,9 +200,9 @@ async function Groups(actions: Actions) {
                 ) : (
                   group.filters.map((filter) => (
                     <tr key={filter.id}>
-                      <td className={`${td} font-medium text-ink`}>{filter.name || "—"}</td>
-                      <td className={`${td} text-ink-soft`}>{filter.productCount}</td>
-                      <td className={td}>
+                      <td className={`${td} font-medium text-ink`} data-label="القيمة">{filter.name || "—"}</td>
+                      <td className={`${td} text-ink-soft`} data-label="منتجات">{filter.productCount}</td>
+                      <td className={td} data-label="تعديل">
                         <form action={actions.renameFilter} className="flex items-center gap-2">
                           <input type="hidden" name="id" value={filter.id} />
                           <input name="name" defaultValue={filter.name} maxLength={64} className={`${input} w-40`} />

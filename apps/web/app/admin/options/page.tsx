@@ -224,8 +224,8 @@ async function Rows(actions: Actions) {
                 ) : (
                   option.values.map((value) => (
                     <tr key={value.id}>
-                      <td className={`${td} font-medium text-ink`}>{value.name || "—"}</td>
-                      <td className={td}>
+                      <td className={`${td} font-medium text-ink`} data-label="القيمة">{value.name || "—"}</td>
+                      <td className={td} data-label="تعديل">
                         <form action={actions.renameValue} className="flex items-center gap-2">
                           <input type="hidden" name="id" value={value.id} />
                           <input name="name" defaultValue={value.name} maxLength={128} className={`${input} w-40`} />

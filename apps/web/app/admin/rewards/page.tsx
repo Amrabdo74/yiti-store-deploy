@@ -120,15 +120,15 @@ async function Rows() {
         <tbody>
           {rows.map((row) => (
             <tr key={row.customerId}>
-              <td className={td}>
+              <td className={td} data-label="العميل">
                 <p className="font-medium text-ink">{row.name || "—"}</p>
                 <p className="text-xs text-muted">#{row.customerId}</p>
               </td>
-              <td className={`${td} text-ink-soft`} dir="ltr">
+              <td className={`${td} text-ink-soft`} dir="ltr" data-label="البريد">
                 {row.email}
               </td>
-              <td className={`${td} font-medium ${row.points < 0 ? "text-accent-600" : "text-ink"}`}>{row.points}</td>
-              <td className={`${td} text-ink-soft`}>{dateLabel(row.lastAt)}</td>
+              <td className={`${td} font-medium ${row.points < 0 ? "text-accent-600" : "text-ink"}`} data-label="الرصيد">{row.points}</td>
+              <td className={`${td} text-ink-soft`} data-label="آخر حركة">{dateLabel(row.lastAt)}</td>
             </tr>
           ))}
         </tbody>

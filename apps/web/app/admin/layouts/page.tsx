@@ -246,16 +246,16 @@ async function Rows({
                     <tbody>
                       {layout.modules.map((module) => (
                         <tr key={module.id}>
-                          <td className={td}>
+                          <td className={td} data-label="الموديول">
                             <span className="text-ink">{module.name}</span>
                             <span className="ms-1 text-muted" dir="ltr">
                               ({module.code})
                             </span>
                           </td>
-                          <td className={`${td} text-ink-soft`} dir="ltr">
+                          <td className={`${td} text-ink-soft`} dir="ltr" data-label="المكان">
                             {module.position}
                           </td>
-                          <td className={`${td} text-ink-soft`}>{module.sortOrder}</td>
+                          <td className={`${td} text-ink-soft`} data-label="الترتيب">{module.sortOrder}</td>
                         </tr>
                       ))}
                     </tbody>

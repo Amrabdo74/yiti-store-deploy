@@ -232,14 +232,14 @@ async function Body(actions: Actions) {
               ) : (
                 rates.map((rate) => (
                   <tr key={rate.id}>
-                    <td className={`${td} font-medium text-ink`}>{rate.name}</td>
-                    <td className={`${td} text-ink-soft`} dir="ltr">
+                    <td className={`${td} font-medium text-ink`} data-label="النسبة">{rate.name}</td>
+                    <td className={`${td} text-ink-soft`} dir="ltr" data-label="القيمة">
                       {rate.type === "P" ? `${rate.rate}%` : rate.rate}
                     </td>
-                    <td className={`${td} text-ink-soft`}>{rate.type === "P" ? "نسبة" : "مبلغ ثابت"}</td>
-                    <td className={`${td} text-ink-soft`}>{rate.geoZone || "كل المناطق"}</td>
-                    <td className={`${td} text-ink-soft`}>{rate.usedByClasses}</td>
-                    <td className={td}>
+                    <td className={`${td} text-ink-soft`} data-label="النوع">{rate.type === "P" ? "نسبة" : "مبلغ ثابت"}</td>
+                    <td className={`${td} text-ink-soft`} data-label="المنطقة">{rate.geoZone || "كل المناطق"}</td>
+                    <td className={`${td} text-ink-soft`} data-label="فئات بتستخدمها">{rate.usedByClasses}</td>
+                    <td className={td} data-label="تعديل">
                       <form action={actions.updateRate} className="flex flex-wrap items-center gap-2">
                         <input type="hidden" name="id" value={rate.id} />
                         <input name="name" defaultValue={rate.name} maxLength={32} className={`${input} w-32`} />
@@ -347,11 +347,11 @@ async function Body(actions: Actions) {
                   ) : (
                     taxClass.rules.map((rule) => (
                       <tr key={rule.id}>
-                        <td className={`${td} font-medium text-ink`}>{rule.rateName}</td>
-                        <td className={`${td} text-ink-soft`} dir="ltr">
+                        <td className={`${td} font-medium text-ink`} data-label="النسبة">{rule.rateName}</td>
+                        <td className={`${td} text-ink-soft`} dir="ltr" data-label="القيمة">
                           {rule.rate}
                         </td>
-                        <td className={`${td} text-ink-soft`}>{BASED_LABELS[rule.based] ?? rule.based}</td>
+                        <td className={`${td} text-ink-soft`} data-label="الأساس">{BASED_LABELS[rule.based] ?? rule.based}</td>
                         <td className={td}>
                           <form action={actions.deleteRule}>
                             <input type="hidden" name="id" value={rule.id} />

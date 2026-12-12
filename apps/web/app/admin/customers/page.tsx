@@ -122,7 +122,7 @@ export default async function AdminCustomersPage({ searchParams }: Props) {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} className={`border-b border-line last:border-b-0 ${trHover}`}>
-                    <td className={td}>
+                    <td className={td} data-label="العميل">
                       <span className="flex min-w-0 items-baseline gap-1.5">
                         <Link
                           href={`/admin/customers/${row.id}`}
@@ -134,18 +134,18 @@ export default async function AdminCustomersPage({ searchParams }: Props) {
                         <span className="shrink-0 text-xs text-muted" dir="ltr">#{row.id}</span>
                       </span>
                     </td>
-                    <td className={`${td} whitespace-nowrap text-ink-soft`} dir="ltr">
+                    <td className={`${td} whitespace-nowrap text-ink-soft`} dir="ltr" data-label="الهاتف">
                       {row.telephone || "—"}
                     </td>
-                    <td className={`${td} max-w-[220px] truncate text-ink-soft`} dir="ltr">
+                    <td className={`${td} max-w-[220px] truncate text-ink-soft`} dir="ltr" data-label="البريد">
                       {row.email || "—"}
                     </td>
-                    <td className={`${td} whitespace-nowrap`}>{row.orders}</td>
-                    <td className={`${td} whitespace-nowrap`}>{money(row.spent)}</td>
-                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr">
+                    <td className={`${td} whitespace-nowrap`} data-label="الطلبات">{row.orders}</td>
+                    <td className={`${td} whitespace-nowrap`} data-label="إجمالي المشتريات">{money(row.spent)}</td>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="سُجّل في">
                       {when(row.dateAdded)}
                     </td>
-                    <td className={td}>
+                    <td className={td} data-label="الحساب">
                       <StatusPill tone={row.status ? "ok" : "neutral"}>
                         {row.status ? "مفعّل" : "موقوف"}
                       </StatusPill>

@@ -75,8 +75,8 @@ async function Messages() {
         <tbody>
           {rows.map((message) => (
             <tr key={message.id} className={trHover}>
-              <td className={`${td} whitespace-nowrap text-ink-soft`}>{dateLabel(message.createdAt)}</td>
-              <td className={td}>
+              <td className={`${td} whitespace-nowrap text-ink-soft`} data-label="التاريخ">{dateLabel(message.createdAt)}</td>
+              <td className={td} data-label="المرسل">
                 <p className="font-medium text-ink">{message.name}</p>
                 <a href={`mailto:${message.email}`} className="text-xs text-brand-700 hover:underline" dir="ltr">
                   {message.email}
@@ -87,7 +87,7 @@ async function Messages() {
                   </p>
                 ) : null}
               </td>
-              <td className={`${td} max-w-md whitespace-pre-wrap text-ink-soft`}>{message.message}</td>
+              <td className={`${td} max-w-md whitespace-pre-wrap text-ink-soft`} data-label="الرسالة">{message.message}</td>
               <td className={td}>
                 <form action={deleteMessage}>
                   <input type="hidden" name="id" value={message.id} />

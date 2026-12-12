@@ -144,15 +144,15 @@ async function Rows({
         <tbody>
           {rows.map((group) => (
             <tr key={group.id}>
-              <td className={`${td} font-medium text-ink`}>{group.name || "—"}</td>
-              <td className={`${td} text-ink-soft`}>{group.description || "—"}</td>
-              <td className={`${td} text-ink-soft`}>{group.customerCount}</td>
-              <td className={td}>
+              <td className={`${td} font-medium text-ink`} data-label="المجموعة">{group.name || "—"}</td>
+              <td className={`${td} text-ink-soft`} data-label="الوصف">{group.description || "—"}</td>
+              <td className={`${td} text-ink-soft`} data-label="العملاء">{group.customerCount}</td>
+              <td className={td} data-label="الموافقة">
                 <StatusPill tone={group.approval ? "warn" : "neutral"}>
                   {group.approval ? "تحتاج موافقة" : "بدون موافقة"}
                 </StatusPill>
               </td>
-              <td className={td}>
+              <td className={td} data-label="تعديل">
                 <form action={update} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="id" value={group.id} />
                   <input name="name" defaultValue={group.name} maxLength={32} className={`${input} w-36`} />

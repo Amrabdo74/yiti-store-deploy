@@ -150,14 +150,14 @@ async function Rows({
         <tbody>
           {rows.map((row) => (
             <tr key={row.id}>
-              <td className={`${td} font-medium text-ink`} dir="ltr">
+              <td className={`${td} font-medium text-ink`} dir="ltr" data-label="الكلمة">
                 {row.keyword}
               </td>
-              <td className={`${td} text-xs text-ink-soft`} dir="ltr">
+              <td className={`${td} text-xs text-ink-soft`} dir="ltr" data-label="الصفحة">
                 {row.query}
               </td>
-              <td className={`${td} text-xs text-muted`}>{row.languageCode || row.id}</td>
-              <td className={td}>
+              <td className={`${td} text-xs text-muted`} data-label="اللغة">{row.languageCode || row.id}</td>
+              <td className={td} data-label="تعديل">
                 <form action={update} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="id" value={row.id} />
                   <input name="keyword" defaultValue={row.keyword} maxLength={255} className={`${input} w-48`} dir="ltr" />

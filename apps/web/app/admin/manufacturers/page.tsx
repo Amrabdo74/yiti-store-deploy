@@ -158,12 +158,12 @@ async function Rows({
         <tbody>
           {rows.map((row) => (
             <tr key={row.id} className={trHover}>
-              <td className={td}>
+              <td className={td} data-label="الماركة">
                 <p className="font-medium text-ink">{row.name || "—"}</p>
                 <p className="text-xs text-muted">#{row.id}</p>
               </td>
-              <td className={`${td} text-ink-soft`}>{row.productCount}</td>
-              <td className={td}>
+              <td className={`${td} text-ink-soft`} data-label="المنتجات">{row.productCount}</td>
+              <td className={td} data-label="تعديل">
                 <form action={rename} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="id" value={row.id} />
                   <input name="name" defaultValue={row.name} maxLength={64} className={`${input} w-48`} />

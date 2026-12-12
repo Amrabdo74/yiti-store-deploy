@@ -93,14 +93,14 @@ async function Rows({ save }: { save: (formData: FormData) => Promise<void> }) {
         <tbody>
           {data.rows.map((row) => (
             <tr key={row.code}>
-              <td className={td}>
+              <td className={td} data-label="الطريقة">
                 <p className="font-medium text-ink">{row.name}</p>
                 <p className="text-xs text-muted" dir="ltr">
                   {row.code}
                 </p>
                 {row.editable ? null : <StatusPill tone="warn">مش متسجل للمتجر</StatusPill>}
               </td>
-              <td className={td}>
+              <td className={td} data-label="المجموعات المسموح لها">
                 <form action={save} className="flex flex-wrap items-center justify-center gap-3">
                   <input type="hidden" name="code" value={row.code} />
                   {data.groups.map((group) => (

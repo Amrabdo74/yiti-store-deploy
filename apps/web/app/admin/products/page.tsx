@@ -111,17 +111,17 @@ export default async function AdminProductsPage({ searchParams }: Props) {
               <tbody className="divide-y divide-line">
                 {rows.map((row) => (
                   <tr key={row.id} className={trHover}>
-                    <td className={td}>
+                    <td className={td} data-label="المنتج">
                       <Link href={`/admin/products/${row.id}`} className="block max-w-[420px] truncate font-medium text-brand-700 hover:underline">
                         {row.name || "—"}
                       </Link>
                     </td>
-                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr">
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="الكود">
                       {row.model || "—"}
                     </td>
-                    <td className={`${td} whitespace-nowrap font-medium text-ink`}>{row.price.toFixed(3)} ر.ع.</td>
-                    <td className={`${td} text-ink-soft`}>{row.quantity}</td>
-                    <td className={td}>
+                    <td className={`${td} whitespace-nowrap font-medium text-ink`} data-label="السعر">{row.price.toFixed(3)} ر.ع.</td>
+                    <td className={`${td} text-ink-soft`} data-label="المخزون">{row.quantity}</td>
+                    <td className={td} data-label="الحالة">
                       <StatusPill tone={flagTone(row.status)}>{row.status ? "مفعّل" : "موقوف"}</StatusPill>
                     </td>
                     <td className={td}>

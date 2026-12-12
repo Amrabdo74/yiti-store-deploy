@@ -119,9 +119,9 @@ export default async function AdminReportsPage({ searchParams }: Props) {
                 ) : (
                   sales.topProducts.map((row) => (
                     <tr key={`${row.productId}-${row.name}`} className={trHover}>
-                      <td className={td}>{row.name}</td>
-                      <td className={td}>{row.quantity}</td>
-                      <td className={td}>{money(row.total)}</td>
+                      <td className={td} data-label="المنتج">{row.name}</td>
+                      <td className={td} data-label="الكمية">{row.quantity}</td>
+                      <td className={td} data-label="الإجمالي">{money(row.total)}</td>
                     </tr>
                   ))
                 )}
@@ -146,8 +146,8 @@ export default async function AdminReportsPage({ searchParams }: Props) {
                 <tbody>
                   {products.topViewed.map((row) => (
                     <tr key={row.productId} className={trHover}>
-                      <td className={td}>{row.name}</td>
-                      <td className={td}>{row.viewed}</td>
+                      <td className={td} data-label="المنتج">{row.name}</td>
+                      <td className={td} data-label="المشاهدات">{row.viewed}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -169,9 +169,9 @@ export default async function AdminReportsPage({ searchParams }: Props) {
                 <tbody>
                   {products.topSold.map((row) => (
                     <tr key={`${row.productId}-${row.name}`} className={trHover}>
-                      <td className={td}>{row.name}</td>
-                      <td className={td}>{row.quantity}</td>
-                      <td className={td}>{money(row.total)}</td>
+                      <td className={td} data-label="المنتج">{row.name}</td>
+                      <td className={td} data-label="الكمية">{row.quantity}</td>
+                      <td className={td} data-label="الإجمالي">{money(row.total)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -204,10 +204,10 @@ export default async function AdminReportsPage({ searchParams }: Props) {
                 ) : (
                   customers.rows.map((row) => (
                     <tr key={row.customerId} className={trHover}>
-                      <td className={td}>{row.name}</td>
-                      <td className={td}>{row.email}</td>
-                      <td className={td}>{row.orderCount}</td>
-                      <td className={td}>{money(row.total)}</td>
+                      <td className={td} data-label="العميل">{row.name}</td>
+                      <td className={td} data-label="البريد">{row.email}</td>
+                      <td className={td} data-label="الطلبات">{row.orderCount}</td>
+                      <td className={td} data-label="الإجمالي">{money(row.total)}</td>
                     </tr>
                   ))
                 )}
