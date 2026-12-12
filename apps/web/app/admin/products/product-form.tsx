@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { btnPrimary, btnSecondary, fieldLabel, input } from "../ui";
+import { RichTextEditor } from "./rich-text";
 
 export type ProductFormDefaults = {
   name: string;
@@ -67,10 +68,7 @@ export function ProductForm({
           <span className={fieldLabel}>اسم المنتج</span>
           <input name="name" required defaultValue={defaults.name} maxLength={255} className={`mt-1 ${input}`} />
         </label>
-        <label className="block text-sm sm:col-span-2">
-          <span className={fieldLabel}>الوصف</span>
-          <textarea name="description" rows={5} defaultValue={defaults.description} className={`mt-1 ${input}`} />
-        </label>
+        <RichTextEditor name="description" defaultValue={defaults.description} />
         <label className="block text-sm">
           <span className={fieldLabel}>الكود (model)</span>
           <input name="model" defaultValue={defaults.model} maxLength={64} dir="ltr" className={`mt-1 ${input}`} />
