@@ -6,6 +6,8 @@ import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { ProductResults } from "@/components/store/product-results";
+import { SafeImage } from "@/components/store/safe-image";
+import { productImageUrl } from "@/lib/images";
 import { catalogHref, parseCatalogParams, type SearchParamsInput } from "@/lib/catalog-params";
 import { loadStoreData, parseId, type LoadState } from "@/lib/catalog-load";
 import { plainText } from "@/lib/format";
@@ -136,15 +138,27 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           </p>
         ) : null}
 
+        {/* The old category page puts the child categories above the products as
+            tiles with their own pictures, so a shopper narrows down before
+            scrolling the grid. A category with no children goes straight to the
+            grid. */}
         {children.length > 0 ? (
-          <ul className="flex flex-wrap gap-2 pt-1">
+          <ul className="grid grid-cols-2 gap-2 pt-2 sm:grid-cols-3 lg:grid-cols-5">
             {children.map((child) => (
               <li key={child.id}>
                 <LocaleLink
                   href={catalogHref(`/category/${child.id}`, filters)}
-                  className="inline-block rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-ink-soft transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
+                  className="group flex h-full flex-col items-center gap-2 border border-line bg-surface p-2 text-center transition-colors hover:border-line-strong"
                 >
-                  {child.name}
+                  <span className="block aspect-square w-full overflow-hidden bg-canvas">
+                    <SafeImage
+                      src={productImageUrl(child.image ?? null)}
+                      className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </span>
+                  <span className="line-clamp-2 flex min-h-8 items-start justify-center text-xs font-medium leading-4 text-ink-soft group-hover:text-brand-800">
+                    {child.name}
+                  </span>
                 </LocaleLink>
               </li>
             ))}

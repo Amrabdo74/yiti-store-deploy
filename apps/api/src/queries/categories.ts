@@ -103,6 +103,7 @@ export async function getCategoryChildren(
     where: { parent_id: parentId, status: true },
     select: {
       category_id: true,
+      image: true,
       categoryDescriptions: {
         where: { language_id: { in: languageIds } },
         select: { language_id: true, name: true },
@@ -114,6 +115,7 @@ export async function getCategoryChildren(
   return rows.map((row) => ({
     id: row.category_id,
     name: preferredRow(row.categoryDescriptions, languageIds)?.name ?? "",
+    image: row.image || null,
   }));
 }
 

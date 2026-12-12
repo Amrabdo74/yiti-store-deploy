@@ -24,6 +24,8 @@ export type CategoryNode = {
 export type CategorySummary = {
   id: number;
   name: string;
+  /** The category's own picture, when the store has one. */
+  image?: string | null;
 };
 
 export type CategoryDetail = CategorySummary & {

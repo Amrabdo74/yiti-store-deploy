@@ -5,6 +5,7 @@ import { formatDate, plainText  } from "@/lib/format";
 import { sanitizeDescription } from "@/lib/sanitize";
 import type { Paginated, ProductCard as ProductCardData, ProductDetail, ReviewItem } from "@yiti/shared";
 import { AddToCart } from "./add-to-cart";
+import { ProductSaveActions } from "./save-buttons";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 import { ProductGallery } from "./product-gallery";
 import { ProductGrid } from "./product-grid";
@@ -96,6 +97,8 @@ export async function ProductView({
               )}
             </span>
           </div>
+
+          <ProductSaveActions productId={product.id} />
 
           <AddToCart
             product={{

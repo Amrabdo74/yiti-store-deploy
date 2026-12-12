@@ -60,3 +60,55 @@ export function SaveButtons({ productId, tone = "light" }: { productId: number; 
     </div>
   );
 }
+
+/**
+ * The same two actions as labelled buttons, for the product page itself.
+ *
+ * The old product page had them beside the buy button, with words rather than
+ * icons, so a shopper can see the product is saved without hovering an icon.
+ */
+export function ProductSaveActions({ productId }: { productId: number }) {
+  const t = useT();
+  const { inWishlist, inCompare, toggleWishlist, toggleCompare, ready } = useSaved();
+  const saved = ready && inWishlist(productId);
+  const comparing = ready && inCompare(productId);
+
+  const base = "flex flex-1 items-center justify-center gap-2 border px-3 py-2.5 text-sm transition-colors";
+  const idle = "border-line bg-surface text-ink-soft hover:border-brand-700 hover:text-brand-800";
+  const active = "border-brand-700 bg-brand-50 text-brand-800";
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        aria-pressed={saved}
+        onClick={() => toggleWishlist(productId)}
+        className={`${base} ${saved ? active : idle}`}
+      >
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-4 w-4">
+          <path
+            d="M10 16.5S3.5 12.7 3.5 8.4A3.4 3.4 0 0110 6.6a3.4 3.4 0 016.5 1.8c0 4.3-6.5 8.1-6.5 8.1z"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            fill={saved ? "currentColor" : "none"}
+          />
+        </svg>
+        {saved ? t("في المفضلة") : t("أضف للمفضلة")}
+      </button>
+
+      <button
+        type="button"
+        aria-pressed={comparing}
+        onClick={() => toggleCompare(productId)}
+        className={`${base} ${comparing ? active : idle}`}
+      >
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-4 w-4">
+          <path d="M4 4v12M10 4v12M16 4v12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M2.5 9h3M8.5 6h3M14.5 11h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+        {comparing ? t("في المقارنة") : t("أضف للمقارنة")}
+      </button>
+    </div>
+  );
+}

@@ -82,8 +82,20 @@ export function formatDate(value: Date | string): string {
 }
 
 /** Trim HTML to a plain sentence for cards and meta descriptions. */
+/** The old store stores some descriptions HTML-escaped twice, so the tags only
+ * appear once the entities are turned back into characters. */
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
+}
+
 export function plainText(html: string, maxLength = 160): string {
-  const text = html
+  const text = decodeEntities(decodeEntities(html))
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/\s+/g, " ")
