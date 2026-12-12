@@ -98,7 +98,9 @@ const userUpdateSchema = z.object({
 });
 
 const loginSchema = z.object({
-  username: z.string().trim().min(1).max(20),
+  // oc_user.username is 64 characters wide, and the store's own account uses
+  // more than twenty: a shorter cap here locks the owner out of their dashboard.
+  username: z.string().trim().min(1).max(64),
   password: z.string().min(1).max(200),
 });
 
