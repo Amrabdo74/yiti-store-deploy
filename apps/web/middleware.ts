@@ -60,7 +60,43 @@ function notFoundPage(locale: "ar" | "en"): NextResponse {
   });
 }
 
-export function middleware(request: NextRequest) {
+
+/**
+ * Where the store's own service lives.
+ *
+ * Resolved the same way the API client resolves it: a host can hand its
+ * variables to the build step and not to the running process, so the build-time
+ * value is the last resort.
+ */
+function apiBase(): string {
+  return (process.env.API_INTERNAL_URL || process.env.API_URL || process.env.YITI_BUILD_API_URL || "")
+    .trim()
+    .replace(/\/$/, "");
+}
+
+/**
+ * True only when the service itself says the category does not exist.
+ *
+ * A streamed page has already sent its 200 by the time it decides the category
+ * is missing, so the status has to be settled here, before the page renders.
+ * Every other answer - a timeout, a 500, no address at all - leaves the page
+ * alone: a broken service must never turn a real category into a 404.
+ */
+async function categoryMissing(id: string): Promise<boolean> {
+  const base = apiBase();
+  if (!base || !/^\d+$/.test(id)) return false;
+  try {
+    const response = await fetch(`${base}/api/categories/${id}`, {
+      headers: { accept: "application/json" },
+      cache: "no-store",
+    });
+    return response.status === 404;
+  } catch {
+    return false;
+  }
+}
+
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // The dashboard is Arabic-only and has no locale prefix: it must not be
   // rewritten onto /ar.
@@ -97,6 +133,11 @@ export function middleware(request: NextRequest) {
   const localePrefix = isLocale(first) ? first : "";
   const rest = localePrefix === "" ? segments : segments.slice(1);
   if (rest.length === 1 && !KNOWN_TOP_LEVEL.has(rest[0])) {
+    return notFoundPage(localePrefix === "en" ? "en" : "ar");
+  }
+
+  // A category id that is not in the store is a real 404, not an empty page.
+  if (rest.length === 2 && rest[0] === "category" && (await categoryMissing(rest[1]))) {
     return notFoundPage(localePrefix === "en" ? "en" : "ar");
   }
 
