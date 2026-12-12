@@ -301,6 +301,10 @@ async function attributeGroupInfo(
 
 function orderByFor(sort: ProductSort | undefined): Prisma.ProductOrderByWithRelationInput[] {
   switch (sort) {
+    case "model-asc":
+      return [{ model: "asc" }, { product_id: "asc" }];
+    case "model-desc":
+      return [{ model: "desc" }, { product_id: "desc" }];
     case "price-asc":
       return [{ price: "asc" }, { product_id: "asc" }];
     case "price-desc":
@@ -408,6 +412,62 @@ function toCard(
   };
 }
 
+
+/** Sorts the product table cannot express on its own. */
+const NAME_SORTS = new Set<string>(["name-asc", "name-desc"]);
+const RATING_SORTS = new Set<string>(["rating-desc", "rating-asc"]);
+
+/**
+ * The filtered ids, in the order the old store's toolbar asks for.
+ *
+ * The filter itself stays with Prisma, so the set of products is exactly the one
+ * every other sort returns; only the order of those ids is worked out in SQL,
+ * because the name lives in the description table and the rating is an average
+ * over the reviews. No schema change and no new index.
+ */
+async function orderIdsBy(sort: string, ids: number[], languageIds: number[]): Promise<number[]> {
+  if (ids.length === 0) return [];
+  const list = Prisma.join(ids);
+
+  if (NAME_SORTS.has(sort)) {
+    const direction = sort === "name-asc" ? Prisma.raw("ASC") : Prisma.raw("DESC");
+    const rows = await db.$queryRaw<{ product_id: number }[]>`
+      SELECT p.product_id
+      FROM oc_product p
+      JOIN oc_product_description d
+        ON d.product_id = p.product_id
+       AND d.language_id IN (${Prisma.join(languageIds)})
+      WHERE p.product_id IN (${list})
+      ORDER BY d.name ${direction}, p.product_id ${direction}
+    `;
+    return rows.map((row) => row.product_id);
+  }
+
+  const direction = sort === "rating-desc" ? Prisma.raw("DESC") : Prisma.raw("ASC");
+  const rows = await db.$queryRaw<{ product_id: number }[]>`
+    SELECT p.product_id, AVG(r.rating) AS average
+    FROM oc_product p
+    LEFT JOIN oc_review r ON r.product_id = p.product_id AND r.status = 1
+    WHERE p.product_id IN (${list})
+    GROUP BY p.product_id
+    ORDER BY average ${direction}, p.product_id ${direction}
+  `;
+  return rows.map((row) => row.product_id);
+}
+
+/** The cards for a set of ids, in the order the ids were given. */
+async function fetchPage(ids: number[], languageIds: number[], withExcerpt?: boolean) {
+  if (ids.length === 0) return [];
+  const pageRows = await withRetry(() =>
+    db.product.findMany({
+      where: { product_id: { in: ids } },
+      select: cardSelect(languageIds, withExcerpt),
+    }),
+  );
+  const byId = new Map(pageRows.map((row) => [row.product_id, row]));
+  return ids.map((id) => byId.get(id)).filter((row) => row !== undefined);
+}
+
 /** Paged, filtered product list. */
 export async function listProducts(params: ProductListParams): Promise<Paginated<ProductCard>> {
   const { page, perPage, skip } = paging(params.page, params.perPage);
@@ -416,18 +476,35 @@ export async function listProducts(params: ProductListParams): Promise<Paginated
     params.categoryId !== undefined ? await getCategorySubtreeIds(params.categoryId) : null;
   const where = buildWhere(params, categoryIds, languageIds);
 
-  const [rows, total] = await withRetry(() =>
-    db.$transaction([
-      db.product.findMany({
-        where,
-        select: cardSelect(languageIds, params.withExcerpt),
-        orderBy: orderByFor(params.sort),
-        skip,
-        take: perPage,
-      }),
-      db.product.count({ where }),
-    ]),
-  );
+  const specialSort =
+    params.sort !== undefined && (NAME_SORTS.has(params.sort) || RATING_SORTS.has(params.sort));
+
+  let rows: Awaited<ReturnType<typeof fetchPage>>;
+  let total: number;
+
+  if (specialSort) {
+    // The filtered set as ids, ordered in SQL, then only the page is read.
+    const all = await withRetry(() => db.product.findMany({ where, select: { product_id: true } }));
+    const ordered = await orderIdsBy(String(params.sort), all.map((row) => row.product_id), languageIds);
+    total = ordered.length;
+    const pageIds = ordered.slice(skip, skip + perPage);
+    rows = await fetchPage(pageIds, languageIds, params.withExcerpt);
+  } else {
+    const [pageRows, count] = await withRetry(() =>
+      db.$transaction([
+        db.product.findMany({
+          where,
+          select: cardSelect(languageIds, params.withExcerpt),
+          orderBy: orderByFor(params.sort),
+          skip,
+          take: perPage,
+        }),
+        db.product.count({ where }),
+      ]),
+    );
+    rows = pageRows;
+    total = count;
+  }
 
   const [names, specials] = await Promise.all([
     manufacturerNames(rows.map((row) => row.manufacturer_id)),

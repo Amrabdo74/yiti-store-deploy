@@ -48,7 +48,20 @@ export const placeOrderSchema = z.object({
   couponCode: z.string().trim().max(20).optional(),
 });
 
-export const productSortSchema = z.enum(["newest", "price-asc", "price-desc", "popular"]);
+export const productSortSchema = z.enum([
+  "default",
+  "name-asc",
+  "name-desc",
+  "price-asc",
+  "price-desc",
+  "rating-desc",
+  "rating-asc",
+  "model-asc",
+  "model-desc",
+  // Older callers still send these two; they keep working.
+  "newest",
+  "popular",
+]);
 
 export type CartItemInput = z.infer<typeof cartItemSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;

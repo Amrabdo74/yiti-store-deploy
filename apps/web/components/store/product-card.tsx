@@ -66,12 +66,12 @@ export function ProductCard({ product, locale }: { product: ProductCardData; loc
             on every card in the row. */}
         {/* Three lines always reserved: a long title (English especially) shows in
             full, and every card in a row keeps the same height. */}
-        <h3 className="line-clamp-3 min-h-[4.5rem] text-sm font-medium leading-6 text-ink">
+        <h3 className="line-clamp-2 min-h-[3rem] text-sm font-medium leading-6 text-ink">
           <LocaleLink href={`/product/${product.id}`} className="hover:text-brand-800">
             {product.name}
           </LocaleLink>
         </h3>
-        <p className="mt-auto flex items-baseline gap-2">
+        <p className="mt-1 flex items-baseline gap-2">
           <span className="text-base font-semibold text-brand-800"><Price value={product.price} locale={locale} /></span>
           {product.compareAt ? (
             <span className="text-xs text-ink-soft line-through"><Price value={product.compareAt} locale={locale} /></span>

@@ -174,7 +174,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           pathname={pathname}
           filters={filters}
           result={listing}
-          facets={listing.facets}
+          showFilters={false}
           emptyTitle={t("مفيش منتجات في القسم ده")}
           emptyDescription={t("مفيش منتجات مفعّلة مطابقة للفلاتر الحالية. جرّب تشيل الفلاتر أو تختار قسم تاني.")}
         />

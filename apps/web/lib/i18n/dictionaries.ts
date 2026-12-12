@@ -8,6 +8,19 @@ import type { Locale } from "./config";
  * which keeps a half-translated screen honest instead of blank.
  */
 const en: Record<string, string> = {
+  "معايير البحث": "Search criteria",
+  "كل الأقسام": "All categories",
+  "ابحث في الأقسام الفرعية": "Search in subcategories",
+  "ابحث في وصف المنتجات": "Search in product descriptions",
+  "الافتراضي": "Default",
+  "الإسم من أ - ي": "Name (A - Z)",
+  "الإسم من ي - أ": "Name (Z - A)",
+  "حسب السعر (منخفض > مرتفع)": "Price (Low > High)",
+  "حسب السعر (مرتفع > منخفض)": "Price (High > Low)",
+  "تقييم (مرتفع)": "Rating (Highest)",
+  "تقييم (منخفض)": "Rating (Lowest)",
+  "النوع (أ - ي)": "Model (A - Z)",
+  "النوع (ي - أ)": "Model (Z - A)",
   "الكل": "All",
   "كل الماركات": "All brands",
   "العرض:": "View:",

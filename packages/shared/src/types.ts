@@ -41,7 +41,22 @@ export type PageMeta = {
   keywords: string;
 };
 
-export type ProductSort = "newest" | "price-asc" | "price-desc" | "popular";
+/**
+ * The old toolbar's nine orders, plus the two older values still sent by a few
+ * callers: "newest" and "popular" keep working and mean what they meant.
+ */
+export type ProductSort =
+  | "default"
+  | "name-asc"
+  | "name-desc"
+  | "price-asc"
+  | "price-desc"
+  | "rating-desc"
+  | "rating-asc"
+  | "model-asc"
+  | "model-desc"
+  | "newest"
+  | "popular";
 
 export type ProductCard = {
   id: number;

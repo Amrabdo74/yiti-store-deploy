@@ -25,11 +25,17 @@ export type CatalogFilters = {
 
 export type SearchParamsInput = Record<string, string | string[] | undefined>;
 
+/** The old toolbar's nine orders, in its own order and wording. */
 export const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
-  { value: "newest", label: "الأحدث" },
-  { value: "price-asc", label: "السعر: من الأقل للأعلى" },
-  { value: "price-desc", label: "السعر: من الأعلى للأقل" },
-  { value: "popular", label: "الأكثر مشاهدة" },
+  { value: "default", label: "الافتراضي" },
+  { value: "name-asc", label: "الإسم من أ - ي" },
+  { value: "name-desc", label: "الإسم من ي - أ" },
+  { value: "price-asc", label: "حسب السعر (منخفض > مرتفع)" },
+  { value: "price-desc", label: "حسب السعر (مرتفع > منخفض)" },
+  { value: "rating-desc", label: "تقييم (مرتفع)" },
+  { value: "rating-asc", label: "تقييم (منخفض)" },
+  { value: "model-asc", label: "النوع (أ - ي)" },
+  { value: "model-desc", label: "النوع (ي - أ)" },
 ];
 
 const SORT_VALUES = new Set<string>(SORT_OPTIONS.map((option) => option.value));
@@ -68,7 +74,7 @@ export function parseCatalogParams(input: SearchParamsInput): CatalogFilters {
     perPage: (PER_PAGE_OPTIONS as readonly number[]).includes(perPageRaw)
       ? perPageRaw
       : DEFAULT_PER_PAGE,
-    sort: SORT_VALUES.has(sortRaw) ? (sortRaw as ProductSort) : "newest",
+    sort: SORT_VALUES.has(sortRaw) ? (sortRaw as ProductSort) : "default",
     // A reversed range would silently return nothing; swap it instead.
     minPrice: minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice ? maxPrice : minPrice,
     maxPrice: minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice ? minPrice : maxPrice,
@@ -87,7 +93,7 @@ export function parseCatalogParams(input: SearchParamsInput): CatalogFilters {
 export function catalogQueryString(filters: Partial<CatalogFilters>): string {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
-  if (filters.sort && filters.sort !== "newest") params.set("sort", filters.sort);
+  if (filters.sort && filters.sort !== "default") params.set("sort", filters.sort);
   if (filters.minPrice !== undefined) params.set("min", String(filters.minPrice));
   if (filters.maxPrice !== undefined) params.set("max", String(filters.maxPrice));
   if (filters.inStock) params.set("stock", "1");

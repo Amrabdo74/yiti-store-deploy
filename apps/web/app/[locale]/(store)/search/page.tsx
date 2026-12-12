@@ -3,6 +3,7 @@ import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { ProductResults } from "@/components/store/product-results";
+import { SearchCriteria } from "@/components/store/search-criteria";
 import { SearchBox } from "@/components/store/search-box";
 import { parseCatalogParams, type SearchParamsInput } from "@/lib/catalog-params";
 import { loadStoreData } from "@/lib/catalog-load";
@@ -72,16 +73,21 @@ export default async function SearchPage({ params, searchParams }: Props) {
         ) : state?.status === "error" || state?.status === "no-language" ? (
           <DataUnavailable section={t("البحث")} />
         ) : state?.status === "ready" ? (
-          <ProductResults
-            t={t}
-            locale={locale}
-            pathname={pathname}
-            filters={filters}
-            result={state.data}
-            facets={state.data.facets}
-            emptyTitle={`${t("مفيش نتائج لـ")} "${term}"`}
-            emptyDescription={t("جرّب كلمة أقصر، أو ابحث بكود المنتج، أو تصفّح الأقسام.")}
-          />
+          <>
+            <div className="mb-6">
+              <SearchCriteria term={term} inSubcategories={false} inDescriptions categories={[]} />
+            </div>
+            <ProductResults
+              t={t}
+              locale={locale}
+              pathname={pathname}
+              filters={filters}
+              result={state.data}
+              facets={state.data.facets}
+              emptyTitle={`${t("مفيش نتائج لـ")} "${term}"`}
+              emptyDescription={t("جرّب كلمة أقصر، أو ابحث بكود المنتج، أو تصفّح الأقسام.")}
+            />
+          </>
         ) : (
           <EmptyState title={t("مفيش نتائج")} description={t("جرّب كلمة تانية.")} />
         )}
