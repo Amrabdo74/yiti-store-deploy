@@ -5,7 +5,7 @@ import { dirFor, locales, normalizeLocale } from "@/lib/i18n/config";
 import { translate } from "@/lib/i18n/dictionaries";
 import { siteConfig } from "@/lib/site";
 import { StructuredData } from "@/components/store/structured-data";
-import { siteUrl } from "@/lib/seo";
+import { canonicalFor, siteUrl } from "@/lib/seo";
 import "../globals.css";
 
 type Props = {
@@ -15,13 +15,45 @@ type Props = {
 
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const locale = normalizeLocale((await params).locale);
+  const title = siteConfig.name;
+  const description = translate(locale, siteConfig.description);
+  // Each language shares the card written in it; both live on the store's own
+  // domain so a link preview never asks for an address that does not serve it.
+  const shareImage = `${siteUrl()}${locale === "en" ? "/og-en.png" : "/og-ar.png"}`;
+
   return {
     title: {
-      default: siteConfig.name,
-      template: `%s | ${siteConfig.name}`,
+      default: title,
+      template: `%s | ${title}`,
     },
-    description: translate(locale, siteConfig.description),
+    description,
     metadataBase: new URL(siteUrl()),
+    applicationName: title,
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "any" },
+        { url: "/icon-32.png", type: "image/png", sizes: "32x32" },
+        { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+        { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
+      ],
+      shortcut: ["/favicon.ico"],
+      apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    },
+    openGraph: {
+      type: "website",
+      siteName: title,
+      title,
+      description,
+      url: canonicalFor(locale, "/"),
+      locale: locale === "en" ? "en_US" : "ar_OM",
+      images: [{ url: shareImage, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [shareImage],
+    },
   };
 }
 
