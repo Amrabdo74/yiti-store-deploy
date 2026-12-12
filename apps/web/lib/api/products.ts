@@ -14,6 +14,10 @@ export type ProductListParams = {
   maxPrice?: number;
   inStock?: boolean;
   sort?: ProductSort;
+  /** Narrow to these brands, and to these "attributeId:text" values. */
+  brandIds?: number[];
+  attributeValues?: string[];
+  subcategoryId?: number;
 };
 
 /** Products with a discount running now, biggest saving first. */
@@ -26,7 +30,20 @@ export async function listOffers(params: {
 }
 
 export async function listProducts(params: ProductListParams): Promise<Paginated<ProductCard>> {
-  return apiFetch<Paginated<ProductCard>>("/api/products", { query: { ...params } });
+  return apiFetch<Paginated<ProductCard>>("/api/products", { query: { ...params, facets: 0 } });
+}
+
+/** The counts the listing shows beside each filter, from the same request. */
+export type ProductFacets = {
+  brands: { id: number; name: string; image: string | null; count: number }[];
+  attributes: { id: number; name: string; values: { text: string; count: number }[] }[];
+  subcategories: { id: number; name: string; image: string | null; count: number }[];
+};
+
+export type ProductListWithFacets = Paginated<ProductCard> & { facets: ProductFacets };
+
+export async function listProductsWithFacets(params: ProductListParams): Promise<ProductListWithFacets> {
+  return apiFetch<ProductListWithFacets>("/api/products", { query: { ...params } });
 }
 
 export async function searchProducts(

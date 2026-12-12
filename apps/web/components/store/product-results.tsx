@@ -3,10 +3,13 @@ import { FilterPanel } from "./filter-panel";
 import { Pagination } from "./pagination";
 import { PerPageSelect } from "./per-page-select";
 import { ProductGrid } from "./product-grid";
+import { ProductList } from "./product-list";
+import { ViewToggle } from "./view-toggle";
 import { SortSelect } from "./sort-select";
 import type { Translate } from "@/lib/i18n/dictionaries";
 import type { CatalogFilters } from "@/lib/catalog-params";
 import type { Paginated, ProductCard } from "@yiti/shared";
+import type { ProductFacets } from "@/lib/api/products";
 
 /**
  * The listing shell shared by the category, all-products and search screens:
@@ -22,6 +25,7 @@ export function ProductResults({
   t,
   locale,
   showFilters = true,
+  facets,
 }: {
   pathname: string;
   filters: CatalogFilters;
@@ -32,6 +36,8 @@ export function ProductResults({
   /** The page's language, for prices. */
   locale: string;
   showFilters?: boolean;
+  /** Counts per filter, from the same request as the page of products. */
+  facets?: ProductFacets;
 }) {
   const count = result.total;
 
@@ -44,14 +50,13 @@ export function ProductResults({
               {t("الفلاتر")}
             </summary>
             <div className="pt-4">
-              <FilterPanel pathname={pathname} filters={filters} idPrefix="mobile" />
+              <FilterPanel pathname={pathname} filters={filters} idPrefix="mobile" facets={facets} />
             </div>
           </details>
 
           <aside className="hidden lg:block">
             <div className="sticky top-24 rounded-[var(--radius-card)] border border-line bg-surface p-5">
-              <p className="mb-4 text-sm font-semibold text-ink">{t("الفلاتر")}</p>
-              <FilterPanel pathname={pathname} filters={filters} idPrefix="desktop" />
+              <FilterPanel pathname={pathname} filters={filters} idPrefix="desktop" facets={facets} />
             </div>
           </aside>
         </>
@@ -70,6 +75,7 @@ export function ProductResults({
             )}
           </p>
           <div className="flex flex-wrap items-center gap-4">
+            <ViewToggle pathname={pathname} filters={filters} />
             <PerPageSelect pathname={pathname} filters={filters} />
             <SortSelect pathname={pathname} filters={filters} />
           </div>
@@ -77,6 +83,18 @@ export function ProductResults({
 
         {result.items.length === 0 ? (
           <EmptyState title={emptyTitle} description={emptyDescription} />
+        ) : filters.view === "list" ? (
+          <>
+            <ProductList products={result.items} locale={locale} />
+            <div className="pt-2">
+              <Pagination
+                page={result.page}
+                totalPages={result.totalPages}
+                pathname={pathname}
+                filters={filters}
+              />
+            </div>
+          </>
         ) : (
           <>
             <ProductGrid

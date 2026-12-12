@@ -16,8 +16,11 @@ import { useT } from "@/lib/i18n/context";
 
 export function AddToCart({
   product,
+  compact = false,
 }: {
   product: { id: number; name: string; image: string | null; model: string; price: number; inStock: boolean };
+  /** One row, for the list view: quantity, then the button, nothing stacked. */
+  compact?: boolean;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -32,8 +35,8 @@ export function AddToCart({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className={compact ? "space-y-2" : "space-y-3"}>
+      <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center rounded-[var(--radius-control)] border border-line-strong bg-surface">
           <button
             type="button"

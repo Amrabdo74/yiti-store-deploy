@@ -6,7 +6,7 @@ import { ProductResults } from "@/components/store/product-results";
 import { SearchBox } from "@/components/store/search-box";
 import { parseCatalogParams, type SearchParamsInput } from "@/lib/catalog-params";
 import { loadStoreData } from "@/lib/catalog-load";
-import { searchProducts } from "@/lib/api/products";
+import { listProductsWithFacets } from "@/lib/api/products";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { translator } from "@/lib/i18n/dictionaries";
 
@@ -34,16 +34,17 @@ export default async function SearchPage({ params, searchParams }: Props) {
 
   const state = term
     ? await loadStoreData("search", async ({ languageId, lang }) => {
-        const listing = await searchProducts({
+        const listing = await listProductsWithFacets({
           lang,
-          term,
+          search: term,
           languageId,
           page: filters.page,
           perPage: filters.perPage,
           minPrice: filters.minPrice,
           maxPrice: filters.maxPrice,
           inStock: filters.inStock,
-          manufacturerId: filters.brand,
+          brandIds: filters.brand !== undefined ? [filters.brand] : [],
+          attributeValues: filters.attributes,
           sort: filters.sort,
         });
         return { status: "ready", data: listing };
@@ -76,6 +77,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
             pathname={pathname}
             filters={filters}
             result={state.data}
+            facets={state.data.facets}
             emptyTitle={`${t("مفيش نتائج لـ")} "${term}"`}
             emptyDescription={t("جرّب كلمة أقصر، أو ابحث بكود المنتج، أو تصفّح الأقسام.")}
           />

@@ -17,6 +17,10 @@ export type CatalogFilters = {
   q: string;
   /** Manufacturer (brand) id, used by the brands page. */
   brand?: number;
+  /** How the listing is drawn: a grid of cards, or a row per product. */
+  view: "grid" | "list";
+  /** Attribute filters as "attributeId:text", the old table's own shape. */
+  attributes: string[];
 };
 
 export type SearchParamsInput = Record<string, string | string[] | undefined>;
@@ -71,6 +75,11 @@ export function parseCatalogParams(input: SearchParamsInput): CatalogFilters {
     inStock: firstValue(input.stock) === "1",
     q,
     brand: Number.isSafeInteger(brandRaw) && brandRaw > 0 ? brandRaw : undefined,
+    view: firstValue(input.view) === "list" ? "list" : "grid",
+    attributes: (Array.isArray(input.attr) ? input.attr : [firstValue(input.attr)])
+      .flatMap((value) => String(value ?? "").split(","))
+      .map((value) => value.trim())
+      .filter((value) => value !== ""),
   };
 }
 
@@ -83,6 +92,8 @@ export function catalogQueryString(filters: Partial<CatalogFilters>): string {
   if (filters.maxPrice !== undefined) params.set("max", String(filters.maxPrice));
   if (filters.inStock) params.set("stock", "1");
   if (filters.brand !== undefined) params.set("brand", String(filters.brand));
+  if (filters.view === "list") params.set("view", "list");
+  if (filters.attributes && filters.attributes.length > 0) params.set("attr", filters.attributes.join(","));
   if (filters.perPage && filters.perPage !== DEFAULT_PER_PAGE) params.set("per", String(filters.perPage));
   if (filters.page && filters.page > 1) params.set("page", String(filters.page));
   return params.toString();

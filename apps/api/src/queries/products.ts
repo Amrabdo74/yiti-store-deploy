@@ -57,6 +57,12 @@ export type ProductListParams = {
   sort?: ProductSort;
   /** Only the products a PurpleTree seller owns and the admin approved. */
   sellerId?: number;
+  /** Narrow the listing to these brands. */
+  brandIds?: number[];
+  /** "attributeId:text" pairs, the shape the old attribute table stores. */
+  attributeValues?: string[];
+  /** A child category, taken with its own subtree. */
+  subcategoryId?: number;
 };
 
 function paging(page?: number, perPage?: number) {
@@ -325,6 +331,11 @@ function buildWhere(
       : {}),
   };
 
+  const attributeWhere = (params.attributeValues ?? [])
+    .map(parseAttributeValue)
+    .filter((entry): entry is { attributeId: number; text: string } => entry !== null)
+    .map((entry) => ({ attribute_id: entry.attributeId, text: entry.text }));
+
   const priceRange: Prisma.DecimalFilter = {};
   if (params.minPrice !== undefined) priceRange.gte = params.minPrice;
   if (params.maxPrice !== undefined) priceRange.lte = params.maxPrice;
@@ -334,6 +345,8 @@ function buildWhere(
     productToStores: { some: { store_id: params.storeId ?? DEFAULT_STORE_ID } },
     ...(categoryIds ? { productToCategories: { some: { category_id: { in: categoryIds } } } } : {}),
     ...(params.manufacturerId !== undefined ? { manufacturer_id: params.manufacturerId } : {}),
+    ...(params.brandIds && params.brandIds.length > 0 ? { manufacturer_id: { in: params.brandIds } } : {}),
+    ...(attributeWhere.length > 0 ? { productAttributes: { some: { OR: attributeWhere } } } : {}),
     ...(params.sellerId !== undefined
       ? { purpletreeVendorProducts: { some: { seller_id: params.sellerId, is_approved: true } } }
       : {}),
@@ -842,5 +855,136 @@ export async function listOffers(params: {
     perPage,
     total: offers.length,
     totalPages: Math.max(1, Math.ceil(offers.length / perPage)),
+  };
+}
+
+/* ------------------------------------------------------------------ facets */
+
+export type BrandFacet = { id: number; name: string; image: string | null; count: number };
+export type AttributeFacet = { id: number; name: string; values: { text: string; count: number }[] };
+export type CategoryFacet = { id: number; name: string; image: string | null; count: number };
+
+export type ProductFacets = {
+  brands: BrandFacet[];
+  attributes: AttributeFacet[];
+  subcategories: CategoryFacet[];
+};
+
+export type ProductListParamsWithFacets = ProductListParams & {
+  brandIds?: number[];
+  /** "attributeId:text", because the old table keeps the value as text. */
+  attributeValues?: string[];
+  subcategoryId?: number;
+};
+
+/** A filter value as the old table stores it: an attribute and its text. */
+function parseAttributeValue(value: string): { attributeId: number; text: string } | null {
+  const at = value.indexOf(":");
+  if (at <= 0) return null;
+  const attributeId = Number(value.slice(0, at));
+  const text = value.slice(at + 1).trim();
+  if (!Number.isSafeInteger(attributeId) || attributeId <= 0 || text === "") return null;
+  return { attributeId, text };
+}
+
+/**
+ * The counts beside each filter, computed from the same filtered set.
+ *
+ * One request per listing instead of one per filter: the brand, attribute and
+ * child-category counts all come from the same `where` the page is showing, so
+ * a count can never describe a different set of products than the grid does.
+ */
+export async function listProductsWithFacets(
+  params: ProductListParamsWithFacets,
+): Promise<Paginated<ProductCard> & { facets: ProductFacets }> {
+  const languageIds = await languagePreference(params.languageId);
+  const subtreeId = params.subcategoryId ?? params.categoryId;
+  const categoryIds = subtreeId !== undefined ? await getCategorySubtreeIds(subtreeId) : null;
+  const where = buildWhere(params, categoryIds, languageIds);
+
+  const page = await listProducts(params);
+
+  const [brandCounts, attributeCounts, childRows] = await Promise.all([
+    db.product.groupBy({ by: ["manufacturer_id"], where, _count: { _all: true } }),
+    db.productAttribute.groupBy({
+      by: ["attribute_id", "text"],
+      where: { product: where, language_id: { in: languageIds } },
+      _count: { _all: true },
+    }),
+    params.categoryId !== undefined
+      ? db.category.findMany({
+          where: { parent_id: params.categoryId, status: true },
+          select: { category_id: true, image: true, categoryDescriptions: { where: { language_id: { in: languageIds } }, select: { language_id: true, name: true } } },
+          orderBy: [{ sort_order: "asc" }, { category_id: "asc" }],
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const brandIds = brandCounts
+    .filter((row) => row.manufacturer_id > 0)
+    .sort((a, b) => b._count._all - a._count._all)
+    .slice(0, 30)
+    .map((row) => row.manufacturer_id);
+  const brandRows = brandIds.length
+    ? await db.manufacturer.findMany({
+        where: { manufacturer_id: { in: brandIds } },
+        select: { manufacturer_id: true, name: true, image: true },
+      })
+    : [];
+  const brandById = new Map(brandRows.map((row) => [row.manufacturer_id, row]));
+
+  const attributeIds = [...new Set(attributeCounts.map((row) => row.attribute_id))];
+  const attributeNames = attributeIds.length
+    ? new Map(
+        (
+          await db.attributeDescription.findMany({
+            where: { attribute_id: { in: attributeIds }, language_id: { in: languageIds } },
+            select: { attribute_id: true, language_id: true, name: true },
+          })
+        ).map((row) => [row.attribute_id, row.name]),
+      )
+    : new Map<number, string>();
+
+  const byAttribute = new Map<number, { text: string; count: number }[]>();
+  for (const row of attributeCounts) {
+    const list = byAttribute.get(row.attribute_id) ?? [];
+    list.push({ text: row.text, count: row._count._all });
+    byAttribute.set(row.attribute_id, list);
+  }
+
+  const childIds = childRows.map((row) => row.category_id);
+  const childCounts = childIds.length
+    ? await db.productToCategory.groupBy({
+        by: ["category_id"],
+        where: { category_id: { in: childIds }, product: where },
+        _count: { _all: true },
+      })
+    : [];
+  const childCountMap = new Map(childCounts.map((row) => [row.category_id, row._count._all]));
+
+  return {
+    ...page,
+    facets: {
+      brands: brandIds.map((id) => ({
+        id,
+        name: brandById.get(id)?.name ?? "",
+        image: brandById.get(id)?.image || null,
+        count: brandCounts.find((row) => row.manufacturer_id === id)?._count._all ?? 0,
+      })),
+      attributes: attributeIds
+        .map((id) => ({
+          id,
+          name: attributeNames.get(id) ?? "",
+          values: (byAttribute.get(id) ?? []).sort((a, b) => b.count - a.count).slice(0, 20),
+        }))
+        .filter((entry) => entry.name !== "" && entry.values.length > 0)
+        .slice(0, 12),
+      subcategories: childRows.map((row) => ({
+        id: row.category_id,
+        name: preferredRow(row.categoryDescriptions, languageIds)?.name ?? "",
+        image: row.image || null,
+        count: childCountMap.get(row.category_id) ?? 0,
+      })),
+    },
   };
 }

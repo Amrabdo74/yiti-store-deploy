@@ -7,7 +7,16 @@ import { dbWritesEnabled } from "../common/flags";
 import { parseWith } from "../common/zod";
 import { CurrentCustomer, OptionalSessionGuard } from "../auth/session.guard";
 import { bool, num, str } from "../common/query";
-import { getProduct, getProductReviews, listOffers, listProducts, listProductsByIds, listRelatedProducts, createReview } from "../queries/products";
+import {
+  getProduct,
+  getProductReviews,
+  listOffers,
+  listProducts,
+  listProductsByIds,
+  listProductsWithFacets,
+  listRelatedProducts,
+  createReview,
+} from "../queries/products";
 import { LanguageService } from "./language.service";
 
 const SORTS = new Set(productSortSchema.options);
@@ -21,21 +30,43 @@ function sort(value: unknown): ProductSort | undefined {
 export class ProductsController {
   constructor(private readonly language: LanguageService) {}
 
+  /**
+   * The listing, with the counts beside every filter.
+   *
+   * `brandIds`, `subcategoryId` and `attributeValues` narrow the same set the
+   * grid shows, and `facets=0` skips the counts for callers that only want the
+   * page (the home page rows, the seller panel).
+   */
   @Get()
   async list(@Query() query: Record<string, string>) {
     const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
-    return listProducts({
+    const ids = (value: string | undefined) =>
+      (value ?? "")
+        .split(",")
+        .map((part) => num(part.trim()))
+        .filter((id): id is number => id !== undefined);
+
+    const params = {
       languageId: resolved.id,
       page: num(query.page),
       perPage: num(query.perPage),
       categoryId: num(query.categoryId),
+      subcategoryId: num(query.subcategoryId),
       manufacturerId: num(query.manufacturerId),
+      brandIds: ids(str(query.brandIds)),
+      attributeValues: (str(query.attributeValues) ?? "")
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => part !== ""),
       search: str(query.search) ?? str(query.term),
       minPrice: num(query.minPrice),
       maxPrice: num(query.maxPrice),
       inStock: bool(query.inStock),
       sort: sort(query.sort),
-    });
+    };
+
+    if (query.facets === "0") return listProducts(params);
+    return listProductsWithFacets(params);
   }
 
   /** The old store's SAVE 30% page: products with a discount running now. */

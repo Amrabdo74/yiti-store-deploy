@@ -16,7 +16,7 @@ import {
   getCategoryBreadcrumb,
   getCategoryChildren,
 } from "@/lib/api/categories";
-import { listProducts } from "@/lib/api/products";
+import { listProductsWithFacets } from "@/lib/api/products";
 import type { CategoryDetail, CategorySummary } from "@yiti/shared";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { canonicalFor } from "@/lib/seo";
@@ -29,7 +29,7 @@ type CategoryPageData = {
   category: CategoryDetail;
   breadcrumb: CategorySummary[];
   children: CategorySummary[];
-  listing: Awaited<ReturnType<typeof listProducts>>;
+  listing: Awaited<ReturnType<typeof listProductsWithFacets>>;
 };
 
 type Props = {
@@ -78,7 +78,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     const [breadcrumb, children, listing] = await Promise.all([
       getCategoryBreadcrumb(id, { languageId, lang }),
       getCategoryChildren(id, { languageId, lang }),
-      listProducts({
+      listProductsWithFacets({
           lang,
         languageId,
         categoryId: id,
@@ -173,6 +173,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           pathname={pathname}
           filters={filters}
           result={listing}
+          facets={listing.facets}
           emptyTitle={t("مفيش منتجات في القسم ده")}
           emptyDescription={t("مفيش منتجات مفعّلة مطابقة للفلاتر الحالية. جرّب تشيل الفلاتر أو تختار قسم تاني.")}
         />

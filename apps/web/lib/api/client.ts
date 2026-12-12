@@ -46,7 +46,7 @@ function announceBaseUrl(): void {
   console.log(`[web] api base: ${BASE_URL} (${source})`);
 }
 
-type Query = Record<string, string | number | boolean | undefined | null>;
+type Query = Record<string, string | number | boolean | undefined | null | (string | number)[]>;
 
 type RequestOptions = {
   method?: "GET" | "POST";
@@ -66,7 +66,10 @@ function buildUrl(path: string, query?: Query): string {
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined || value === null || value === "") continue;
-      url.searchParams.set(key, String(value));
+      // A list travels as one comma-separated value, the shape the API reads.
+      const flat = Array.isArray(value) ? value.join(",") : String(value);
+      if (flat === "") continue;
+      url.searchParams.set(key, flat);
     }
   }
   return url.toString();
