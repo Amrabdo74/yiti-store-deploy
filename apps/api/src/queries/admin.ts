@@ -252,6 +252,7 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
     select: {
       order_id: true,
       date_added: true,
+      date_modified: true,
       firstname: true,
       lastname: true,
       email: true,
@@ -301,6 +302,7 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
   return {
     id: row.order_id,
     dateAdded: row.date_added.toISOString(),
+    dateModified: (row.date_modified ?? row.date_added).toISOString(),
     customer: `${row.firstname} ${row.lastname}`.trim(),
     email: row.email,
     telephone: row.telephone,
