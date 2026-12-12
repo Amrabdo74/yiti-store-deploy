@@ -24,12 +24,14 @@ function ErrorNote({ message }: { message?: string }) {
   );
 }
 
-export function LoginForm() {
+export function LoginForm({ next }: { next?: string } = {}) {
   const t = useT();
   const [state, action, pending] = useActionState(signIn, initial);
 
   return (
     <form action={action} className="space-y-4" noValidate>
+      {/* The page the customer was sent here from, so signing in returns them to it. */}
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <label className="block">
         <span className="mb-1.5 block text-xs font-medium text-ink-soft">{t("البريد الإلكتروني")}</span>
         <Input name="email" type="email" autoComplete="email" required />

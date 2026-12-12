@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { translator } from "@/lib/i18n/dictionaries";
-import { normalizeLocale } from "@/lib/i18n/config";
+import { localeHref, normalizeLocale } from "@/lib/i18n/config";
 import { LocaleLink } from "@/lib/i18n/link";
 import { RegisterForm } from "@/components/store/account-forms";
+import { getSessionCustomerId } from "@/lib/session";
+
+export const instant = false;
 
 export async function generateMetadata({
   params,
@@ -13,7 +17,12 @@ export async function generateMetadata({
 }
 
 export default async function RegisterPage({ params }: { params: Promise<{ locale: string }> }) {
-  const t = translator(normalizeLocale((await params).locale));
+  const locale = normalizeLocale((await params).locale);
+  const t = translator(locale);
+
+  // A customer who already has a session does not need a second account.
+  if ((await getSessionCustomerId()) !== null) redirect(localeHref(locale, "/account"));
+
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-10 sm:py-14">
       <h1 className="text-2xl font-semibold text-ink">{t("إنشاء حساب")}</h1>

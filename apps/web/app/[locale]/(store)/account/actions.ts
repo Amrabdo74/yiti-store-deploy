@@ -28,6 +28,12 @@ function messageFor(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/** Where to land after signing in: the page that sent the customer here, if any. */
+function afterSignIn(formData: FormData): string {
+  const next = text(formData, "next");
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/account";
+}
+
 /**
  * Sign in with the password the customer already has in the old store.
  * Nothing is written here: the API verifies the hash and returns a token.
@@ -47,7 +53,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   }
 
   await startSession(token);
-  redirect("/account");
+  redirect(afterSignIn(formData));
 }
 
 /**
@@ -118,7 +124,7 @@ export async function verifyOtp(_prev: AuthState, formData: FormData): Promise<A
   }
 
   await startSession(session);
-  redirect("/account");
+  redirect(afterSignIn(formData));
 }
 
 /**
@@ -150,7 +156,7 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
   }
 
   await startSession(token);
-  redirect("/account");
+  redirect(afterSignIn(formData));
 }
 
 export async function signOut(): Promise<void> {

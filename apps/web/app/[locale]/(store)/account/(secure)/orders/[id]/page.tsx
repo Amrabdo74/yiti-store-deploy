@@ -26,7 +26,7 @@ export default async function OrderPage({ params }: Props) {
   if (orderId === null) notFound();
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-10">
+    <div className="w-full">
       <LocaleLink href="/account/orders" className="text-sm text-brand-700 underline-offset-4 hover:underline">
         → كل الطلبات
       </LocaleLink>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LocaleLink } from "@/lib/i18n/link";
+import { signOut } from "@/app/[locale]/(store)/account/actions";
 import { useT } from "@/lib/i18n/context";
 import { useSaved } from "./saved-provider";
 import { RegisterDialog } from "./register-dialog";
@@ -28,6 +29,22 @@ export function AccountMenu({ compact = false }: { compact?: boolean } = {}) {
   const { wishlist, compare, ready } = useSaved();
   const [open, setOpen] = useState(false);
   const [registering, setRegistering] = useState(false);
+  // The header is prerendered, so who is signed in is asked for once in the browser.
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/session", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : { signedIn: false }))
+      .then((body: { signedIn?: boolean }) => {
+        if (alive) setSignedIn(body.signedIn === true);
+      })
+      .catch(() => {
+        /* a failed check leaves the signed-out menu, which is the safe default */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -74,19 +91,32 @@ export function AccountMenu({ compact = false }: { compact?: boolean } = {}) {
           role="menu"
           className="absolute end-0 top-full z-50 mt-2 w-60 rounded-[var(--radius-card)] border border-line bg-surface p-1.5 shadow-xl"
         >
-          <LocaleLink href="/account/login" className={item} onClick={() => setOpen(false)}>
-            <span>{t("تسجيل الدخول")}</span>
-          </LocaleLink>
-          <button
-            type="button"
-            className={item}
-            onClick={() => {
-              setOpen(false);
-              setRegistering(true);
-            }}
-          >
-            <span>{t("تسجيل جديد")}</span>
-          </button>
+          {signedIn ? (
+            <>
+              <LocaleLink href="/account" className={item} onClick={() => setOpen(false)}>
+                <span>{t("حسابي")}</span>
+              </LocaleLink>
+              <LocaleLink href="/account/orders" className={item} onClick={() => setOpen(false)}>
+                <span>{t("الطلبات")}</span>
+              </LocaleLink>
+            </>
+          ) : (
+            <>
+              <LocaleLink href="/account/login" className={item} onClick={() => setOpen(false)}>
+                <span>{t("تسجيل الدخول")}</span>
+              </LocaleLink>
+              <button
+                type="button"
+                className={item}
+                onClick={() => {
+                  setOpen(false);
+                  setRegistering(true);
+                }}
+              >
+                <span>{t("تسجيل جديد")}</span>
+              </button>
+            </>
+          )}
           <div className="my-1 border-t border-line" />
           <LocaleLink href="/compare" className={item} onClick={() => setOpen(false)}>
             <span>{t("مقارنة المنتجات")}</span>
@@ -97,9 +127,17 @@ export function AccountMenu({ compact = false }: { compact?: boolean } = {}) {
             {ready ? <Counter value={wishlist.length} /> : null}
           </LocaleLink>
           <div className="my-1 border-t border-line" />
-          <LocaleLink href="/seller/login" className={item} onClick={() => setOpen(false)}>
-            <span>{t("دخول البائع")}</span>
-          </LocaleLink>
+          {signedIn ? (
+            <form action={signOut}>
+              <button type="submit" className={item} onClick={() => setOpen(false)}>
+                <span>{t("تسجيل خروج")}</span>
+              </button>
+            </form>
+          ) : (
+            <LocaleLink href="/seller/login" className={item} onClick={() => setOpen(false)}>
+              <span>{t("دخول البائع")}</span>
+            </LocaleLink>
+          )}
         </div>
       ) : null}
 

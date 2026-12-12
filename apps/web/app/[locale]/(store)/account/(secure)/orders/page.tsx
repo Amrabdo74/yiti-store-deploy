@@ -28,7 +28,7 @@ export default async function OrdersPage({ params }: { params: Promise<{ locale:
   if (customerId === null) redirect("/account/login");
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-10">
+    <div className="w-full">
       <h1 className="text-2xl font-semibold text-ink">{t("طلباتي")}</h1>
       <p className="mt-1 text-sm text-muted">{t("كل الطلبات المسجّلة على حسابك.")}</p>
 

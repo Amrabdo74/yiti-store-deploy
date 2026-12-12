@@ -6,7 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
-import { signOut } from "./actions";
+import { signOut } from "@/app/[locale]/(store)/account/actions";
 import { getSessionCustomerId } from "@/lib/session";
 import { logFailure } from "@/lib/log";
 import { formatDate } from "@/lib/format";
@@ -29,7 +29,7 @@ export default async function AccountPage() {
   if (customerId === null) redirect("/account/login");
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:py-10">
+    <div className="w-full">
       <Suspense fallback={<Skeleton className="h-24 w-full rounded-[var(--radius-card)]" />}>
         <AccountSection />
       </Suspense>
