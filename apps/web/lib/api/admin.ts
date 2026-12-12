@@ -280,6 +280,81 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminBannerImage = {
+  id: number;
+  languageId: number;
+  languageCode: string;
+  title: string;
+  link: string;
+  image: string;
+  sortOrder: number;
+};
+
+export type AdminBanner = { id: number; name: string; status: boolean; images: AdminBannerImage[] };
+
+export async function adminBanners() {
+  return apiFetch<{ rows: AdminBanner[] }>("/api/admin/banners", { token: await adminToken() });
+}
+
+export async function adminCreateBanner(name: string) {
+  return apiFetch<{ id: number }>("/api/admin/banners", { method: "POST", token: await adminToken(), body: { name } });
+}
+
+export async function adminUpdateBanner(id: number, body: { name?: string; status?: boolean }) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/banners/${id}`, { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminDeleteBanner(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/banners/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
+export async function adminCreateBannerImage(
+  bannerId: number,
+  body: { title?: string; link?: string; image: string; sortOrder?: number },
+) {
+  return apiFetch<{ id: number }>(`/api/admin/banners/${bannerId}/images`, {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
+}
+
+export async function adminUpdateBannerImage(
+  id: number,
+  body: { title?: string; link?: string; image?: string; sortOrder?: number },
+) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/banner-images/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
+}
+
+export async function adminDeleteBannerImage(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/banner-images/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
+export type AdminSeoUrl = { id: number; keyword: string; query: string; languageCode: string; storeId: number };
+
+export async function adminSeoUrls() {
+  return apiFetch<{ rows: AdminSeoUrl[] }>("/api/admin/seo-urls", { token: await adminToken() });
+}
+
+export async function adminCreateSeoUrl(body: { keyword: string; query: string; languageId: number }) {
+  return apiFetch<{ id: number }>("/api/admin/seo-urls", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateSeoUrl(id: number, body: { keyword?: string; query?: string }) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/seo-urls/${id}`, { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminDeleteSeoUrl(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/seo-urls/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
 export type AdminSubscriber = { id: number; email: string; name: string; ip: string };
 
 export async function adminNewsletter() {

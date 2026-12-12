@@ -248,6 +248,172 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** Banners and their slides, and the SEO keywords that name a page. */
+  @Get("banners")
+  async banners(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listBanners } = await import("../queries/banners");
+    return { rows: await listBanners() };
+  }
+
+  @Post("banners")
+  async createBanner(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { createBanner } = await import("../queries/banners");
+    return { id: await createBanner(input.name) };
+  }
+
+  @Post("banners/:id")
+  async updateBanner(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const bannerId = num(id);
+    if (bannerId === undefined) throw apiError(404, "not_found", "البنر مش موجود.");
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(64).optional(),
+        status: z.boolean().optional(),
+      }),
+      body,
+    );
+    const { updateBanner } = await import("../queries/banners");
+    await updateBanner(bannerId, input);
+    return { ok: true };
+  }
+
+  @Post("banners/:id/delete")
+  async deleteBanner(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const bannerId = num(id);
+    if (bannerId === undefined) throw apiError(404, "not_found", "البنر مش موجود.");
+    const { deleteBanner } = await import("../queries/banners");
+    await deleteBanner(bannerId);
+    return { ok: true };
+  }
+
+  @Post("banners/:id/images")
+  async createBannerImage(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const bannerId = num(id);
+    if (bannerId === undefined) throw apiError(404, "not_found", "البنر مش موجود.");
+    const input = parseWith(
+      z.object({
+        title: z.string().trim().max(64).optional(),
+        link: z.string().trim().max(255).optional(),
+        image: z.string().trim().max(255),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+      }),
+      body,
+    );
+    const { createBannerImage } = await import("../queries/banners");
+    const imageId = await createBannerImage(bannerId, {
+      title: input.title ?? "",
+      link: input.link ?? "",
+      image: input.image,
+      sortOrder: input.sortOrder ?? 0,
+    });
+    return { id: imageId };
+  }
+
+  @Post("banner-images/:id")
+  async updateBannerImage(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const imageId = num(id);
+    if (imageId === undefined) throw apiError(404, "not_found", "الصورة مش موجودة.");
+    const input = parseWith(
+      z.object({
+        title: z.string().trim().max(64).optional(),
+        link: z.string().trim().max(255).optional(),
+        image: z.string().trim().max(255).optional(),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+      }),
+      body,
+    );
+    const { updateBannerImage } = await import("../queries/banners");
+    await updateBannerImage(imageId, input);
+    return { ok: true };
+  }
+
+  @Post("banner-images/:id/delete")
+  async deleteBannerImage(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const imageId = num(id);
+    if (imageId === undefined) throw apiError(404, "not_found", "الصورة مش موجودة.");
+    const { deleteBannerImage } = await import("../queries/banners");
+    await deleteBannerImage(imageId);
+    return { ok: true };
+  }
+
+  /** The SEO keywords that map a readable path to a store page. */
+  @Get("seo-urls")
+  async seoUrls(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listSeoUrls } = await import("../queries/banners");
+    return { rows: await listSeoUrls() };
+  }
+
+  @Post("seo-urls")
+  async createSeoUrl(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({
+        keyword: z.string().trim().min(1).max(255),
+        query: z.string().trim().min(1).max(255),
+        languageId: z.number().int().positive(),
+      }),
+      body,
+    );
+    const { createSeoUrl } = await import("../queries/banners");
+    try {
+      return { id: await createSeoUrl(input) };
+    } catch {
+      throw apiError(409, "keyword_taken", "الكلمة دي مستخدمة بالفعل في نفس اللغة.");
+    }
+  }
+
+  @Post("seo-urls/:id")
+  async updateSeoUrl(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const seoId = num(id);
+    if (seoId === undefined) throw apiError(404, "not_found", "الرابط مش موجود.");
+    const input = parseWith(
+      z.object({
+        keyword: z.string().trim().min(1).max(255).optional(),
+        query: z.string().trim().min(1).max(255).optional(),
+      }),
+      body,
+    );
+    const { updateSeoUrl } = await import("../queries/banners");
+    await updateSeoUrl(seoId, input);
+    return { ok: true };
+  }
+
+  @Post("seo-urls/:id/delete")
+  async deleteSeoUrl(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const seoId = num(id);
+    if (seoId === undefined) throw apiError(404, "not_found", "الرابط مش موجود.");
+    const { deleteSeoUrl } = await import("../queries/banners");
+    await deleteSeoUrl(seoId);
+    return { ok: true };
+  }
+
   /** The newsletter list, and removing an address from it. */
   @Get("newsletter")
   async newsletter(@Headers("authorization") authorization?: string) {
