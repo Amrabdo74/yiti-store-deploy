@@ -105,7 +105,7 @@ async function Rows({ save }: { save: (formData: FormData) => Promise<void> }) {
                   <p className="text-xs text-muted" dir="ltr">
                     {row.code}
                   </p>
-                  {row.editable ? null : <StatusPill tone="warn">مش متسجل للمتجر</StatusPill>}
+                  {row.editable ? null : <StatusPill tone="warn">الإعداد الحالي مش مقروء</StatusPill>}
                   {/* The row's boxes sit in their own columns, so the form they
                       belong to is named here and each box points back at it. */}
                   <form id={formId} action={save}>

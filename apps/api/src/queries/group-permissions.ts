@@ -33,7 +33,9 @@ const NAMES: Record<string, string> = {
 };
 
 function parseGroups(raw: string | undefined): { groups: number[]; editable: boolean } {
-  if (raw === undefined) return { groups: [], editable: false };
+  // No row yet is not a broken row: the setting is created on the first save,
+  // exactly as the old admin's own settings form creates it.
+  if (raw === undefined) return { groups: [], editable: true };
   const text = raw.trim();
   if (text === "") return { groups: [], editable: true };
   if (text.startsWith("[")) {
@@ -103,16 +105,30 @@ export async function setGroupPermission(code: string, groupIds: number[]): Prom
   if (!match) throw apiError(400, "invalid_code", "طريقة الدفع أو الشحن غير معروفة.");
 
   const key = `${code}_customer_group_id`;
+  const clean = Array.from(new Set(groupIds.filter((id) => Number.isInteger(id) && id > 0)));
+
   const existing = await db.setting.findFirst({ where: { store_id: 0, key }, select: { setting_id: true, value: true } });
   if (!existing) {
-    throw apiError(409, "no_setting", "الطريقة دي لسه ملهاش إعداد مجموعات في المتجر، بيتظبط من إعدادات طريقة الدفع نفسها.");
+    // The first time a group is ticked the setting is created, in the shape the
+    // old admin writes an array setting: JSON, marked serialized. Nothing else
+    // about the method is written, so its other settings stay exactly as they are.
+    await db.setting.create({
+      data: {
+        store_id: 0,
+        code,
+        key,
+        value: JSON.stringify(clean.map((id) => String(id))),
+        serialized: true,
+      },
+    });
+    return;
   }
+
   const current = parseGroups(existing.value);
   if (!current.editable) {
     throw apiError(409, "unreadable_setting", "شكل الإعداد الحالي مش مقروء، مش هعدله عشان ما يبوظش.");
   }
 
-  const clean = Array.from(new Set(groupIds.filter((id) => Number.isInteger(id) && id > 0)));
   const value = existing.value.trim().startsWith("[")
     ? JSON.stringify(clean.map((id) => String(id)))
     : clean.join(",");
