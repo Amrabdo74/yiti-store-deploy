@@ -23,7 +23,12 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
-  const dragStart = useRef<number | null>(null);
+  const dragStart = useRef<{ x: number; y: number; scroll: number } | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  /** A drag must never open the slide's link, so a click that follows one is cancelled. */
+  const suppressClickUntil = useRef(0);
+  const resumeTimer = useRef<number | null>(null);
+  const scrollTimer = useRef<number | null>(null);
 
   const go = useCallback(
     (next: number) => {
@@ -55,27 +60,103 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
   /**
    * Swiping, by hand.
    *
-   * The strip is a scroll container, but on a phone a drag that starts on a
-   * picture is also a drag of the link under it, and the browser may keep the
-   * gesture for itself. So the horizontal drag is measured here and turned into
-   * a slide, while `touch-action: pan-y` leaves the vertical gesture to the page.
+   * The strip is a real scroll container, so on a phone the browser itself
+   * carries the finger sideways and snaps it to a slide: that is the mechanism
+   * that always works, in either writing direction, with momentum. Nothing is
+   * taken away from the browser's gesture.
+   *
+   * What the browser does not do is stop the link under the finger: a drag that
+   * ends on a slide's anchor would open it. So a sideways touch that moves more
+   * than a few pixels cancels the click that follows it, and the dot row follows
+   * the scroll position while the finger is down.
+   *
+   * The pointer handler is only a fallback for a browser that refuses the
+   * horizontal scroll: it turns the drag into a slide itself, and only when the
+   * strip did not move.
    */
+  const pauseForUser = useCallback(() => {
+    setPaused(true);
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => setPaused(false), 8000);
+  }, []);
+
+  const onClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (Date.now() < suppressClickUntil.current) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
+  const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+    pauseForUser();
+  };
+
+  const onTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) suppressClickUntil.current = Date.now() + 800;
+  };
+
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse") return;
-    dragStart.current = event.clientX;
+    const track = trackRef.current;
+    dragStart.current = { x: event.clientX, y: event.clientY, scroll: track ? track.scrollLeft : 0 };
   };
 
   const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     const start = dragStart.current;
     dragStart.current = null;
-    if (start === null || slides.length < 2) return;
-    const delta = event.clientX - start;
-    if (Math.abs(delta) < 40) return;
-    // Dragging towards the start of the strip goes forward, in either direction.
+    if (!start || slides.length < 2) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) <= 10 || Math.abs(dx) <= Math.abs(dy)) return;
+    suppressClickUntil.current = Date.now() + 800;
+    const track = trackRef.current;
+    // The browser already carried the drag with its own scroll: leave it there.
+    if (track && Math.abs(track.scrollLeft - start.scroll) > 8) return;
+    if (Math.abs(dx) < 40) return;
     const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-    const forward = rtl ? delta > 0 : delta < 0;
+    const forward = rtl ? dx > 0 : dx < 0;
     go(forward ? index + 1 : index - 1);
   };
+
+  /** Keep the dots on the slide the strip is actually showing, whoever moved it. */
+  const onScroll = () => {
+    if (scrollTimer.current) window.clearTimeout(scrollTimer.current);
+    scrollTimer.current = window.setTimeout(() => {
+      const track = trackRef.current;
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      const center = rect.left + rect.width / 2;
+      let best = 0;
+      let bestDistance = Number.POSITIVE_INFINITY;
+      Array.from(track.children).forEach((child, position) => {
+        const box = (child as HTMLElement).getBoundingClientRect();
+        const distance = Math.abs(box.left + box.width / 2 - center);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = position;
+        }
+      });
+      setIndex(best);
+    }, 80);
+  };
+
+  useEffect(
+    () => () => {
+      if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+      if (scrollTimer.current) window.clearTimeout(scrollTimer.current);
+    },
+    [],
+  );
 
   if (slides.length === 0) return null;
 
@@ -94,12 +175,18 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
         >
           <div
             ref={trackRef}
+            onScroll={onScroll}
+            onClickCapture={onClickCapture}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+            onTouchCancel={() => {
+              touchStart.current = null;
+            }}
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
             onPointerCancel={() => {
               dragStart.current = null;
             }}
-            style={{ touchAction: "pan-y" }}
             className="flex snap-x snap-mandatory select-none overflow-x-auto scroll-smooth overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {slides.map((slide, position) => (

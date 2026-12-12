@@ -31,6 +31,8 @@ export function ProductCarousel({
   const [paused, setPaused] = useState(false);
   const [visible, setVisible] = useState(5);
   const trackRef = useRef<HTMLUListElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const suppressClickUntil = useRef(0);
 
   useEffect(() => {
     const measure = () => {
@@ -50,6 +52,40 @@ export function ProductCarousel({
     return () => window.clearInterval(timer);
   }, [paused, products.length, visible]);
 
+  /**
+   * On a phone the row is moved by the finger, the way the old store's rows are,
+   * and a sideways drag never opens the card it started on.
+   */
+  const onTouchStart = (event: React.TouchEvent<HTMLDivElement>) => {
+    const touch = event.touches[0];
+    if (!touch) return;
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+    setPaused(true);
+  };
+
+  const onTouchEnd = (event: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) <= 10 || Math.abs(dx) <= Math.abs(dy)) return;
+    suppressClickUntil.current = Date.now() + 800;
+    if (Math.abs(dx) < 40) return;
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    const forward = rtl ? dx > 0 : dx < 0;
+    setIndex((current) => (current + (forward ? 1 : -1) + products.length) % products.length);
+  };
+
+  const onClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (Date.now() < suppressClickUntil.current) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
+
   if (products.length === 0) return null;
 
   const step = 100 / visible;
@@ -64,7 +100,7 @@ export function ProductCarousel({
           <a href={href} className="shrink-0 text-sm font-medium text-brand-700 hover:text-brand-900">
             {t("عرض الكل")}
           </a>
-          <div className="flex">
+          <div className="hidden sm:flex">
             <button
               type="button"
               aria-label={t("السابق")}
@@ -93,6 +129,12 @@ export function ProductCarousel({
 
       <div
         className="mt-4 overflow-hidden"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={() => {
+          touchStart.current = null;
+        }}
+        onClickCapture={onClickCapture}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
         onFocus={() => setPaused(true)}
