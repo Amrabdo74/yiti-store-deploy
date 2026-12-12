@@ -1232,3 +1232,45 @@ export async function adminSetGroupPermission(code: string, groupIds: number[]) 
     token: await adminToken(),
   });
 }
+
+export type AdminVoucher = {
+  id: number;
+  code: string;
+  fromName: string;
+  fromEmail: string;
+  toName: string;
+  toEmail: string;
+  amount: number;
+  spent: number;
+  status: boolean;
+  dateAdded: string;
+  orderId: number;
+  themeId: number;
+  themeName: string;
+};
+
+export async function adminVouchers() {
+  return apiFetch<{ rows: AdminVoucher[]; themes: { id: number; name: string }[] }>("/api/admin/vouchers", {
+    token: await adminToken(),
+  });
+}
+
+export async function adminCreateVoucher(body: {
+  fromName: string;
+  fromEmail: string;
+  toName: string;
+  toEmail: string;
+  amount: number;
+  themeId: number;
+  message: string;
+}) {
+  return apiFetch<{ id: number; code: string }>("/api/admin/vouchers", { method: "POST", body, token: await adminToken() });
+}
+
+export async function adminSetVoucherStatus(id: number, status: boolean) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/vouchers/${id}`, { method: "POST", body: { status }, token: await adminToken() });
+}
+
+export async function adminDeleteVoucher(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/vouchers/${id}/delete`, { method: "POST", token: await adminToken() });
+}

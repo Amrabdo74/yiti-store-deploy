@@ -505,6 +505,58 @@ export class AdminController {
     return { ok: true };
   }
 
+  /** The gift vouchers the store issued, and switching one off. */
+  @Get("vouchers")
+  async vouchers(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listVouchers } = await import("../queries/vouchers");
+    return listVouchers();
+  }
+
+  @Post("vouchers")
+  async createVoucher(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({
+        fromName: z.string().trim().min(1).max(64),
+        fromEmail: z.string().trim().min(3).max(96),
+        toName: z.string().trim().min(1).max(64),
+        toEmail: z.string().trim().min(3).max(96),
+        amount: z.number().positive().max(1000000),
+        themeId: z.number().int().positive(),
+        message: z.string().max(1000).optional(),
+      }),
+      body,
+    );
+    const { createVoucher } = await import("../queries/vouchers");
+    return createVoucher({ ...input, message: input.message ?? "" });
+  }
+
+  @Post("vouchers/:id")
+  async setVoucherStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const voucherId = num(id);
+    if (voucherId === undefined) throw apiError(404, "not_found", "الكارت مش موجود.");
+    const input = parseWith(z.object({ status: z.boolean() }), body);
+    const { setVoucherStatus } = await import("../queries/vouchers");
+    await setVoucherStatus(voucherId, input.status);
+    return { ok: true };
+  }
+
+  @Post("vouchers/:id/delete")
+  async deleteVoucher(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const voucherId = num(id);
+    if (voucherId === undefined) throw apiError(404, "not_found", "الكارت مش موجود.");
+    const { deleteVoucher } = await import("../queries/vouchers");
+    await deleteVoucher(voucherId);
+    return { ok: true };
+  }
+
   /** The newsletter list, and removing an address from it. */
   @Get("newsletter")
   async newsletter(@Headers("authorization") authorization?: string) {
