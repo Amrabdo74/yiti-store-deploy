@@ -211,6 +211,11 @@ export type NewOrder = {
   address: string;
   city: string;
   notes: string;
+  company?: string;
+  address2?: string;
+  postcode?: string;
+  countryId?: number;
+  zoneId?: number;
   ip: string;
   userAgent: string;
   lines: {
@@ -252,7 +257,10 @@ export async function createOrder(order: NewOrder): Promise<number> {
   const [store, currency, country] = await Promise.all([
     db.store.findFirst({ select: { name: true, url: true } }),
     db.currency.findFirst({ where: { code: order.currencyCode }, select: { currency_id: true } }),
-    db.country.findFirst({ where: { iso_code_2: "OM" }, select: { country_id: true, name: true } }),
+    // The country the shopper picked, or the store's own when the form did not say.
+    order.countryId
+      ? db.country.findFirst({ where: { country_id: order.countryId }, select: { country_id: true, name: true } })
+      : db.country.findFirst({ where: { iso_code_2: "OM" }, select: { country_id: true, name: true } }),
   ]);
 
   if (!currency || !country) {
@@ -265,6 +273,14 @@ export async function createOrder(order: NewOrder): Promise<number> {
   const storeName = store?.name || STORE_NAME;
   const storeUrl = store?.url || (process.env.PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 
+  // The region the shopper picked, when the form sent one.
+  const zone = order.zoneId
+    ? await db.zone.findFirst({
+        where: { zone_id: order.zoneId },
+        select: { zone_id: true, name: true },
+      })
+    : null;
+
   const now = new Date();
   // Prisma rejects `undefined` for a required column, so every value that can
   // come in empty from the form is written as a string here.
@@ -275,15 +291,15 @@ export async function createOrder(order: NewOrder): Promise<number> {
     email: text(order.email),
     telephone: text(order.telephone),
     fax: "",
-    company: "",
+    company: text(order.company),
     address_1: text(order.address),
-    address_2: "",
+    address_2: text(order.address2),
     city: text(order.city),
-    postcode: "",
+    postcode: text(order.postcode),
     country: country.name,
     country_id: country.country_id,
-    zone: "",
-    zone_id: 0,
+    zone: zone?.name ?? "",
+    zone_id: zone?.zone_id ?? 0,
     address_format: "",
     custom_field: "",
   };

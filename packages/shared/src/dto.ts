@@ -35,6 +35,11 @@ export const checkoutFieldsSchema = z.object({
   address: z.string().trim().max(200),
   city: z.string().trim().max(80),
   notes: z.string().trim().max(500),
+  company: z.string().trim().max(40).optional(),
+  address2: z.string().trim().max(128).optional(),
+  postcode: z.string().trim().max(10).optional(),
+  countryId: z.number().int().positive().optional(),
+  zoneId: z.number().int().min(0).optional(),
 });
 
 export const paymentCodeSchema = z.enum(["thawani", "cod"]);

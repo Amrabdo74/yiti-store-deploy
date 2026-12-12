@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/store/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart } from "@/components/store/cart-provider";
 import { useLocale } from "@/lib/i18n/context";
+import { localizeName } from "@/lib/geo-names";
 import {
   emptyCheckout,
   isValid,
@@ -19,19 +20,27 @@ import {
 } from "@yiti/shared";
 import { payOrder, placeOrder, previewCoupon, type CheckoutState, type CouponPreview } from "./actions";
 
+/**
+ * The old store's own address block, in its order.
+ *
+ * The first and the last name are two fields there, so they are two here; the
+ * order carries them joined, which is what it always stored.
+ */
 const FIELDS: {
   name: keyof CheckoutFields;
   label: string;
   type?: string;
   required?: boolean;
   autoComplete?: string;
-  hint?: string;
+  wide?: boolean;
 }[] = [
-  { name: "name", label: "الاسم الكامل", required: true, autoComplete: "name" },
-  { name: "phone", label: "رقم الهاتف", type: "tel", required: true, autoComplete: "tel" },
-  { name: "email", label: "البريد الإلكتروني (اختياري)", type: "email", autoComplete: "email" },
+  { name: "email", label: "البريد الإلكتروني", type: "email", required: true, autoComplete: "email" },
+  { name: "phone", label: "رقم الواتساب", type: "tel", required: true, autoComplete: "tel" },
+  { name: "company", label: "الشركة (اختياري)", autoComplete: "organization" },
+  { name: "address", label: "العنوان الأول", required: true, autoComplete: "address-line1", wide: true },
+  { name: "address2", label: "العنوان الثاني (اختياري)", autoComplete: "address-line2", wide: true },
   { name: "city", label: "المدينة", required: true, autoComplete: "address-level2" },
-  { name: "address", label: "العنوان", required: true, autoComplete: "street-address" },
+  { name: "postcode", label: "صندوق البريد (اختياري)", autoComplete: "postal-code" },
 ];
 
 export default function CheckoutPage() {
@@ -57,6 +66,30 @@ export default function CheckoutPage() {
     };
   }, [locale]);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/countries")
+      .then((response) => (response.ok ? response.json() : { countries: [] }))
+      .then((body: { countries?: { id: number; name: string; zones: { id: number; name: string }[] }[] }) => {
+        if (cancelled) return;
+        const list = body.countries ?? [];
+        setCountries(list);
+        // The old store opens on Oman and Muscat.
+        const oman = list.find((country) => /عمان|oman/i.test(country.name)) ?? list[0];
+        if (oman) {
+          setCountryId(oman.id);
+          const muscat = oman.zones.find((zone) => /muscat|مسقط/i.test(zone.name)) ?? oman.zones[0];
+          setZoneId(muscat?.id ?? 0);
+        }
+      })
+      .catch(() => {
+        /* the form still works; the order then keeps the store's own country */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const [couponCode, setCouponCode] = useState("");
   const [coupon, setCoupon] = useState<CouponPreview | null>(null);
   const [couponPending, startCoupon] = useTransition();
@@ -67,6 +100,12 @@ export default function CheckoutPage() {
   const shippingCost = coupon?.valid ? coupon.shipping : shipping?.cost ?? 0;
   const orderTotal = totals.subtotal + shippingCost - discount;
   const [fields, setFields] = useState<CheckoutFields>(emptyCheckout);
+  const [firstname, setFirstname] = useState("");
+  const [lastname, setLastname] = useState("");
+  const [countries, setCountries] = useState<{ id: number; name: string; zones: { id: number; name: string }[] }[]>([]);
+  const [countryId, setCountryId] = useState(0);
+  const [zoneId, setZoneId] = useState(0);
+  const [accepted, setAccepted] = useState(false);
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const [state, submit, pending] = useActionState<CheckoutState, FormData>(placeOrder, {});
   // One id per render of the form: the server places one order per id, so a
@@ -243,6 +282,26 @@ export default function CheckoutPage() {
           <input type="hidden" name="submission" value={submission} />
           <input type="hidden" name="paymentCode" value={payment} />
           <div className="grid gap-4 sm:grid-cols-2">
+            {/* The order carries one name; the old store asks for two. */}
+            <input type="hidden" name="name" value={`${firstname} ${lastname}`.trim()} />
+            <input type="hidden" name="countryId" value={countryId || ""} />
+            <input type="hidden" name="zoneId" value={zoneId || ""} />
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-ink-soft">
+                {t("الاسم الأول")}
+                <span className="text-accent-600"> *</span>
+              </span>
+              <Input value={firstname} onChange={(event) => setFirstname(event.target.value)} autoComplete="given-name" />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-ink-soft">
+                {t("اسم العائلة")}
+                <span className="text-accent-600"> *</span>
+              </span>
+              <Input value={lastname} onChange={(event) => setLastname(event.target.value)} autoComplete="family-name" />
+            </label>
+
             {FIELDS.map((field) => (
               <label
                 key={field.name}
@@ -268,6 +327,40 @@ export default function CheckoutPage() {
                 ) : null}
               </label>
             ))}
+
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-ink-soft">{t("البلد")}</span>
+              <select
+                value={countryId}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  setCountryId(next);
+                  const zones = countries.find((country) => country.id === next)?.zones ?? [];
+                  setZoneId((zones.find((zone) => /muscat|مسقط/i.test(zone.name)) ?? zones[0])?.id ?? 0);
+                }}
+                className="h-10 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+              >
+                {countries.map((country) => (
+                  <option key={country.id} value={country.id}>
+                    {localizeName(country.name, locale)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-medium text-ink-soft">{t("المنطقة / المحافظة")}</span>
+              <select
+                value={zoneId}
+                onChange={(event) => setZoneId(Number(event.target.value))}
+                className="h-10 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+              >
+                {(countries.find((country) => country.id === countryId)?.zones ?? []).map((zone) => (
+                  <option key={zone.id} value={zone.id}>
+                    {localizeName(zone.name, locale)}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             <label className="sm:col-span-2">
               <span className="mb-1.5 block text-xs font-medium text-ink-soft">
@@ -328,7 +421,22 @@ export default function CheckoutPage() {
             </div>
           </fieldset>
 
-          <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending}>
+          <label className="flex items-start gap-2.5 text-sm text-ink-soft">
+            <input
+              type="checkbox"
+              checked={accepted}
+              onChange={(event) => setAccepted(event.target.checked)}
+              className="mt-0.5 size-4"
+            />
+            <span>
+              {t("أوافق على")}{" "}
+              <LocaleLink href="/privacy" className="text-brand-700 hover:underline">{t("سياسة الخصوصية")}</LocaleLink>
+              {" "}{t("و")}{" "}
+              <LocaleLink href="/terms" className="text-brand-700 hover:underline">{t("الأحكام والشروط")}</LocaleLink>
+            </span>
+          </label>
+
+          <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={pending || !accepted}>
             {pending ? t("بيتم إرسال الطلب…") : t("تأكيد الطلب")}
           </Button>
 

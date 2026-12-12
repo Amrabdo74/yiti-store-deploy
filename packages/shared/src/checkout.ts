@@ -12,6 +12,12 @@ export type CheckoutFields = {
   address: string;
   city: string;
   notes: string;
+  /** The old store's own address block, filled field by field. */
+  company?: string;
+  address2?: string;
+  postcode?: string;
+  countryId?: number;
+  zoneId?: number;
 };
 
 export type CheckoutErrors = Partial<Record<keyof CheckoutFields, string>>;
@@ -53,6 +59,7 @@ export function validateCheckout(fields: CheckoutFields): CheckoutErrors {
   if (city.length < 2) errors.city = "اكتب المدينة.";
 
   if (fields.notes.trim().length > 500) errors.notes = "الملاحظات أطول من اللازم.";
+  if ((fields.postcode ?? "").trim().length > 10) errors.postcode = "صندوق البريد أطول من اللازم.";
 
   return errors;
 }

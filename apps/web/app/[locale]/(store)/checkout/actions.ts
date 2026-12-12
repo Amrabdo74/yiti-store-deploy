@@ -52,6 +52,11 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     address: text(formData, "address"),
     city: text(formData, "city"),
     notes: text(formData, "notes"),
+    company: text(formData, "company"),
+    address2: text(formData, "address2"),
+    postcode: text(formData, "postcode"),
+    countryId: Number(text(formData, "countryId")) || undefined,
+    zoneId: Number(text(formData, "zoneId")) || undefined,
   };
 
   const errors = validateCheckout(fields);
