@@ -74,6 +74,30 @@ export async function adminSetup(body: {
   );
 }
 
+export type AdminGroup = {
+  id: number;
+  name: string;
+  users: number;
+  access: string[];
+  modify: string[];
+};
+
+export async function adminUserGroups() {
+  return apiFetch<AdminGroup[]>("/api/admin/user-groups", { token: await adminToken() });
+}
+
+export async function adminUserGroup(id: number) {
+  return apiFetch<AdminGroup>(`/api/admin/user-groups/${id}`, { token: await adminToken() });
+}
+
+export async function adminSaveUserGroup(id: number, body: { access: string[]; modify: string[] }) {
+  return apiFetch<{ ok: boolean; id: number }>(`/api/admin/user-groups/${id}`, {
+    method: "POST",
+    body,
+    token: await adminToken(),
+  });
+}
+
 export type AdminDashboard = {
   visitorsNow: number;
   customers: number;

@@ -32,10 +32,13 @@ import {
   listReturnStatuses,
   listReturns,
   getDashboard,
+  getUserGroup,
   getReview,
   listReviews,
+  listUserGroups,
   returnStatusExists,
   setReturnStatus,
+  saveUserGroupPermission,
   setReviewStatus,
   updateReview as updateReviewRow,
   listStatuses,
@@ -69,6 +72,11 @@ const reviewSchema = z.object({
   text: z.string().trim().min(1).max(3000),
   rating: z.number().int().min(1).max(5),
   status: z.boolean().default(false),
+});
+
+const userGroupSchema = z.object({
+  access: z.array(z.string().trim().min(1).max(128)).max(400).default([]),
+  modify: z.array(z.string().trim().min(1).max(128)).max(400).default([]),
 });
 
 const changeStatusSchema = z.object({
@@ -271,6 +279,30 @@ export class AdminService {
       modifiedTo: query.modifiedTo,
       total: query.total?.trim() ? Number(query.total) : undefined,
     });
+  }
+
+  /** The admin groups and the routes each one may open or change. */
+  async userGroups(token: string | undefined) {
+    await this.requireAdmin(token);
+    return listUserGroups();
+  }
+
+  async userGroup(token: string | undefined, id: number) {
+    await this.requireAdmin(token);
+    const group = await getUserGroup(id);
+    if (!group) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    return group;
+  }
+
+  async saveUserGroup(token: string | undefined, id: number, body: unknown) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "تعديل الصلاحيات متوقف في البيئة دي.");
+    }
+    const input = parseWith(userGroupSchema, body);
+    const saved = await saveUserGroupPermission({ id, access: input.access, modify: input.modify });
+    if (!saved) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    return { ok: true, id, access: input.access.length, modify: input.modify.length };
   }
 
   /** Everything the dashboard shows, read once. */

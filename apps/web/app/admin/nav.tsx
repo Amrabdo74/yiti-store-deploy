@@ -58,7 +58,8 @@ const GROUPS: Group[] = [
     items: [
       { href: "/admin/customers", label: "العملاء", icon: "customers" },
       { href: "/admin/customer-groups", label: "مجموعات العملاء", icon: "customers" },
-      { href: "/admin/group-permissions", label: "صلاحيات المجموعات", icon: "customers" },
+      { href: "/admin/group-permissions", label: "طرق الدفع والشحن للمجموعات", icon: "customers" },
+      { href: "/admin/user-groups", label: "مجموعات المدراء", icon: "users" },
       { href: "/admin/approvals", label: "موافقات العملاء", icon: "customers" },
       { href: "/admin/rewards", label: "نقاط المكافآت", icon: "reviews" },
       { href: "/admin/messages", label: "الرسائل", icon: "reviews" },

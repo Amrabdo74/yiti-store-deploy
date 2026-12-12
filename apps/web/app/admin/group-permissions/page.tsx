@@ -8,7 +8,7 @@ import { ErrorNote, Notice, PageHeader, StatusPill, tableHead, tableWrap, td, th
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "صلاحيات المجموعات" };
+export const metadata: Metadata = { title: "طرق الدفع والشحن للمجموعات" };
 
 const BACK = "/admin/group-permissions";
 

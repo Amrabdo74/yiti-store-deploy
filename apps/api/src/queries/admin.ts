@@ -1245,3 +1245,66 @@ export async function getDashboard(languageId: number, rangeDays = 30): Promise<
     })),
   };
 }
+
+/** One admin group, with the routes it may open and the routes it may change. */
+export type AdminGroup = {
+  id: number;
+  name: string;
+  users: number;
+  access: string[];
+  modify: string[];
+};
+
+/** Reads the stored permission JSON the old admin writes: {access:[], modify:[]}. */
+function readPermission(raw: string): { access: string[]; modify: string[] } {
+  try {
+    const parsed = JSON.parse(raw || "{}") as { access?: unknown; modify?: unknown };
+    const list = (value: unknown): string[] =>
+      Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string") : [];
+    return { access: list(parsed.access), modify: list(parsed.modify) };
+  } catch {
+    return { access: [], modify: [] };
+  }
+}
+
+export async function listUserGroups(): Promise<AdminGroup[]> {
+  const [groups, counts] = await Promise.all([
+    db.userGroup.findMany({ orderBy: { user_group_id: "asc" }, select: { user_group_id: true, name: true, permission: true } }),
+    db.user.groupBy({ by: ["user_group_id"], _count: { _all: true } }),
+  ]);
+  const users = new Map(counts.map((row) => [row.user_group_id, row._count._all]));
+  return groups.map((group) => {
+    const permission = readPermission(group.permission);
+    return {
+      id: group.user_group_id,
+      name: group.name,
+      users: users.get(group.user_group_id) ?? 0,
+      access: permission.access,
+      modify: permission.modify,
+    };
+  });
+}
+
+export async function getUserGroup(id: number): Promise<AdminGroup | null> {
+  const group = await db.userGroup.findUnique({
+    where: { user_group_id: id },
+    select: { user_group_id: true, name: true, permission: true },
+  });
+  if (!group) return null;
+  const users = await db.user.count({ where: { user_group_id: id } });
+  const permission = readPermission(group.permission);
+  return { id: group.user_group_id, name: group.name, users, access: permission.access, modify: permission.modify };
+}
+
+/** Writes one group's two route lists, in the shape the old admin reads. */
+export async function saveUserGroupPermission(input: {
+  id: number;
+  access: string[];
+  modify: string[];
+}): Promise<boolean> {
+  const result = await db.userGroup.updateMany({
+    where: { user_group_id: input.id },
+    data: { permission: JSON.stringify({ access: input.access, modify: input.modify }) },
+  });
+  return result.count === 1;
+}

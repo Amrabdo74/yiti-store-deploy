@@ -148,7 +148,7 @@ export const OLD_ADMIN_NAV: OldNavItem[] = [
         href: null,
         children: [
           { label: "المدراء", href: "/admin/users" },
-          { label: "مجموعات المدراء", href: "/admin/group-permissions" },
+          { label: "مجموعات المدراء", href: "/admin/user-groups" },
           { label: "واجهة برمجة - API", href: "/admin/api-users" },
         ],
       },

@@ -91,6 +91,29 @@ export class AdminController {
     return customersReport(unconfirmed === "1");
   }
 
+  @Get("user-groups")
+  userGroups(@Headers("authorization") authorization: string | undefined) {
+    return this.admin.userGroups(this.token(authorization));
+  }
+
+  @Get("user-groups/:id")
+  userGroup(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    const groupId = num(id);
+    if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    return this.admin.userGroup(this.token(authorization), groupId);
+  }
+
+  @Post("user-groups/:id")
+  saveUserGroup(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const groupId = num(id);
+    if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    return this.admin.saveUserGroup(this.token(authorization), groupId, body);
+  }
+
   @Get("dashboard")
   dashboard(
     @Headers("authorization") authorization: string | undefined,
