@@ -248,6 +248,144 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** Tax rates, the geo zones they apply to, and the classes that use them. */
+  @Get("taxes")
+  async taxes(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listGeoZones, listTaxClasses, listTaxRates } = await import("../queries/taxes");
+    const [rates, classes, zones] = await Promise.all([listTaxRates(), listTaxClasses(), listGeoZones()]);
+    return { rates, classes, zones };
+  }
+
+  @Post("tax-rates")
+  async createTaxRate(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(32),
+        rate: z.number().min(0).max(100000),
+        type: z.enum(["P", "F"]),
+        geoZoneId: z.number().int().min(0),
+      }),
+      body,
+    );
+    const { createTaxRate } = await import("../queries/taxes");
+    return { id: await createTaxRate(input) };
+  }
+
+  @Post("tax-rates/:id")
+  async updateTaxRate(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const rateId = num(id);
+    if (rateId === undefined) throw apiError(404, "not_found", "النسبة مش موجودة.");
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(32).optional(),
+        rate: z.number().min(0).max(100000).optional(),
+        type: z.enum(["P", "F"]).optional(),
+        geoZoneId: z.number().int().min(0).optional(),
+      }),
+      body,
+    );
+    const { updateTaxRate } = await import("../queries/taxes");
+    await updateTaxRate(rateId, input);
+    return { ok: true };
+  }
+
+  @Post("tax-rates/:id/delete")
+  async deleteTaxRate(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const rateId = num(id);
+    if (rateId === undefined) throw apiError(404, "not_found", "النسبة مش موجودة.");
+    const { deleteTaxRate } = await import("../queries/taxes");
+    try {
+      await deleteTaxRate(rateId);
+    } catch {
+      throw apiError(409, "rate_in_use", "النسبة مستخدمة في فئة ضريبية، شيلها الأول.");
+    }
+    return { ok: true };
+  }
+
+  @Post("tax-classes")
+  async createTaxClass(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({
+        title: z.string().trim().min(1).max(32),
+        description: z.string().trim().max(255).optional(),
+      }),
+      body,
+    );
+    const { createTaxClass } = await import("../queries/taxes");
+    return { id: await createTaxClass({ title: input.title, description: input.description ?? "" }) };
+  }
+
+  @Post("tax-classes/:id")
+  async updateTaxClass(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const classId = num(id);
+    if (classId === undefined) throw apiError(404, "not_found", "الفئة مش موجودة.");
+    const input = parseWith(
+      z.object({
+        title: z.string().trim().min(1).max(32).optional(),
+        description: z.string().trim().max(255).optional(),
+      }),
+      body,
+    );
+    const { updateTaxClass } = await import("../queries/taxes");
+    await updateTaxClass(classId, input);
+    return { ok: true };
+  }
+
+  @Post("tax-classes/:id/delete")
+  async deleteTaxClass(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const classId = num(id);
+    if (classId === undefined) throw apiError(404, "not_found", "الفئة مش موجودة.");
+    const { deleteTaxClass } = await import("../queries/taxes");
+    try {
+      await deleteTaxClass(classId);
+    } catch {
+      throw apiError(409, "class_in_use", "الفئة مستخدمة في منتجات، شيلها من المنتجات الأول.");
+    }
+    return { ok: true };
+  }
+
+  @Post("tax-classes/:id/rules")
+  async addTaxRule(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const classId = num(id);
+    if (classId === undefined) throw apiError(404, "not_found", "الفئة مش موجودة.");
+    const input = parseWith(
+      z.object({ rateId: z.number().int().positive(), based: z.enum(["shipping", "payment", "store"]) }),
+      body,
+    );
+    const { addTaxRule } = await import("../queries/taxes");
+    return { id: await addTaxRule(classId, input.rateId, input.based) };
+  }
+
+  @Post("tax-rules/:id/delete")
+  async deleteTaxRule(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const ruleId = num(id);
+    if (ruleId === undefined) throw apiError(404, "not_found", "القاعدة مش موجودة.");
+    const { deleteTaxRule } = await import("../queries/taxes");
+    await deleteTaxRule(ruleId);
+    return { ok: true };
+  }
+
   /** The statuses an order moves through, with how many orders sit in each. */
   @Get("order-statuses")
   async orderStatuses(@Headers("authorization") authorization?: string) {

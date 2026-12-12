@@ -280,6 +280,69 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminTaxRate = {
+  id: number;
+  name: string;
+  rate: number;
+  type: string;
+  geoZone: string;
+  usedByClasses: number;
+};
+
+export type AdminTaxClass = {
+  id: number;
+  title: string;
+  description: string;
+  productCount: number;
+  rules: { id: number; rateId: number; rateName: string; rate: number; based: string; priority: number }[];
+};
+
+export async function adminTaxes() {
+  return apiFetch<{ rates: AdminTaxRate[]; classes: AdminTaxClass[]; zones: { id: number; name: string }[] }>(
+    "/api/admin/taxes",
+    { token: await adminToken() },
+  );
+}
+
+export async function adminCreateTaxRate(body: { name: string; rate: number; type: string; geoZoneId: number }) {
+  return apiFetch<{ id: number }>("/api/admin/tax-rates", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateTaxRate(
+  id: number,
+  body: { name?: string; rate?: number; type?: string; geoZoneId?: number },
+) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/tax-rates/${id}`, { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminDeleteTaxRate(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/tax-rates/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
+export async function adminCreateTaxClass(body: { title: string; description?: string }) {
+  return apiFetch<{ id: number }>("/api/admin/tax-classes", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateTaxClass(id: number, body: { title?: string; description?: string }) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/tax-classes/${id}`, { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminDeleteTaxClass(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/tax-classes/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
+export async function adminAddTaxRule(classId: number, body: { rateId: number; based: string }) {
+  return apiFetch<{ id: number }>(`/api/admin/tax-classes/${classId}/rules`, {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
+}
+
+export async function adminDeleteTaxRule(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/tax-rules/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
 export type AdminStatusRow = {
   id: number;
   name: string;
