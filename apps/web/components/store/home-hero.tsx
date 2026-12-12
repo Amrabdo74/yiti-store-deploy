@@ -37,10 +37,14 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
       setIndex(wrapped);
       const track = trackRef.current;
       if (!track) return;
-      // Bring the slide itself into view: scrollLeft arithmetic has to be
-      // mirrored in right-to-left, and this does not.
+      // Move the strip and nothing else. `scrollIntoView` on a slide also scrolls
+      // the page vertically, which threw the reader to the top of the page every
+      // time the slider turned; this measures the slide against the strip and
+      // moves only the strip's own scroll position, in either writing direction.
       const slide = track.children[wrapped] as HTMLElement | undefined;
-      if (slide) slide.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+      if (!slide) return;
+      const delta = slide.getBoundingClientRect().left - track.getBoundingClientRect().left;
+      track.scrollTo({ left: track.scrollLeft + delta, behavior: "smooth" });
     },
     [slides.length],
   );
