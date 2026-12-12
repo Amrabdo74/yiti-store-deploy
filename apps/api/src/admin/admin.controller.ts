@@ -248,6 +248,35 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** The store's admin accounts. */
+  @Get("users")
+  users(@Headers("authorization") authorization?: string) {
+    return this.admin.users(this.token(authorization));
+  }
+
+  @Post("users")
+  createUser(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    return this.admin.createUser(this.token(authorization), body);
+  }
+
+  @Post("users/:id")
+  updateUser(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const adminId = num(id);
+    if (adminId === undefined) throw apiError(404, "not_found", "المستخدم مش موجود.");
+    return this.admin.updateUser(this.token(authorization), adminId, body);
+  }
+
+  @Post("users/:id/delete")
+  deleteUser(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    const adminId = num(id);
+    if (adminId === undefined) throw apiError(404, "not_found", "المستخدم مش موجود.");
+    return this.admin.deleteUser(this.token(authorization), adminId);
+  }
+
   /** Messages sent from the contact page, newest first. */
   @Get("messages")
   async messages(@Headers("authorization") authorization?: string) {

@@ -280,6 +280,41 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminUserRow = {
+  id: number;
+  username: string;
+  name: string;
+  email: string;
+  status: boolean;
+  group: string;
+  groupId: number;
+};
+
+export async function adminUsers() {
+  return apiFetch<{ rows: AdminUserRow[] }>("/api/admin/users", { token: await adminToken() });
+}
+
+export async function adminCreateUser(body: {
+  username: string;
+  password: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+}) {
+  return apiFetch<{ id: number }>("/api/admin/users", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateUser(
+  id: number,
+  body: { firstname?: string; lastname?: string; email?: string; status?: boolean; password?: string },
+) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/users/${id}`, { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminDeleteUser(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/users/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
 export type AdminMessageRow = {
   id: number;
   name: string;

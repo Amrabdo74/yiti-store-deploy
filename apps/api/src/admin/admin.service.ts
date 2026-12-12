@@ -10,7 +10,13 @@ import { readSettings, saveSettings as saveSettingsRows } from "./settings";
 import { deleteOrder as deleteOrderRow, setOrderStatus } from "../queries/orders";
 import { createCommissionInvoice, getAdminVendor, listAdminVendors } from "../queries/vendors";
 import {
+  adminGroupOf,
+  adminUsernameExists,
   countAdmins,
+  deleteAdminUser,
+  listAdminUsers,
+  setAdminPassword,
+  updateAdminUser,
   createAdmin,
   findAdminByUsername,
   getAdminById,
@@ -75,6 +81,22 @@ const changeReturnStatusSchema = z.object({
   notify: z.boolean().default(false),
 });
 
+const userSchema = z.object({
+  username: z.string().trim().min(3).max(20),
+  password: z.string().min(8).max(200),
+  firstname: z.string().trim().min(1).max(32),
+  lastname: z.string().trim().min(1).max(32),
+  email: z.string().trim().email().max(96),
+});
+
+const userUpdateSchema = z.object({
+  firstname: z.string().trim().min(1).max(32).optional(),
+  lastname: z.string().trim().min(1).max(32).optional(),
+  email: z.string().trim().email().max(96).optional(),
+  status: z.boolean().optional(),
+  password: z.string().min(8).max(200).optional(),
+});
+
 const loginSchema = z.object({
   username: z.string().trim().min(1).max(20),
   password: z.string().min(1).max(200),
@@ -124,6 +146,74 @@ export class AdminService {
     const token = createAdminToken(id);
     if (!token) throw apiError(503, "no-secret", "إعدادات الجلسة مش مكتملة على السيرفر.");
     return { token, admin: { id, username: input.username, firstname: input.firstname } };
+  }
+
+  /** Every admin account, with the group each one belongs to. */
+  async users(token: string | undefined) {
+    await this.requireAdministrator(token);
+    return { rows: await listAdminUsers() };
+  }
+
+  /** A new admin account, in the store's own administrator group. */
+  async createUser(token: string | undefined, body: unknown) {
+    await this.requireAdministrator(token);
+    if (!dbWritesEnabled()) throw apiError(403, "writes_disabled", "إنشاء المستخدمين متوقف في البيئة دي.");
+    const input = parseWith(userSchema, body);
+    if (await adminUsernameExists(input.username)) {
+      throw apiError(409, "username_taken", "اسم المستخدم ده مستخدم بالفعل.");
+    }
+    const salt = makeSalt();
+    const id = await createAdmin({
+      username: input.username,
+      passwordHash: hashOcPassword(input.password, salt),
+      salt,
+      firstname: input.firstname,
+      lastname: input.lastname,
+      email: input.email,
+    });
+    return { id };
+  }
+
+  /** Edits an account, and its password when one is given. */
+  async updateUser(token: string | undefined, adminId: number, body: unknown) {
+    const actorId = await this.requireAdministrator(token);
+    if (!dbWritesEnabled()) throw apiError(403, "writes_disabled", "تعديل المستخدمين متوقف في البيئة دي.");
+    const input = parseWith(userUpdateSchema, body);
+    if (input.status === false && adminId === actorId) {
+      throw apiError(400, "self_disable", "مش ممكن توقف حسابك إنت.");
+    }
+    await updateAdminUser(adminId, input);
+    if (input.password) {
+      const salt = makeSalt();
+      await setAdminPassword(adminId, hashOcPassword(input.password, salt), salt);
+    }
+    return { ok: true };
+  }
+
+  /** Removes an account; the last administrator cannot be removed. */
+  async deleteUser(token: string | undefined, adminId: number) {
+    const actorId = await this.requireAdministrator(token);
+    if (!dbWritesEnabled()) throw apiError(403, "writes_disabled", "حذف المستخدمين متوقف في البيئة دي.");
+    if (adminId === actorId) throw apiError(400, "self_delete", "مش ممكن تحذف حسابك إنت.");
+    const rows = await listAdminUsers();
+    const target = rows.find((row) => row.id === adminId);
+    if (!target) throw apiError(404, "not_found", "المستخدم مش موجود.");
+    const administrators = rows.filter((row) => row.groupId === target.groupId && row.status);
+    if (target.groupId === Math.min(...rows.map((row) => row.groupId)) && administrators.length <= 1) {
+      throw apiError(400, "last_admin", "لازم يفضل مدير نظام واحد على الأقل.");
+    }
+    await deleteAdminUser(adminId);
+    return { ok: true };
+  }
+
+  /** Only the full administrator group may manage accounts. */
+  async requireAdministrator(token: string | undefined) {
+    const adminId = readAdminToken(token);
+    if (adminId === null) throw apiError(401, "unauthenticated", "سجّل الدخول.");
+    const group = await adminGroupOf(adminId);
+    if (!group) throw apiError(401, "unauthenticated", "سجّل الدخول.");
+    if (!group.isAdministrator) throw apiError(403, "forbidden", "التعديل ده لمدير النظام بس.");
+    return adminId;
   }
 
   async login(body: unknown) {

@@ -987,3 +987,83 @@ export async function getCustomer(customerId: number, languageId: number): Promi
     })),
   };
 }
+
+export type AdminUserRow = {
+  id: number;
+  username: string;
+  name: string;
+  email: string;
+  status: boolean;
+  group: string;
+  groupId: number;
+};
+
+/** Every admin account, the full administrator group first. */
+export async function listAdminUsers(): Promise<AdminUserRow[]> {
+  const rows = await db.user.findMany({
+    orderBy: [{ user_group_id: "asc" }, { user_id: "asc" }],
+    select: {
+      user_id: true,
+      username: true,
+      firstname: true,
+      lastname: true,
+      email: true,
+      status: true,
+      user_group_id: true,
+    },
+  });
+  const groups = await db.userGroup.findMany({ select: { user_group_id: true, name: true } });
+  const names = new Map(groups.map((group) => [group.user_group_id, group.name]));
+  return rows.map((row) => ({
+    id: row.user_id,
+    username: row.username,
+    name: `${row.firstname} ${row.lastname}`.trim(),
+    email: row.email,
+    status: row.status,
+    group: names.get(row.user_group_id) ?? "",
+    groupId: row.user_group_id,
+  }));
+}
+
+/** The group an account belongs to, and whether it is the administrator one. */
+export async function adminGroupOf(adminId: number): Promise<{ groupId: number; isAdministrator: boolean } | null> {
+  const row = await db.user.findUnique({
+    where: { user_id: adminId },
+    select: { user_group_id: true, status: true },
+  });
+  if (!row || !row.status) return null;
+  const first = await db.userGroup.findFirst({ orderBy: { user_group_id: "asc" }, select: { user_group_id: true } });
+  return { groupId: row.user_group_id, isAdministrator: row.user_group_id === (first?.user_group_id ?? 1) };
+}
+
+export async function updateAdminUser(
+  adminId: number,
+  input: { firstname?: string; lastname?: string; email?: string; status?: boolean },
+): Promise<void> {
+  await db.user.update({
+    where: { user_id: adminId },
+    data: {
+      ...(input.firstname !== undefined ? { firstname: input.firstname } : {}),
+      ...(input.lastname !== undefined ? { lastname: input.lastname } : {}),
+      ...(input.email !== undefined ? { email: input.email } : {}),
+      ...(input.status !== undefined ? { status: input.status } : {}),
+    },
+  });
+}
+
+/** Sets a new password, in the old store's hash scheme so both admins agree. */
+export async function setAdminPassword(adminId: number, passwordHash: string, salt: string): Promise<void> {
+  await db.user.update({ where: { user_id: adminId }, data: { password: passwordHash, salt } });
+}
+
+export async function adminUsernameExists(username: string, exceptId?: number): Promise<boolean> {
+  const row = await db.user.findFirst({
+    where: { username, ...(exceptId ? { user_id: { not: exceptId } } : {}) },
+    select: { user_id: true },
+  });
+  return row !== null;
+}
+
+export async function deleteAdminUser(adminId: number): Promise<void> {
+  await db.user.delete({ where: { user_id: adminId } });
+}
