@@ -80,7 +80,14 @@ export async function adminOrders(query: { q?: string; page?: number; status?: s
 }
 
 export async function adminStatuses() {
-  return apiFetch<{ id: number; name: string }[]>("/api/admin/statuses", { token: await adminToken() });
+  const answer = await apiFetch<{ id: number; name: string }[] | { rows?: { id: number; name: string }[] }>(
+    "/api/admin/statuses",
+    { token: await adminToken() },
+  );
+  // The list has arrived as a bare array and, in older builds, inside a wrapper:
+  // either way a screen must get an array and never a crash.
+  if (Array.isArray(answer)) return answer;
+  return Array.isArray(answer?.rows) ? answer.rows : [];
 }
 
 export async function adminOrder(orderId: number) {

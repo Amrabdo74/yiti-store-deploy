@@ -28,7 +28,8 @@ export const instant = false;
 type Props = { searchParams: Promise<{ q?: string; page?: string; status?: string; payment?: string }> };
 
 function money(value: number, currency: string) {
-  return `${value.toFixed(3)} ${currency === "OMR" ? "ر.ع." : currency}`;
+  if (!Number.isFinite(value)) return "—";
+  return `${value.toFixed(3)} ${currency === "OMR" ? "ر.ع." : currency || ""}`.trim();
 }
 
 function statusName(row: { statusId: number; statusName: string }) {

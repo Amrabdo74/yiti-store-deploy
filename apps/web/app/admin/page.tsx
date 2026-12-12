@@ -98,20 +98,25 @@ async function Figures() {
     read(adminMessages()),
   ]);
 
-  const pending = orders?.rows.filter((order) => order.statusId === 1 || order.statusId === 2) ?? [];
-  const newMessages = messages ? messages.rows.length : null;
+  // Every number on this screen is guarded: a report the API answers partially
+  // must read as "not available", never as the word undefined.
+  const orderRows = Array.isArray(orders?.rows) ? orders.rows : [];
+  const pending = orders ? orderRows.filter((order) => order.statusId === 1 || order.statusId === 2) : null;
+  const newMessages = messages && Array.isArray(messages.rows) ? messages.rows.length : null;
+  const countOf = (report: { orderCount?: number } | null) =>
+    report && Number.isFinite(report.orderCount) ? `${report.orderCount} طلب` : "—";
 
   const cards: { label: string; value: string; hint: string; href?: string }[] = [
     {
       label: "مبيعات النهاردة",
       value: todaySales ? `${money.format(todaySales.total)} ر.ع.` : "—",
-      hint: todaySales ? `${todaySales.orderCount} طلب` : "مش مقروء",
+      hint: countOf(todaySales),
       href: "/admin/orders",
     },
     {
       label: "مبيعات آخر ٧ أيام",
       value: weekSales ? `${money.format(weekSales.total)} ر.ع.` : "—",
-      hint: weekSales ? `${weekSales.orderCount} طلب` : "مش مقروء",
+      hint: countOf(weekSales),
       href: "/admin/reports",
     },
     {
@@ -123,7 +128,7 @@ async function Figures() {
     {
       label: "رسائل جديدة",
       value: newMessages === null ? "—" : String(newMessages),
-      hint: customers ? `عندك ${customers.total} عميل مسجّل` : "من صفحة تواصل معنا",
+      hint: customers && Number.isFinite(customers.total) ? `عندك ${customers.total} عميل مسجّل` : "من صفحة تواصل معنا",
       href: "/admin/messages",
     },
   ];
@@ -153,7 +158,7 @@ async function LatestOrders() {
     if (!(error instanceof ApiError)) throw error;
   }
 
-  const rows = orders?.rows.slice(0, 6) ?? [];
+  const rows = Array.isArray(orders?.rows) ? orders.rows.slice(0, 6) : [];
 
   return (
     <section className="space-y-3">
