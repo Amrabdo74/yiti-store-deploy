@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { LocaleLink } from "@/lib/i18n/link";
 import { Price } from "@/components/store/price";
 import { buttonClasses } from "@/components/ui/button";
@@ -10,10 +11,20 @@ import { useT } from "@/lib/i18n/context";
 import { MAX_QUANTITY, clampQuantity } from "@yiti/shared";
 import { productImageUrl } from "@/lib/images";
 import { SafeImage } from "@/components/store/safe-image";
+import { CartExtras } from "@/components/store/cart-extras";
 
 export default function CartPage() {
   const t = useT();
   const { items, totals, ready, setQuantity, remove } = useCart();
+
+  // What the coupon and the shipping block below the table add to the summary.
+  const [extras, setExtras] = useState<{ discount: number; shipping: number | null; shippingTitle: string }>({
+    discount: 0,
+    shipping: null,
+    shippingTitle: "",
+  });
+  const onExtras = useCallback((next: typeof extras) => setExtras(next), []);
+  const grandTotal = Math.max(0, totals.subtotal - extras.discount) + (extras.shipping ?? 0);
 
   if (!ready) {
     return (
@@ -51,6 +62,7 @@ export default function CartPage() {
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+        <div>
         <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
           {items.map((item) => {
             const image = productImageUrl(item.image);
@@ -120,6 +132,8 @@ export default function CartPage() {
             );
           })}
         </ul>
+        <CartExtras onTotals={onExtras} />
+        </div>
 
         <aside className="h-fit rounded-[var(--radius-card)] border border-line bg-surface p-5">
           <h2 className="text-sm font-semibold text-ink">{t("ملخص الطلب")}</h2>
@@ -128,9 +142,21 @@ export default function CartPage() {
               <dt className="text-muted">{t("الإجمالي الفرعي")}</dt>
               <dd className="text-ink-soft"><Price value={totals.subtotal} /></dd>
             </div>
+            {extras.discount > 0 ? (
+              <div className="flex items-center justify-between">
+                <dt className="text-muted">{t("الخصم")}</dt>
+                <dd className="text-brand-800">- <Price value={extras.discount} /></dd>
+              </div>
+            ) : null}
+            {extras.shipping !== null ? (
+              <div className="flex items-center justify-between">
+                <dt className="text-muted">{extras.shippingTitle || t("الشحن")}</dt>
+                <dd className="text-ink-soft"><Price value={extras.shipping} /></dd>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between border-t border-line pt-2 text-base">
               <dt className="font-semibold text-ink">{t("الإجمالي")}</dt>
-              <dd className="font-semibold text-brand-800"><Price value={totals.subtotal} /></dd>
+              <dd className="font-semibold text-brand-800"><Price value={grandTotal} /></dd>
             </div>
           </dl>
           <LocaleLink href="/checkout" className={buttonClasses({ size: "lg", className: "mt-5 w-full" })}>

@@ -77,7 +77,10 @@ export async function deleteAddress(customerId: number, addressId: number): Prom
 export async function listCountries(): Promise<
   { id: number; name: string; zones: { id: number; name: string }[] }[]
 > {
+  // Only the countries the store sells to: the old store lists its enabled
+  // ones, which is eight, not every row in the table.
   const rows = await db.country.findMany({
+    where: { status: true },
     select: {
       country_id: true,
       name: true,
