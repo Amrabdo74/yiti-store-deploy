@@ -3,7 +3,13 @@
 import { redirect } from "next/navigation";
 import { isValid, validateCheckout, type CheckoutFields } from "@yiti/shared";
 import { ApiError } from "@/lib/api/client";
-import { couponPreviewRequest, createPaymentSession, paymentState, placeOrderRequest } from "@/lib/api/orders";
+import {
+  couponPreviewRequest,
+  createPaymentSession,
+  paymentState,
+  placeOrderRequest,
+  voucherCheckRequest,
+} from "@/lib/api/orders";
 import { logFailure } from "@/lib/log";
 import { authToken } from "@/lib/session";
 
@@ -80,13 +86,20 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
   }
 
   const couponCode = text(formData, "couponCode");
+  const voucherCode = text(formData, "voucherCode");
   const paymentCode = text(formData, "paymentCode") === "thawani" ? "thawani" : "cod";
 
   let orderId: number;
   let orderToken: string | null = null;
   try {
     ({ orderId, orderToken } = await placeOrderRequest(
-      { items, fields, paymentCode, ...(couponCode ? { couponCode } : {}) },
+      {
+        items,
+        fields,
+        paymentCode,
+        ...(couponCode ? { couponCode } : {}),
+        ...(voucherCode ? { voucherCode } : {}),
+      },
       token,
     ));
   } catch (error) {
@@ -117,7 +130,9 @@ export async function placeOrder(_prev: CheckoutState, formData: FormData): Prom
     redirect(payUrl);
   }
 
-  if (token) redirect(`/account/orders/${orderId}`);
+  // A signed-in shopper lands on the success page, which is also where the cart
+  // they just paid for is emptied.
+  if (token) redirect(`/checkout/success?order=${orderId}`);
   return { orderId, orderToken };
 }
 
@@ -167,5 +182,16 @@ export async function previewCoupon(code: string, items: string): Promise<Coupon
     if (error instanceof ApiError) return { valid: false, reason: error.message };
     logFailure("checkout:coupon", error);
     return { valid: false, reason: "تعذّر التحقق من الكوبون. جرّب تاني." };
+  }
+}
+
+/** Checks a gift certificate code and says what it is worth, without spending it. */
+export async function checkVoucher(code: string) {
+  try {
+    return await voucherCheckRequest(code);
+  } catch (error) {
+    if (error instanceof ApiError) return { valid: false as const, reason: error.message };
+    logFailure("checkout:voucher", error);
+    return { valid: false as const, reason: "تعذّر التحقق من القسيمة. جرّب تاني." };
   }
 }

@@ -51,6 +51,8 @@ export const placeOrderSchema = z.object({
   paymentCode: paymentCodeSchema.optional(),
   /** Optional coupon code; the API checks it again before it is applied. */
   couponCode: z.string().trim().max(20).optional(),
+  /** Optional gift certificate code, checked and spent in the same transaction. */
+  voucherCode: z.string().trim().max(20).optional(),
 });
 
 export const productSortSchema = z.enum([

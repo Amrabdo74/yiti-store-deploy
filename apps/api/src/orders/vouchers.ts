@@ -76,3 +76,60 @@ export async function checkVoucher(code: string): Promise<VoucherCheck> {
     message: voucher.message,
   };
 }
+
+export type VoucherRecord =
+  | {
+      ok: true;
+      voucher: {
+        voucherId: number;
+        code: string;
+        amountFils: number;
+        fromName: string;
+        fromEmail: string;
+        toName: string;
+        toEmail: string;
+        themeId: number;
+        message: string;
+      };
+    }
+  | { ok: false; reason: string };
+
+/**
+ * The certificate as the order needs it: everything the order's own voucher row
+ * carries, and what it is worth, in one read that also refuses a spent one.
+ */
+export async function voucherRecord(code: string): Promise<VoucherRecord> {
+  const checked = await checkVoucher(code);
+  if (!checked.valid) return { ok: false, reason: checked.reason };
+
+  const row = await db.voucher.findFirst({
+    where: { code: checked.code },
+    select: {
+      voucher_id: true,
+      code: true,
+      amount: true,
+      from_name: true,
+      from_email: true,
+      to_name: true,
+      to_email: true,
+      voucher_theme_id: true,
+      message: true,
+    },
+  });
+  if (!row) return { ok: false, reason: "القسيمة مش موجودة." };
+
+  return {
+    ok: true,
+    voucher: {
+      voucherId: row.voucher_id,
+      code: row.code,
+      amountFils: Math.round(Number(row.amount ?? 0) * 1000),
+      fromName: row.from_name,
+      fromEmail: row.from_email,
+      toName: row.to_name,
+      toEmail: row.to_email,
+      themeId: row.voucher_theme_id,
+      message: row.message,
+    },
+  };
+}

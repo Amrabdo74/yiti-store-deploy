@@ -10,23 +10,32 @@ import { logFailure } from "@/lib/log";
 import { getOrderForCustomer } from "@/lib/api/customers";
 import type { OrderDetail } from "@yiti/shared";
 import { OrderDetailView } from "@/components/store/order-detail-view";
+import { ClearCart } from "@/components/store/clear-cart";
 
 export const metadata: Metadata = { title: "تفاصيل الطلب" };
 
 // Personalised page: it reads the session cookie and must render per request.
 export const instant = false;
 
-type Props = { params: Promise<{ id: string }> };
+type Props = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ placed?: string }>;
+};
 
-export default async function OrderPage({ params }: Props) {
+export default async function OrderPage({ params, searchParams }: Props) {
   const customerId = await getSessionCustomerId();
   if (customerId === null) redirect("/account/login");
 
   const orderId = parseId((await params).id);
   if (orderId === null) notFound();
 
+  // The shopper lands here straight from the checkout, so this is where the cart
+  // they just paid for is emptied.
+  const justPlaced = (await searchParams).placed === "1";
+
   return (
     <div className="w-full">
+      {justPlaced ? <ClearCart /> : null}
       <LocaleLink href="/account/orders" className="text-sm text-brand-700 underline-offset-4 hover:underline">
         → كل الطلبات
       </LocaleLink>

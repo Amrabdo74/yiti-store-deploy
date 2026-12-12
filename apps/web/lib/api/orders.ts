@@ -84,3 +84,11 @@ export async function couponPreviewRequest(
 export async function orderByTokenRequest<T>(token: string): Promise<T> {
   return apiFetch<T>(`/api/orders/by-token/${encodeURIComponent(token)}`);
 }
+
+/** Checks a gift certificate code without spending it. */
+export async function voucherCheckRequest(code: string) {
+  return apiFetch<
+    | { valid: true; code: string; amount: number; toName: string; message: string }
+    | { valid: false; reason: string }
+  >("/api/cart/voucher", { method: "POST", body: { code } });
+}

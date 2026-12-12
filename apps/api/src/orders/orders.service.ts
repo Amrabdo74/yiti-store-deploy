@@ -2,7 +2,8 @@ import { Injectable } from "@nestjs/common";
 import type { OrderDetail, OrderSummary, PlaceOrderInput } from "@yiti/shared";
 import { STORE_CURRENCY, isValid, toRials, validateCheckout } from "@yiti/shared";
 import { LanguageService } from "../catalog/language.service";
-import { checkVoucher, voucherThemes } from "./vouchers";
+import type { NewOrder } from "../queries/orders";
+import { checkVoucher, voucherRecord, voucherThemes } from "./vouchers";
 import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
 import { logFailure } from "../common/log";
@@ -103,6 +104,24 @@ export class OrdersService {
     };
   }
 
+  /**
+   * Reads the certificate and works out what it takes off this order: its own
+   * value, but never more than the order still owes.
+   */
+  private async resolveVoucher(
+    code: string,
+    owedFils: number,
+  ): Promise<{ ok: true; voucher: NonNullable<NewOrder["voucher"]> } | { ok: false; reason: string }> {
+    const record = await voucherRecord(code);
+    if (!record.ok) return { ok: false, reason: record.reason };
+    if (owedFils <= 0) return { ok: false, reason: "مفيش مبلغ تتخصم منه القسيمة." };
+
+    return {
+      ok: true,
+      voucher: { ...record.voucher, amountFils: Math.min(record.voucher.amountFils, owedFils) },
+    };
+  }
+
   /** Reads the coupon, applies the rules to this cart, and returns the result. */
   private async resolveCoupon(
     code: string,
@@ -185,6 +204,14 @@ export class OrdersService {
         shippingFils = resolved.shippingFils;
         couponId = resolved.coupon.id;
       }
+      // A gift certificate is checked against the same cart, and what it takes off
+      // is capped at what is still owed after the coupon.
+      const voucher =
+        input.voucherCode && input.voucherCode.trim() !== ""
+          ? await this.resolveVoucher(input.voucherCode, priced.subtotalFils - discountFils + shippingFils)
+          : null;
+      if (voucher && !voucher.ok) throw apiError(400, "invalid_voucher", voucher.reason);
+
       const [firstname, ...rest] = input.fields.name.split(/\s+/);
       const lastname = rest.join(" ") || firstname;
 
@@ -213,6 +240,7 @@ export class OrdersService {
         countryId: input.fields.countryId,
         zoneId: input.fields.zoneId,
         city: input.fields.city,
+        ...(voucher?.ok ? { voucher: voucher.voucher } : {}),
         notes: input.fields.notes,
         ip: "",
         userAgent: "",

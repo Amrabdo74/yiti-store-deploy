@@ -186,9 +186,13 @@ function htmlToText(html: string): string {
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<[^>]+>/g, " ");
 
+  // The old store's rows are escaped twice over in places: "&amp;nbsp;" is a
+  // space that was escaped once too often. One more pass after the ampersand is
+  // turned back into a character is what makes it a space again.
   return withBreaks
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
+    .replace(/&nbsp;/gi, " ")
     .replace(/&lt;/gi, "<")
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')

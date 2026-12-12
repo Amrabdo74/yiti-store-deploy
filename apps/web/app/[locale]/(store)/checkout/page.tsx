@@ -18,7 +18,14 @@ import {
   type CheckoutErrors,
   type CheckoutFields,
 } from "@yiti/shared";
-import { payOrder, placeOrder, previewCoupon, type CheckoutState, type CouponPreview } from "./actions";
+import {
+  checkVoucher,
+  payOrder,
+  placeOrder,
+  previewCoupon,
+  type CheckoutState,
+  type CouponPreview,
+} from "./actions";
 
 /**
  * The old store's own address block, in its order.
@@ -91,14 +98,22 @@ export default function CheckoutPage() {
   }, []);
 
   const [couponCode, setCouponCode] = useState("");
+  const [voucherCode, setVoucherCode] = useState("");
+  const [voucher, setVoucher] = useState<
+    | { valid: true; code: string; amount: number; toName: string; message: string }
+    | { valid: false; reason: string }
+    | null
+  >(null);
+  const [voucherPending, startVoucher] = useTransition();
   const [coupon, setCoupon] = useState<CouponPreview | null>(null);
   const [couponPending, startCoupon] = useTransition();
 
   // The discount only ever comes back from the API, which reads the coupon and
   // the catalogue prices itself.
   const discount = coupon?.valid ? coupon.discount : 0;
+  const voucherValue = voucher?.valid ? voucher.amount : 0;
   const shippingCost = coupon?.valid ? coupon.shipping : shipping?.cost ?? 0;
-  const orderTotal = totals.subtotal + shippingCost - discount;
+  const orderTotal = Math.max(0, totals.subtotal + shippingCost - discount - voucherValue);
   const [fields, setFields] = useState<CheckoutFields>(emptyCheckout);
   const [firstname, setFirstname] = useState("");
   const [lastname, setLastname] = useState("");
@@ -279,6 +294,7 @@ export default function CheckoutPage() {
         >
           <input type="hidden" name="items" value={itemsPayload} />
           <input type="hidden" name="couponCode" value={coupon?.valid ? coupon.code : ""} />
+          <input type="hidden" name="voucherCode" value={voucher?.valid ? voucher.code : ""} />
           <input type="hidden" name="submission" value={submission} />
           <input type="hidden" name="paymentCode" value={payment} />
           <div className="grid gap-4 sm:grid-cols-2">
@@ -489,6 +505,12 @@ export default function CheckoutPage() {
                 <dd className="text-brand-800">-<Price value={coupon.discount} /></dd>
               </div>
             ) : null}
+            {voucher?.valid ? (
+              <div className="flex items-center justify-between">
+                <dt className="text-muted">{t("قسيمة الهدايا")} ({voucher.code})</dt>
+                <dd className="text-brand-800">-<Price value={voucher.amount} /></dd>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between text-base">
               <dt className="font-semibold text-ink">{t("الإجمالي")}</dt>
               <dd className="font-semibold text-brand-800"><Price value={orderTotal} /></dd>
@@ -526,6 +548,41 @@ export default function CheckoutPage() {
             ) : null}
             {coupon?.valid ? (
               <p className="mt-1.5 text-xs text-brand-800">{t("تم تطبيق الكوبون.")}</p>
+            ) : null}
+
+            <label className="mt-4 block text-xs font-medium text-ink-soft" htmlFor="voucher-code">
+              {t("قسيمة الهدايا")}
+            </label>
+            <div className="mt-1.5 flex gap-2">
+              <Input
+                id="voucher-code"
+                value={voucherCode}
+                onChange={(event) => setVoucherCode(event.target.value)}
+                placeholder={t("كود القسيمة")}
+                className="min-w-0 flex-1"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={voucherPending || voucherCode.trim() === ""}
+                onClick={() =>
+                  startVoucher(async () => {
+                    const result = await checkVoucher(voucherCode.trim());
+                    setVoucher(result);
+                  })
+                }
+              >
+                {voucherPending ? t("بيتحقق…") : t("تطبيق")}
+              </Button>
+            </div>
+            {voucher && !voucher.valid ? (
+              <p className="mt-1.5 text-xs text-accent-600">{voucher.reason}</p>
+            ) : null}
+            {voucher?.valid ? (
+              <p className="mt-1.5 text-xs text-brand-800">
+                {t("القسيمة جاهزة للاستخدام")} — <Price value={voucher.amount} />
+              </p>
             ) : null}
           </div>
 

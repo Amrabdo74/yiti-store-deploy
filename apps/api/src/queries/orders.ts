@@ -216,6 +216,18 @@ export type NewOrder = {
   postcode?: string;
   countryId?: number;
   zoneId?: number;
+  /** A gift certificate being spent on this order, with what it takes off. */
+  voucher?: {
+    voucherId: number;
+    code: string;
+    amountFils: number;
+    fromName: string;
+    fromEmail: string;
+    toName: string;
+    toEmail: string;
+    themeId: number;
+    message: string;
+  };
   ip: string;
   userAgent: string;
   lines: {
@@ -370,7 +382,9 @@ export async function createOrder(order: NewOrder): Promise<number> {
         shipping_method: order.shippingTitle,
         shipping_code: order.shippingCode,
         comment: text(order.notes),
-        total: (order.subtotalFils - order.discountFils + order.shippingFils) / 1000,
+        total:
+          (order.subtotalFils - order.discountFils - (order.voucher?.amountFils ?? 0) + order.shippingFils) /
+          1000,
         affiliate_id: 0,
         commission: 0,
         marketing_id: 0,
@@ -437,6 +451,17 @@ export async function createOrder(order: NewOrder): Promise<number> {
               },
             ]
           : []),
+        ...(order.voucher && order.voucher.amountFils > 0
+          ? [
+              {
+                order_id: created.order_id,
+                code: "voucher",
+                title: `القسيمة (${order.voucher.code})`,
+                value: -order.voucher.amountFils / 1000,
+                sort_order: 4,
+              },
+            ]
+          : []),
         ...(order.shippingFils > 0
           ? [
               {
@@ -452,11 +477,41 @@ export async function createOrder(order: NewOrder): Promise<number> {
           order_id: created.order_id,
           code: "total",
           title: "الإجمالي",
-          value: (order.subtotalFils - order.discountFils + order.shippingFils) / 1000,
+          value:
+            (order.subtotalFils - order.discountFils - (order.voucher?.amountFils ?? 0) + order.shippingFils) /
+            1000,
           sort_order: 9,
         },
       ],
     });
+
+    // The certificate is spent in the same transaction: the order it paid for and
+    // the row that marks it used either both exist or neither does.
+    if (order.voucher && order.voucher.amountFils > 0) {
+      await tx.orderVoucher.create({
+        data: {
+          order_id: created.order_id,
+          voucher_id: order.voucher.voucherId,
+          description: `القسيمة ${order.voucher.code}`,
+          code: order.voucher.code,
+          from_name: order.voucher.fromName,
+          from_email: order.voucher.fromEmail,
+          to_name: order.voucher.toName,
+          to_email: order.voucher.toEmail,
+          voucher_theme_id: order.voucher.themeId,
+          message: order.voucher.message,
+          amount: order.voucher.amountFils / 1000,
+        },
+      });
+      await tx.voucherHistory.create({
+        data: {
+          voucher_id: order.voucher.voucherId,
+          order_id: created.order_id,
+          amount: order.voucher.amountFils / 1000,
+          date_added: now,
+        },
+      });
+    }
 
     return created.order_id;
   });
