@@ -124,7 +124,9 @@ const COPY = {
 } as const;
 
 function money(value: number, locale: MailLocale, currency: string): string {
-  const amount = value.toLocaleString(locale === "ar" ? "ar-EG" : "en-GB", {
+  // Latin digits in both languages: the storefront prints "5.800 ر.ع." and an
+  // invoice that reads ٥٫٨٠٠ looks like a different number.
+  const amount = value.toLocaleString("en-GB", {
     minimumFractionDigits: 3,
     maximumFractionDigits: 3,
   });
@@ -142,7 +144,7 @@ function esc(value: string): string {
 function dateLabel(iso: string, locale: MailLocale): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", {
     dateStyle: "long",
     timeZone: "Asia/Muscat",
   }).format(date);
@@ -170,7 +172,7 @@ function layout({ locale, storeName, title, body }: LayoutInput): string {
       </td></tr>
       <tr><td style="padding:24px;text-align:${copy.align};">${body}</td></tr>
       <tr><td style="background:${BRAND.canvas};border-top:1px solid ${BRAND.line};padding:16px 24px;text-align:${copy.align};color:${BRAND.muted};font-size:12px;">
-        ${esc(copy.thanks)}<br>${esc(storeName)} — ${esc(copy.contactLine)}
+        ${esc(copy.thanks)}<br>${esc(storeName)}
       </td></tr>
     </table>
   </td></tr>

@@ -90,6 +90,19 @@ async function transporter(): Promise<Transporter> {
 export type SendResult = { sent: true } | { sent: false; reason: string };
 
 /**
+ * The two header addresses every message carries.
+ *
+ * The store sends as its own address and asks for replies at the same one, so a
+ * customer who hits reply reaches a mailbox someone reads. Kept separate from
+ * the transport so the header can be checked without sending anything.
+ */
+export function envelope(from: string, storeName: string): { from?: string; replyTo?: string } {
+  if (from === "") return {};
+  const address = `"${storeName.replace(/"/g, "")}" <${from}>`;
+  return { from: address, replyTo: address };
+}
+
+/**
  * Sends one message. A failure is reported as a reason the caller can show,
  * never as the transport's own output, which can carry the settings.
  */
@@ -111,10 +124,7 @@ export async function sendMail(input: {
   try {
     const mailer = await transporter();
     await mailer.sendMail({
-      from: state.from ? `"${storeName}" <${state.from}>` : undefined,
-      // A reply goes back to the store's own mailbox, which is the one someone
-      // reads, not to the address that only sends.
-      replyTo: state.from ? `"${storeName}" <${state.from}>` : undefined,
+      ...envelope(state.from, storeName),
       to: input.to,
       subject: input.subject,
       text: input.text,
