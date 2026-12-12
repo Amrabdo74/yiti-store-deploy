@@ -112,6 +112,8 @@ const en: Record<string, string> = {
   "صندوق البريد": "Post code",
   "الخصم": "Discount",
   "الشحن": "Shipping",
+  "الوزن": "Weight",
+  "كلغ": "kg",
   "اكتب كلمة السر الحالية وبعدها الجديدة.": "Enter your current password, then the new one.",
   "كلمة السر الحالية": "Current password",
   "كلمة السر الجديدة": "New password",

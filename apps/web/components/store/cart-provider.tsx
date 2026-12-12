@@ -82,11 +82,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setFetched(false);
     fetch(`/api/cart-products?ids=${idKey}&lang=${locale}`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : { items: [] }))
-      .then((body: { items: { id: number; name: string; image: string | null; model: string; price: number }[] }) => {
+      .then((body: { items: { id: number; name: string; image: string | null; model: string; price: number; weight?: number }[] }) => {
         if (cancelled) return;
         const next: Details = {};
         for (const item of body.items ?? []) {
-          next[item.id] = { productId: item.id, name: item.name, image: item.image, model: item.model, price: item.price };
+          next[item.id] = { productId: item.id, name: item.name, image: item.image, model: item.model, price: item.price, weight: item.weight ?? 0 };
         }
         setDetails(next);
         setFetched(true);

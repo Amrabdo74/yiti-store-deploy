@@ -34,6 +34,7 @@ export async function GET(request: Request) {
           image: item.image,
           model: item.model ?? "",
           price: item.price,
+          weight: item.weight ?? 0,
           inStock: item.inStock,
         })),
       },

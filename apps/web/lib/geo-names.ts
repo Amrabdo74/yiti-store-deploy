@@ -95,7 +95,8 @@ for (const pair of [...COUNTRIES, ...OMAN_ZONES, ...EGYPT_ZONES, ...SHIPPING_MET
 
 /** The name in the language being read, or the stored name when it is not listed. */
 export function localizeName(stored: string, locale: Locale): string {
-  const pair = INDEX.get(key(stored));
-  if (!pair) return stored;
-  return locale === "en" ? pair.en : pair.ar;
+  // The Arabic store prints a name exactly as its row stores it, which is what
+  // the old store does: some of its rows are English and stay English there.
+  if (locale !== "en") return stored;
+  return INDEX.get(key(stored))?.en ?? stored;
 }

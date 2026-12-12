@@ -25,6 +25,8 @@ export type CartItem = {
   model: string;
   /** Unit price in rials, as stored by the catalogue. */
   price: number;
+  /** Shipping weight as the catalogue stores it; missing when it is unknown. */
+  weight?: number;
   quantity: number;
 };
 

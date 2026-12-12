@@ -25,6 +25,8 @@ export default function CartPage() {
   });
   const onExtras = useCallback((next: typeof extras) => setExtras(next), []);
   const grandTotal = Math.max(0, totals.subtotal - extras.discount) + (extras.shipping ?? 0);
+  // The old store prints the whole cart's weight above the table.
+  const totalWeight = items.reduce((sum, item) => sum + (item.weight ?? 0) * item.quantity, 0);
 
   if (!ready) {
     return (
@@ -59,6 +61,8 @@ export default function CartPage() {
       <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("سلة الشراء")}</h1>
       <p className="mt-1 text-sm text-muted">
         {totals.lineCount} {t("منتج")} · {totals.itemCount} {t("قطعة")}
+        {" · "}
+        {t("الوزن")}: {totalWeight.toFixed(2)} {t("كلغ")}
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">

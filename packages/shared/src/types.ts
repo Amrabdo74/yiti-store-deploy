@@ -71,6 +71,8 @@ export type ProductCard = {
   model: string | null;
   /** ISO timestamp. */
   addedAt: string;
+  /** Shipping weight as the catalogue stores it, read only. */
+  weight?: number;
   /** A short description excerpt, only filled for the list view. */
   excerpt?: string;
 };

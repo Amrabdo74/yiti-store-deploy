@@ -82,6 +82,7 @@ function cardSelect(languageIds: number[], withExcerpt = false): Prisma.ProductS
     date_added: true,
     manufacturer_id: true,
     model: true,
+    weight: true,
     // Both languages, so the mapping can fall back field by field.
     productDescriptions: {
       where: { language_id: { in: languageIds } },
@@ -382,6 +383,7 @@ function toCard(
     date_added: Date;
     manufacturer_id: number;
     model: string;
+    weight?: Prisma.Decimal | null;
     productDescriptions: { language_id: number; name: string; description?: string | null }[];
   },
   manufacturer: string | null,
@@ -406,6 +408,7 @@ function toCard(
     manufacturer,
     model: cleanModel(row.model),
     addedAt: row.date_added.toISOString(),
+    ...(row.weight ? { weight: toNumber(row.weight) } : {}),
     ...(row.productDescriptions.some((entry) => entry.description !== undefined)
       ? { excerpt: plainText(preferredRow(row.productDescriptions, languageIds)?.description ?? "", 260) }
       : {}),
