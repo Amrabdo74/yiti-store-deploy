@@ -129,6 +129,8 @@ const en: Record<string, string> = {
   "و": "and",
   "الأحكام والشروط": "Terms and conditions",
   "إتمام الطلب": "Checkout",
+  "كود الخصم": "Coupon code",
+  "اكتب الكود": "Enter the code",
   "اكتب كلمة السر الحالية وبعدها الجديدة.": "Enter your current password, then the new one.",
   "كلمة السر الحالية": "Current password",
   "كلمة السر الجديدة": "New password",

@@ -5,6 +5,7 @@ import { NewsletterForm } from "./newsletter-form";
 import { translator } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
 import { footerLinks, siteConfig } from "@/lib/site";
+import { SOCIAL_LINKS, SocialIcon } from "@/lib/social";
 
 /**
  * Footer: the same pages and the same contact details as the old store.
@@ -28,6 +29,23 @@ export function SiteFooter({ locale }: { locale: Locale }) {
             />
           </LocaleLink>
           <p className="max-w-xs text-xs leading-6 break-words text-white/60">{t(siteConfig.description)}</p>
+          {/* The eight accounts the old store links to, each with its own mark. */}
+          <ul className="flex flex-wrap items-center gap-2">
+            {SOCIAL_LINKS.map((link) => (
+              <li key={link.key}>
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={link.label}
+                  title={link.label}
+                  className="flex size-8 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+                >
+                  <SocialIcon name={link.key} className="size-4" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div className="space-y-3">

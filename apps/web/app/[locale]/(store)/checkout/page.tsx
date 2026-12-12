@@ -479,7 +479,7 @@ export default function CheckoutPage() {
             </div>
             {shipping || coupon?.valid ? (
               <div className="flex items-center justify-between">
-                <dt className="text-muted">{t(shipping?.title ?? "الشحن")}</dt>
+                <dt className="text-muted">{shipping?.title ? localizeName(shipping.title, locale) : t("الشحن")}</dt>
                 <dd className="text-ink-soft"><Price value={shippingCost} /></dd>
               </div>
             ) : null}
