@@ -110,7 +110,7 @@ export function AdminNav() {
 
           {bare ? null : (
             <>
-              <nav className="hidden flex-1 items-center gap-1 md:flex">
+              <nav className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {ITEMS.map((item) => {
                   const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
                   return (
@@ -120,8 +120,8 @@ export function AdminNav() {
                       aria-current={active ? "page" : undefined}
                       className={
                         active
-                          ? "flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-800"
-                          : "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-canvas hover:text-brand-800"
+                          ? "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-800"
+                          : "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-canvas hover:text-brand-800"
                       }
                     >
                       <Glyph name={item.icon} />

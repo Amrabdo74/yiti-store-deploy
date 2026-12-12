@@ -557,6 +557,83 @@ export class AdminController {
     return { ok: true };
   }
 
+  /** The API users the store lets in, with the addresses allowed to use them. */
+  @Get("api-users")
+  async apiUsers(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listApiUsers } = await import("../queries/api-users");
+    return listApiUsers();
+  }
+
+  @Post("api-users")
+  async createApiUser(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({ username: z.string().trim().min(1).max(64), ip: z.string().trim().max(40).optional() }),
+      body,
+    );
+    const { createApiUser } = await import("../queries/api-users");
+    return createApiUser(input.username, input.ip ?? "");
+  }
+
+  @Post("api-users/:id")
+  async setApiUserStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const apiId = num(id);
+    if (apiId === undefined) throw apiError(404, "not_found", "المستخدم مش موجود.");
+    const input = parseWith(z.object({ status: z.boolean() }), body);
+    const { setApiUserStatus } = await import("../queries/api-users");
+    await setApiUserStatus(apiId, input.status);
+    return { ok: true };
+  }
+
+  @Post("api-users/:id/key")
+  async regenerateApiKey(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const apiId = num(id);
+    if (apiId === undefined) throw apiError(404, "not_found", "المستخدم مش موجود.");
+    const { regenerateApiKey } = await import("../queries/api-users");
+    return regenerateApiKey(apiId);
+  }
+
+  @Post("api-users/:id/ips")
+  async addApiIp(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const apiId = num(id);
+    if (apiId === undefined) throw apiError(404, "not_found", "المستخدم مش موجود.");
+    const input = parseWith(z.object({ ip: z.string().trim().min(1).max(40) }), body);
+    const { addApiIp } = await import("../queries/api-users");
+    return { id: await addApiIp(apiId, input.ip) };
+  }
+
+  @Post("api-ips/:id/delete")
+  async deleteApiIp(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const ipId = num(id);
+    if (ipId === undefined) throw apiError(404, "not_found", "العنوان مش موجود.");
+    const { deleteApiIp } = await import("../queries/api-users");
+    await deleteApiIp(ipId);
+    return { ok: true };
+  }
+
+  @Post("api-users/:id/delete")
+  async deleteApiUser(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const apiId = num(id);
+    if (apiId === undefined) throw apiError(404, "not_found", "المستخدم مش موجود.");
+    const { deleteApiUser } = await import("../queries/api-users");
+    await deleteApiUser(apiId);
+    return { ok: true };
+  }
+
   /** The newsletter list, and removing an address from it. */
   @Get("newsletter")
   async newsletter(@Headers("authorization") authorization?: string) {
