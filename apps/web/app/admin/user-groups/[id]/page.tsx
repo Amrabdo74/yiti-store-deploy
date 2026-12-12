@@ -101,7 +101,10 @@ export default async function AdminUserGroupPage({ params, searchParams }: Props
       <form action={save} className="space-y-4">
         <div className="flex items-center gap-2">
           <button type="submit" className={btnPrimary}>حفظ الصلاحيات</button>
-          <span className="text-xs text-muted">فتح الشاشة وحدها لا يسمح بالتعديل: كل مسار له العلمان مستقلان.</span>
+          <span className="text-xs text-muted">
+            فتح الشاشة وحدها لا يسمح بالتعديل: كل مسار له العلمان مستقلان. المخزّن الآن: {group.stored.access} مسار مسموح
+            و{group.stored.modify} مسار قابل للتعديل.
+          </span>
         </div>
 
         {[...grouped.entries()].map(([module, routes]) => (

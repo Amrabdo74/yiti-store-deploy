@@ -2,11 +2,13 @@ import { Injectable } from "@nestjs/common";
 import { z } from "zod";
 import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
+import { sendMail } from "../common/mail";
 import { parseWith } from "../common/zod";
 import { hashOcPassword, makeSalt, verifyOcPassword } from "../auth/password";
 import { createAdminToken, readAdminToken } from "../auth/token";
 import { LanguageService } from "../catalog/language.service";
 import { readSettings, saveSettings as saveSettingsRows } from "./settings";
+import { readMailSettings, saveMailSettings as saveMailSettingsRows } from "./mail-settings";
 import { deleteOrder as deleteOrderRow, setOrderStatus } from "../queries/orders";
 import { createCommissionInvoice, getAdminVendor, listAdminVendors } from "../queries/vendors";
 import {
@@ -227,6 +229,32 @@ export class AdminService {
   }
 
   /** Only the full administrator group may manage accounts. */
+  /** The store's outgoing mail setup, without the password. */
+  async mailSettings(token: string | undefined) {
+    await this.requireAdmin(token);
+    return readMailSettings();
+  }
+
+  /** Writes the mail setup, keeping the stored password when the box is left empty. */
+  async saveMailSettings(token: string | undefined, body: unknown) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "تعديل الإعدادات متوقف في البيئة دي.");
+    }
+    return saveMailSettingsRows(body);
+  }
+
+  /** One test message, so the store's own settings can be tried once. */
+  async testMail(token: string | undefined, body: unknown) {
+    await this.requireAdmin(token);
+    const input = parseWith(z.object({ to: z.string().trim().email().max(96) }), body);
+    return sendMail({
+      to: input.to,
+      subject: "اختبار الإرسال من متجر يتي",
+      text: "لو وصلتك الرسالة دي، إعدادات الإرسال في المتجر شغالة.",
+    });
+  }
+
   async requireAdministrator(token: string | undefined) {
     const adminId = readAdminToken(token);
     if (adminId === null) throw apiError(401, "unauthenticated", "سجّل الدخول.");

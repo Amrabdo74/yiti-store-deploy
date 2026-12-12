@@ -80,6 +80,8 @@ export type AdminGroup = {
   users: number;
   access: string[];
   modify: string[];
+  /** Entries the stored JSON holds, repeats included, before deduplication. */
+  stored: { access: number; modify: number };
 };
 
 export async function adminUserGroups() {
@@ -1403,4 +1405,41 @@ export async function adminDeleteApiIp(ipId: number) {
 
 export async function adminDeleteApiUser(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/api-users/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
+/** The store's outgoing mail setup. The password is reported as set, never returned. */
+export type AdminMailSettings = {
+  engine: "mail" | "smtp";
+  host: string;
+  username: string;
+  port: string;
+  timeout: string;
+  encryption: "" | "ssl" | "tls";
+  from: string;
+  storeName: string;
+  alert: boolean;
+  alertEmail: string;
+  passwordSet: boolean;
+  keys: string[];
+  configured: boolean;
+};
+
+export async function adminMailSettings() {
+  return apiFetch<AdminMailSettings>("/api/admin/mail/settings", { token: await adminToken() });
+}
+
+export async function adminSaveMailSettings(input: Omit<AdminMailSettings, "passwordSet" | "keys" | "configured"> & { password?: string }) {
+  return apiFetch<AdminMailSettings>("/api/admin/mail/settings", {
+    method: "POST",
+    body: input,
+    token: await adminToken(),
+  });
+}
+
+export async function adminTestMail(to: string) {
+  return apiFetch<{ sent: boolean; reason?: string }>("/api/admin/mail/test", {
+    method: "POST",
+    body: { to },
+    token: await adminToken(),
+  });
 }

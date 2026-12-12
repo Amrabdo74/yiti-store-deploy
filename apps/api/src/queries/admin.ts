@@ -1253,6 +1253,12 @@ export type AdminGroup = {
   users: number;
   access: string[];
   modify: string[];
+  /**
+   * How many entries the stored JSON holds, repeats included, before the lists
+   * above are deduplicated. Equal to the list lengths on a clean group; a larger
+   * number means the store still holds a route more than once.
+   */
+  stored: { access: number; modify: number };
 };
 
 /**
@@ -1264,7 +1270,7 @@ export type AdminGroup = {
  * on the groups list equal to the number of rows the tree renders. A repeat is
  * never a grant that exists only once.
  */
-function readPermission(raw: string): { access: string[]; modify: string[] } {
+function readPermission(raw: string): { access: string[]; modify: string[]; stored: { access: number; modify: number } } {
   try {
     const parsed = JSON.parse(raw || "{}") as { access?: unknown; modify?: unknown };
     const list = (value: unknown): string[] => {
@@ -1275,9 +1281,15 @@ function readPermission(raw: string): { access: string[]; modify: string[] } {
       }
       return [...seen];
     };
-    return { access: list(parsed.access), modify: list(parsed.modify) };
+    const stored = (value: unknown): number =>
+      Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string").length : 0;
+    return {
+      access: list(parsed.access),
+      modify: list(parsed.modify),
+      stored: { access: stored(parsed.access), modify: stored(parsed.modify) },
+    };
   } catch {
-    return { access: [], modify: [] };
+    return { access: [], modify: [], stored: { access: 0, modify: 0 } };
   }
 }
 
@@ -1295,6 +1307,7 @@ export async function listUserGroups(): Promise<AdminGroup[]> {
       users: users.get(group.user_group_id) ?? 0,
       access: permission.access,
       modify: permission.modify,
+      stored: permission.stored,
     };
   });
 }
@@ -1307,7 +1320,14 @@ export async function getUserGroup(id: number): Promise<AdminGroup | null> {
   if (!group) return null;
   const users = await db.user.count({ where: { user_group_id: id } });
   const permission = readPermission(group.permission);
-  return { id: group.user_group_id, name: group.name, users, access: permission.access, modify: permission.modify };
+  return {
+    id: group.user_group_id,
+    name: group.name,
+    users,
+    access: permission.access,
+    modify: permission.modify,
+    stored: permission.stored,
+  };
 }
 
 /** Writes one group's two route lists, in the shape the old admin reads. */

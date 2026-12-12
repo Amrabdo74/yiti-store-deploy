@@ -5,35 +5,72 @@ import { logFailure } from "./log";
 /**
  * Outgoing mail, using the store's own settings.
  *
- * The old store keeps its mail configuration in oc_setting (mail_engine,
- * smtp_hostname, smtp_username, smtp_password, smtp_port, smtp_encryption), so
- * the same settings are read here and nothing has to be configured twice. The
- * values are never logged, printed or returned: this module only reports whether
- * it managed to send.
+ * The old store keeps its mail configuration in oc_setting, in the same rows its
+ * admin's Mail tab writes, so nothing has to be configured twice: the values are
+ * read here and written by the dashboard's own mail screen. The password is
+ * never logged, printed or returned; this module only reports whether one is set
+ * and whether a message went out.
  */
 
-type Settings = Map<string, string>;
+/**
+ * Where each field of the mail setup lives.
+ *
+ * The old store's keys carry the `config_` prefix and the `mail_smtp_` infix.
+ * Each field names the keys it may live under, in the order they are trusted: a
+ * save writes back to the key that already exists, so the store never ends up
+ * with two rows for one setting.
+ */
+export const MAIL_KEYS = {
+  engine: ["config_mail_engine", "mail_engine"],
+  host: ["config_mail_smtp_hostname", "smtp_hostname"],
+  username: ["config_mail_smtp_username", "smtp_username"],
+  password: ["config_mail_smtp_password", "smtp_password"],
+  port: ["config_mail_smtp_port", "smtp_port"],
+  timeout: ["config_mail_smtp_timeout", "smtp_timeout"],
+  encryption: ["config_mail_smtp_encryption", "smtp_encryption"],
+  alert: ["config_mail_alert", "mail_alert"],
+  alertEmail: ["config_mail_alert_email", "mail_alert_email"],
+  from: ["config_email"],
+  storeName: ["config_name"],
+} as const;
 
-async function readSettings(keys: string[]): Promise<Settings> {
-  const rows = await db.setting.findMany({
-    where: { key: { in: keys } },
-    select: { key: true, value: true },
-  });
-  return new Map(rows.map((row) => [row.key, row.value ?? ""]));
+export type MailField = keyof typeof MAIL_KEYS;
+export type MailValues = Record<MailField, string>;
+
+const ALL_KEYS = Object.values(MAIL_KEYS).flat();
+
+/**
+ * The store's mail settings, field by field.
+ *
+ * `keys` is the names of the mail rows the store actually holds, so the screen
+ * can show which shape this installation uses. A key name is not a secret; the
+ * values are, and the password is never part of what is returned.
+ */
+export async function getMailSettings(): Promise<{ values: MailValues; keys: string[] }> {
+  const [rows, probe] = await Promise.all([
+    db.setting.findMany({
+      where: { store_id: 0, key: { in: ALL_KEYS } },
+      select: { key: true, value: true },
+    }),
+    db.setting.findMany({
+      where: {
+        store_id: 0,
+        OR: [{ key: { startsWith: "config_mail" } }, { key: { startsWith: "mail_" } }, { key: { contains: "smtp" } }],
+      },
+      select: { key: true },
+    }),
+  ]);
+
+  const byKey = new Map(rows.map((row) => [row.key, row.value ?? ""]));
+  const values = {} as MailValues;
+  for (const field of Object.keys(MAIL_KEYS) as MailField[]) {
+    const found = MAIL_KEYS[field].map((key) => byKey.get(key)).find((value) => value !== undefined);
+    values[field] = found ?? "";
+  }
+  const keys = new Set<string>(byKey.keys());
+  for (const row of probe) keys.add(row.key);
+  return { values, keys: [...keys].sort() };
 }
-
-const KEYS = [
-  "mail_engine",
-  "smtp_hostname",
-  "smtp_username",
-  "smtp_password",
-  "smtp_port",
-  "smtp_encryption",
-  "config_email",
-  "config_name",
-  "config_mail_alert_email",
-  "config_account_mail",
-];
 
 export type MailState = {
   /** Which engine the store is set to; "smtp" is the only one this can send with. */
@@ -49,41 +86,47 @@ export type MailState = {
 
 /** Whether the store is set up to send mail, without revealing any of it. */
 export async function mailState(): Promise<MailState> {
-  const settings = await readSettings(KEYS);
-  const engine = (settings.get("mail_engine") ?? "").toLowerCase();
-  const host = settings.get("smtp_hostname") ?? "";
-  const user = settings.get("smtp_username") ?? "";
-  const pass = settings.get("smtp_password") ?? "";
-  const from = settings.get("config_email") ?? "";
-  const alert = settings.get("config_mail_alert_email") ?? "";
-  const accountMail = (settings.get("config_account_mail") ?? "1").trim() !== "0";
+  const { values } = await getMailSettings();
+  const account = await db.setting.findFirst({
+    where: { store_id: 0, key: "config_account_mail" },
+    select: { value: true },
+  });
+  const engine = values.engine.trim().toLowerCase();
   return {
     engine,
-    configured: engine === "smtp" && host !== "" && user !== "" && pass !== "",
-    from,
-    alert,
-    accountMail,
+    configured: engine === "smtp" && values.host !== "" && values.username !== "" && values.password !== "",
+    from: values.from,
+    alert: values.alertEmail,
+    accountMail: (account?.value ?? "1").trim() !== "0",
   };
 }
 
 let transport: Transporter | null = null;
+let transportFor = "";
 
-async function transporter(): Promise<Transporter> {
-  if (transport) return transport;
-  const settings = await readSettings(KEYS);
-  const port = Number(settings.get("smtp_port") ?? "0") || 587;
-  const encryption = (settings.get("smtp_encryption") ?? "").toLowerCase();
+/** Drops the pooled connection so the next message uses the settings just saved. */
+export function resetMailTransport(): void {
+  transport = null;
+  transportFor = "";
+}
+
+async function transporter(values: MailValues): Promise<Transporter> {
+  const port = Number(values.port) || 587;
+  const encryption = values.encryption.trim().toLowerCase();
+  const signature = [values.host, port, encryption, values.username, values.password === "" ? "0" : "1"].join("|");
+  if (transport && transportFor === signature) return transport;
   transport = createTransport({
-    host: settings.get("smtp_hostname") ?? "",
+    host: values.host,
     port,
     // The old store's "ssl" is implicit TLS on the port it names; anything else
     // starts plain and upgrades when the server offers it.
     secure: encryption === "ssl" || port === 465,
     auth: {
-      user: settings.get("smtp_username") ?? "",
-      pass: settings.get("smtp_password") ?? "",
+      user: values.username,
+      pass: values.password,
     },
   });
+  transportFor = signature;
   return transport;
 }
 
@@ -112,19 +155,20 @@ export async function sendMail(input: {
   text: string;
   html?: string;
 }): Promise<SendResult> {
-  const state = await mailState();
-  if (state.engine !== "smtp") {
+  const { values } = await getMailSettings();
+  const engine = values.engine.trim().toLowerCase();
+  if (engine !== "smtp") {
     return { sent: false, reason: "المتجر مش مظبوط على إرسال SMTP." };
   }
-  if (!state.configured) {
+  if (values.host === "" || values.username === "" || values.password === "") {
     return { sent: false, reason: "إعدادات SMTP ناقصة." };
   }
 
-  const storeName = (await readSettings(["config_name"])).get("config_name") || "Yiti";
+  const storeName = values.storeName || "Yiti";
   try {
-    const mailer = await transporter();
+    const mailer = await transporter(values);
     await mailer.sendMail({
-      ...envelope(state.from, storeName),
+      ...envelope(values.from, storeName),
       to: input.to,
       subject: input.subject,
       text: input.text,
@@ -134,6 +178,7 @@ export async function sendMail(input: {
   } catch {
     // The transport's error can name the host and the account, so it is not
     // passed on; the caller only learns that it did not go.
+    resetMailTransport();
     return { sent: false, reason: "الإرسال فشل." };
   }
 }
@@ -176,6 +221,6 @@ export function storeWebUrl(): string {
 
 /** The store's display name, as customers see it in a mailbox. */
 export async function storeDisplayName(): Promise<string> {
-  const settings = await readSettings(["config_name"]);
-  return settings.get("config_name") || "Yiti";
+  const { values } = await getMailSettings();
+  return values.storeName || "Yiti";
 }

@@ -5,7 +5,6 @@ import { z } from "zod";
 import { num } from "../common/query";
 import { AdminService } from "./admin.service";
 import { customersReport, productsReport, salesReport } from "./reports";
-import { mailState, sendMail } from "../common/mail";
 import { readAdminToken } from "../auth/token";
 
 /**
@@ -41,22 +40,26 @@ export class AdminController {
 
   /** Whether the store can send mail at all, without revealing how it is set up. */
   @Get("mail/state")
-  async mailSettings(@Headers("authorization") authorization?: string) {
-    await this.admin.state(this.token(authorization));
-    const state = await mailState();
-    return { engine: state.engine, configured: state.configured, fromSet: state.from !== "" };
+  async mailState(@Headers("authorization") authorization?: string) {
+    const settings = await this.admin.mailSettings(this.token(authorization));
+    return { engine: settings.engine, configured: settings.configured, fromSet: settings.from !== "" };
+  }
+
+  /** The store's mail setup, ready to edit. The password is never part of it. */
+  @Get("mail/settings")
+  mailSettings(@Headers("authorization") authorization?: string) {
+    return this.admin.mailSettings(this.token(authorization));
+  }
+
+  @Post("mail/settings")
+  saveMailSettings(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    return this.admin.saveMailSettings(this.token(authorization), body);
   }
 
   /** One test message, so the store's own settings can be tried once. */
   @Post("mail/test")
-  async mailTest(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
-    await this.admin.state(this.token(authorization));
-    const input = parseWith(z.object({ to: z.string().trim().email().max(96) }), body);
-    return sendMail({
-      to: input.to,
-      subject: "اختبار الإرسال من متجر يتي",
-      text: "لو وصلتك الرسالة دي، إعدادات الإرسال في المتجر شغالة.",
-    });
+  mailTest(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    return this.admin.testMail(this.token(authorization), body);
   }
 
   /** Sales over a period, the products people look at and buy, and the best customers. */
