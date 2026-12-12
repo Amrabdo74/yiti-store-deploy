@@ -248,6 +248,60 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** Every brand, with how many products each one holds. */
+  @Get("manufacturers")
+  async manufacturers(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listAllManufacturers } = await import("../queries/manufacturers");
+    return { rows: await listAllManufacturers() };
+  }
+
+  @Post("manufacturers")
+  async createManufacturer(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({ name: z.string().trim().min(1).max(64), image: z.string().trim().max(255).optional() }),
+      body,
+    );
+    const { createManufacturer } = await import("../queries/manufacturers");
+    return { id: await createManufacturer({ name: input.name, image: input.image ?? "" }) };
+  }
+
+  @Post("manufacturers/:id")
+  async updateManufacturer(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const manufacturerId = num(id);
+    if (manufacturerId === undefined) throw apiError(404, "not_found", "الماركة مش موجودة.");
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(64).optional(),
+        image: z.string().trim().max(255).optional(),
+      }),
+      body,
+    );
+    const { updateManufacturer } = await import("../queries/manufacturers");
+    await updateManufacturer(manufacturerId, input);
+    return { ok: true };
+  }
+
+  @Post("manufacturers/:id/delete")
+  async deleteManufacturer(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const manufacturerId = num(id);
+    if (manufacturerId === undefined) throw apiError(404, "not_found", "الماركة مش موجودة.");
+    const { deleteManufacturer } = await import("../queries/manufacturers");
+    try {
+      await deleteManufacturer(manufacturerId);
+    } catch {
+      throw apiError(409, "brand_in_use", "الماركة فيها منتجات، انقلها الأول.");
+    }
+    return { ok: true };
+  }
+
   /** The store's admin accounts. */
   @Get("users")
   users(@Headers("authorization") authorization?: string) {

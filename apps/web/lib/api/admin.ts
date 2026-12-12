@@ -280,6 +280,27 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminManufacturerRow = { id: number; name: string; image: string; productCount: number };
+
+export async function adminManufacturers() {
+  return apiFetch<{ rows: AdminManufacturerRow[] }>("/api/admin/manufacturers", { token: await adminToken() });
+}
+
+export async function adminCreateManufacturer(body: { name: string; image?: string }) {
+  return apiFetch<{ id: number }>("/api/admin/manufacturers", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateManufacturer(id: number, body: { name?: string; image?: string }) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/manufacturers/${id}`, { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminDeleteManufacturer(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/manufacturers/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
 export type AdminUserRow = {
   id: number;
   username: string;
