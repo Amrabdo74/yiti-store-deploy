@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CategoryStrip } from "@/components/store/category-strip";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
+import { HomeCategoryStrip } from "@/components/store/home-category-strip";
 import { HomeHero } from "@/components/store/home-hero";
 import { ProductCarousel } from "@/components/store/product-carousel";
 import type { OfferTab } from "@/components/store/offers-tabs";
@@ -62,7 +63,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <SectionTitle title={t("الأقسام")} href="/products" linkLabel={t("كل المنتجات")} />
         <div className="mt-5">
           <Suspense fallback={<CategoryStripSkeleton />}>
-            <CategoryTilesSection t={t} />
+            <HomeCategoryStrip locale={locale} />
           </Suspense>
         </div>
       </section>

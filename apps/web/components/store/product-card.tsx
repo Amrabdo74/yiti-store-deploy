@@ -24,14 +24,14 @@ export function ProductCard({ product, locale }: { product: ProductCardData; loc
       <div className="relative">
       <LocaleLink
         href={`/product/${product.id}`}
-        className="relative block aspect-[4/5] overflow-hidden bg-canvas"
+        className="relative block aspect-square overflow-hidden bg-canvas"
       >
         {/* Images come from the store's own media folder; the optimizer is
             configured once the media host is decided. A path that is missing or
             404s shows the store logo rather than a broken icon. */}
         <SafeImage
           src={image}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
           fallbackClassName="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-50 to-canvas"
           logoClassName="h-1/3 w-1/3 object-contain opacity-50"
         />

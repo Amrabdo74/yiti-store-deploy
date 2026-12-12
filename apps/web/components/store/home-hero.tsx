@@ -55,9 +55,9 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
 
   return (
     <section className="mx-auto w-full max-w-6xl px-4 pt-3">
-      <div className={hasBanners ? "grid gap-[7.5px] lg:grid-cols-[7fr_3fr]" : ""}>
+      <div className={hasBanners ? "grid items-stretch gap-[7.5px] lg:grid-cols-[7fr_3fr]" : ""}>
         <div
-          className="relative overflow-hidden bg-canvas"
+          className="relative overflow-hidden bg-canvas lg:aspect-[2000/700]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onFocus={() => setPaused(true)}
@@ -79,7 +79,7 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
                 <img
                   src={slide.url}
                   alt={slide.title}
-                  className="h-[200px] w-full object-cover sm:h-[300px] lg:h-[392px]"
+                  className="aspect-[2000/700] w-full object-cover object-center"
                   loading={position === 0 ? "eager" : "lazy"}
                 />
               </LocaleLink>
@@ -136,14 +136,14 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
         </div>
 
         {hasBanners ? (
-          <div className="grid h-full gap-[7.5px] sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-[3fr_2fr]">
+          <div className="grid gap-[7.5px] sm:grid-cols-2 lg:h-full lg:grid-cols-1 lg:grid-rows-[3fr_2fr]">
             {banners.slice(0, 2).map((banner) => (
-              <LocaleLink key={banner.url} href={banner.href} className="block h-full overflow-hidden bg-canvas">
+              <LocaleLink key={banner.url} href={banner.href} className="block overflow-hidden bg-canvas lg:h-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={banner.url}
                   alt={banner.title}
-                  className="h-full min-h-[120px] w-full object-cover"
+                  className="h-full w-full object-cover object-center"
                   loading="lazy"
                 />
               </LocaleLink>
