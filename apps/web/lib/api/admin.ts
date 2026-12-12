@@ -280,6 +280,60 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminAttributeRow = { id: number; name: string; productCount: number };
+export type AdminAttributeGroup = {
+  id: number;
+  name: string;
+  sortOrder: number;
+  attributes: AdminAttributeRow[];
+};
+
+export async function adminAttributes() {
+  return apiFetch<{ groups: AdminAttributeGroup[] }>("/api/admin/attributes", { token: await adminToken() });
+}
+
+export async function adminCreateAttributeGroup(name: string) {
+  return apiFetch<{ id: number }>("/api/admin/attributes", { method: "POST", token: await adminToken(), body: { name } });
+}
+
+export async function adminRenameAttributeGroup(id: number, name: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/attributes/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { name },
+  });
+}
+
+export async function adminDeleteAttributeGroup(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/attributes/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
+export async function adminCreateAttribute(groupId: number, name: string) {
+  return apiFetch<{ id: number }>(`/api/admin/attributes/${groupId}/values`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { name },
+  });
+}
+
+export async function adminRenameAttribute(id: number, name: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/attribute-values/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { name },
+  });
+}
+
+export async function adminDeleteAttribute(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/attribute-values/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
 export type AdminFilterRow = { id: number; name: string; productCount: number };
 export type AdminFilterGroup = { id: number; name: string; sortOrder: number; filters: AdminFilterRow[] };
 

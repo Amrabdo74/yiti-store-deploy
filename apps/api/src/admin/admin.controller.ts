@@ -248,6 +248,94 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** Attribute groups and the attributes inside them. */
+  @Get("attributes")
+  async attributes(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listAttributeGroups } = await import("../queries/attributes");
+    return { groups: await listAttributeGroups() };
+  }
+
+  @Post("attributes")
+  async createAttributeGroup(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { createAttributeGroup } = await import("../queries/attributes");
+    return { id: await createAttributeGroup(input.name) };
+  }
+
+  @Post("attributes/:id")
+  async renameAttributeGroup(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const groupId = num(id);
+    if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { renameAttributeGroup } = await import("../queries/attributes");
+    await renameAttributeGroup(groupId, input.name);
+    return { ok: true };
+  }
+
+  @Post("attributes/:id/delete")
+  async deleteAttributeGroup(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const groupId = num(id);
+    if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    const { deleteAttributeGroup } = await import("../queries/attributes");
+    try {
+      await deleteAttributeGroup(groupId);
+    } catch {
+      throw apiError(409, "group_in_use", "المجموعة مستخدمة في منتجات، شيلها من المنتجات الأول.");
+    }
+    return { ok: true };
+  }
+
+  @Post("attributes/:id/values")
+  async createAttribute(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const groupId = num(id);
+    if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { createAttribute } = await import("../queries/attributes");
+    return { id: await createAttribute(groupId, input.name) };
+  }
+
+  @Post("attribute-values/:id")
+  async renameAttribute(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const attributeId = num(id);
+    if (attributeId === undefined) throw apiError(404, "not_found", "الخاصية مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const { renameAttribute } = await import("../queries/attributes");
+    await renameAttribute(attributeId, input.name);
+    return { ok: true };
+  }
+
+  @Post("attribute-values/:id/delete")
+  async deleteAttribute(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const attributeId = num(id);
+    if (attributeId === undefined) throw apiError(404, "not_found", "الخاصية مش موجودة.");
+    const { deleteAttribute } = await import("../queries/attributes");
+    try {
+      await deleteAttribute(attributeId);
+    } catch {
+      throw apiError(409, "attribute_in_use", "الخاصية مستخدمة في منتجات، شيلها من المنتجات الأول.");
+    }
+    return { ok: true };
+  }
+
   /** Filter groups and the filters inside them. */
   @Get("filters")
   async filters(@Headers("authorization") authorization?: string) {
