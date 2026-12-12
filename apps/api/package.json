@@ -22,6 +22,7 @@
     "@nestjs/platform-express": "^11.1.6",
     "@prisma/client": "6.19.3",
     "@yiti/shared": "workspace:*",
+    "nodemailer": "^10.6.6",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "^4.1.12"
@@ -31,6 +32,7 @@
     "@nestjs/schematics": "^11.0.8",
     "@types/express": "^5.0.3",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "eslint": "^10",
     "prisma": "6.19.3",
     "typescript": "^5",

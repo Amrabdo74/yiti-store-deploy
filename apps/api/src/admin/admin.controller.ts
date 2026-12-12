@@ -1,8 +1,11 @@
 import { Body, Controller, Get, Headers, Param, Post, Query } from "@nestjs/common";
 import { apiError } from "../common/errors";
+import { parseWith } from "../common/zod";
+import { z } from "zod";
 import { num } from "../common/query";
 import { AdminService } from "./admin.service";
 import { customersReport, productsReport, salesReport } from "./reports";
+import { mailState, sendMail } from "../common/mail";
 import { readAdminToken } from "../auth/token";
 
 /**
@@ -34,6 +37,26 @@ export class AdminController {
   @Post("login")
   login(@Body() body: unknown) {
     return this.admin.login(body);
+  }
+
+  /** Whether the store can send mail at all, without revealing how it is set up. */
+  @Get("mail/state")
+  async mailSettings(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const state = await mailState();
+    return { engine: state.engine, configured: state.configured, fromSet: state.from !== "" };
+  }
+
+  /** One test message, so the store's own settings can be tried once. */
+  @Post("mail/test")
+  async mailTest(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(z.object({ to: z.string().trim().email().max(96) }), body);
+    return sendMail({
+      to: input.to,
+      subject: "اختبار الإرسال من متجر يتي",
+      text: "لو وصلتك الرسالة دي، إعدادات الإرسال في المتجر شغالة.",
+    });
   }
 
   /** Sales over a period, the products people look at and buy, and the best customers. */
