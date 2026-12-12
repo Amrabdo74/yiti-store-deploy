@@ -4,6 +4,8 @@ import { LanguageService } from "../catalog/language.service";
 import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
 import { logFailure } from "../common/log";
+import { mailState, sendMailInBackground, storeDisplayName, storeWebUrl } from "../common/mail";
+import { resetEmail, welcomeEmail, type MailLocale } from "../common/mail-templates";
 import {
   createCustomer,
   emailExists,
@@ -157,13 +159,26 @@ export class AuthService {
    */
   async requestReset(email: string): Promise<{ delivered: boolean; token?: string }> {
     const customer = await findCustomerByEmail(email.trim().toLowerCase());
-    const deliveryOn = emailDeliveryEnabled();
-    if (!customer || !deliveryOn) return { delivered: false };
+    // The answer is the same whether or not the address has an account.
+    if (!customer) return { delivered: false };
+
     const token = createResetToken(customer.id);
     if (!token) return { delivered: false };
-    // No mail transport is wired yet; the token is returned to the caller only
-    // when the flag is on, so an operator can hand it over deliberately.
-    return { delivered: false, token };
+
+    const state = await mailState();
+    if (state.configured) {
+      const language = await this.language.resolve(customer.languageId ?? undefined);
+      const locale: MailLocale = language.code.toLowerCase().startsWith("en") ? "en" : "ar";
+      const storeName = await storeDisplayName();
+      const url = `${storeWebUrl()}/${locale}/account/reset?token=${encodeURIComponent(token)}`;
+      const content = resetEmail({ url, locale, storeName });
+      sendMailInBackground({ to: customer.email, ...content, about: "password-reset" });
+      return { delivered: true };
+    }
+
+    // No mailbox configured: the token is handed to the caller only when the
+    // old flag is on, so an operator can pass it on deliberately.
+    return { delivered: false, token: emailDeliveryEnabled() ? token : undefined };
   }
 
   /** Sets a new password from a valid reset link and signs the customer in. */
@@ -230,6 +245,10 @@ export class AuthService {
         );
       }
 
+      // The old store mailed a welcome note when "account mail" was on; the
+      // account exists either way, so this can only ever be a copy.
+      void this.mailWelcome(customerId, input, language.code);
+
       return {
         token,
         customer: {
@@ -243,6 +262,25 @@ export class AuthService {
       if (error instanceof Error && "getStatus" in error) throw error;
       logFailure("auth:sign-up", error);
       throw apiError(502, "store_unavailable", "تعذّر إنشاء الحساب الآن. جرّب تاني بعد شوية.");
+    }
+  }
+
+  /** The welcome note, sent behind the account it greets. */
+  private async mailWelcome(customerId: number, input: SignUpInput, languageCode: string): Promise<void> {
+    try {
+      const state = await mailState();
+      if (!state.configured || !state.accountMail) return;
+      const locale: MailLocale = languageCode.toLowerCase().startsWith("en") ? "en" : "ar";
+      const storeName = await storeDisplayName();
+      const content = welcomeEmail({
+        firstname: input.firstname,
+        locale,
+        storeName,
+        link: `${storeWebUrl()}/${locale}/account/login`,
+      });
+      sendMailInBackground({ to: input.email, ...content, about: "welcome" });
+    } catch (error) {
+      logFailure("auth:mail-welcome", error);
     }
   }
 

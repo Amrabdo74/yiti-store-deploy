@@ -1,5 +1,6 @@
 import { createTransport, type Transporter } from "nodemailer";
 import { db } from "../common/db";
+import { logFailure } from "./log";
 
 /**
  * Outgoing mail, using the store's own settings.
@@ -30,6 +31,8 @@ const KEYS = [
   "smtp_encryption",
   "config_email",
   "config_name",
+  "config_mail_alert_email",
+  "config_account_mail",
 ];
 
 export type MailState = {
@@ -38,6 +41,10 @@ export type MailState = {
   configured: boolean;
   /** The store's own from address, which the old store also uses. */
   from: string;
+  /** Where new-order and contact alerts go, besides the store's own address. */
+  alert: string;
+  /** The old store's "account mail" switch: 1 when it mailed customers itself. */
+  accountMail: boolean;
 };
 
 /** Whether the store is set up to send mail, without revealing any of it. */
@@ -48,7 +55,15 @@ export async function mailState(): Promise<MailState> {
   const user = settings.get("smtp_username") ?? "";
   const pass = settings.get("smtp_password") ?? "";
   const from = settings.get("config_email") ?? "";
-  return { engine, configured: engine === "smtp" && host !== "" && user !== "" && pass !== "", from };
+  const alert = settings.get("config_mail_alert_email") ?? "";
+  const accountMail = (settings.get("config_account_mail") ?? "1").trim() !== "0";
+  return {
+    engine,
+    configured: engine === "smtp" && host !== "" && user !== "" && pass !== "",
+    from,
+    alert,
+    accountMail,
+  };
 }
 
 let transport: Transporter | null = null;
@@ -92,10 +107,14 @@ export async function sendMail(input: {
     return { sent: false, reason: "إعدادات SMTP ناقصة." };
   }
 
+  const storeName = (await readSettings(["config_name"])).get("config_name") || "Yiti";
   try {
     const mailer = await transporter();
     await mailer.sendMail({
-      from: state.from ? `"${state.from}" <${state.from}>` : undefined,
+      from: state.from ? `"${storeName}" <${state.from}>` : undefined,
+      // A reply goes back to the store's own mailbox, which is the one someone
+      // reads, not to the address that only sends.
+      replyTo: state.from ? `"${storeName}" <${state.from}>` : undefined,
       to: input.to,
       subject: input.subject,
       text: input.text,
@@ -107,4 +126,46 @@ export async function sendMail(input: {
     // passed on; the caller only learns that it did not go.
     return { sent: false, reason: "الإرسال فشل." };
   }
+}
+
+/**
+ * Sends without making the caller wait, and without letting a mail failure
+ * reach it.
+ *
+ * Placing an order, signing up or sending a contact message must succeed even
+ * when the mailbox is misconfigured or the provider is down: the store has
+ * already recorded the thing that matters. The failure is logged, value-free,
+ * and the caller carries on.
+ */
+export function sendMailInBackground(input: {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  about: string;
+}): void {
+  void sendMail({ to: input.to, subject: input.subject, text: input.text, html: input.html })
+    .then((result) => {
+      if (!result.sent) logFailure(`mail:${input.about}`, new Error(result.reason));
+    })
+    .catch((error: unknown) => logFailure(`mail:${input.about}`, error));
+}
+
+/** Every address an alert should reach: the store's own and the alert mailbox. */
+export async function alertRecipients(): Promise<string[]> {
+  const state = await mailState();
+  const list = [state.from, state.alert].map((value) => value.trim()).filter((value) => value !== "");
+  return Array.from(new Set(list));
+}
+
+/** The storefront's own address, for the links inside an email. */
+export function storeWebUrl(): string {
+  const configured = (process.env.PUBLIC_SITE_URL ?? "").trim().replace(/\/+$/, "");
+  return configured !== "" ? configured : "https://yitistore.com";
+}
+
+/** The store's display name, as customers see it in a mailbox. */
+export async function storeDisplayName(): Promise<string> {
+  const settings = await readSettings(["config_name"]);
+  return settings.get("config_name") || "Yiti";
 }

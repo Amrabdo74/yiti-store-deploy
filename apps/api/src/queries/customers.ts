@@ -18,6 +18,8 @@ export type LoginCandidate = {
   passwordHash: string;
   salt: string;
   status: boolean;
+  /** The store language the account was created in, so mail matches it. */
+  languageId: number | null;
 };
 
 export async function findCustomerByEmail(email: string): Promise<LoginCandidate | null> {
@@ -31,6 +33,7 @@ export async function findCustomerByEmail(email: string): Promise<LoginCandidate
       password: true,
       salt: true,
       status: true,
+      language_id: true,
     },
   });
   if (!row) return null;
@@ -43,6 +46,7 @@ export async function findCustomerByEmail(email: string): Promise<LoginCandidate
     passwordHash: row.password,
     salt: row.salt,
     status: row.status,
+    languageId: row.language_id,
   };
 }
 
@@ -274,6 +278,7 @@ export async function findCustomerByPhone(telephone: string): Promise<LoginCandi
       salt: true,
       status: true,
       telephone: true,
+      language_id: true,
     },
     take: 5,
   });
@@ -288,6 +293,7 @@ export async function findCustomerByPhone(telephone: string): Promise<LoginCandi
     passwordHash: row.password,
     salt: row.salt,
     status: row.status,
+    languageId: row.language_id,
   };
 }
 

@@ -7,6 +7,14 @@ import { checkVoucher, voucherRecord, voucherThemes } from "./vouchers";
 import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
 import { logFailure } from "../common/log";
+import {
+  alertRecipients,
+  mailState,
+  sendMailInBackground,
+  storeDisplayName,
+  storeWebUrl,
+} from "../common/mail";
+import { newOrderAlertEmail, orderConfirmationEmail, type MailLocale } from "../common/mail-templates";
 import { getCustomerProfile, getOrderForCustomer, listOrdersForCustomer } from "../queries/customers";
 import { getFlatShippingQuote } from "../queries/settings";
 import {
@@ -263,7 +271,12 @@ export class OrdersService {
 
       // The token is what lets a guest pay for the order they just placed: the
       // order id alone is guessable and proves nothing.
-      return { orderId, orderToken: createOrderToken(orderId, profile?.id ?? 0) };
+      const orderToken = createOrderToken(orderId, profile?.id ?? 0);
+
+      // The order is written; the mail goes out behind it and can never undo it.
+      await this.mailOrder(orderId, profile?.id ?? 0, language.code ?? "ar", orderToken);
+
+      return { orderId, orderToken };
     } catch (error) {
       if (error instanceof OutOfStockError) {
         throw apiError(
@@ -276,6 +289,57 @@ export class OrdersService {
       if (error instanceof Error && "getStatus" in error) throw error;
       logFailure("orders:place-order", error);
       throw apiError(502, "store_unavailable", "تعذّر تسجيل الطلب. جرّب تاني أو كلّم خدمة العملاء.");
+    }
+  }
+
+  /**
+   * The customer's copy and the store's copy of one order.
+   *
+   * Sent in the background: a mailbox that refuses the message must not turn a
+   * placed order into an error the shopper sees.
+   */
+  private async mailOrder(
+    orderId: number,
+    customerId: number,
+    languageCode: string,
+    orderToken: string | null,
+  ): Promise<void> {
+    try {
+      const state = await mailState();
+      if (!state.configured) return;
+
+      const order = await getOrderForCustomer(customerId, orderId, {
+        languageId: (await this.language.resolve()).id,
+      });
+      if (!order) return;
+
+      const locale: MailLocale = languageCode.toLowerCase().startsWith("en") ? "en" : "ar";
+      const storeName = await storeDisplayName();
+      const web = storeWebUrl();
+      const link =
+        customerId > 0
+          ? `${web}/account/orders/${orderId}`
+          : orderToken
+            ? `${web}/order?token=${encodeURIComponent(orderToken)}`
+            : `${web}`;
+
+      const customerMail = orderConfirmationEmail({ order, locale, storeName, link });
+      if (order.email) {
+        sendMailInBackground({ to: order.email, ...customerMail, about: "order-confirmation" });
+      }
+
+      const recipients = await alertRecipients();
+      if (recipients.length > 0) {
+        const alert = newOrderAlertEmail({
+          order,
+          locale,
+          storeName,
+          link: `${web}/admin/orders/${orderId}`,
+        });
+        sendMailInBackground({ to: recipients.join(", "), ...alert, about: "new-order-alert" });
+      }
+    } catch (error) {
+      logFailure("orders:mail", error);
     }
   }
 

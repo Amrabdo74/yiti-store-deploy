@@ -1,5 +1,8 @@
 import { db } from "../common/db";
 import { apiError } from "../common/errors";
+import { alertRecipients, mailState, sendMailInBackground, storeDisplayName } from "../common/mail";
+import { contactAlertEmail } from "../common/mail-templates";
+import { logFailure } from "../common/log";
 
 /**
  * Messages from the contact page.
@@ -54,6 +57,24 @@ export async function saveMessage(input: ContactInput): Promise<void> {
   await db.$executeRaw`
     INSERT INTO oc_yiti_contact_message (name, email, phone, message, created_at)
     VALUES (${value.name}, ${value.email}, ${value.phone}, ${value.message}, NOW())`;
+
+  // The message is already saved, so the mailbox is a copy, never the record.
+  await mailMessage(value);
+}
+
+/** Mails a copy of the message to the store, behind the saved row. */
+async function mailMessage(value: { name: string; email: string; phone: string; message: string }): Promise<void> {
+  try {
+    const state = await mailState();
+    if (!state.configured) return;
+    const recipients = await alertRecipients();
+    if (recipients.length === 0) return;
+    const storeName = await storeDisplayName();
+    const content = contactAlertEmail({ ...value, locale: "ar", storeName });
+    sendMailInBackground({ to: recipients.join(", "), ...content, about: "contact-message" });
+  } catch (error) {
+    logFailure("contact:mail", error);
+  }
 }
 
 export type ContactMessage = {
