@@ -45,6 +45,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
           inStock: filters.inStock,
           brandIds: filters.brand !== undefined ? [filters.brand] : [],
           attributeValues: filters.attributes,
+          view: filters.view,
           sort: filters.sort,
         });
         return { status: "ready", data: listing };

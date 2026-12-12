@@ -18,6 +18,8 @@ export type ProductListParams = {
   brandIds?: number[];
   attributeValues?: string[];
   subcategoryId?: number;
+  /** Ask for the short description the list view shows. */
+  view?: "grid" | "list";
 };
 
 /** Products with a discount running now, biggest saving first. */

@@ -56,6 +56,8 @@ export type ProductCard = {
   model: string | null;
   /** ISO timestamp. */
   addedAt: string;
+  /** A short description excerpt, only filled for the list view. */
+  excerpt?: string;
 };
 
 export type ProductImage = {

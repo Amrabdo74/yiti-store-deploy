@@ -63,6 +63,8 @@ export class ProductsController {
       maxPrice: num(query.maxPrice),
       inStock: bool(query.inStock),
       sort: sort(query.sort),
+      // The list view shows a few lines of the description under the name.
+      withExcerpt: query.view === "list",
     };
 
     if (query.facets === "0") return listProducts(params);

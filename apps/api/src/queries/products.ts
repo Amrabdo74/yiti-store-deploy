@@ -3,7 +3,7 @@ import { db } from "../common/db";
 import { languagePreference, preferredField, preferredRow } from "../common/languages";
 import { withRetry } from "../common/retry";
 import { getCategorySubtreeIds } from "./categories";
-import { decodeEntitiesOnce } from "../common/html";
+import { decodeEntitiesOnce, plainText } from "../common/html";
 import { toNumber } from "./money";
 import type {
   Paginated,
@@ -63,6 +63,8 @@ export type ProductListParams = {
   attributeValues?: string[];
   /** A child category, taken with its own subtree. */
   subcategoryId?: number;
+  /** Fill `excerpt` on each card (the list view shows it under the name). */
+  withExcerpt?: boolean;
 };
 
 function paging(page?: number, perPage?: number) {
@@ -71,7 +73,7 @@ function paging(page?: number, perPage?: number) {
   return { page: safePage, perPage: safePerPage, skip: (safePage - 1) * safePerPage };
 }
 
-function cardSelect(languageIds: number[]): Prisma.ProductSelect {
+function cardSelect(languageIds: number[], withExcerpt = false): Prisma.ProductSelect {
   return {
     product_id: true,
     image: true,
@@ -83,7 +85,7 @@ function cardSelect(languageIds: number[]): Prisma.ProductSelect {
     // Both languages, so the mapping can fall back field by field.
     productDescriptions: {
       where: { language_id: { in: languageIds } },
-      select: { language_id: true, name: true },
+      select: { language_id: true, name: true, ...(withExcerpt ? { description: true } : {}) },
     },
   };
 }
@@ -376,7 +378,7 @@ function toCard(
     date_added: Date;
     manufacturer_id: number;
     model: string;
-    productDescriptions: { language_id: number; name: string }[];
+    productDescriptions: { language_id: number; name: string; description?: string | null }[];
   },
   manufacturer: string | null,
   specials: Special[] | undefined,
@@ -400,6 +402,9 @@ function toCard(
     manufacturer,
     model: cleanModel(row.model),
     addedAt: row.date_added.toISOString(),
+    ...(row.productDescriptions.some((entry) => entry.description !== undefined)
+      ? { excerpt: plainText(preferredRow(row.productDescriptions, languageIds)?.description ?? "", 260) }
+      : {}),
   };
 }
 
@@ -415,7 +420,7 @@ export async function listProducts(params: ProductListParams): Promise<Paginated
     db.$transaction([
       db.product.findMany({
         where,
-        select: cardSelect(languageIds),
+        select: cardSelect(languageIds, params.withExcerpt),
         orderBy: orderByFor(params.sort),
         skip,
         take: perPage,

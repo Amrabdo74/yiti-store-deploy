@@ -53,3 +53,12 @@ export function decodeEntitiesOnce(value: string): string {
     return NAMED[body.toLowerCase()] ?? match;
   });
 }
+
+/** The text of an HTML description, trimmed to a readable excerpt. */
+export function plainText(html: string, maxLength = 200): string {
+  const text = decodeEntitiesOnce(decodeEntitiesOnce(html))
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > maxLength ? `${text.slice(0, maxLength - 1).trimEnd()}…` : text;
+}
