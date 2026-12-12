@@ -8,10 +8,10 @@ import { ErrorNote, btnPrimary, fieldLabel, input } from "../ui";
 export const metadata: Metadata = { title: "دخول لوحة التحكم" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ error?: string }> };
+type Props = { searchParams: Promise<{ error?: string; reason?: string }> };
 
 export default async function AdminLoginPage({ searchParams }: Props) {
-  const { error } = await searchParams;
+  const { error, reason } = await searchParams;
   const state = await adminState();
   if (state?.setupRequired) redirect("/admin/setup");
 
@@ -24,7 +24,13 @@ export default async function AdminLoginPage({ searchParams }: Props) {
       await startAdminSession(result.token);
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) redirect("/admin/login?error=1");
-      throw failure;
+      // Anything else - the store service unreachable, a missing signing secret -
+      // is said on the page. A raw error screen tells the person nothing and
+      // hides which of the two it is.
+      if (failure instanceof ApiError) {
+        redirect(`/admin/login?error=service&reason=${encodeURIComponent(failure.message)}`);
+      }
+      redirect(`/admin/login?error=service&reason=${encodeURIComponent("تعذّر الدخول دلوقتي.")}`);
     }
     redirect("/admin/orders");
   }
@@ -37,7 +43,7 @@ export default async function AdminLoginPage({ searchParams }: Props) {
 
         {error ? (
           <div className="mt-4">
-            <ErrorNote>اسم المستخدم أو كلمة المرور غلط.</ErrorNote>
+            <ErrorNote>{error === "service" && reason ? reason : "اسم المستخدم أو كلمة المرور غلط."}</ErrorNote>
           </div>
         ) : null}
 

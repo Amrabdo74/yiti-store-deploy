@@ -34,7 +34,18 @@ export class ApiError extends Error {
  */
 const RUNTIME_BASE = (process.env.API_INTERNAL_URL || process.env.API_URL || "").trim();
 const BUILD_BASE = (process.env.YITI_BUILD_API_URL ?? "").trim();
-const BASE_URL = (RUNTIME_BASE || BUILD_BASE || "http://localhost:4000").replace(/\/+$/, "");
+/**
+ * The store's own service, as the last resort in production.
+ *
+ * A host can run the build without the variable and the server without it too;
+ * the storefront then answers every page with no data, and the dashboard cannot
+ * sign anyone in - which is exactly what a live site must never do silently.
+ * The address is this store's fixed API host, not a guess: it is where the
+ * deploy publishes the service.
+ */
+const STORE_API = "https://informed-blueviolet-cormorant-93.hostingersite.com";
+const FALLBACK = process.env.NODE_ENV === "production" ? STORE_API : "http://localhost:4000";
+const BASE_URL = (RUNTIME_BASE || BUILD_BASE || FALLBACK).replace(/\/+$/, "");
 
 let announced = false;
 
