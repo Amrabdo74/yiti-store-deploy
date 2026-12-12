@@ -55,8 +55,12 @@ export default async function AdminUserGroupPage({ params, searchParams }: Props
   }
 
   const { ADMIN_ROUTES, routeModule } = await import("@/lib/permission-routes");
+  // The tree renders the export plus anything this group already holds, so a
+  // grant that exists in the stored JSON always has a row. Without that, saving
+  // the group would quietly drop the grants the list was counting.
+  const routes = [...new Set([...ADMIN_ROUTES, ...group.access, ...group.modify])];
   const grouped = new Map<string, string[]>();
-  for (const route of ADMIN_ROUTES) {
+  for (const route of routes) {
     const module = routeModule(route);
     const list = grouped.get(module) ?? [];
     list.push(route);
