@@ -91,6 +91,14 @@ export class AdminController {
     return customersReport(unconfirmed === "1");
   }
 
+  @Get("dashboard")
+  dashboard(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.dashboard(this.token(authorization), query.range);
+  }
+
   @Get("orders")
   orders(
     @Headers("authorization") authorization: string | undefined,

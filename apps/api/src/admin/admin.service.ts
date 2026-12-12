@@ -31,6 +31,7 @@ import {
   listCategories,
   listReturnStatuses,
   listReturns,
+  getDashboard,
   getReview,
   listReviews,
   returnStatusExists,
@@ -270,6 +271,14 @@ export class AdminService {
       modifiedTo: query.modifiedTo,
       total: query.total?.trim() ? Number(query.total) : undefined,
     });
+  }
+
+  /** Everything the dashboard shows, read once. */
+  async dashboard(token: string | undefined, range?: string) {
+    await this.requireAdmin(token);
+    const language = await this.language.resolve();
+    const days = range === "day" ? 1 : range === "week" ? 7 : range === "year" ? 365 : 30;
+    return getDashboard(language.id, days);
   }
 
   async order(token: string | undefined, orderId: number) {

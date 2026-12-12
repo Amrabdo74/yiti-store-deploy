@@ -1142,3 +1142,104 @@ export async function adminUsernameExists(username: string, exceptId?: number): 
 export async function deleteAdminUser(adminId: number): Promise<void> {
   await db.user.delete({ where: { user_id: adminId } });
 }
+
+/** The six figures, the last ten orders, the month's chart and the last five events. */
+export type AdminDashboard = {
+  visitorsNow: number;
+  customers: number;
+  salesTotal: number;
+  orders: number;
+  categories: number;
+  products: number;
+  statusCounts: { id: number; name: string; count: number }[];
+  chart: { days: string[]; orders: number[]; customers: number[] };
+  activity: { id: number; customer: string; key: string; dateAdded: string }[];
+};
+
+/**
+ * One read for the dashboard, so the six cards, the chart and the event list
+ * all describe the same moment instead of six slightly different ones.
+ */
+export async function getDashboard(languageId: number, rangeDays = 30): Promise<AdminDashboard> {
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
+  const days_ = Math.min(366, Math.max(1, rangeDays));
+  const monthAgo = new Date();
+  monthAgo.setDate(monthAgo.getDate() - (days_ - 1));
+  monthAgo.setHours(0, 0, 0, 0);
+
+  const [visitorsNow, customers, sales, orders, categories, products, byStatus, orderDates, customerDates, events] =
+    await Promise.all([
+      db.customerOnline.count({ where: { date_added: { gte: hourAgo } } }),
+      db.customer.count(),
+      db.order.aggregate({ _sum: { total: true } }),
+      db.order.count(),
+      db.category.count(),
+      db.product.count(),
+      db.order.groupBy({ by: ["order_status_id"], _count: { _all: true } }),
+      db.order.findMany({ where: { date_added: { gte: monthAgo } }, select: { date_added: true } }),
+      db.customer.findMany({ where: { date_added: { gte: monthAgo } }, select: { date_added: true } }),
+      db.customerActivity.findMany({
+        orderBy: { customer_activity_id: "desc" },
+        take: 5,
+        select: { customer_activity_id: true, customer_id: true, key: true, date_added: true },
+      }),
+    ]);
+
+  const names = await adminStatusNames(languageId);
+
+  // A day is the store's own day, as the database records it, not UTC.
+  const days: string[] = [];
+  const orderBuckets = new Map<string, number>();
+  const customerBuckets = new Map<string, number>();
+  for (let index = 0; index < days_; index += 1) {
+    const day = new Date(monthAgo);
+    day.setDate(monthAgo.getDate() + index);
+    const key = day.toISOString().slice(0, 10);
+    days.push(key);
+    orderBuckets.set(key, 0);
+    customerBuckets.set(key, 0);
+  }
+  for (const row of orderDates) {
+    const key = row.date_added.toISOString().slice(0, 10);
+    if (orderBuckets.has(key)) orderBuckets.set(key, (orderBuckets.get(key) ?? 0) + 1);
+  }
+  for (const row of customerDates) {
+    const key = row.date_added.toISOString().slice(0, 10);
+    if (customerBuckets.has(key)) customerBuckets.set(key, (customerBuckets.get(key) ?? 0) + 1);
+  }
+
+  const people = events.length
+    ? await db.customer.findMany({
+        where: { customer_id: { in: events.map((event) => event.customer_id) } },
+        select: { customer_id: true, firstname: true, lastname: true },
+      })
+    : [];
+  const nameOf = new Map(people.map((person) => [person.customer_id, `${person.firstname} ${person.lastname}`.trim()]));
+
+  return {
+    visitorsNow,
+    customers,
+    salesTotal: Number(sales._sum.total ?? 0),
+    orders,
+    categories,
+    products,
+    statusCounts: byStatus
+      .map((row) => ({
+        id: row.order_status_id,
+        name: names.get(row.order_status_id) ?? "",
+        count: row._count._all,
+      }))
+      .sort((a, b) => b.count - a.count),
+    chart: {
+      days,
+      orders: days.map((day) => orderBuckets.get(day) ?? 0),
+      customers: days.map((day) => customerBuckets.get(day) ?? 0),
+    },
+    activity: events.map((event) => ({
+      id: event.customer_activity_id,
+      customer: nameOf.get(event.customer_id) ?? `عميل #${event.customer_id}`,
+      key: event.key,
+      dateAdded: event.date_added.toISOString(),
+    })),
+  };
+}

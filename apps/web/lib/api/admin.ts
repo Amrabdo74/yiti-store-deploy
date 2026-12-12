@@ -74,6 +74,22 @@ export async function adminSetup(body: {
   );
 }
 
+export type AdminDashboard = {
+  visitorsNow: number;
+  customers: number;
+  salesTotal: number;
+  orders: number;
+  categories: number;
+  products: number;
+  statusCounts: { id: number; name: string; count: number }[];
+  chart: { days: string[]; orders: number[]; customers: number[] };
+  activity: { id: number; customer: string; key: string; dateAdded: string }[];
+};
+
+export async function adminDashboard(range?: string) {
+  return apiFetch<AdminDashboard>("/api/admin/dashboard", { token: await adminToken(), query: { range } });
+}
+
 export async function adminOrders(query: {
   q?: string;
   page?: number;
