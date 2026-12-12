@@ -2,8 +2,7 @@ import { LocaleLink } from "@/lib/i18n/link";
 import { Price } from "./price";
 import { SafeImage } from "./safe-image";
 import { Badge } from "@/components/ui/badge";
-import { SaveButtons } from "./save-buttons";
-import { QuickView } from "./quick-view";
+import { ProductCardActions } from "./product-card-actions";
 import { productImageUrl } from "@/lib/images";
 import type { ProductCard as ProductCardData } from "@yiti/shared";
 
@@ -31,9 +30,11 @@ export function ProductCard({ product, locale }: { product: ProductCardData; loc
             404s shows the store logo rather than a broken icon. */}
         <SafeImage
           src={image}
+          alt={product.name}
           className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-          fallbackClassName="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-50 to-canvas"
-          logoClassName="h-1/3 w-1/3 object-contain opacity-50"
+          fallbackClassName="flex h-full w-full flex-col items-center justify-center gap-2 bg-brand-50"
+          logoClassName="h-10 w-10 object-contain opacity-70"
+          fallbackLabel={locale === "en" ? "No image yet" : "لا توجد صورة"}
         />
         {discount ? (
           <span className="absolute start-2 top-2 rounded bg-[#e02b27] px-1.5 py-0.5 text-[11px] font-semibold text-white">
@@ -46,14 +47,9 @@ export function ProductCard({ product, locale }: { product: ProductCardData; loc
           </span>
         ) : null}
       </LocaleLink>
-        {/* Saving a product sits on the picture's trailing corner, outside the
-            link, so the heart never opens the product page. */}
-        <div className="absolute end-2 top-2 z-10">
-          <SaveButtons productId={product.id} />
-        </div>
-        <div className="absolute inset-x-2 bottom-2 z-10 flex justify-center transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
-          <QuickView product={product} locale={locale} />
-        </div>
+        {/* The card's own controls: on the picture's right edge, never over the
+            name, and folded away on a phone until the shopper taps for them. */}
+        <ProductCardActions product={product} locale={locale} />
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-4">
@@ -66,8 +62,15 @@ export function ProductCard({ product, locale }: { product: ProductCardData; loc
             on every card in the row. */}
         {/* Three lines always reserved: a long title (English especially) shows in
             full, and every card in a row keeps the same height. */}
-        <h3 className="line-clamp-2 min-h-[3rem] text-sm font-medium leading-6 text-ink">
-          <LocaleLink href={`/product/${product.id}`} className="hover:text-brand-800">
+        {/* The clamp lives on the link inside the heading: the heading is a flex
+            child, and a flex child's display is rewritten to flow-root, which
+            switches -webkit-box (and with it the clamp) off. */}
+        <h3 className="min-h-[3rem] text-sm font-medium leading-6 text-ink">
+          <LocaleLink
+            href={`/product/${product.id}`}
+            className="line-clamp-2 hover:text-brand-800"
+            style={{ display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: 2, overflow: "hidden" }}
+          >
             {product.name}
           </LocaleLink>
         </h3>

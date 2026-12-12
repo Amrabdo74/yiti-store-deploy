@@ -23,6 +23,7 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
+  const dragStart = useRef<number | null>(null);
 
   const go = useCallback(
     (next: number) => {
@@ -31,8 +32,10 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
       setIndex(wrapped);
       const track = trackRef.current;
       if (!track) return;
-      const direction = getComputedStyle(track).direction === "rtl" ? -1 : 1;
-      track.scrollTo({ left: wrapped * track.clientWidth * direction, behavior: "smooth" });
+      // Bring the slide itself into view: scrollLeft arithmetic has to be
+      // mirrored in right-to-left, and this does not.
+      const slide = track.children[wrapped] as HTMLElement | undefined;
+      if (slide) slide.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
     },
     [slides.length],
   );
@@ -48,6 +51,31 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
+
+  /**
+   * Swiping, by hand.
+   *
+   * The strip is a scroll container, but on a phone a drag that starts on a
+   * picture is also a drag of the link under it, and the browser may keep the
+   * gesture for itself. So the horizontal drag is measured here and turned into
+   * a slide, while `touch-action: pan-y` leaves the vertical gesture to the page.
+   */
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse") return;
+    dragStart.current = event.clientX;
+  };
+
+  const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = dragStart.current;
+    dragStart.current = null;
+    if (start === null || slides.length < 2) return;
+    const delta = event.clientX - start;
+    if (Math.abs(delta) < 40) return;
+    // Dragging towards the start of the strip goes forward, in either direction.
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+    const forward = rtl ? delta > 0 : delta < 0;
+    go(forward ? index + 1 : index - 1);
+  };
 
   if (slides.length === 0) return null;
 
@@ -66,13 +94,20 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
         >
           <div
             ref={trackRef}
-            className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => {
+              dragStart.current = null;
+            }}
+            style={{ touchAction: "pan-y" }}
+            className="flex snap-x snap-mandatory select-none overflow-x-auto scroll-smooth overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {slides.map((slide, position) => (
               <LocaleLink
                 key={slide.url + position}
                 href={slide.href ?? "/products"}
                 className="w-full shrink-0 snap-center"
+                draggable={false}
                 aria-hidden={position === index ? undefined : true}
                 tabIndex={position === index ? undefined : -1}
               >
@@ -81,6 +116,7 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
                   src={slide.url}
                   alt={slide.title}
                   className="aspect-[2000/700] w-full object-cover object-center"
+                  draggable={false}
                   loading={position === 0 ? "eager" : "lazy"}
                 />
               </LocaleLink>
@@ -93,7 +129,7 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
                 type="button"
                 aria-label={t("السابق")}
                 onClick={() => go(index - 1)}
-                className="absolute inset-y-0 start-0 flex w-10 items-center justify-center bg-gradient-to-l from-transparent to-black/20 text-white"
+                className="absolute inset-y-0 start-0 hidden w-10 items-center justify-center bg-gradient-to-l from-transparent to-black/20 text-white sm:flex"
               >
                 <span aria-hidden="true" className="text-2xl">‹</span>
               </button>
@@ -101,7 +137,7 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
                 type="button"
                 aria-label={t("التالي")}
                 onClick={() => go(index + 1)}
-                className="absolute inset-y-0 end-0 flex w-10 items-center justify-center bg-gradient-to-r from-transparent to-black/20 text-white"
+                className="absolute inset-y-0 end-0 hidden w-10 items-center justify-center bg-gradient-to-r from-transparent to-black/20 text-white sm:flex"
               >
                 <span aria-hidden="true" className="text-2xl">›</span>
               </button>

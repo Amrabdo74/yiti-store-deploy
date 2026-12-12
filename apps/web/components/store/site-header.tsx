@@ -57,7 +57,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           {/* Narrow: menu, wishlist, logo, compare, cart. */}
           <div className="flex items-center justify-between gap-1 py-1 md:hidden">
             <div className="flex items-center gap-0.5">
-              <SiteMenu variant="mobile" />
+              <SiteMenu variant="mobile-labeled" />
               <SavedLink kind="wishlist" />
             </div>
 

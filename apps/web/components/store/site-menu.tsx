@@ -24,7 +24,7 @@ const STORE_LINKS = [
  * scrolls on its own, locks the page scroll while open, and closes on the X, on
  * a tap outside, on Escape and when a link inside it is followed.
  */
-export function SiteMenu({ variant }: { variant: "mobile" | "desktop" | "plain" }) {
+export function SiteMenu({ variant }: { variant: "mobile" | "mobile-labeled" | "desktop" | "plain" }) {
   const t = useT();
   const locale = useLocale();
   const [open, setOpen] = useState(false);
@@ -70,7 +70,11 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" | "plain" 
   const triggerClass =
     variant === "mobile"
       ? "flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] text-white/85 transition-colors hover:bg-white/10 hover:text-white"
-      : "flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white";
+      : variant === "mobile-labeled"
+        ? // A phone shows the word too: the grid icon alone was not read as "all
+          // the categories", and it is the one control the whole catalogue hangs on.
+          "flex h-10 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-xs font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+        : "flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] px-3 py-2 text-sm text-white/85 transition-colors hover:bg-white/10 hover:text-white";
   const label = variant === "mobile" ? t("الأقسام والقائمة") : t("الأقسام");
 
   return (
@@ -86,6 +90,13 @@ export function SiteMenu({ variant }: { variant: "mobile" | "desktop" | "plain" 
           <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
             <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
+        ) : variant === "mobile-labeled" ? (
+          <>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-5 w-5">
+              <path d="M3 4h6v6H3zM11 4h6v6h-6zM3 12h6v6H3zM11 12h6v6h-6z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+            </svg>
+            <span>{t("الأقسام")}</span>
+          </>
         ) : (
           <span>{t("الأقسام")}</span>
         )}
