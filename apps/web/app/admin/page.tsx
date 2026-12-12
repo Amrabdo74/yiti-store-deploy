@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { adminDashboard, adminOrders, adminState, type AdminOrderRow } from "@/lib/api/admin";
+import { adminCustomers, adminDashboard, adminOrders, adminState, type AdminOrderRow } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
 import { orderTone, statusLabel, tableHead, tableWrap, td, th, trHover } from "./ui";
 
@@ -70,21 +70,31 @@ export default async function AdminHome({ searchParams }: Props) {
   const { range } = await searchParams;
   const active = RANGES.some((entry) => entry.key === range) ? range : "month";
 
-  let data: Awaited<ReturnType<typeof adminDashboard>> | null = null;
-  let orders: AdminOrderRow[] = [];
-  try {
-    const [dashboard, list] = await Promise.all([adminDashboard(active), adminOrders({ page: 1 })]);
-    data = dashboard;
-    orders = (list?.rows ?? []).slice(0, 10);
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) redirect("/admin/login");
-  }
+  const read = async <T,>(promise: Promise<T>): Promise<T | null> => {
+    try {
+      return await promise;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) redirect("/admin/login");
+      return null;
+    }
+  };
+
+  const [dashboard, list] = await Promise.all([
+    read(adminDashboard(active)),
+    read(adminOrders({ page: 1 })),
+  ]);
+  const data = dashboard;
+  const orders: AdminOrderRow[] = (list?.rows ?? []).slice(0, 10);
+
+  // Until the service answers the dashboard read, the two counts it can still
+  // give us come from the lists themselves, so the cards are never all dashes.
+  const customerList = data ? null : await read(adminCustomers({ page: 1 }));
 
   const cards = [
     { label: "المتواجدون الآن", value: compact(data?.visitorsNow ?? NaN), tone: "bg-danger-100 text-danger-700", icon: "eye" },
-    { label: "عدد العملاء", value: compact(data?.customers ?? NaN), tone: "bg-canvas text-ink", icon: "user" },
+    { label: "عدد العملاء", value: compact(data?.customers ?? customerList?.total ?? NaN), tone: "bg-canvas text-ink", icon: "user" },
     { label: "اجمالي المبيعات", value: compact(data?.salesTotal ?? NaN), tone: "bg-info-100 text-info-700", icon: "cash" },
-    { label: "اجمالي الطلبات", value: compact(data?.orders ?? NaN), tone: "bg-brand-50 text-brand-700", icon: "cart" },
+    { label: "اجمالي الطلبات", value: compact(data?.orders ?? list?.total ?? NaN), tone: "bg-brand-50 text-brand-700", icon: "cart" },
     { label: "اجمالي الأقسام", value: compact(data?.categories ?? NaN), tone: "bg-warn-100 text-warn-700", icon: "layers" },
     { label: "اجمالي المنتجات", value: compact(data?.products ?? NaN), tone: "bg-ok-100 text-ok-700", icon: "box" },
   ];
