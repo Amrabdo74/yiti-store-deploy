@@ -56,11 +56,12 @@ export function CartExtras({
         if (!alive) return;
         const list = body.countries ?? [];
         setCountries(list);
-        // The old store opens on Oman, the store's own country.
+        // The old store opens on Oman and Muscat, the store's own country and city.
         const oman = list.find((country) => /عمان|oman/i.test(country.name)) ?? list[0];
         if (oman) {
           setCountryId(oman.id);
-          setZoneId(oman.zones[0]?.id ?? 0);
+          const muscat = oman.zones.find((zone) => /muscat|مسقط/i.test(zone.name)) ?? oman.zones[0];
+          setZoneId(muscat?.id ?? 0);
         }
       })
       .catch(() => {
@@ -152,8 +153,10 @@ export function CartExtras({
               onChange={(event) => {
                 const next = Number(event.target.value);
                 setCountryId(next);
-                const first = countries.find((country) => country.id === next)?.zones[0];
-                setZoneId(first?.id ?? 0);
+                const zones = countries.find((country) => country.id === next)?.zones ?? [];
+                // Oman keeps its capital selected, as the old store does.
+                const preferred = zones.find((zone) => /muscat|مسقط/i.test(zone.name)) ?? zones[0];
+                setZoneId(preferred?.id ?? 0);
               }}
               className="h-10 w-full max-w-xs rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
             >
