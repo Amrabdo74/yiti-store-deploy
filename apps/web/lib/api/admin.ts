@@ -1119,3 +1119,53 @@ export async function adminCustomersReport(includeUnconfirmed = false) {
     query: { unconfirmed: includeUnconfirmed ? 1 : undefined },
   });
 }
+
+export type AdminDownloadRow = {
+  id: number;
+  name: string;
+  nameEn: string;
+  filename: string;
+  mask: string;
+  dateAdded: string;
+  available: boolean;
+  sizeBytes: number;
+};
+
+export async function adminDownloads() {
+  return apiFetch<{ rows: AdminDownloadRow[]; total: number }>("/api/admin/downloads", { token: await adminToken() });
+}
+
+export async function adminDeleteDownload(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/downloads/${id}`, { method: "DELETE", token: await adminToken() });
+}
+
+/**
+ * A download is saved with a file, so it cannot travel as JSON.
+ *
+ * The form goes to the API as multipart from the server, never from the browser:
+ * the admin token stays in this process and the file is streamed once.
+ */
+export async function adminSaveDownload(form: FormData, id?: number) {
+  const token = await adminToken();
+  const path = id === undefined ? "/api/admin/downloads" : `/api/admin/downloads/${id}`;
+  const response = await fetch(`${apiBase()}${path}`, {
+    method: "POST",
+    body: form,
+    headers: token ? { authorization: `Bearer ${token}` } : undefined,
+    cache: "no-store",
+    signal: AbortSignal.timeout(60_000),
+  });
+  const body = (await response.json().catch(() => ({}))) as { ok?: boolean; message?: string; code?: string };
+  if (!response.ok) throw new ApiError(response.status, body.code ?? "save_failed", body.message ?? "تعذّر حفظ الملف.");
+  return body;
+}
+
+/** The one address a download's bytes have: through the API, after the check. */
+export async function adminDownloadBytes(id: number): Promise<Response | null> {
+  const token = await adminToken();
+  if (!token) return null;
+  return fetch(`${apiBase()}/api/admin/downloads/${id}/file`, {
+    headers: { authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+}

@@ -66,6 +66,11 @@ export function AccountMenu({ compact = false }: { compact?: boolean } = {}) {
   const item =
     "flex w-full items-center justify-between gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-canvas hover:text-ink";
 
+  // The panel opens towards the middle of the bar. On a phone the account entry
+  // sits at the start of the strip, so a panel anchored to its end edge ran off
+  // the screen and left nothing but its dividers and a count chip in view.
+  const anchor = compact ? "start-0" : "end-0";
+
   return (
     <div ref={box} className="relative">
       <button
@@ -89,7 +94,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean } = {}) {
       {open ? (
         <div
           role="menu"
-          className="absolute end-0 top-full z-50 mt-2 w-60 rounded-[var(--radius-card)] border border-line bg-surface p-1.5 shadow-xl"
+          className={`absolute ${anchor} top-full z-50 mt-2 w-60 max-w-[calc(100vw-1.5rem)] rounded-[var(--radius-card)] border border-line bg-surface p-1.5 shadow-xl`}
         >
           {signedIn ? (
             <>

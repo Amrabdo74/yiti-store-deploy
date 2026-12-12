@@ -49,7 +49,7 @@ function announceBaseUrl(): void {
 type Query = Record<string, string | number | boolean | undefined | null | (string | number)[]>;
 
 type RequestOptions = {
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "DELETE";
   body?: unknown;
   token?: string | null;
   query?: Query;

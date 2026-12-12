@@ -1,0 +1,242 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { Suspense } from "react";
+import { adminDeleteDownload, adminDownloads, adminSaveDownload, adminState } from "@/lib/api/admin";
+import { ApiError } from "@/lib/api/client";
+import {
+  ErrorNote,
+  Notice,
+  PageHeader,
+  StatusPill,
+  btnPrimary,
+  fieldLabel,
+  input,
+  tableHead,
+  tableWrap,
+  td,
+  th,
+  trHover,
+} from "../ui";
+import { ConfirmButton } from "../users/confirm-button";
+
+export const instant = false;
+
+export const metadata: Metadata = { title: "ملفات التحميل" };
+
+const BACK = "/admin/downloads";
+
+function fail(failure: unknown): never {
+  if (failure instanceof ApiError) redirect(`${BACK}?error=${encodeURIComponent(failure.message)}`);
+  throw failure;
+}
+
+function size(bytes: number): string {
+  if (bytes <= 0) return "—";
+  if (bytes < 1024) return `${bytes} بايت`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} ك.ب`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} م.ب`;
+}
+
+function when(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * The downloadable files, the way the old dashboard keeps them.
+ *
+ * A file is a row in oc_download with a name per language in
+ * oc_download_description; products point at those rows. The bytes are kept in
+ * a folder of their own and are only handed out by this dashboard after the
+ * session check, so no download has a public address.
+ */
+export default async function DownloadsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ok?: string; error?: string }>;
+}) {
+  const state = await adminState();
+  if (!state) redirect("/admin/login");
+  if (!state.signedIn) redirect("/admin/login");
+  const { ok, error } = await searchParams;
+
+  async function create(formData: FormData) {
+    "use server";
+    try {
+      await adminSaveDownload(formData);
+    } catch (failure) {
+      fail(failure);
+    }
+    revalidatePath(BACK);
+    redirect(`${BACK}?ok=1`);
+  }
+
+  async function update(formData: FormData) {
+    "use server";
+    const id = Number(formData.get("id"));
+    if (!Number.isInteger(id)) return;
+    try {
+      await adminSaveDownload(formData, id);
+    } catch (failure) {
+      fail(failure);
+    }
+    revalidatePath(BACK);
+    redirect(`${BACK}?ok=1`);
+  }
+
+  async function remove(formData: FormData) {
+    "use server";
+    const id = Number(formData.get("id"));
+    if (!Number.isInteger(id)) return;
+    try {
+      await adminDeleteDownload(id);
+    } catch (failure) {
+      fail(failure);
+    }
+    revalidatePath(BACK);
+    redirect(`${BACK}?ok=1`);
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="ملفات التحميل"
+        meta="الملفات اللي بتتسلّم مع المنتجات. الملف بيتخزن في مجلد خاص ومحدش يقدر يوصله غير من هنا بعد التحقق."
+      />
+      {error ? <ErrorNote>{error}</ErrorNote> : null}
+      {ok ? <Notice>تم الحفظ.</Notice> : null}
+
+      <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="mb-3 text-sm font-semibold text-ink">ملف جديد</h2>
+        <form action={create} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="space-y-1 lg:col-span-2">
+            <span className={fieldLabel}>الملف</span>
+            <input type="file" name="file" required className={input} />
+          </label>
+          <label className="space-y-1">
+            <span className={fieldLabel}>الاسم بالعربي</span>
+            <input name="nameAr" required maxLength={64} className={input} />
+          </label>
+          <label className="space-y-1">
+            <span className={fieldLabel}>الاسم بالإنجليزي</span>
+            <input name="nameEn" required maxLength={64} className={input} dir="ltr" />
+          </label>
+          <label className="space-y-1">
+            <span className={fieldLabel}>اسم الملف اللي بيشوفه العميل (اختياري)</span>
+            <input name="mask" maxLength={128} placeholder="guide.pdf" className={input} dir="ltr" />
+          </label>
+          <div className="flex items-end">
+            <button type="submit" className={btnPrimary}>
+              رفع الملف
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <Suspense fallback={<div className="h-64 animate-pulse rounded-[var(--radius-card)] border border-line bg-surface" />}>
+        <Rows update={update} remove={remove} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function Rows({
+  update,
+  remove,
+}: {
+  update: (formData: FormData) => Promise<void>;
+  remove: (formData: FormData) => Promise<void>;
+}) {
+  let rows;
+  try {
+    ({ rows } = await adminDownloads());
+  } catch (failure) {
+    if (failure instanceof ApiError) return <ErrorNote>{failure.message}</ErrorNote>;
+    throw failure;
+  }
+
+  if (rows.length === 0) {
+    return (
+      <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 text-sm text-muted">
+        مفيش ملفات تحميل لسه.
+      </div>
+    );
+  }
+
+  return (
+    <div className={tableWrap}>
+      <table className="w-full text-sm">
+        <thead className={tableHead}>
+          <tr>
+            <th className={th}>الملف</th>
+            <th className={th}>الحالة</th>
+            <th className={th}>الحجم</th>
+            <th className={th}>أضيف في</th>
+            <th className={th}>تعديل</th>
+            <th className={th}> </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id} className={trHover}>
+              <td className={td}>
+                <p className="font-medium text-ink">{row.name || "—"}</p>
+                <p className="text-xs text-muted" dir="ltr">
+                  {row.nameEn || "—"} · #{row.id}
+                </p>
+                <p className="text-xs text-muted" dir="ltr">
+                  {row.filename}
+                </p>
+              </td>
+              <td className={td}>
+                {row.available ? <StatusPill tone="ok">جاهز</StatusPill> : <StatusPill tone="warn">الملف مش على السيرفر</StatusPill>}
+              </td>
+              <td className={`${td} text-ink-soft`}>{size(row.sizeBytes)}</td>
+              <td className={`${td} text-ink-soft`} dir="ltr">
+                {when(row.dateAdded)}
+              </td>
+              <td className={td}>
+                <details>
+                  <summary className="cursor-pointer text-xs text-brand-700 hover:underline">تعديل</summary>
+                  <form action={update} className="mt-2 flex flex-col gap-2">
+                    <input type="hidden" name="id" value={row.id} />
+                    <input name="nameAr" defaultValue={row.name} maxLength={64} className={input} aria-label="الاسم بالعربي" />
+                    <input name="nameEn" defaultValue={row.nameEn} maxLength={64} className={input} dir="ltr" aria-label="الاسم بالإنجليزي" />
+                    <input
+                      name="mask"
+                      defaultValue={row.mask}
+                      maxLength={128}
+                      placeholder="اسم الملف اللي بيشوفه العميل"
+                      className={input}
+                      dir="ltr"
+                      aria-label="اسم الملف"
+                    />
+                    <input type="file" name="file" className={input} aria-label="ملف بديل" />
+                    <button type="submit" className="text-xs text-brand-700 hover:underline">
+                      حفظ
+                    </button>
+                  </form>
+                </details>
+              </td>
+              <td className={td}>
+                <div className="flex flex-col items-start gap-2">
+                  {row.available ? (
+                    <a href={`/api/admin-downloads/${row.id}/file`} className="text-xs text-brand-700 hover:underline">
+                      تحميل
+                    </a>
+                  ) : null}
+                  <form action={remove}>
+                    <input type="hidden" name="id" value={row.id} />
+                    <ConfirmButton label="حذف" message={`حذف الملف «${row.name}»؟`} />
+                  </form>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
