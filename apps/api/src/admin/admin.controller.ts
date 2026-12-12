@@ -103,6 +103,9 @@ export class AdminController {
       payment: query.payment,
       from: query.from,
       to: query.to,
+      modifiedFrom: query.modifiedFrom,
+      modifiedTo: query.modifiedTo,
+      total: query.total,
     });
   }
 

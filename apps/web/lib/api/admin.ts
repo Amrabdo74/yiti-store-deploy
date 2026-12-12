@@ -10,6 +10,7 @@ export type AdminState = {
 export type AdminOrderRow = {
   id: number;
   dateAdded: string;
+  dateModified: string;
   customer: string;
   email: string;
   total: number;
@@ -73,10 +74,30 @@ export async function adminSetup(body: {
   );
 }
 
-export async function adminOrders(query: { q?: string; page?: number; status?: string; payment?: string }) {
+export async function adminOrders(query: {
+  q?: string;
+  page?: number;
+  status?: string;
+  payment?: string;
+  from?: string;
+  to?: string;
+  modifiedFrom?: string;
+  modifiedTo?: string;
+  total?: string;
+}) {
   return apiFetch<{ rows: AdminOrderRow[]; total: number }>("/api/admin/orders", {
     token: await adminToken(),
-    query: { q: query.q, page: query.page, status: query.status, payment: query.payment },
+    query: {
+      q: query.q,
+      page: query.page,
+      status: query.status,
+      payment: query.payment,
+      from: query.from,
+      to: query.to,
+      modifiedFrom: query.modifiedFrom,
+      modifiedTo: query.modifiedTo,
+      total: query.total,
+    },
   });
 }
 

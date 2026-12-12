@@ -26,7 +26,17 @@ import {
 export const metadata: Metadata = { title: "الطلبات" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ q?: string; page?: string; status?: string; payment?: string }> };
+type Props = {
+  searchParams: Promise<{
+    q?: string;
+    page?: string;
+    status?: string;
+    payment?: string;
+    total?: string;
+    addedOn?: string;
+    modifiedOn?: string;
+  }>;
+};
 
 function money(value: number, currency: string) {
   if (!Number.isFinite(value)) return "—";
@@ -43,7 +53,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
   if (state.setupRequired) redirect("/admin/setup");
   if (!state.signedIn) redirect("/admin/login");
 
-  const { q, page, status, payment } = await searchParams;
+  const { q, page, status, payment, total, addedOn, modifiedOn } = await searchParams;
   const current = Math.max(1, Number(page ?? "1") || 1);
 
   let data: { rows: Awaited<ReturnType<typeof adminOrders>>["rows"]; total: number } | null = null;
@@ -51,7 +61,18 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
   let failed = false;
   try {
     [data, statuses] = await Promise.all([
-      adminOrders({ q, page: current, status, payment }),
+      adminOrders({
+        q,
+        page: current,
+        status,
+        payment,
+        total,
+        // One day each, the way the old admin filters: the same date on both ends.
+        from: addedOn,
+        to: addedOn,
+        modifiedFrom: modifiedOn,
+        modifiedTo: modifiedOn,
+      }),
       adminStatuses().catch(() => []),
     ]);
   } catch (error) {
@@ -92,6 +113,21 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
               <option value="bank_transfer">تحويل بنكي</option>
               <option value="tap">بطاقة (Tap)</option>
             </select>
+            <input
+              name="total"
+              defaultValue={total ?? ""}
+              placeholder="الإجمالي"
+              inputMode="decimal"
+              className={`${input} sm:w-28`}
+            />
+            <label className="flex items-center gap-1 text-xs text-muted">
+              أُضيف في
+              <input type="date" name="addedOn" defaultValue={addedOn ?? ""} className={`${input} sm:w-40`} />
+            </label>
+            <label className="flex items-center gap-1 text-xs text-muted">
+              عُدّل في
+              <input type="date" name="modifiedOn" defaultValue={modifiedOn ?? ""} className={`${input} sm:w-40`} />
+            </label>
             <button type="submit" className={btnSecondary}>
               بحث
             </button>
@@ -120,6 +156,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                   { label: "العميل", value: row.customer || "—" },
                   { label: "التاريخ", value: <span dir="ltr">{when(row.dateAdded)}</span> },
                   { label: "الدفع", value: paymentLabel(row.paymentCode, row.paymentMethod) },
+                  { label: "آخر تعديل", value: <span dir="ltr">{when(row.dateModified)}</span> },
                   {
                     label: "الحالة",
                     value: (
@@ -139,6 +176,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                 <tr>
                   <th className={th}>الطلب</th>
                   <th className={th}>التاريخ</th>
+                  <th className={th}>آخر تعديل</th>
                   <th className={th}>العميل</th>
                   <th className={`${th} text-start`}>الإجمالي</th>
                   <th className={th}>الدفع</th>
@@ -151,6 +189,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                   <tr key={row.id} className={trHover}>
                     <td className={`${td} font-medium text-brand-700`} data-label="الطلب">{row.id}</td>
                     <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="التاريخ">{when(row.dateAdded)}</td>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="آخر تعديل">{when(row.dateModified)}</td>
                     <td className={td} data-label="العميل">
                       <span className="block text-ink">{row.customer || "—"}</span>
                       <span className="block text-xs text-muted">{row.email}</span>
@@ -182,12 +221,18 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
           </span>
           <div className="flex gap-2">
             {current > 1 ? (
-              <Link className={btnSecondary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), ...(payment ? { payment } : {}), page: String(current - 1) }).toString()}`}>
+              <Link className={btnSecondary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), ...(payment ? { payment } : {}),
+                    ...(total ? { total } : {}),
+                    ...(addedOn ? { addedOn } : {}),
+                    ...(modifiedOn ? { modifiedOn } : {}), page: String(current - 1) }).toString()}`}>
                 السابق
               </Link>
             ) : null}
             {current < pages ? (
-              <Link className={btnPrimary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), ...(payment ? { payment } : {}), page: String(current + 1) }).toString()}`}>
+              <Link className={btnPrimary} href={`/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { status } : {}), ...(payment ? { payment } : {}),
+                    ...(total ? { total } : {}),
+                    ...(addedOn ? { addedOn } : {}),
+                    ...(modifiedOn ? { modifiedOn } : {}), page: String(current + 1) }).toString()}`}>
                 التالي
               </Link>
             ) : null}

@@ -102,6 +102,7 @@ function cleanMethod(value: string): string {
 export type AdminOrderRow = {
   id: number;
   dateAdded: string;
+  dateModified: string;
   customer: string;
   email: string;
   total: number;
@@ -143,9 +144,14 @@ export async function listOrders(params: {
   statusId?: number;
   /** "thawani" or "cod": the method the shopper chose. */
   paymentCode?: string;
-  /** Inclusive day bounds, as yyyy-mm-dd. */
+  /** Inclusive day bounds on date_added, as yyyy-mm-dd. */
   from?: string;
   to?: string;
+  /** Inclusive day bounds on date_modified, as yyyy-mm-dd. */
+  modifiedFrom?: string;
+  modifiedTo?: string;
+  /** The order's own total, to the fils. */
+  total?: number;
 }): Promise<{ rows: AdminOrderRow[]; total: number }> {
   const perPage = Math.min(100, Math.max(10, params.perPage ?? 25));
   const page = Math.max(1, params.page ?? 1);
@@ -173,6 +179,15 @@ export async function listOrders(params: {
     if (params.to) range.lte = new Date(`${params.to}T23:59:59`);
     where.date_added = range;
   }
+  if (params.modifiedFrom || params.modifiedTo) {
+    const range: Record<string, Date> = {};
+    if (params.modifiedFrom) range.gte = new Date(`${params.modifiedFrom}T00:00:00`);
+    if (params.modifiedTo) range.lte = new Date(`${params.modifiedTo}T23:59:59`);
+    where.date_modified = range;
+  }
+  if (params.total !== undefined && Number.isFinite(params.total)) {
+    where.total = params.total;
+  }
 
   const [rows, total, statuses] = await Promise.all([
     db.order.findMany({
@@ -180,6 +195,7 @@ export async function listOrders(params: {
       select: {
         order_id: true,
         date_added: true,
+        date_modified: true,
         firstname: true,
         lastname: true,
         email: true,
@@ -202,6 +218,7 @@ export async function listOrders(params: {
     rows: rows.map((row) => ({
       id: row.order_id,
       dateAdded: row.date_added.toISOString(),
+      dateModified: (row.date_modified ?? row.date_added).toISOString(),
       customer: `${row.firstname} ${row.lastname}`.trim(),
       email: row.email,
       total: Number(row.total),

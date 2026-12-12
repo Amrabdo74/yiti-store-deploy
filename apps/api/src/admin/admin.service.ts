@@ -241,7 +241,17 @@ export class AdminService {
 
   async orders(
     token: string | undefined,
-    query: { q?: string; page?: string; status?: string; payment?: string; from?: string; to?: string },
+    query: {
+      q?: string;
+      page?: string;
+      status?: string;
+      payment?: string;
+      from?: string;
+      to?: string;
+      modifiedFrom?: string;
+      modifiedTo?: string;
+      total?: string;
+    },
   ) {
     await this.requireAdmin(token);
     const language = await this.language.resolve();
@@ -252,9 +262,13 @@ export class AdminService {
       query: query.q,
       page: Number.isFinite(page) ? page : 1,
       statusId: status !== undefined && Number.isInteger(status) ? status : undefined,
-      paymentCode: query.payment === "thawani" || query.payment === "cod" ? query.payment : undefined,
+      // Any method the store records, not just the two the first build knew.
+      paymentCode: query.payment?.trim() || undefined,
       from: query.from,
       to: query.to,
+      modifiedFrom: query.modifiedFrom,
+      modifiedTo: query.modifiedTo,
+      total: query.total?.trim() ? Number(query.total) : undefined,
     });
   }
 
