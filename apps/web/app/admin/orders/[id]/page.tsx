@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminChangeStatus, adminDeleteOrder, adminEditOrder, adminOrder, adminState, adminStatuses } from "@/lib/api/admin";
 import { DeleteOrderButton } from "./delete-order";
-import { statusLabel } from "../../ui";
+import { StatusPill, orderTone, paymentLabel, statusLabel } from "../../ui";
 
 export const metadata: Metadata = { title: "تفاصيل الطلب" };
 export const instant = false;
@@ -96,8 +96,13 @@ export default async function AdminOrderPage({ params }: Props) {
         </div>
         <div className="text-end">
           <div className="text-lg font-semibold text-ink">{money(order.total)}</div>
-          <div className={order.statusId > 0 ? "text-sm text-ink-soft" : "text-sm text-muted"}>
-            {statusLabel(order.statusId, order.statusName)}
+          <div className="mt-1 flex items-center justify-end gap-2">
+            <StatusPill tone={orderTone(order.statusId, order.statusName)}>
+              {statusLabel(order.statusId, order.statusName)}
+            </StatusPill>
+          </div>
+          <div className="mt-1 text-sm text-ink-soft">
+            الدفع: {paymentLabel(order.paymentCode, order.paymentMethod)}
           </div>
           <div className="mt-1 text-xs text-muted">
             {order.invoiceNo > 0

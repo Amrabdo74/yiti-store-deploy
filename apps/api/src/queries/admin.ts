@@ -107,6 +107,7 @@ export type AdminOrderRow = {
   total: number;
   currencyCode: string;
   paymentMethod: string;
+  paymentCode: string;
   statusId: number;
   statusName: string;
 };
@@ -185,6 +186,7 @@ export async function listOrders(params: {
         total: true,
         currency_code: true,
         payment_method: true,
+        payment_code: true,
         order_status_id: true,
       },
       orderBy: { order_id: "desc" },
@@ -205,6 +207,7 @@ export async function listOrders(params: {
       total: Number(row.total),
       currencyCode: row.currency_code,
       paymentMethod: cleanMethod(row.payment_method),
+      paymentCode: row.payment_code ?? "",
       statusId: row.order_status_id,
       statusName: statuses.get(row.order_status_id) ?? "",
     })),
@@ -239,6 +242,7 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
       total: true,
       currency_code: true,
       payment_method: true,
+      payment_code: true,
       shipping_method: true,
       shipping_address_1: true,
       shipping_address_2: true,
@@ -286,6 +290,7 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
     total: Number(row.total),
     currencyCode: row.currency_code,
     paymentMethod: cleanMethod(row.payment_method),
+      paymentCode: row.payment_code ?? "",
     shippingMethod: row.shipping_method,
     address: [row.shipping_address_1, row.shipping_address_2].filter(Boolean).join("، "),
     city: row.shipping_city,

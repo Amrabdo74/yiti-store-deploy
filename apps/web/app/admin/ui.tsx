@@ -60,11 +60,37 @@ export function StatusPill({ children, tone = "neutral" }: { children: ReactNode
  */
 export function orderTone(statusId: number, name: string): Tone {
   if (!statusId || !name) return "neutral";
-  if (/مكتمل|تم التسليم|مستلم/.test(name)) return "ok";
-  if (/ملغ|مرفوض|مرتجع|فشل/.test(name)) return "danger";
-  if (/انتظار|معلق|بانتظار|غير مدفوع/.test(name)) return "warn";
-  if (/تجهيز|شحن|جاري|قيد|معالجة/.test(name)) return "info";
+  const text = name.toLowerCase();
+  // The old store names its statuses in English (Complete, Shipped, Pending...)
+  // and the new one in Arabic, so both spellings have to read the same way.
+  if (/مكتمل|تم التسليم|مستلم|complete|delivered/.test(name) || /complete|delivered/.test(text)) return "ok";
+  if (/ملغ|مرفوض|void|cancel|denied/.test(name) || /void|cancel|denied/.test(text)) return "danger";
+  if (/مرتجع|استرداد|chargeback|returned|refund|failed|فشل/.test(name) || /chargeback|returned|refund|failed/.test(text)) return "warn";
+  if (/شحن|shipped/.test(name) || /shipped/.test(text)) return "info";
+  if (/تجهيز|جاري|معالجة|prepar|process/.test(name) || /prepar|process/.test(text)) return "info";
   return "neutral";
+}
+
+/** The gateway names the store's orders are paid with, keyed by payment_code. */
+const PAYMENT_LABELS: Record<string, string> = {
+  cod: "عند الاستلام",
+  thawani: "أونلاين بالبطاقة (تواني)",
+  bank_transfer: "تحويل بنكي",
+  tap: "بطاقة (Tap)",
+};
+
+/**
+ * What an order's payment reads as.
+ *
+ * The code is the fact the store records; the free-text method is often empty
+ * on older orders and sometimes carries an <img> from the old store, so it is
+ * only the fallback. An unknown code shows as itself rather than as a blank.
+ */
+export function paymentLabel(code: string, method: string): string {
+  const key = (code ?? "").trim().toLowerCase();
+  if (key && PAYMENT_LABELS[key]) return PAYMENT_LABELS[key];
+  if (key) return key;
+  return (method ?? "").trim() || "—";
 }
 
 /**

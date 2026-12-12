@@ -15,6 +15,7 @@ export type AdminOrderRow = {
   total: number;
   currencyCode: string;
   paymentMethod: string;
+  paymentCode: string;
   statusId: number;
   statusName: string;
 };

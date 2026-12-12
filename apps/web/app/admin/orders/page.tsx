@@ -13,6 +13,7 @@ import {
   btnSecondary,
   input,
   orderTone,
+  paymentLabel,
   statusLabel,
   tableHead,
   tableWrap,
@@ -86,8 +87,10 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
             </select>
             <select name="payment" defaultValue={payment ?? ""} className={`${input} sm:w-40`}>
               <option value="">كل طرق الدفع</option>
-              <option value="thawani">أونلاين بالبطاقة</option>
+              <option value="thawani">أونلاين بالبطاقة (تواني)</option>
               <option value="cod">عند الاستلام</option>
+              <option value="bank_transfer">تحويل بنكي</option>
+              <option value="tap">بطاقة (Tap)</option>
             </select>
             <button type="submit" className={btnSecondary}>
               بحث
@@ -116,7 +119,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                 fields={[
                   { label: "العميل", value: row.customer || "—" },
                   { label: "التاريخ", value: <span dir="ltr">{when(row.dateAdded)}</span> },
-                  { label: "الدفع", value: row.paymentMethod || "—" },
+                  { label: "الدفع", value: paymentLabel(row.paymentCode, row.paymentMethod) },
                   {
                     label: "الحالة",
                     value: (
@@ -155,7 +158,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                     <td className={`${td} whitespace-nowrap font-medium text-ink`} data-label="الإجمالي">
                       {money(row.total, row.currencyCode)}
                     </td>
-                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} data-label="الدفع">{row.paymentMethod || "—"}</td>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} data-label="الدفع">{paymentLabel(row.paymentCode, row.paymentMethod)}</td>
                     <td className={td} data-label="الحالة">
                       <StatusPill tone={orderTone(row.statusId, row.statusName)}>{statusName(row)}</StatusPill>
                     </td>
