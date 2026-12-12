@@ -87,44 +87,54 @@ async function Rows({ save }: { save: (formData: FormData) => Promise<void> }) {
         <thead className={tableHead}>
           <tr>
             <th className={th}>الطريقة</th>
-            <th className={th}>المجموعات المسموح لها</th>
+            {data.groups.map((group) => (
+              <th key={group.id} className={`${th} w-24 text-center`}>
+                {group.name}
+              </th>
+            ))}
+            <th className={`${th} w-16 text-center`}>حفظ</th>
           </tr>
         </thead>
         <tbody>
-          {data.rows.map((row) => (
-            <tr key={row.code}>
-              <td className={td} data-label="الطريقة">
-                <p className="font-medium text-ink">{row.name}</p>
-                <p className="text-xs text-muted" dir="ltr">
-                  {row.code}
-                </p>
-                {row.editable ? null : <StatusPill tone="warn">مش متسجل للمتجر</StatusPill>}
-              </td>
-              <td className={td} data-label="المجموعات المسموح لها">
-                <form action={save} className="flex flex-wrap items-center justify-center gap-3">
-                  <input type="hidden" name="code" value={row.code} />
-                  {data.groups.map((group) => (
-                    <label key={group.id} className="flex items-center gap-1.5 text-xs text-ink-soft">
-                      <input
-                        type="checkbox"
-                        name="groupIds"
-                        value={group.id}
-                        defaultChecked={row.groups.includes(group.id)}
-                        disabled={!row.editable}
-                        className="h-4 w-4"
-                      />
-                      <span className="lg:hidden">{group.name}</span>
-                    </label>
-                  ))}
+          {data.rows.map((row) => {
+            const formId = `permission-${row.code}`;
+            return (
+              <tr key={row.code}>
+                <td className={td} data-label="الطريقة">
+                  <p className="font-medium text-ink">{row.name}</p>
+                  <p className="text-xs text-muted" dir="ltr">
+                    {row.code}
+                  </p>
+                  {row.editable ? null : <StatusPill tone="warn">مش متسجل للمتجر</StatusPill>}
+                  {/* The row's boxes sit in their own columns, so the form they
+                      belong to is named here and each box points back at it. */}
+                  <form id={formId} action={save}>
+                    <input type="hidden" name="code" value={row.code} />
+                  </form>
+                </td>
+                {data.groups.map((group) => (
+                  <td key={group.id} className={`${td} text-center`} data-label={group.name}>
+                    <input
+                      type="checkbox"
+                      name="groupIds"
+                      value={group.id}
+                      form={formId}
+                      defaultChecked={row.groups.includes(group.id)}
+                      disabled={!row.editable}
+                      className="h-4 w-4"
+                    />
+                  </td>
+                ))}
+                <td className={`${td} text-center`} data-label="حفظ">
                   {row.editable ? (
-                    <button type="submit" className="text-xs text-brand-700 hover:underline">
+                    <button type="submit" form={formId} className="text-xs text-brand-700 hover:underline">
                       حفظ
                     </button>
                   ) : null}
-                </form>
-              </td>
-            </tr>
-          ))}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
