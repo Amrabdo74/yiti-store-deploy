@@ -1209,3 +1209,26 @@ export async function adminAddLayoutRoute(id: number, route: string, storeId: nu
 export async function adminDeleteLayoutRoute(routeId: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/layout-routes/${routeId}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminGroupPermissionRow = {
+  code: string;
+  type: "payment" | "shipping";
+  name: string;
+  groups: number[];
+  editable: boolean;
+};
+
+export async function adminGroupPermissions() {
+  return apiFetch<{ groups: { id: number; name: string }[]; rows: AdminGroupPermissionRow[] }>(
+    "/api/admin/group-permissions",
+    { token: await adminToken() },
+  );
+}
+
+export async function adminSetGroupPermission(code: string, groupIds: number[]) {
+  return apiFetch<{ ok: boolean }>("/api/admin/group-permissions", {
+    method: "POST",
+    body: { code, groupIds },
+    token: await adminToken(),
+  });
+}

@@ -482,6 +482,29 @@ export class AdminController {
     return { ok: true };
   }
 
+  /** Which customer group may use which payment or shipping method. */
+  @Get("group-permissions")
+  async groupPermissions(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listGroupPermissions } = await import("../queries/group-permissions");
+    return listGroupPermissions();
+  }
+
+  @Post("group-permissions")
+  async setGroupPermission(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({
+        code: z.string().trim().min(1).max(64),
+        groupIds: z.array(z.number().int().positive()).max(50),
+      }),
+      body,
+    );
+    const { setGroupPermission } = await import("../queries/group-permissions");
+    await setGroupPermission(input.code, input.groupIds);
+    return { ok: true };
+  }
+
   /** The newsletter list, and removing an address from it. */
   @Get("newsletter")
   async newsletter(@Headers("authorization") authorization?: string) {
