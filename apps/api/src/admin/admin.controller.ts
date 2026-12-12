@@ -248,6 +248,105 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** Customer groups, with how many customers each one holds. */
+  @Get("customer-groups")
+  async customerGroups(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listCustomerGroups } = await import("../queries/customer-groups");
+    return { rows: await listCustomerGroups() };
+  }
+
+  @Post("customer-groups")
+  async createCustomerGroup(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(32),
+        description: z.string().trim().max(255).optional(),
+      }),
+      body,
+    );
+    const { createCustomerGroup } = await import("../queries/customer-groups");
+    return { id: await createCustomerGroup({ name: input.name, description: input.description ?? "" }) };
+  }
+
+  @Post("customer-groups/:id")
+  async updateCustomerGroup(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const groupId = num(id);
+    if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(32).optional(),
+        description: z.string().trim().max(255).optional(),
+        approval: z.boolean().optional(),
+      }),
+      body,
+    );
+    const { updateCustomerGroup } = await import("../queries/customer-groups");
+    await updateCustomerGroup(groupId, input);
+    return { ok: true };
+  }
+
+  @Post("customer-groups/:id/delete")
+  async deleteCustomerGroup(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const groupId = num(id);
+    if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
+    const { deleteCustomerGroup } = await import("../queries/customer-groups");
+    try {
+      await deleteCustomerGroup(groupId);
+    } catch {
+      throw apiError(409, "group_in_use", "المجموعة فيها عملاء، انقلهم الأول.");
+    }
+    return { ok: true };
+  }
+
+  /** Points balances, and one customer's point history. */
+  @Get("rewards")
+  async rewards(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listRewards } = await import("../queries/customer-groups");
+    return { rows: await listRewards() };
+  }
+
+  @Get("rewards/:customerId")
+  async rewardHistory(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("customerId") customerIdParam: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const customerId = num(customerIdParam);
+    if (customerId === undefined) throw apiError(404, "not_found", "العميل مش موجود.");
+    const { customerRewardHistory } = await import("../queries/customer-groups");
+    return { rows: await customerRewardHistory(customerId) };
+  }
+
+  @Post("rewards/:customerId")
+  async addReward(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("customerId") customerIdParam: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const customerId = num(customerIdParam);
+    if (customerId === undefined) throw apiError(404, "not_found", "العميل مش موجود.");
+    const input = parseWith(
+      z.object({
+        points: z.number().int().min(-100000).max(100000),
+        description: z.string().trim().min(1).max(255),
+      }),
+      body,
+    );
+    const { addRewardPoints } = await import("../queries/customer-groups");
+    await addRewardPoints(customerId, input.points, input.description);
+    return { ok: true };
+  }
+
   /** Product options, with the values each one offers. */
   @Get("options")
   async options(@Headers("authorization") authorization?: string) {

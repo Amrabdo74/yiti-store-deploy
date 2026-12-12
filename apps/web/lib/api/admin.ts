@@ -280,6 +280,72 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminCustomerGroup = {
+  id: number;
+  name: string;
+  description: string;
+  approval: boolean;
+  customerCount: number;
+};
+
+export async function adminCustomerGroups() {
+  return apiFetch<{ rows: AdminCustomerGroup[] }>("/api/admin/customer-groups", { token: await adminToken() });
+}
+
+export async function adminCreateCustomerGroup(body: { name: string; description?: string }) {
+  return apiFetch<{ id: number }>("/api/admin/customer-groups", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateCustomerGroup(
+  id: number,
+  body: { name?: string; description?: string; approval?: boolean },
+) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/customer-groups/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
+}
+
+export async function adminDeleteCustomerGroup(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/customer-groups/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
+export type AdminRewardRow = {
+  customerId: number;
+  name: string;
+  email: string;
+  points: number;
+  lastAt: string | null;
+};
+
+export type AdminRewardEntry = {
+  id: number;
+  description: string;
+  points: number;
+  orderId: number;
+  at: string;
+};
+
+export async function adminRewards() {
+  return apiFetch<{ rows: AdminRewardRow[] }>("/api/admin/rewards", { token: await adminToken() });
+}
+
+export async function adminRewardHistory(customerId: number) {
+  return apiFetch<{ rows: AdminRewardEntry[] }>(`/api/admin/rewards/${customerId}`, { token: await adminToken() });
+}
+
+export async function adminAddReward(customerId: number, body: { points: number; description: string }) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/rewards/${customerId}`, {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
+}
+
 export type AdminOptionValue = { id: number; name: string; image: string; usedByProducts: number };
 export type AdminOption = { id: number; name: string; type: string; required: boolean; values: AdminOptionValue[] };
 
