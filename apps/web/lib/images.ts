@@ -28,7 +28,13 @@ const UPLOAD_BASE_URL = (
 export function productImageUrl(path: string | null | undefined): string | null {
   if (!path) return null;
   if (/^(https?:)?\/\//i.test(path) || /^data:/i.test(path)) return path;
-  const clean = path.replace(/^\/+/, "");
+  // The old store's paths carry spaces and brackets ("accessories Icon (1).jpg"),
+  // so each segment is encoded before it becomes part of a URL.
+  const clean = path
+    .replace(/^\/+/, "")
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
   // A picture uploaded from the dashboard lives on our own server.
   if (clean.startsWith("uploads/")) {
     return SERVE_LOCALLY && UPLOAD_BASE_URL ? `${UPLOAD_BASE_URL}/${clean}` : `/${clean}`;
