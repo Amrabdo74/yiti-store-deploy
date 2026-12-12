@@ -10,6 +10,7 @@ import {
   adminUpdateSeoUrl,
 } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
+import { getLanguages } from "@/lib/api/languages";
 import { ErrorNote, Notice, PageHeader, btnPrimary, fieldLabel, input, tableHead, tableWrap, td, th } from "../ui";
 import { ConfirmButton } from "../users/confirm-button";
 
@@ -45,6 +46,8 @@ export default async function SeoUrlsPage({
   if (!state) redirect("/admin/login");
   if (!state.signedIn) redirect("/admin/login");
   const { ok, error } = await searchParams;
+  // The store's own languages, so a keyword is filed under a name and not a number.
+  const languages = await getLanguages().catch(() => []);
 
   async function create(formData: FormData) {
     "use server";
@@ -91,8 +94,14 @@ export default async function SeoUrlsPage({
             <input name="query" required maxLength={255} placeholder="product_id=5532" className={`${input} w-56`} dir="ltr" />
           </label>
           <label className="space-y-1">
-            <span className={fieldLabel}>رقم اللغة</span>
-            <input name="languageId" type="number" required min={1} className={`${input} w-24`} dir="ltr" />
+            <span className={fieldLabel}>اللغة</span>
+            <select name="languageId" required className={`${input} w-40`} defaultValue={String(languages[0]?.id ?? 1)}>
+              {languages.map((language) => (
+                <option key={language.id} value={language.id}>
+                  {language.name}
+                </option>
+              ))}
+            </select>
           </label>
           <button type="submit" className={btnPrimary}>
             إضافة
