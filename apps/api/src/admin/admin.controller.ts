@@ -248,6 +248,103 @@ export class AdminController {
     return this.admin.categories(this.token(authorization));
   }
 
+  /** Product options, with the values each one offers. */
+  @Get("options")
+  async options(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listOptions } = await import("../queries/options");
+    return { rows: await listOptions() };
+  }
+
+  @Post("options")
+  async createOption(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const { OPTION_TYPES, createOption } = await import("../queries/options");
+    const input = parseWith(
+      z.object({ name: z.string().trim().min(1).max(128), type: z.enum(OPTION_TYPES) }),
+      body,
+    );
+    return { id: await createOption(input.name, input.type) };
+  }
+
+  @Post("options/:id")
+  async updateOption(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const optionId = num(id);
+    if (optionId === undefined) throw apiError(404, "not_found", "الخيار مش موجود.");
+    const { OPTION_TYPES, updateOption } = await import("../queries/options");
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(128).optional(),
+        type: z.enum(OPTION_TYPES).optional(),
+      }),
+      body,
+    );
+    await updateOption(optionId, input);
+    return { ok: true };
+  }
+
+  @Post("options/:id/delete")
+  async deleteOption(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const optionId = num(id);
+    if (optionId === undefined) throw apiError(404, "not_found", "الخيار مش موجود.");
+    const { deleteOption } = await import("../queries/options");
+    try {
+      await deleteOption(optionId);
+    } catch {
+      throw apiError(409, "option_in_use", "الخيار مستخدم في منتجات، شيله من المنتجات الأول.");
+    }
+    return { ok: true };
+  }
+
+  @Post("options/:id/values")
+  async createOptionValue(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const optionId = num(id);
+    if (optionId === undefined) throw apiError(404, "not_found", "الخيار مش موجود.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(128) }), body);
+    const { createOptionValue } = await import("../queries/options");
+    return { id: await createOptionValue(optionId, input.name) };
+  }
+
+  @Post("option-values/:id")
+  async renameOptionValue(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const valueId = num(id);
+    if (valueId === undefined) throw apiError(404, "not_found", "القيمة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(128) }), body);
+    const { renameOptionValue } = await import("../queries/options");
+    await renameOptionValue(valueId, input.name);
+    return { ok: true };
+  }
+
+  @Post("option-values/:id/delete")
+  async deleteOptionValue(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const valueId = num(id);
+    if (valueId === undefined) throw apiError(404, "not_found", "القيمة مش موجودة.");
+    const { deleteOptionValue } = await import("../queries/options");
+    try {
+      await deleteOptionValue(valueId);
+    } catch {
+      throw apiError(409, "value_in_use", "القيمة مستخدمة في منتجات، شيلها من المنتجات الأول.");
+    }
+    return { ok: true };
+  }
+
   /** Attribute groups and the attributes inside them. */
   @Get("attributes")
   async attributes(@Headers("authorization") authorization?: string) {

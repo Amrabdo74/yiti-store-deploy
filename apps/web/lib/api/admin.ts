@@ -280,6 +280,50 @@ export type AdminCustomerDetail = {
   }[];
 };
 
+export type AdminOptionValue = { id: number; name: string; image: string; usedByProducts: number };
+export type AdminOption = { id: number; name: string; type: string; required: boolean; values: AdminOptionValue[] };
+
+export const OPTION_TYPES = ["select", "radio", "checkbox", "input", "textarea", "file"] as const;
+
+export async function adminOptions() {
+  return apiFetch<{ rows: AdminOption[] }>("/api/admin/options", { token: await adminToken() });
+}
+
+export async function adminCreateOption(body: { name: string; type: string }) {
+  return apiFetch<{ id: number }>("/api/admin/options", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateOption(id: number, body: { name?: string; type?: string }) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/options/${id}`, { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminDeleteOption(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/options/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
+export async function adminCreateOptionValue(optionId: number, name: string) {
+  return apiFetch<{ id: number }>(`/api/admin/options/${optionId}/values`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { name },
+  });
+}
+
+export async function adminRenameOptionValue(id: number, name: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/option-values/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { name },
+  });
+}
+
+export async function adminDeleteOptionValue(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/option-values/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
 export type AdminAttributeRow = { id: number; name: string; productCount: number };
 export type AdminAttributeGroup = {
   id: number;
