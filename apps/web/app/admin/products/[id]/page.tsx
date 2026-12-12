@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
+import { decodeEntities } from "@/lib/html-entities";
 import {
   adminCategories,
   adminDeleteImage,
@@ -183,7 +184,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
         cancelHref="/admin/products"
         defaults={{
           name: product.name,
-          description: product.description,
+          description: decodeEntities(product.description),
           model: product.model,
           sku: product.sku,
           price: product.price.toFixed(3),
