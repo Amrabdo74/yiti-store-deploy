@@ -57,7 +57,7 @@ screen is titled «حالة الإرجاع». Keep the swap; it is what the stor
 - localisation/zone → `/admin/zones` (19e8111)
 - localisation/geo_zone → `/admin/geo-zones` (02bc6cc)
 - localisation/language → `/admin/languages` (2e71d77, verified)
-- localisation/location → `/admin/locations` (this commit; editor has the old eight fields: name, address, geocode, telephone, fax, image, open, comment)
+- localisation/location → `/admin/locations` (cda1f5b, verified: 1 row, add and delete proven; editor has the old eight fields: name, address, geocode, telephone, fax, image, open, comment)
 
 The three editors (countries, currencies, zones) carry the old table columns and nothing else:
 the old screens have no status column, so neither do these; the status switch lives inside each
