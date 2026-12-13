@@ -1673,3 +1673,23 @@ export async function adminUpdateLocation(id: number, input: LocationInput) {
 export async function adminDeleteLocation(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/locations/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminVoucherTheme = { id: number; name: string; image: string };
+
+export type VoucherThemeInput = { name: string; image: string };
+
+export async function adminVoucherThemes() {
+  return apiFetch<{ rows: AdminVoucherTheme[] }>("/api/admin/voucher-themes", { token: await adminToken() });
+}
+
+export async function adminCreateVoucherTheme(input: VoucherThemeInput) {
+  return apiFetch<{ id: number }>("/api/admin/voucher-themes", { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminUpdateVoucherTheme(id: number, input: VoucherThemeInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/voucher-themes/${id}`, { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminDeleteVoucherTheme(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/voucher-themes/${id}/delete`, { method: "POST", token: await adminToken() });
+}

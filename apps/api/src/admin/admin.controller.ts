@@ -71,6 +71,11 @@ const locationSchema = z.object({
   comment: z.string().max(5000).default(""),
 });
 
+const voucherThemeSchema = z.object({
+  name: z.string().trim().min(1).max(32),
+  image: z.string().trim().max(255).default(""),
+});
+
 @UseGuards(AdminPermissionGuard)
 @Controller("admin")
 export class AdminController {
@@ -1107,6 +1112,51 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** The voucher designs, name per language plus the printed image. */
+  @Get("voucher-themes")
+  async voucherThemes(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listVoucherThemes } = await import("../queries/voucher-themes");
+    return { rows: await listVoucherThemes() };
+  }
+
+  @Post("voucher-themes")
+  async createVoucherTheme(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(voucherThemeSchema, body);
+    const { createVoucherTheme } = await import("../queries/voucher-themes");
+    return { id: await createVoucherTheme(input) };
+  }
+
+  @Post("voucher-themes/:id")
+  async updateVoucherTheme(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const themeId = num(id);
+    if (themeId === undefined) throw apiError(404, "not_found", "القالب مش موجود.");
+    const input = parseWith(voucherThemeSchema, body);
+    const { updateVoucherTheme } = await import("../queries/voucher-themes");
+    await updateVoucherTheme(themeId, input);
+    return { ok: true };
+  }
+
+  @Post("voucher-themes/:id/delete")
+  async deleteVoucherTheme(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const themeId = num(id);
+    if (themeId === undefined) throw apiError(404, "not_found", "القالب مش موجود.");
+    const { deleteVoucherTheme } = await import("../queries/voucher-themes");
+    try {
+      await deleteVoucherTheme(themeId);
+    } catch {
+      throw apiError(409, "voucher_theme_in_use", "فيه كروت هدايا على القالب ده، متقدرش يتحذف.");
+    }
+    return { ok: true };
+  }
+
   /** The store's own locations, with the old editor's eight fields. */
   @Get("locations")
   async locations(@Headers("authorization") authorization?: string) {
