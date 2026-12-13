@@ -1146,7 +1146,13 @@ export class AdminController {
   async geoZones(@Headers("authorization") authorization?: string) {
     await this.admin.state(this.token(authorization));
     const { listGeoZones } = await import("../queries/geo-zones");
-    return { rows: await listGeoZones() };
+    try {
+      return { rows: await listGeoZones() };
+    } catch (error) {
+      // Temporary: the screen was failing with a generic message, so the real
+      // reason is carried out to the page until the cause is fixed.
+      throw apiError(500, "geo_zones_failed", String(error instanceof Error ? error.message : error).slice(0, 400));
+    }
   }
 
   @Post("geo-zones")
