@@ -259,3 +259,32 @@ export async function sellerEnquiriesRequest(token: string) {
 export async function sellerShippingRequest(token: string) {
   return apiFetch<{ items: SellerShippingRow[] }>("/api/seller/shipping", { token });
 }
+
+export type SellerBlogRow = { id: number; title: string; author: string; status: boolean; comments: number; createdAt: string };
+export type SellerBlogCommentRow = { id: number; post: string; name: string; email: string; text: string; status: boolean; createdAt: string };
+export type SellerPlanRow = {
+  planId: number;
+  name: string;
+  products: number;
+  featured: number;
+  joiningFee: number;
+  price: number;
+  validity: number;
+  status: boolean;
+  isCurrent: boolean;
+  endsOn: string | null;
+};
+export type SellerPlanInvoiceRow = { invoiceId: number; plan: string; paymentMode: string; status: string; total: number; createdAt: string };
+
+export async function sellerBlogRequest(token: string) {
+  return apiFetch<{ items: SellerBlogRow[] }>("/api/seller/blog", { token });
+}
+export async function sellerBlogCommentsRequest(token: string) {
+  return apiFetch<{ items: SellerBlogCommentRow[] }>("/api/seller/blog-comments", { token });
+}
+export async function sellerPlansRequest(token: string) {
+  return apiFetch<{ items: SellerPlanRow[] }>("/api/seller/plans", { token });
+}
+export async function sellerPlanInvoicesRequest(token: string) {
+  return apiFetch<{ items: SellerPlanInvoiceRow[] }>("/api/seller/plan-invoices", { token });
+}

@@ -141,3 +141,166 @@ export async function listSellerShipping(sellerId: number, languageId: number): 
     price: toNumber(row.price),
   }));
 }
+
+export type SellerBlogRow = {
+  id: number;
+  title: string;
+  author: string;
+  status: boolean;
+  comments: number;
+  createdAt: string;
+};
+
+/**
+ * The shop's blog posts.
+ *
+ * The post's own row carries the author and the state, and its title lives in
+ * the description table, which the generated client skips, so that one column is
+ * read with a plain query against the same table the old panel reads.
+ */
+export async function listSellerBlogPosts(sellerId: number, languageId: number): Promise<SellerBlogRow[]> {
+  const posts = await db.purpletreeVendorBlogPost.findMany({
+    where: { seller_id: sellerId },
+    orderBy: { blog_post_id: "desc" },
+    take: 200,
+    select: {
+      blog_post_id: true,
+      author: true,
+      status: true,
+      created_at: true,
+      _count: { select: { purpletreeVendorBlogPostComments: true } },
+    },
+  });
+  if (posts.length === 0) return [];
+  const ids = posts.map((post) => post.blog_post_id);
+  const titles = await db.$queryRaw<{ blog_post_id: number; title: string }[]>`
+    SELECT blog_post_id, title FROM oc_purpletree_vendor_blog_post_description
+    WHERE language_id = ${languageId} AND blog_post_id IN (${ids.join(",")})
+  `;
+  const names = new Map(titles.map((row) => [Number(row.blog_post_id), row.title]));
+  return posts.map((post) => ({
+    id: post.blog_post_id,
+    title: names.get(post.blog_post_id) ?? `#${post.blog_post_id}`,
+    author: post.author,
+    status: post.status,
+    comments: post._count.purpletreeVendorBlogPostComments,
+    createdAt: post.created_at.toISOString(),
+  }));
+}
+
+export type SellerBlogCommentRow = {
+  id: number;
+  post: string;
+  name: string;
+  email: string;
+  text: string;
+  status: boolean;
+  createdAt: string;
+};
+
+/** The comments customers left on this shop's posts. */
+export async function listSellerBlogComments(sellerId: number, languageId: number): Promise<SellerBlogCommentRow[]> {
+  const posts = await db.purpletreeVendorBlogPost.findMany({ where: { seller_id: sellerId }, select: { blog_post_id: true } });
+  if (posts.length === 0) return [];
+  const ids = posts.map((post) => post.blog_post_id);
+  const rows = await db.purpletreeVendorBlogPostComment.findMany({
+    where: { blog_post_id: { in: ids } },
+    orderBy: { blog_comment_id: "desc" },
+    take: 200,
+    select: { blog_comment_id: true, blog_post_id: true, name: true, email_id: true, text: true, status: true, created_at: true },
+  });
+  const titles = await db.$queryRaw<{ blog_post_id: number; title: string }[]>`
+    SELECT blog_post_id, title FROM oc_purpletree_vendor_blog_post_description
+    WHERE language_id = ${languageId} AND blog_post_id IN (${ids.join(",")})
+  `;
+  const names = new Map(titles.map((row) => [Number(row.blog_post_id), row.title]));
+  return rows.map((row) => ({
+    id: row.blog_comment_id,
+    post: names.get(row.blog_post_id) ?? `#${row.blog_post_id}`,
+    name: row.name,
+    email: row.email_id,
+    text: row.text,
+    status: row.status,
+    createdAt: row.created_at.toISOString(),
+  }));
+}
+
+export type SellerPlanRow = {
+  planId: number;
+  name: string;
+  products: number;
+  featured: number;
+  joiningFee: number;
+  price: number;
+  validity: number;
+  status: boolean;
+  isCurrent: boolean;
+  endsOn: string | null;
+};
+
+/** The subscription plans on offer, and which one this shop is on. */
+export async function listSellerPlans(sellerId: number, languageId: number): Promise<SellerPlanRow[]> {
+  const [plans, descriptions, current] = await Promise.all([
+    db.purpletreeVendorPlan.findMany({ orderBy: { plan_id: "asc" } }),
+    db.purpletreeVendorPlanDescription.findMany({ where: { language_id: languageId }, select: { plan_id: true, plan_name: true } }),
+    db.purpletreeVendorSellerPlan.findFirst({
+      where: { seller_id: sellerId },
+      orderBy: { id: "desc" },
+      select: { plan_id: true, end_date: true },
+    }),
+  ]);
+  const names = new Map(descriptions.map((row) => [row.plan_id, row.plan_name]));
+  return plans.map((plan) => ({
+    planId: plan.plan_id,
+    name: names.get(plan.plan_id) ?? `#${plan.plan_id}`,
+    products: plan.no_of_product,
+    featured: plan.no_of_featured_product,
+    joiningFee: toNumber(plan.joining_fee),
+    price: toNumber(plan.subscription_price),
+    validity: plan.validity,
+    status: plan.status === 1,
+    isCurrent: current?.plan_id === plan.plan_id,
+    endsOn: current?.plan_id === plan.plan_id ? current.end_date.toISOString() : null,
+  }));
+}
+
+export type SellerPlanInvoiceRow = {
+  invoiceId: number;
+  plan: string;
+  paymentMode: string;
+  status: string;
+  total: number;
+  createdAt: string;
+};
+
+/** The subscription invoices the store has issued to this shop. */
+export async function listSellerPlanInvoices(sellerId: number, languageId: number): Promise<SellerPlanInvoiceRow[]> {
+  const invoices = await db.purpletreeVendorPlanInvoice.findMany({
+    where: { seller_id: sellerId },
+    orderBy: { invoice_id: "desc" },
+    take: 200,
+    select: {
+      invoice_id: true,
+      plan_id: true,
+      payment_mode: true,
+      created_date: true,
+      status: { select: { status_id: true } },
+      purpletreeVendorPlanInvoiceItems: { select: { amount: true } },
+    },
+  });
+  if (invoices.length === 0) return [];
+  const [plans, statuses] = await Promise.all([
+    db.purpletreeVendorPlanDescription.findMany({ where: { language_id: languageId }, select: { plan_id: true, plan_name: true } }),
+    db.purpletreeVendorPlanInvoiceStatusL.findMany({ where: { language_id: languageId }, select: { status_id: true, status: true } }),
+  ]);
+  const planNames = new Map(plans.map((row) => [row.plan_id, row.plan_name]));
+  const statusNames = new Map(statuses.map((row) => [row.status_id, row.status]));
+  return invoices.map((row) => ({
+    invoiceId: row.invoice_id,
+    plan: planNames.get(row.plan_id) ?? `#${row.plan_id}`,
+    paymentMode: row.payment_mode,
+    status: statusNames.get(row.status.status_id) ?? `#${row.status.status_id}`,
+    total: row.purpletreeVendorPlanInvoiceItems.reduce((sum, item) => sum + toNumber(item.amount), 0),
+    createdAt: row.created_date.toISOString(),
+  }));
+}

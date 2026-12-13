@@ -145,6 +145,42 @@ export class VendorController {
     });
   }
 
+  /** The shop's blog posts. */
+  @Get("blog")
+  @UseGuards(VendorGuard)
+  async blog(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { listSellerBlogPosts } = await import("../queries/seller-panel");
+    return { items: await listSellerBlogPosts(sellerId, resolved.id) };
+  }
+
+  /** The comments customers left on those posts. */
+  @Get("blog-comments")
+  @UseGuards(VendorGuard)
+  async blogComments(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { listSellerBlogComments } = await import("../queries/seller-panel");
+    return { items: await listSellerBlogComments(sellerId, resolved.id) };
+  }
+
+  /** The subscription plans on offer and the one this shop is on. */
+  @Get("plans")
+  @UseGuards(VendorGuard)
+  async plans(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { listSellerPlans } = await import("../queries/seller-panel");
+    return { items: await listSellerPlans(sellerId, resolved.id) };
+  }
+
+  /** The subscription invoices issued to this shop. */
+  @Get("plan-invoices")
+  @UseGuards(VendorGuard)
+  async planInvoices(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { listSellerPlanInvoices } = await import("../queries/seller-panel");
+    return { items: await listSellerPlanInvoices(sellerId, resolved.id) };
+  }
+
   /** What customers wrote about the shop. */
   @Get("reviews")
   @UseGuards(VendorGuard)
