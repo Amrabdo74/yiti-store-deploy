@@ -40,20 +40,14 @@ export default async function AdminUserGroupsPage() {
         <table className="w-full">
           <thead className={tableHead}>
             <tr>
-              <th className={th}>اسم المجموعة</th>
-              <th className={th}>المستخدمون</th>
-              <th className={th}>مسارات مسموحة</th>
-              <th className={th}>مسارات قابلة للتعديل</th>
+              <th className={th}>اسم مجموعات المدراء</th>
               <th className={th}>تحرير</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {groups.map((group) => (
               <tr key={group.id} className={trHover}>
-                <td className={`${td} text-ink`} data-label="اسم المجموعة">{group.name}</td>
-                <td className={`${td} text-xs text-ink-soft`} data-label="المستخدمون">{group.users}</td>
-                <td className={`${td} text-xs text-ink-soft`} dir="ltr" data-label="مسارات مسموحة">{group.access.length}</td>
-                <td className={`${td} text-xs text-ink-soft`} dir="ltr" data-label="مسارات قابلة للتعديل">{group.modify.length}</td>
+                <td className={`${td} text-ink`} data-label="اسم مجموعات المدراء">{group.name}</td>
                 <td className={td} data-label="تحرير">
                   <Link href={`/admin/user-groups/${group.id}`} className="text-brand-700 hover:underline">
                     تحرير
@@ -63,7 +57,7 @@ export default async function AdminUserGroupsPage() {
             ))}
             {groups.length === 0 && !failed ? (
               <tr>
-                <td className="px-3 py-6 text-center text-sm text-muted" colSpan={5}>مفيش مجموعات لسه.</td>
+                <td className="px-3 py-6 text-center text-sm text-muted" colSpan={2}>مفيش مجموعات لسه.</td>
               </tr>
             ) : null}
           </tbody>

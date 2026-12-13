@@ -1809,10 +1809,14 @@ export class AdminController {
     await this.admin.state(this.token(authorization));
     const { OPTION_TYPES, createOption } = await import("../queries/options");
     const input = parseWith(
-      z.object({ name: z.string().trim().min(1).max(128), type: z.enum(OPTION_TYPES) }),
+      z.object({
+        name: z.string().trim().min(1).max(128),
+        type: z.enum(OPTION_TYPES),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+      }),
       body,
     );
-    return { id: await createOption(input.name, input.type) };
+    return { id: await createOption(input.name, input.type, input.sortOrder ?? 0) };
   }
 
   @Post("options/:id")
@@ -1829,6 +1833,7 @@ export class AdminController {
       z.object({
         name: z.string().trim().min(1).max(128).optional(),
         type: z.enum(OPTION_TYPES).optional(),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
       }),
       body,
     );
@@ -1897,8 +1902,9 @@ export class AdminController {
   @Get("attributes")
   async attributes(@Headers("authorization") authorization?: string) {
     await this.admin.state(this.token(authorization));
-    const { listAttributeGroups } = await import("../queries/attributes");
-    return { groups: await listAttributeGroups() };
+    const { listAttributeGroups, listAttributes } = await import("../queries/attributes");
+    const [rows, groups] = await Promise.all([listAttributes(), listAttributeGroups()]);
+    return { rows, groups };
   }
 
   @Post("attributes")
@@ -1947,9 +1953,15 @@ export class AdminController {
     await this.admin.state(this.token(authorization));
     const groupId = num(id);
     if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
-    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(64),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+      }),
+      body,
+    );
     const { createAttribute } = await import("../queries/attributes");
-    return { id: await createAttribute(groupId, input.name) };
+    return { id: await createAttribute(groupId, input.name, input.sortOrder ?? 0) };
   }
 
   @Post("attribute-values/:id")
@@ -1961,9 +1973,16 @@ export class AdminController {
     await this.admin.state(this.token(authorization));
     const attributeId = num(id);
     if (attributeId === undefined) throw apiError(404, "not_found", "الخاصية مش موجودة.");
-    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
-    const { renameAttribute } = await import("../queries/attributes");
-    await renameAttribute(attributeId, input.name);
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(64).optional(),
+        groupId: z.number().int().positive().optional(),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+      }),
+      body,
+    );
+    const { updateAttribute } = await import("../queries/attributes");
+    await updateAttribute(attributeId, input);
     return { ok: true };
   }
 

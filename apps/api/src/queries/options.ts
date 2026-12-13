@@ -18,6 +18,7 @@ export type AdminOption = {
   id: number;
   name: string;
   type: string;
+  sortOrder: number;
   required: boolean;
   values: AdminOptionValue[];
 };
@@ -56,6 +57,7 @@ export async function listOptions(): Promise<AdminOption[]> {
     id: option.option_id,
     name: optionName.get(option.option_id) ?? "",
     type: option.type,
+    sortOrder: option.sort_order,
     required: (usageByOption.get(option.option_id) ?? 0) > 0,
     values: values
       .filter((value) => value.option_id === option.option_id)
@@ -68,19 +70,28 @@ export async function listOptions(): Promise<AdminOption[]> {
   }));
 }
 
-export async function createOption(name: string, type: OptionType): Promise<number> {
+export async function createOption(name: string, type: OptionType, sortOrder = 0): Promise<number> {
   const languageId = await defaultLanguage();
-  const option = await db.option.create({ data: { type, sort_order: 0 }, select: { option_id: true } });
+  const option = await db.option.create({ data: { type, sort_order: sortOrder }, select: { option_id: true } });
   await db.optionDescription.create({
     data: { option_id: option.option_id, language_id: languageId, name },
   });
   return option.option_id;
 }
 
-export async function updateOption(id: number, input: { name?: string; type?: OptionType }): Promise<void> {
+export async function updateOption(
+  id: number,
+  input: { name?: string; type?: OptionType; sortOrder?: number },
+): Promise<void> {
   const languageId = await defaultLanguage();
-  if (input.type !== undefined) {
-    await db.option.update({ where: { option_id: id }, data: { type: input.type } });
+  if (input.type !== undefined || input.sortOrder !== undefined) {
+    await db.option.update({
+      where: { option_id: id },
+      data: {
+        ...(input.type !== undefined ? { type: input.type } : {}),
+        ...(input.sortOrder !== undefined ? { sort_order: input.sortOrder } : {}),
+      },
+    });
   }
   if (input.name !== undefined) {
     await db.optionDescription.upsert({

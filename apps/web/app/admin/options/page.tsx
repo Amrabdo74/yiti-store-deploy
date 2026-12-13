@@ -30,7 +30,7 @@ import { ConfirmButton } from "../users/confirm-button";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "خيارات المنتج" };
+export const metadata: Metadata = { title: "خيارات" };
 
 const TYPE_LABELS: Record<string, string> = {
   select: "قائمة منسدلة",
@@ -56,9 +56,10 @@ async function run(action: () => Promise<unknown>, back: string) {
 /**
  * The options a shopper picks before adding a product to the cart.
  *
- * The type is part of the definition, not a display choice: it is what the old
- * store's product page used to render the control, so it is edited here and
- * kept for the storefront to read.
+ * The old admin lists the options themselves with their sort order; the type
+ * and the values are part of the option, so they are edited behind تحرير. The
+ * type is not a display choice: it is what the storefront used to render the
+ * control, so it is kept and edited rather than guessed.
  */
 export default async function OptionsPage({
   searchParams,
@@ -74,8 +75,12 @@ export default async function OptionsPage({
     "use server";
     const name = String(formData.get("name") ?? "").trim();
     const type = String(formData.get("type") ?? "select");
+    const sortOrder = Number(formData.get("sortOrder") ?? 0);
     if (name === "") redirect(`/admin/options?error=${encodeURIComponent("اسم الخيار مطلوب.")}`);
-    await run(() => adminCreateOption({ name, type }), "/admin/options");
+    await run(
+      () => adminCreateOption({ name, type, sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0 }),
+      "/admin/options",
+    );
   }
 
   async function update(formData: FormData) {
@@ -83,8 +88,17 @@ export default async function OptionsPage({
     const id = Number(formData.get("id"));
     const name = String(formData.get("name") ?? "").trim();
     const type = String(formData.get("type") ?? "");
+    const sortOrder = Number(formData.get("sortOrder") ?? 0);
     if (!Number.isInteger(id) || name === "") return;
-    await run(() => adminUpdateOption(id, { name, type }), "/admin/options");
+    await run(
+      () =>
+        adminUpdateOption(id, {
+          name,
+          ...(type !== "" ? { type } : {}),
+          ...(Number.isFinite(sortOrder) ? { sortOrder } : {}),
+        }),
+      "/admin/options",
+    );
   }
 
   async function remove(formData: FormData) {
@@ -118,17 +132,17 @@ export default async function OptionsPage({
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="خيارات المنتج" meta="الاختيارات اللي الزائر بيحددها قبل الإضافة للسلة: المقاس، اللون، الإضافة…" />
+    <div className="space-y-4">
+      <PageHeader title="خيارات" meta="الاختيارات اللي الزائر بيحددها قبل الإضافة للسلة: المقاس، اللون، الإضافة…" />
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {ok ? <Notice>تم الحفظ.</Notice> : null}
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-        <h2 className="mb-3 text-sm font-semibold text-ink">خيار جديد</h2>
+        <h2 className="mb-3 text-sm font-semibold text-ink">إضافة</h2>
         <form action={create} className="flex flex-wrap items-end gap-3">
           <label className="space-y-1">
-            <span className={fieldLabel}>الاسم (مثال: المقاس)</span>
-            <input name="name" required maxLength={128} className={`${input} w-64`} />
+            <span className={fieldLabel}>اسم الخيار</span>
+            <input name="name" required maxLength={128} className={`${input} w-56`} />
           </label>
           <label className="space-y-1">
             <span className={fieldLabel}>النوع</span>
@@ -139,6 +153,10 @@ export default async function OptionsPage({
                 </option>
               ))}
             </select>
+          </label>
+          <label className="space-y-1">
+            <span className={fieldLabel}>ترتيب الفرز</span>
+            <input name="sortOrder" type="number" min={0} defaultValue={0} className={`${input} w-24`} dir="ltr" />
           </label>
           <button type="submit" className={btnPrimary}>
             إضافة
@@ -170,92 +188,121 @@ async function Rows(actions: Actions) {
     throw failure;
   }
 
-  if (rows.length === 0) {
-    return <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 text-sm text-muted">مفيش خيارات لسه.</div>;
-  }
-
   return (
-    <div className="space-y-4">
-      {rows.map((option) => (
-        <section key={option.id} className="rounded-[var(--radius-card)] border border-line bg-surface">
-          <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-canvas px-4 py-3">
-            <form action={actions.update} className="flex flex-wrap items-end gap-2">
-              <input type="hidden" name="id" value={option.id} />
-              <label className="space-y-1">
-                <span className={fieldLabel}>الاسم</span>
-                <input name="name" defaultValue={option.name} maxLength={128} className={`${input} w-52`} />
-              </label>
-              <label className="space-y-1">
-                <span className={fieldLabel}>النوع</span>
-                <select name="type" defaultValue={option.type} className={`${input} w-36`}>
-                  {OPTION_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {TYPE_LABELS[type] ?? type}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button type="submit" className="pb-2 text-xs text-brand-700 hover:underline">
-                حفظ
-              </button>
-            </form>
-            <form action={actions.remove} className="pb-2">
-              <input type="hidden" name="id" value={option.id} />
-              <ConfirmButton label="حذف الخيار" message={`حذف خيار «${option.name}» وكل قيمه؟`} />
-            </form>
-          </header>
+    <div className={tableWrap}>
+      <table className="w-full text-sm">
+        <thead className={tableHead}>
+          <tr>
+            <th className={th}>اسم الخيار</th>
+            <th className={th}>ترتيب الفرز</th>
+            <th className={th}>تحرير</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((option) => (
+            <tr key={option.id}>
+              <td className={`${td} text-ink`} data-label="اسم الخيار">{option.name || "—"}</td>
+              <td className={`${td} text-ink-soft`} dir="ltr" data-label="ترتيب الفرز">{option.sortOrder}</td>
+              <td className={td} data-label="تحرير">
+                <details>
+                  <summary className="cursor-pointer text-xs text-brand-700">تحرير</summary>
+                  <div className="mt-2 space-y-3">
+                    <form action={actions.update} className="flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="id" value={option.id} />
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>اسم الخيار</span>
+                        <input name="name" defaultValue={option.name} maxLength={128} className={`${input} w-44`} />
+                      </label>
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>النوع</span>
+                        <select name="type" defaultValue={option.type} className={`${input} w-36`}>
+                          {OPTION_TYPES.map((type) => (
+                            <option key={type} value={type}>
+                              {TYPE_LABELS[type] ?? type}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>ترتيب الفرز</span>
+                        <input
+                          name="sortOrder"
+                          type="number"
+                          min={0}
+                          defaultValue={option.sortOrder}
+                          className={`${input} w-20`}
+                          dir="ltr"
+                        />
+                      </label>
+                      <button type="submit" className={btnPrimary}>
+                        حفظ
+                      </button>
+                    </form>
 
-          <div className={`${tableWrap} rounded-none border-0`}>
-            <table className="w-full text-sm">
-              <thead className={tableHead}>
-                <tr>
-                  <th className={th}>القيمة</th>
-                  <th className={th}>تحرير</th>
-                  <th className={th}> </th>
-                </tr>
-              </thead>
-              <tbody>
-                {option.values.length === 0 ? (
-                  <tr>
-                    <td className={`${td} text-muted`} colSpan={3}>
-                      مفيش قيم في الخيار ده.
-                    </td>
-                  </tr>
-                ) : (
-                  option.values.map((value) => (
-                    <tr key={value.id}>
-                      <td className={`${td} font-medium text-ink`} data-label="القيمة">{value.name || "—"}</td>
-                      <td className={td} data-label="تحرير">
-                        <form action={actions.renameValue} className="flex items-center gap-2">
-                          <input type="hidden" name="id" value={value.id} />
-                          <input name="name" defaultValue={value.name} maxLength={128} className={`${input} w-40`} />
-                          <button type="submit" className="text-xs text-brand-700 hover:underline">
-                            حفظ
-                          </button>
-                        </form>
-                      </td>
-                      <td className={td}>
-                        <form action={actions.deleteValue}>
-                          <input type="hidden" name="id" value={value.id} />
-                          <ConfirmButton label="حذف" message={`حذف «${value.name}»؟`} />
-                        </form>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr>
+                          <th className={`${th} text-xs`}>القيمة</th>
+                          <th className={`${th} text-xs`}> </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {option.values.map((value) => (
+                          <tr key={value.id}>
+                            <td className={td}>
+                              <form action={actions.renameValue} className="flex flex-wrap items-center gap-2">
+                                <input type="hidden" name="id" value={value.id} />
+                                <input name="name" defaultValue={value.name} maxLength={128} className={`${input} w-40`} />
+                                <button type="submit" className="text-xs text-brand-700 hover:underline">
+                                  حفظ
+                                </button>
+                              </form>
+                            </td>
+                            <td className={td}>
+                              <form action={actions.deleteValue}>
+                                <input type="hidden" name="id" value={value.id} />
+                                <ConfirmButton label="حذف" message={`حذف «${value.name}»؟`} />
+                              </form>
+                            </td>
+                          </tr>
+                        ))}
+                        {option.values.length === 0 ? (
+                          <tr>
+                            <td className={`${td} text-muted`} colSpan={2}>
+                              مفيش قيم في الخيار ده.
+                            </td>
+                          </tr>
+                        ) : null}
+                      </tbody>
+                    </table>
 
-          <form action={actions.createValue} className="flex flex-wrap items-end gap-2 border-t border-line px-4 py-3">
-            <input type="hidden" name="optionId" value={option.id} />
-            <input name="name" required maxLength={128} placeholder="قيمة جديدة" className={`${input} w-48`} />
-            <button type="submit" className="text-xs text-brand-700 hover:underline">
-              إضافة قيمة
-            </button>
-          </form>
-        </section>
-      ))}
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                      <form action={actions.createValue} className="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="optionId" value={option.id} />
+                        <input name="name" required maxLength={128} placeholder="قيمة جديدة" className={`${input} w-44`} />
+                        <button type="submit" className="pb-2 text-xs text-brand-700 hover:underline">
+                          إضافة قيمة
+                        </button>
+                      </form>
+                      <form action={actions.remove}>
+                        <input type="hidden" name="id" value={option.id} />
+                        <ConfirmButton label="حذف الخيار" message={`حذف خيار «${option.name}» وكل قيمه؟`} />
+                      </form>
+                    </div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+          ))}
+          {rows.length === 0 ? (
+            <tr>
+              <td className={`${td} text-muted`} colSpan={3}>
+                مفيش خيارات لسه.
+              </td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
     </div>
   );
 }

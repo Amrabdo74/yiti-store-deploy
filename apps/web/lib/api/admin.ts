@@ -742,7 +742,14 @@ export async function adminAddReward(customerId: number, body: { points: number;
 }
 
 export type AdminOptionValue = { id: number; name: string; image: string; usedByProducts: number };
-export type AdminOption = { id: number; name: string; type: string; required: boolean; values: AdminOptionValue[] };
+export type AdminOption = {
+  id: number;
+  name: string;
+  type: string;
+  sortOrder: number;
+  required: boolean;
+  values: AdminOptionValue[];
+};
 
 export const OPTION_TYPES = ["select", "radio", "checkbox", "input", "textarea", "file"] as const;
 
@@ -750,11 +757,11 @@ export async function adminOptions() {
   return apiFetch<{ rows: AdminOption[] }>("/api/admin/options", { token: await adminToken() });
 }
 
-export async function adminCreateOption(body: { name: string; type: string }) {
+export async function adminCreateOption(body: { name: string; type: string; sortOrder?: number }) {
   return apiFetch<{ id: number }>("/api/admin/options", { method: "POST", token: await adminToken(), body });
 }
 
-export async function adminUpdateOption(id: number, body: { name?: string; type?: string }) {
+export async function adminUpdateOption(id: number, body: { name?: string; type?: string; sortOrder?: number }) {
   return apiFetch<{ ok: boolean }>(`/api/admin/options/${id}`, { method: "POST", token: await adminToken(), body });
 }
 
@@ -785,16 +792,24 @@ export async function adminDeleteOptionValue(id: number) {
   });
 }
 
-export type AdminAttributeRow = { id: number; name: string; productCount: number };
+export type AdminAttributeRow = {
+  id: number;
+  name: string;
+  groupId: number;
+  groupName: string;
+  sortOrder: number;
+};
 export type AdminAttributeGroup = {
   id: number;
   name: string;
   sortOrder: number;
-  attributes: AdminAttributeRow[];
+  attributeCount: number;
 };
 
 export async function adminAttributes() {
-  return apiFetch<{ groups: AdminAttributeGroup[] }>("/api/admin/attributes", { token: await adminToken() });
+  return apiFetch<{ rows: AdminAttributeRow[]; groups: AdminAttributeGroup[] }>("/api/admin/attributes", {
+    token: await adminToken(),
+  });
 }
 
 export async function adminCreateAttributeGroup(name: string) {
@@ -816,19 +831,22 @@ export async function adminDeleteAttributeGroup(id: number) {
   });
 }
 
-export async function adminCreateAttribute(groupId: number, name: string) {
+export async function adminCreateAttribute(groupId: number, name: string, sortOrder?: number) {
   return apiFetch<{ id: number }>(`/api/admin/attributes/${groupId}/values`, {
     method: "POST",
     token: await adminToken(),
-    body: { name },
+    body: { name, sortOrder },
   });
 }
 
-export async function adminRenameAttribute(id: number, name: string) {
+export async function adminUpdateAttribute(
+  id: number,
+  body: { name?: string; groupId?: number; sortOrder?: number },
+) {
   return apiFetch<{ ok: boolean }>(`/api/admin/attribute-values/${id}`, {
     method: "POST",
     token: await adminToken(),
-    body: { name },
+    body,
   });
 }
 

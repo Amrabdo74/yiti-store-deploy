@@ -13,12 +13,24 @@ import {
   adminUpdateBannerImage,
 } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
-import { ErrorNote, Notice, PageHeader, StatusPill, btnPrimary, fieldLabel, input, tableHead, tableWrap, td, th } from "../ui";
+import {
+  ErrorNote,
+  Notice,
+  PageHeader,
+  StatusPill,
+  btnPrimary,
+  fieldLabel,
+  input,
+  tableHead,
+  tableWrap,
+  td,
+  th,
+} from "../ui";
 import { ConfirmButton } from "../users/confirm-button";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "البانرات" };
+export const metadata: Metadata = { title: "البنرات" };
 
 async function run(action: () => Promise<unknown>, back: string) {
   "use server";
@@ -35,9 +47,10 @@ async function run(action: () => Promise<unknown>, back: string) {
 /**
  * The banners the storefront shows, and the slides inside each one.
  *
- * A slide is a row per language: title, link and image path. The image itself
- * lives with the storefront's own files, so a slide points at its path; the
- * order set here is the order a shopper sees.
+ * The old admin lists the banners with their status; a slide is a row per
+ * language inside the banner, with a title, a link and an image path. The image
+ * itself lives with the storefront's own files, so a slide points at its path;
+ * the order set here is the order a shopper sees.
  */
 export default async function BannersPage({
   searchParams,
@@ -104,16 +117,16 @@ export default async function BannersPage({
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader title="البانرات" meta="بانرات المتجر وشرائحها: الصورة والرابط والترتيب." />
+    <div className="space-y-4">
+      <PageHeader title="البنرات" meta="بانرات المتجر وشرائحها: الصورة والرابط والترتيب." />
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {ok ? <Notice>تم الحفظ.</Notice> : null}
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-        <h2 className="mb-3 text-sm font-semibold text-ink">بنر جديد</h2>
+        <h2 className="mb-3 text-sm font-semibold text-ink">إضافة</h2>
         <form action={create} className="flex flex-wrap items-end gap-3">
           <label className="space-y-1">
-            <span className={fieldLabel}>الاسم</span>
+            <span className={fieldLabel}>اسم البنر</span>
             <input name="name" required maxLength={64} className={`${input} w-64`} />
           </label>
           <button type="submit" className={btnPrimary}>
@@ -146,119 +159,120 @@ async function Rows(actions: Actions) {
     throw failure;
   }
 
-  if (rows.length === 0) {
-    return <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 text-sm text-muted">مفيش بانرات لسه.</div>;
-  }
-
   return (
-    <div className="space-y-4">
-      {rows.map((banner) => (
-        <section key={banner.id} className="rounded-[var(--radius-card)] border border-line bg-surface">
-          <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-canvas px-4 py-3">
-            <form action={actions.update} className="flex flex-wrap items-end gap-2">
-              <input type="hidden" name="id" value={banner.id} />
-              <label className="space-y-1">
-                <span className={fieldLabel}>الاسم</span>
-                <input name="name" defaultValue={banner.name} maxLength={64} className={`${input} w-52`} />
-              </label>
-              <label className="space-y-1">
-                <span className={fieldLabel}>الحالة</span>
-                <select name="status" defaultValue={banner.status ? "1" : "0"} className={`${input} w-28`}>
-                  <option value="1">مفتوح</option>
-                  <option value="0">مقفول</option>
-                </select>
-              </label>
-              <button type="submit" className="pb-2 text-xs text-brand-700 hover:underline">
-                حفظ
-              </button>
-            </form>
-            <div className="flex items-center gap-3 pb-2 text-xs text-muted">
-              <StatusPill tone={banner.status ? "ok" : "neutral"}>{banner.status ? "ظاهر" : "مخفي"}</StatusPill>
-              <form action={actions.remove}>
-                <input type="hidden" name="id" value={banner.id} />
-                <ConfirmButton label="حذف البنر" message={`حذف بنر «${banner.name}» وكل شرائحه؟`} />
-              </form>
-            </div>
-          </header>
+    <div className={tableWrap}>
+      <table className="w-full text-sm">
+        <thead className={tableHead}>
+          <tr>
+            <th className={th}>اسم البنر</th>
+            <th className={th}>الحالة</th>
+            <th className={th}>تحرير</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((banner) => (
+            <tr key={banner.id}>
+              <td className={`${td} text-ink`} data-label="اسم البنر">{banner.name || "—"}</td>
+              <td className={td} data-label="الحالة">
+                <StatusPill tone={banner.status ? "ok" : "neutral"}>{banner.status ? "مفتوح" : "مقفول"}</StatusPill>
+              </td>
+              <td className={td} data-label="تحرير">
+                <details>
+                  <summary className="cursor-pointer text-xs text-brand-700">تحرير</summary>
+                  <div className="mt-2 space-y-3">
+                    <form action={actions.update} className="flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="id" value={banner.id} />
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>اسم البنر</span>
+                        <input name="name" defaultValue={banner.name} maxLength={64} className={`${input} w-52`} />
+                      </label>
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>الحالة</span>
+                        <select name="status" defaultValue={banner.status ? "1" : "0"} className={`${input} w-28`}>
+                          <option value="1">مفتوح</option>
+                          <option value="0">مقفول</option>
+                        </select>
+                      </label>
+                      <button type="submit" className={btnPrimary}>
+                        حفظ
+                      </button>
+                    </form>
 
-          <div className={`${tableWrap} rounded-none border-0`}>
-            <table className="w-full text-sm">
-              <thead className={tableHead}>
-                <tr>
-                  <th className={th}>الصورة</th>
-                  <th className={th}>العنوان</th>
-                  <th className={th}>الرابط</th>
-                  <th className={th}>الترتيب</th>
-                  <th className={th}>اللغة</th>
-                  <th className={th}>تحرير</th>
-                  <th className={th}> </th>
-                </tr>
-              </thead>
-              <tbody>
-                {banner.images.length === 0 ? (
-                  <tr>
-                    <td className={`${td} text-muted`} colSpan={7}>
-                      مفيش شرائح في البنر ده.
-                    </td>
-                  </tr>
-                ) : (
-                  banner.images.map((image) => (
-                    <tr key={image.id}>
-                      <td className={td} data-label="الصورة">
-                        <span className="block w-24 truncate text-xs text-ink-soft" dir="ltr" title={image.image}>
-                          {image.image || "—"}
-                        </span>
-                      </td>
-                      <td className={`${td} text-ink`} data-label="العنوان">{image.title || "—"}</td>
-                      <td className={`${td} text-xs text-ink-soft`} dir="ltr" data-label="الرابط">
-                        {image.link || "—"}
-                      </td>
-                      <td className={`${td} text-ink-soft`} data-label="الترتيب">{image.sortOrder}</td>
-                      <td className={`${td} text-xs text-muted`} data-label="اللغة">{image.languageCode || "—"}</td>
-                      <td className={td} data-label="تحرير">
-                        <form action={actions.updateSlide} className="flex flex-wrap items-center gap-2">
-                          <input type="hidden" name="id" value={image.id} />
-                          <input name="title" defaultValue={image.title} maxLength={64} placeholder="العنوان" className={`${input} w-32`} />
-                          <input name="link" defaultValue={image.link} maxLength={255} placeholder="الرابط" className={`${input} w-40`} dir="ltr" />
-                          <input name="image" defaultValue={image.image} maxLength={255} placeholder="مسار الصورة" className={`${input} w-48`} dir="ltr" />
-                          <input
-                            name="sortOrder"
-                            type="number"
-                            min={0}
-                            defaultValue={image.sortOrder}
-                            className={`${input} w-20`}
-                            dir="ltr"
-                          />
-                          <button type="submit" className="text-xs text-brand-700 hover:underline">
-                            حفظ
-                          </button>
-                        </form>
-                      </td>
-                      <td className={td}>
-                        <form action={actions.deleteSlide}>
-                          <input type="hidden" name="id" value={image.id} />
-                          <ConfirmButton label="حذف" message="حذف الشريحة دي؟" />
-                        </form>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr>
+                          <th className={`${th} text-xs`}>الصورة</th>
+                          <th className={`${th} text-xs`}>العنوان</th>
+                          <th className={`${th} text-xs`}>الرابط</th>
+                          <th className={`${th} text-xs`}>الترتيب</th>
+                          <th className={`${th} text-xs`}>اللغة</th>
+                          <th className={`${th} text-xs`}> </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line">
+                        {banner.images.map((image) => (
+                          <tr key={image.id}>
+                            <td className={td}>
+                              <form action={actions.updateSlide} className="flex flex-wrap items-center gap-2">
+                                <input type="hidden" name="id" value={image.id} />
+                                <input name="image" defaultValue={image.image} maxLength={255} placeholder="مسار الصورة" className={`${input} w-44`} dir="ltr" />
+                                <input name="title" defaultValue={image.title} maxLength={64} placeholder="العنوان" className={`${input} w-28`} />
+                                <input name="link" defaultValue={image.link} maxLength={255} placeholder="الرابط" className={`${input} w-36`} dir="ltr" />
+                                <input name="sortOrder" type="number" min={0} defaultValue={image.sortOrder} className={`${input} w-16`} dir="ltr" />
+                                <button type="submit" className="text-xs text-brand-700 hover:underline">
+                                  حفظ
+                                </button>
+                              </form>
+                            </td>
+                            <td className={`${td} text-xs text-muted`}>{image.languageCode || "—"}</td>
+                            <td className={td}>
+                              <form action={actions.deleteSlide}>
+                                <input type="hidden" name="id" value={image.id} />
+                                <ConfirmButton label="حذف" message="حذف الشريحة دي؟" />
+                              </form>
+                            </td>
+                          </tr>
+                        ))}
+                        {banner.images.length === 0 ? (
+                          <tr>
+                            <td className={`${td} text-muted`} colSpan={3}>
+                              مفيش شرائح في البنر ده.
+                            </td>
+                          </tr>
+                        ) : null}
+                      </tbody>
+                    </table>
 
-          <form action={actions.addSlide} className="flex flex-wrap items-end gap-2 border-t border-line px-4 py-3">
-            <input type="hidden" name="bannerId" value={banner.id} />
-            <input name="title" maxLength={64} placeholder="العنوان" className={`${input} w-36`} />
-            <input name="link" maxLength={255} placeholder="الرابط (اختياري)" className={`${input} w-44`} dir="ltr" />
-            <input name="image" required maxLength={255} placeholder="مسار الصورة" className={`${input} w-52`} dir="ltr" />
-            <input name="sortOrder" type="number" min={0} defaultValue={0} className={`${input} w-20`} dir="ltr" />
-            <button type="submit" className="text-xs text-brand-700 hover:underline">
-              إضافة شريحة
-            </button>
-          </form>
-        </section>
-      ))}
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                      <form action={actions.addSlide} className="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="bannerId" value={banner.id} />
+                        <input name="image" required maxLength={255} placeholder="مسار الصورة" className={`${input} w-44`} dir="ltr" />
+                        <input name="title" maxLength={64} placeholder="العنوان" className={`${input} w-28`} />
+                        <input name="link" maxLength={255} placeholder="الرابط (اختياري)" className={`${input} w-36`} dir="ltr" />
+                        <input name="sortOrder" type="number" min={0} defaultValue={0} className={`${input} w-16`} dir="ltr" />
+                        <button type="submit" className="pb-2 text-xs text-brand-700 hover:underline">
+                          إضافة شريحة
+                        </button>
+                      </form>
+                      <form action={actions.remove}>
+                        <input type="hidden" name="id" value={banner.id} />
+                        <ConfirmButton label="حذف البنر" message={`حذف بنر «${banner.name}» وكل شرائحه؟`} />
+                      </form>
+                    </div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+          ))}
+          {rows.length === 0 ? (
+            <tr>
+              <td className={`${td} text-muted`} colSpan={3}>
+                مفيش بانرات لسه.
+              </td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
     </div>
   );
 }

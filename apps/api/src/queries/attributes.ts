@@ -2,20 +2,27 @@ import { db } from "../common/db";
 import { defaultLanguageId } from "../common/languages";
 
 /**
- * Product attributes, as the old store groups them.
+ * Product attributes, as the old admin lists them.
  *
- * An attribute group ("المواصفات") holds attributes ("المادة"), and a product
- * carries the attributes that describe it with a value per language. The
- * dashboard edits the definitions; the values on a product are written from the
- * product form.
+ * The old store shows one flat table: the description name (اسم الوصف), the
+ * kind of description it belongs to (نوع الوصف, its attribute group) and the
+ * sort order. Groups are still the bucket an attribute lives in, so they are
+ * read and edited here as well, but the list itself is the attributes.
  */
 
-export type AdminAttributeRow = { id: number; name: string; productCount: number };
+export type AdminAttributeRow = {
+  id: number;
+  name: string;
+  groupId: number;
+  groupName: string;
+  sortOrder: number;
+};
+
 export type AdminAttributeGroup = {
   id: number;
   name: string;
   sortOrder: number;
-  attributes: AdminAttributeRow[];
+  attributeCount: number;
 };
 
 async function defaultLanguage(): Promise<number> {
@@ -26,46 +33,70 @@ async function defaultLanguage(): Promise<number> {
   return first.language_id;
 }
 
+/** One name per id, preferring the store's default language. */
+function pickName(rows: { id: number; name: string; language_id: number }[], languageId: number) {
+  const names = new Map<number, string>();
+  for (const row of rows) {
+    if (!names.has(row.id) || row.language_id === languageId) names.set(row.id, row.name);
+  }
+  return names;
+}
+
 export async function listAttributeGroups(): Promise<AdminAttributeGroup[]> {
   const languageId = await defaultLanguage();
-  const [groups, groupNames, attributes, counts] = await Promise.all([
-    db.attributeGroup.findMany({ orderBy: [{ sort_order: "asc" }, { attribute_group_id: "asc" }] }),
+  const [groups, groupNames, counts] = await Promise.all([
+    db.attributeGroup.findMany({
+      select: { attribute_group_id: true, sort_order: true },
+      orderBy: [{ sort_order: "asc" }, { attribute_group_id: "asc" }],
+    }),
     db.attributeGroupDescription.findMany({
       select: { attribute_group_id: true, name: true, language_id: true },
     }),
-    db.attribute.findMany({ orderBy: [{ sort_order: "asc" }, { attribute_id: "asc" }] }),
-    db.productAttribute.groupBy({ by: ["attribute_id"], _count: { product_id: true } }),
+    db.attribute.groupBy({ by: ["attribute_group_id"], _count: { attribute_id: true } }),
   ]);
 
-  const groupName = new Map<number, string>();
-  for (const row of groupNames) {
-    if (!groupName.has(row.attribute_group_id) || row.language_id === languageId) {
-      groupName.set(row.attribute_group_id, row.name);
-    }
-  }
-
-  const descriptions = await db.attributeDescription.findMany({
-    select: { attribute_id: true, name: true, language_id: true },
-  });
-  const attributeName = new Map<number, string>();
-  for (const row of descriptions) {
-    if (!attributeName.has(row.attribute_id) || row.language_id === languageId) {
-      attributeName.set(row.attribute_id, row.name);
-    }
-  }
-  const countByAttribute = new Map(counts.map((row) => [row.attribute_id, row._count.product_id]));
+  const nameById = pickName(
+    groupNames.map((row) => ({ id: row.attribute_group_id, name: row.name, language_id: row.language_id })),
+    languageId,
+  );
+  const countById = new Map(counts.map((row) => [row.attribute_group_id, row._count.attribute_id]));
 
   return groups.map((group) => ({
     id: group.attribute_group_id,
-    name: groupName.get(group.attribute_group_id) ?? "",
+    name: nameById.get(group.attribute_group_id) ?? "",
     sortOrder: group.sort_order,
-    attributes: attributes
-      .filter((attribute) => attribute.attribute_group_id === group.attribute_group_id)
-      .map((attribute) => ({
-        id: attribute.attribute_id,
-        name: attributeName.get(attribute.attribute_id) ?? "",
-        productCount: countByAttribute.get(attribute.attribute_id) ?? 0,
-      })),
+    attributeCount: countById.get(group.attribute_group_id) ?? 0,
+  }));
+}
+
+export async function listAttributes(): Promise<AdminAttributeRow[]> {
+  const languageId = await defaultLanguage();
+  const [attributes, descriptions, groupNames] = await Promise.all([
+    db.attribute.findMany({
+      select: { attribute_id: true, attribute_group_id: true, sort_order: true },
+      orderBy: [{ sort_order: "asc" }, { attribute_id: "asc" }],
+    }),
+    db.attributeDescription.findMany({ select: { attribute_id: true, name: true, language_id: true } }),
+    db.attributeGroupDescription.findMany({
+      select: { attribute_group_id: true, name: true, language_id: true },
+    }),
+  ]);
+
+  const nameById = pickName(
+    descriptions.map((row) => ({ id: row.attribute_id, name: row.name, language_id: row.language_id })),
+    languageId,
+  );
+  const groupNameById = pickName(
+    groupNames.map((row) => ({ id: row.attribute_group_id, name: row.name, language_id: row.language_id })),
+    languageId,
+  );
+
+  return attributes.map((attribute) => ({
+    id: attribute.attribute_id,
+    name: nameById.get(attribute.attribute_id) ?? "",
+    groupId: attribute.attribute_group_id,
+    groupName: groupNameById.get(attribute.attribute_group_id) ?? "",
+    sortOrder: attribute.sort_order,
   }));
 }
 
@@ -98,10 +129,10 @@ export async function deleteAttributeGroup(id: number): Promise<void> {
   ]);
 }
 
-export async function createAttribute(groupId: number, name: string): Promise<number> {
+export async function createAttribute(groupId: number, name: string, sortOrder = 0): Promise<number> {
   const languageId = await defaultLanguage();
   const attribute = await db.attribute.create({
-    data: { attribute_group_id: groupId, sort_order: 0 },
+    data: { attribute_group_id: groupId, sort_order: sortOrder },
     select: { attribute_id: true },
   });
   await db.attributeDescription.create({
@@ -110,13 +141,27 @@ export async function createAttribute(groupId: number, name: string): Promise<nu
   return attribute.attribute_id;
 }
 
-export async function renameAttribute(id: number, name: string): Promise<void> {
+export async function updateAttribute(
+  id: number,
+  input: { name?: string; groupId?: number; sortOrder?: number },
+): Promise<void> {
   const languageId = await defaultLanguage();
-  await db.attributeDescription.upsert({
-    where: { attribute_id_language_id: { attribute_id: id, language_id: languageId } },
-    create: { attribute_id: id, language_id: languageId, name },
-    update: { name },
-  });
+  if (input.groupId !== undefined || input.sortOrder !== undefined) {
+    await db.attribute.update({
+      where: { attribute_id: id },
+      data: {
+        ...(input.groupId !== undefined ? { attribute_group_id: input.groupId } : {}),
+        ...(input.sortOrder !== undefined ? { sort_order: input.sortOrder } : {}),
+      },
+    });
+  }
+  if (input.name !== undefined) {
+    await db.attributeDescription.upsert({
+      where: { attribute_id_language_id: { attribute_id: id, language_id: languageId } },
+      create: { attribute_id: id, language_id: languageId, name: input.name },
+      update: { name: input.name },
+    });
+  }
 }
 
 export async function deleteAttribute(id: number): Promise<void> {
