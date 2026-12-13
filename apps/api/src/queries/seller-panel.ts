@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { db } from "../common/db";
 import { toNumber } from "./money";
 
@@ -175,7 +176,7 @@ export async function listSellerBlogPosts(sellerId: number, languageId: number):
   const ids = posts.map((post) => post.blog_post_id);
   const titles = await db.$queryRaw<{ blog_post_id: number; title: string }[]>`
     SELECT blog_post_id, title FROM oc_purpletree_vendor_blog_post_description
-    WHERE language_id = ${languageId} AND blog_post_id IN (${ids.join(",")})
+    WHERE language_id = ${languageId} AND blog_post_id IN (${Prisma.join(ids)})
   `;
   const names = new Map(titles.map((row) => [Number(row.blog_post_id), row.title]));
   return posts.map((post) => ({
@@ -211,7 +212,7 @@ export async function listSellerBlogComments(sellerId: number, languageId: numbe
   });
   const titles = await db.$queryRaw<{ blog_post_id: number; title: string }[]>`
     SELECT blog_post_id, title FROM oc_purpletree_vendor_blog_post_description
-    WHERE language_id = ${languageId} AND blog_post_id IN (${ids.join(",")})
+    WHERE language_id = ${languageId} AND blog_post_id IN (${Prisma.join(ids)})
   `;
   const names = new Map(titles.map((row) => [Number(row.blog_post_id), row.title]));
   return rows.map((row) => ({
@@ -285,7 +286,7 @@ export async function listSellerPlanInvoices(sellerId: number, languageId: numbe
       payment_mode: true,
       created_date: true,
       status: { select: { status_id: true } },
-      purpletreeVendorPlanInvoiceItems: { select: { amount: true } },
+      purpletreeVendorPlanInvoiceItems: { select: { price: true } },
     },
   });
   if (invoices.length === 0) return [];
@@ -300,7 +301,7 @@ export async function listSellerPlanInvoices(sellerId: number, languageId: numbe
     plan: planNames.get(row.plan_id) ?? `#${row.plan_id}`,
     paymentMode: row.payment_mode,
     status: statusNames.get(row.status.status_id) ?? `#${row.status.status_id}`,
-    total: row.purpletreeVendorPlanInvoiceItems.reduce((sum, item) => sum + toNumber(item.amount), 0),
+    total: row.purpletreeVendorPlanInvoiceItems.reduce((sum, item) => sum + toNumber(item.price), 0),
     createdAt: row.created_date.toISOString(),
   }));
 }
