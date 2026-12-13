@@ -145,6 +145,15 @@ export class VendorController {
     });
   }
 
+  /** The seller's summary: four totals and the last five rows of each list. */
+  @Get("summary")
+  @UseGuards(VendorGuard)
+  async summary(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { getSellerSummary } = await import("../queries/vendors");
+    return getSellerSummary(sellerId, resolved.id);
+  }
+
   @Get("me")
   @UseGuards(VendorGuard)
   me(@CurrentSeller() sellerId: number) {

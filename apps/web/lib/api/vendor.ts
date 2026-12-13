@@ -184,3 +184,39 @@ export async function sellerCreateProductRequest(
     body: { ...payload, categoryIds: [] },
   });
 }
+
+/** The seller's summary: four totals and the last five rows of each list. */
+export type SellerSummary = {
+  totalSales: number;
+  paymentsReceived: number;
+  pendingPayments: number;
+  totalCommission: number;
+  latestOrders: {
+    orderId: number;
+    customer: string;
+    statusName: string;
+    adminStatusName: string;
+    commission: number;
+    total: number;
+    dateAdded: string;
+    dateModified: string;
+  }[];
+  latestCommissions: {
+    orderId: number;
+    productName: string;
+    productPrice: number;
+    commission: number;
+    createdAt: string;
+  }[];
+  latestSettlements: {
+    transactionId: string;
+    amount: number;
+    paymentMode: string;
+    status: string;
+    createdAt: string;
+  }[];
+};
+
+export async function sellerSummaryRequest(token: string): Promise<SellerSummary> {
+  return apiFetch<SellerSummary>("/api/seller/summary", { token });
+}

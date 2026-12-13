@@ -54,7 +54,7 @@ const GROUPS: Group[] = [
     label: "",
     items: [
       { label: "لوحة التحكم", href: "/seller", icon: "dashboard" },
-      { label: "ملخص", href: null, icon: "summary" },
+      { label: "ملخص", href: "/seller/summary", icon: "summary" },
       { label: "معلومات المتجر", href: null, icon: "store" },
     ],
   },

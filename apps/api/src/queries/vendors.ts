@@ -1226,3 +1226,138 @@ export async function createSellerProduct(
     return { productId: product.product_id };
   });
 }
+
+export type SellerSummary = {
+  totalSales: number;
+  paymentsReceived: number;
+  pendingPayments: number;
+  totalCommission: number;
+  latestOrders: {
+    orderId: number;
+    customer: string;
+    statusName: string;
+    adminStatusName: string;
+    commission: number;
+    total: number;
+    dateAdded: string;
+    dateModified: string;
+  }[];
+  latestCommissions: {
+    orderId: number;
+    productName: string;
+    productPrice: number;
+    commission: number;
+    createdAt: string;
+  }[];
+  latestSettlements: {
+    transactionId: string;
+    amount: number;
+    paymentMode: string;
+    status: string;
+    createdAt: string;
+  }[];
+};
+
+/**
+ * The seller's summary, the way the old panel's Summary screen reads it.
+ *
+ * Four totals and the last five rows of each list. The old screen calls the
+ * seller's own status "Status" and the store's order status "Admin Status", so
+ * the same two are shown here; a payment counts as received when its status
+ * says paid and as pending otherwise.
+ */
+export async function getSellerSummary(sellerId: number, languageId: number): Promise<SellerSummary> {
+  const [sales, commission, payments, orders, commissions, settlements, statuses] = await Promise.all([
+    db.purpletreeVendorOrders.aggregate({ where: { seller_id: sellerId }, _sum: { total_price: true } }),
+    db.purpletreeVendorCommissions.aggregate({ where: { seller_id: sellerId }, _sum: { commission: true } }),
+    db.purpletreeVendorPayments.findMany({ where: { seller_id: sellerId }, select: { amount: true, status: true } }),
+    db.purpletreeVendorOrders.findMany({
+      where: { seller_id: sellerId },
+      orderBy: { created_at: "desc" },
+      take: 5,
+      select: {
+        order_id: true,
+        order_status_id: true,
+        total_price: true,
+        created_at: true,
+        updated_at: true,
+        order: { select: { firstname: true, lastname: true, order_status_id: true } },
+      },
+    }),
+    db.purpletreeVendorCommissions.findMany({
+      where: { seller_id: sellerId },
+      orderBy: { id: "desc" },
+      take: 5,
+      select: {
+        order_id: true,
+        commission: true,
+        created_at: true,
+        product: {
+          select: {
+            price: true,
+            productDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
+          },
+        },
+      },
+    }),
+    db.purpletreeVendorPayments.findMany({
+      where: { seller_id: sellerId },
+      orderBy: { created_at: "desc" },
+      take: 5,
+      select: { transaction_id: true, amount: true, payment_mode: true, status: true, created_at: true },
+    }),
+    db.orderStatus.findMany({ where: { language_id: languageId }, select: { order_status_id: true, name: true } }),
+  ]);
+
+  const statusName = new Map(statuses.map((row) => [row.order_status_id, row.name]));
+  const received = payments
+    .filter((row) => row.status.trim().toLowerCase() === "paid")
+    .reduce((sum, row) => sum + toNumber(row.amount), 0);
+  const pending = payments
+    .filter((row) => row.status.trim().toLowerCase() !== "paid")
+    .reduce((sum, row) => sum + toNumber(row.amount), 0);
+
+  // A commission line has no status of its own in the summary: the old screen
+  // shows the commission recorded for that order line, so the order's own
+  // commission is the sum of the seller's lines for it.
+  const commissionByOrder = new Map<number, number>();
+  for (const row of orders) commissionByOrder.set(row.order_id, 0);
+  const lines = await db.purpletreeVendorCommissions.findMany({
+    where: { seller_id: sellerId, order_id: { in: [...commissionByOrder.keys()] } },
+    select: { order_id: true, commission: true },
+  });
+  for (const line of lines) {
+    commissionByOrder.set(line.order_id, (commissionByOrder.get(line.order_id) ?? 0) + toNumber(line.commission));
+  }
+
+  return {
+    totalSales: toNumber(sales._sum.total_price ?? 0),
+    paymentsReceived: received,
+    pendingPayments: pending,
+    totalCommission: toNumber(commission._sum.commission ?? 0),
+    latestOrders: orders.map((row) => ({
+      orderId: row.order_id,
+      customer: `${row.order.firstname} ${row.order.lastname}`.trim(),
+      statusName: statusName.get(row.order_status_id) ?? "",
+      adminStatusName: statusName.get(row.order.order_status_id) ?? "",
+      commission: commissionByOrder.get(row.order_id) ?? 0,
+      total: toNumber(row.total_price),
+      dateAdded: row.created_at.toISOString(),
+      dateModified: row.updated_at.toISOString(),
+    })),
+    latestCommissions: commissions.map((row) => ({
+      orderId: row.order_id,
+      productName: row.product.productDescriptions[0]?.name ?? "",
+      productPrice: toNumber(row.product.price),
+      commission: toNumber(row.commission),
+      createdAt: row.created_at.toISOString(),
+    })),
+    latestSettlements: settlements.map((row) => ({
+      transactionId: row.transaction_id,
+      amount: toNumber(row.amount),
+      paymentMode: row.payment_mode,
+      status: row.status,
+      createdAt: row.created_at.toISOString(),
+    })),
+  };
+}
