@@ -22,7 +22,7 @@ import { ConfirmButton } from "../users/confirm-button";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "ملفات التحميل" };
+export const metadata: Metadata = { title: "ملفات التنزيل" };
 
 const BACK = "/admin/downloads";
 
@@ -102,14 +102,14 @@ export default async function DownloadsPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="ملفات التحميل"
+        title="ملفات التنزيل"
         meta="الملفات اللي بتتسلّم مع المنتجات. الملف بيتخزن في مجلد خاص ومحدش يقدر يوصله غير من هنا بعد التحقق."
       />
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {ok ? <Notice>تم الحفظ.</Notice> : null}
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-        <h2 className="mb-3 text-sm font-semibold text-ink">ملف جديد</h2>
+        <h2 className="mb-3 text-sm font-semibold text-ink">إضافة</h2>
         <form action={create} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="space-y-1 lg:col-span-2">
             <span className={fieldLabel}>الملف</span>
@@ -170,68 +170,66 @@ async function Rows({
       <table className="w-full text-sm">
         <thead className={tableHead}>
           <tr>
-            <th className={th}>الملف</th>
-            <th className={th}>الحالة</th>
-            <th className={th}>الحجم</th>
-            <th className={th}>أضيف في</th>
+            <th className={th}>اسم ملف التنزيل</th>
+            <th className={th}>تاريخ الاضافة</th>
+            <th className={th}>اسم متجر البائع</th>
             <th className={th}>تحرير</th>
-            <th className={th}> </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-line">
           {rows.map((row) => (
             <tr key={row.id} className={trHover}>
-              <td className={td} data-label="الملف">
+              <td className={td} data-label="اسم ملف التنزيل">
                 <p className="font-medium text-ink">{row.name || "—"}</p>
                 <p className="text-xs text-muted" dir="ltr">
                   {row.nameEn || "—"} · #{row.id}
                 </p>
-                <p className="text-xs text-muted" dir="ltr">
-                  {row.filename}
-                </p>
               </td>
-              <td className={td} data-label="الحالة">
-                {row.available ? <StatusPill tone="ok">جاهز</StatusPill> : <StatusPill tone="warn">الملف مش على السيرفر</StatusPill>}
-              </td>
-              <td className={`${td} text-ink-soft`} data-label="الحجم">{size(row.sizeBytes)}</td>
-              <td className={`${td} text-ink-soft`} dir="ltr">
+              <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ الاضافة">
                 {when(row.dateAdded)}
               </td>
-              <td className={td} data-label="أضيف في">
-                <details>
-                  <summary className="cursor-pointer text-xs text-brand-700 hover:underline">تعديل</summary>
-                  <form action={update} className="mt-2 flex flex-col gap-2">
-                    <input type="hidden" name="id" value={row.id} />
-                    <input name="nameAr" defaultValue={row.name} maxLength={64} className={input} aria-label="الاسم بالعربي" />
-                    <input name="nameEn" defaultValue={row.nameEn} maxLength={64} className={input} dir="ltr" aria-label="الاسم بالإنجليزي" />
-                    <input
-                      name="mask"
-                      defaultValue={row.mask}
-                      maxLength={128}
-                      placeholder="اسم الملف اللي بيشوفه العميل"
-                      className={input}
-                      dir="ltr"
-                      aria-label="اسم الملف"
-                    />
-                    <input type="file" name="file" className={input} aria-label="ملف بديل" />
-                    <button type="submit" className="text-xs text-brand-700 hover:underline">
-                      حفظ
-                    </button>
-                  </form>
-                </details>
-              </td>
+              <td className={`${td} text-ink-soft`} data-label="اسم متجر البائع">{row.vendorStore || "—"}</td>
               <td className={td} data-label="تحرير">
-                <div className="flex flex-col items-start gap-2">
-                  {row.available ? (
-                    <a href={`/api/admin-downloads/${row.id}/file`} className="text-xs text-brand-700 hover:underline">
-                      تحميل
-                    </a>
-                  ) : null}
-                  <form action={remove}>
-                    <input type="hidden" name="id" value={row.id} />
-                    <ConfirmButton label="حذف" message={`حذف الملف «${row.name}»؟`} />
-                  </form>
-                </div>
+                <details>
+                  <summary className="cursor-pointer text-xs text-brand-700 hover:underline">تحرير</summary>
+                  <div className="mt-2 flex flex-col gap-2">
+                    <p className="text-xs text-muted" dir="ltr">
+                      {row.filename} · {size(row.sizeBytes)}
+                    </p>
+                    {row.available ? (
+                      <StatusPill tone="ok">الملف على السيرفر</StatusPill>
+                    ) : (
+                      <StatusPill tone="warn">الملف مش على السيرفر</StatusPill>
+                    )}
+                    <form action={update} className="flex flex-col gap-2">
+                      <input type="hidden" name="id" value={row.id} />
+                      <input name="nameAr" defaultValue={row.name} maxLength={64} className={input} aria-label="الاسم بالعربي" />
+                      <input name="nameEn" defaultValue={row.nameEn} maxLength={64} className={input} dir="ltr" aria-label="الاسم بالإنجليزي" />
+                      <input
+                        name="mask"
+                        defaultValue={row.mask}
+                        maxLength={128}
+                        placeholder="اسم الملف اللي بيشوفه العميل"
+                        className={input}
+                        dir="ltr"
+                        aria-label="اسم الملف"
+                      />
+                      <input type="file" name="file" className={input} aria-label="ملف بديل" />
+                      <button type="submit" className="text-xs text-brand-700 hover:underline">
+                        حفظ
+                      </button>
+                    </form>
+                    {row.available ? (
+                      <a href={`/api/admin-downloads/${row.id}/file`} className="text-xs text-brand-700 hover:underline">
+                        تحميل
+                      </a>
+                    ) : null}
+                    <form action={remove}>
+                      <input type="hidden" name="id" value={row.id} />
+                      <ConfirmButton label="حذف" message={`حذف الملف «${row.name}»؟`} />
+                    </form>
+                  </div>
+                </details>
               </td>
             </tr>
           ))}

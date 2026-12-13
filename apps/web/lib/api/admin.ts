@@ -936,6 +936,7 @@ export type AdminUserRow = {
   status: boolean;
   group: string;
   groupId: number;
+  dateAdded: string;
 };
 
 export async function adminUsers() {
@@ -1251,6 +1252,7 @@ export type AdminDownloadRow = {
   filename: string;
   mask: string;
   dateAdded: string;
+  vendorStore: string;
   available: boolean;
   sizeBytes: number;
 };

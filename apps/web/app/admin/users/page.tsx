@@ -29,7 +29,7 @@ import { ConfirmButton } from "./confirm-button";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "المستخدمون" };
+export const metadata: Metadata = { title: "المدراء" };
 
 /** Creates an account, or reports why it could not be created. */
 async function createUser(formData: FormData) {
@@ -116,14 +116,14 @@ export default async function UsersPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="المستخدمون" meta="حسابات لوحة التحكم وصلاحياتها." />
+      <PageHeader title="المدراء" meta="حسابات لوحة التحكم وصلاحياتها." />
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {ok ? <Notice>تم الحفظ.</Notice> : null}
       <Suspense fallback={<div className="h-64 animate-pulse rounded-[var(--radius-card)] border border-line bg-surface" />}>
         <Users />
       </Suspense>
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-        <h2 className="mb-3 text-sm font-semibold text-ink">إضافة مستخدم</h2>
+        <h2 className="mb-3 text-sm font-semibold text-ink">إضافة</h2>
         <form action={createUser} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="space-y-1">
             <span className={fieldLabel}>اسم المستخدم</span>
@@ -167,6 +167,12 @@ export default async function UsersPage({
   );
 }
 
+/** The date as MySQL wrote it; a missing or zero date prints as a dash. */
+function addedOn(value: string): string {
+  if (!value || value.startsWith("0000")) return "—";
+  return value.slice(0, 10);
+}
+
 async function Users() {
   let rows;
   try {
@@ -183,51 +189,58 @@ async function Users() {
       <table className="w-full text-sm">
         <thead className={tableHead}>
           <tr>
-            <th className={th}>المستخدم</th>
-            <th className={th}>البريد</th>
-            <th className={th}>المجموعة</th>
+            <th className={th}>اسم المستخدم</th>
             <th className={th}>الحالة</th>
-            <th className={th}>كلمة مرور جديدة</th>
-            <th className={th}> </th>
+            <th className={th}>تاريخ الاضافة</th>
+            <th className={th}>تحرير</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-line">
           {rows.map((user) => (
             <tr key={user.id} className={trHover}>
-              <td className={td} data-label="المستخدم">
-                <p className="font-medium text-ink">{user.name || user.username}</p>
-                <p className="text-xs text-muted" dir="ltr">
-                  {user.username}
-                </p>
+              <td className={`${td} text-ink`} data-label="اسم المستخدم">
+                <p className="font-medium">{user.username}</p>
+                <p className="text-xs text-muted">{user.name}</p>
               </td>
-              <td className={`${td} text-ink-soft`} dir="ltr" data-label="البريد">
-                {user.email}
-              </td>
-              <td className={`${td} text-ink-soft`} data-label="المجموعة">{user.group}</td>
               <td className={td} data-label="الحالة">
-                <form action={toggleUser} className="flex items-center gap-2">
-                  <input type="hidden" name="id" value={user.id} />
-                  <input type="hidden" name="status" value={user.status ? "0" : "1"} />
-                  <StatusPill tone={user.status ? "ok" : "neutral"}>{user.status ? "مفعّل" : "موقوف"}</StatusPill>
-                  <button type="submit" className="text-xs text-brand-700 hover:underline">
-                    {user.status ? "إيقاف" : "تفعيل"}
-                  </button>
-                </form>
+                <StatusPill tone={user.status ? "ok" : "neutral"}>{user.status ? "مفعّل" : "موقوف"}</StatusPill>
               </td>
-              <td className={td} data-label="كلمة مرور جديدة">
-                <form action={changePassword} className="flex items-center gap-2">
-                  <input type="hidden" name="id" value={user.id} />
-                  <input name="password" type="password" minLength={8} placeholder="٨ حروف على الأقل" className={`${input} w-40`} dir="ltr" />
-                  <button type="submit" className="text-xs text-brand-700 hover:underline">
-                    تغيير
-                  </button>
-                </form>
+              <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ الاضافة">
+                {addedOn(user.dateAdded)}
               </td>
-              <td className={td}>
-                <form action={removeUser}>
-                  <input type="hidden" name="id" value={user.id} />
-                  <ConfirmButton label="حذف" message="حذف حساب المستخدم ده؟" />
-                </form>
+              <td className={td} data-label="تحرير">
+                <details>
+                  <summary className="cursor-pointer text-xs text-brand-700 hover:underline">تحرير</summary>
+                  <div className="mt-2 space-y-2">
+                    <p className="text-xs text-muted" dir="ltr">{user.email}</p>
+                    <p className="text-xs text-muted">المجموعة: {user.group || "—"}</p>
+                    <form action={toggleUser} className="flex items-center gap-2">
+                      <input type="hidden" name="id" value={user.id} />
+                      <input type="hidden" name="status" value={user.status ? "0" : "1"} />
+                      <button type="submit" className="text-xs text-brand-700 hover:underline">
+                        {user.status ? "إيقاف" : "تفعيل"}
+                      </button>
+                    </form>
+                    <form action={changePassword} className="flex items-center gap-2">
+                      <input type="hidden" name="id" value={user.id} />
+                      <input
+                        name="password"
+                        type="password"
+                        minLength={8}
+                        placeholder="كلمة مرور جديدة (٨ حروف على الأقل)"
+                        className={`${input} w-48`}
+                        dir="ltr"
+                      />
+                      <button type="submit" className="text-xs text-brand-700 hover:underline">
+                        تغيير
+                      </button>
+                    </form>
+                    <form action={removeUser}>
+                      <input type="hidden" name="id" value={user.id} />
+                      <ConfirmButton label="حذف" message="حذف حساب المستخدم ده؟" />
+                    </form>
+                  </div>
+                </details>
               </td>
             </tr>
           ))}

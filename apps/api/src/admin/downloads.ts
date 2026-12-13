@@ -46,6 +46,8 @@ export type DownloadRow = {
   filename: string;
   mask: string;
   dateAdded: string;
+  /** The seller's store that owns the file, as the old admin shows it; empty for the store's own files. */
+  vendorStore: string;
   /** Whether the file itself is on this server; rows carried over from the old store may not be. */
   available: boolean;
   sizeBytes: number;
@@ -70,11 +72,30 @@ async function languageIds(): Promise<{ ar: number; en: number }> {
 }
 
 export async function downloadRows(): Promise<{ rows: DownloadRow[]; total: number }> {
-  const [downloads, descriptions, languages] = await Promise.all([
+  const [downloads, descriptions, languages, vendorLinks] = await Promise.all([
     db.download.findMany({ orderBy: { download_id: "asc" } }),
     db.downloadDescription.findMany(),
     languageIds(),
+    db.purpletreeVendorDownloads.findMany({ select: { download_id: true, seller_id: true } }),
   ]);
+
+  // A seller is a customer; the store's own name lives in the vendor description.
+  const sellerIds = [...new Set(vendorLinks.map((link) => link.seller_id))];
+  const storeNames = sellerIds.length
+    ? await db.kaVendorDescription.findMany({
+        where: { customer_id: { in: sellerIds } },
+        select: { customer_id: true, name: true, language_id: true },
+      })
+    : [];
+  const storeName = new Map<number, string>();
+  for (const row of storeNames) {
+    if (!storeName.has(row.customer_id) || row.language_id === languages.ar) storeName.set(row.customer_id, row.name);
+  }
+  const storeByDownload = new Map<number, string>();
+  for (const link of vendorLinks) {
+    const name = storeName.get(link.seller_id);
+    if (name && !storeByDownload.has(link.download_id)) storeByDownload.set(link.download_id, name);
+  }
 
   const rows = downloads.map((download) => {
     const name = descriptions.find((row) => row.download_id === download.download_id && row.language_id === languages.ar)?.name;
@@ -88,6 +109,7 @@ export async function downloadRows(): Promise<{ rows: DownloadRow[]; total: numb
       filename: download.filename,
       mask: download.mask,
       dateAdded: download.date_added.toISOString(),
+      vendorStore: storeByDownload.get(download.download_id) ?? "",
       available: present,
       sizeBytes: present && file ? statSync(file).size : 0,
     };

@@ -1117,6 +1117,8 @@ export type AdminUserRow = {
   status: boolean;
   group: string;
   groupId: number;
+  /** As MySQL writes it, so a zero date prints as empty instead of failing the whole list. */
+  dateAdded: string;
 };
 
 /** Every admin account, the full administrator group first. */
@@ -1135,6 +1137,12 @@ export async function listAdminUsers(): Promise<AdminUserRow[]> {
   });
   const groups = await db.userGroup.findMany({ select: { user_group_id: true, name: true } });
   const names = new Map(groups.map((group) => [group.user_group_id, group.name]));
+  // Read through CAST so a zero date comes back as text: Prisma rejects one, and
+  // that would take the whole account list down with it.
+  const dates = await db.$queryRaw<{ user_id: number; date_added: string | null }[]>`
+    SELECT user_id, CAST(date_added AS CHAR) AS date_added FROM oc_user
+  `;
+  const dateById = new Map(dates.map((row) => [row.user_id, row.date_added ?? ""]));
   return rows.map((row) => ({
     id: row.user_id,
     username: row.username,
@@ -1143,6 +1151,7 @@ export async function listAdminUsers(): Promise<AdminUserRow[]> {
     status: row.status,
     group: names.get(row.user_group_id) ?? "",
     groupId: row.user_group_id,
+    dateAdded: (dateById.get(row.user_id) ?? "").startsWith("0000") ? "" : (dateById.get(row.user_id) ?? ""),
   }));
 }
 
