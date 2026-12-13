@@ -18,7 +18,7 @@ import { ConfirmButton } from "../users/confirm-button";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "المخزون والوحدات" };
+export const metadata: Metadata = { title: "وضع حالة التوفر" };
 
 async function run(action: () => Promise<unknown>, back: string) {
   "use server";
@@ -104,7 +104,7 @@ export default async function StockUnitsPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="المخزون والوحدات" meta="حالات المخزون اللي الزائر بيقراها، ووحدات الطول والوزن." />
+      <PageHeader title="وضع حالة التوفر" meta="حالات المخزون اللي الزائر بيقراها، ووحدات الطول والوزن." />
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {ok ? <Notice>تم الحفظ.</Notice> : null}
 
@@ -243,11 +243,11 @@ async function Body(actions: Actions) {
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-ink">حالات المخزون</h2>
+        <h2 className="text-sm font-semibold text-ink">وضع حالة التوفر</h2>
 
         <form action={actions.createStatus} className="flex flex-wrap items-end gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
           <label className="space-y-1">
-            <span className={fieldLabel}>حالة جديدة (بتتكتب لكل لغات المتجر)</span>
+            <span className={fieldLabel}>نوع حالة التوفر (بيتكتب لكل لغات المتجر)</span>
             <input name="name" required maxLength={32} className={`${input} w-64`} />
           </label>
           <button type="submit" className={btnPrimary}>
@@ -259,44 +259,44 @@ async function Body(actions: Actions) {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>#</th>
-                <th className={th}>الحالة</th>
-                <th className={th}>الأسماء باللغات</th>
-                <th className={th}>منتجات</th>
+                <th className={th}>نوع حالة التوفر</th>
                 <th className={th}>تحرير</th>
-                <th className={th}> </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-line">
               {data.statuses.map((status) => (
                 <tr key={status.id}>
-                  <td className={`${td} text-muted`} data-label="#">{status.id}</td>
-                  <td className={`${td} font-medium text-ink`} data-label="الحالة">{status.name || "—"}</td>
-                  <td className={`${td} text-xs text-ink-soft`} data-label="الأسماء باللغات">
-                    {status.names.map((entry) => (
-                      <span key={entry.languageCode} className="me-2 whitespace-nowrap">
-                        {entry.languageCode}: {entry.name}
-                      </span>
-                    ))}
-                  </td>
-                  <td className={`${td} text-ink-soft`} data-label="منتجات">{status.productCount}</td>
+                  <td className={`${td} text-ink`} data-label="نوع حالة التوفر">{status.name || "—"}</td>
                   <td className={td} data-label="تحرير">
-                    <form action={actions.renameStatus} className="flex items-center gap-2">
-                      <input type="hidden" name="id" value={status.id} />
-                      <input name="name" defaultValue={status.name} maxLength={32} className={`${input} w-40`} />
-                      <button type="submit" className="text-xs text-brand-700 hover:underline">
-                        حفظ
-                      </button>
-                    </form>
-                  </td>
-                  <td className={td}>
-                    <form action={actions.deleteStatus}>
-                      <input type="hidden" name="id" value={status.id} />
-                      <ConfirmButton label="حذف" message={`حذف حالة «${status.name}»؟`} />
-                    </form>
+                    <details>
+                      <summary className="cursor-pointer text-xs text-brand-700">تحرير</summary>
+                      <div className="mt-2 space-y-2">
+                        <form action={actions.renameStatus} className="flex flex-wrap items-end gap-2">
+                          <input type="hidden" name="id" value={status.id} />
+                          <label className="space-y-1">
+                            <span className={fieldLabel}>نوع حالة التوفر</span>
+                            <input name="name" defaultValue={status.name} maxLength={32} className={`${input} w-40`} />
+                          </label>
+                          <button type="submit" className={btnPrimary}>
+                            حفظ
+                          </button>
+                        </form>
+                        <form action={actions.deleteStatus}>
+                          <input type="hidden" name="id" value={status.id} />
+                          <ConfirmButton label="حذف" message={`حذف حالة «${status.name}»؟`} />
+                        </form>
+                      </div>
+                    </details>
                   </td>
                 </tr>
               ))}
+              {data.statuses.length === 0 ? (
+                <tr>
+                  <td className={`${td} text-muted`} colSpan={2}>
+                    مفيش حالات مسجّلة.
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>

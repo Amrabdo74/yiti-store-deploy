@@ -3,12 +3,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminInformationPages, adminState } from "@/lib/api/admin";
-import { EmptyState, PageHeader, StatusPill } from "../ui";
+import { EmptyState, PageHeader, tableHead, tableWrap, td, th } from "../ui";
 
-export const metadata: Metadata = { title: "صفحات المتجر" };
+export const metadata: Metadata = { title: "معلومات" };
 export const instant = false;
 
-/** The information pages: what the store says about itself, and who edits it. */
+/**
+ * The information pages, in the old admin's own columns: the title, its sort
+ * order and the way into the editor.
+ */
 export default async function PagesPage() {
   const state = await adminState();
   if (!state) redirect("/admin/login");
@@ -26,40 +29,44 @@ export default async function PagesPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="صفحات المتجر" meta={`${rows.length} صفحة — النص بيظهر في المتجر فورًا بعد الحفظ`} />
+      <PageHeader title="معلومات" meta={`${rows.length} صفحة — النص بيظهر في المتجر فورًا بعد الحفظ`} />
 
       {failed ? (
         <p className="text-sm text-accent-600">تعذّر تحميل الصفحات.</p>
       ) : rows.length === 0 ? (
         <EmptyState>مفيش صفحات معلومات في المتجر.</EmptyState>
       ) : (
-        <section className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-          <ul className="divide-y divide-line">
-            {rows.map((row) => {
-              const arabic = row.languages.find((language) => language.code === "ar") ?? row.languages[0];
-              const english = row.languages.find((language) => language.code.toLowerCase().startsWith("en"));
-              return (
-                <li key={row.id} className="flex flex-wrap items-center gap-3 px-3.5 py-2.5">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-ink">
+        <div className={tableWrap}>
+          <table className="w-full text-sm">
+            <thead className={tableHead}>
+              <tr>
+                <th className={th}>عنوان المعلومات</th>
+                <th className={th}>ترتيب الفرز</th>
+                <th className={th}>تحرير</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((row) => {
+                const arabic = row.languages.find((language) => language.code === "ar") ?? row.languages[0];
+                return (
+                  <tr key={row.id}>
+                    <td className={`${td} text-ink`} data-label="عنوان المعلومات">
                       {arabic?.title || `صفحة ${row.id}`}
-                    </span>
-                    <span className="block truncate text-xs text-muted" dir="ltr">
-                      #{row.id} · {english?.title || "no English title"} · {arabic?.description.length ?? 0} حرف
-                    </span>
-                  </span>
-                  <StatusPill tone={row.status ? "ok" : "neutral"}>{row.status ? "ظاهرة" : "مخفية"}</StatusPill>
-                  <Link
-                    href={`/admin/pages/${row.id}`}
-                    className="rounded-full border border-line px-2.5 py-1 text-xs text-ink-soft hover:border-brand-300 hover:text-brand-800"
-                  >
-                    تعديل
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+                    </td>
+                    <td className={`${td} text-ink-soft`} dir="ltr" data-label="ترتيب الفرز">
+                      {row.sortOrder}
+                    </td>
+                    <td className={td} data-label="تحرير">
+                      <Link href={`/admin/pages/${row.id}`} className="text-brand-700 hover:underline">
+                        تحرير
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

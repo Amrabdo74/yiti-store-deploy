@@ -3,9 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminCategoryTree, adminState } from "@/lib/api/admin";
-import { SafeImage } from "@/components/store/safe-image";
-import { productImageUrl } from "@/lib/images";
-import { EmptyState, Notice, PageHeader, StatusPill, btnPrimary, btnSecondary, fieldLabel, input } from "../ui";
+import { EmptyState, Notice, PageHeader, btnPrimary, btnSecondary, fieldLabel, input, tableHead, tableWrap, td, th } from "../ui";
 import { createCategory } from "./actions";
 
 export const metadata: Metadata = { title: "الأقسام" };
@@ -101,28 +99,37 @@ export default async function CategoriesPage({ searchParams }: Props) {
       ) : rows.length === 0 ? (
         <EmptyState>مفيش أقسام في المتجر.</EmptyState>
       ) : (
-        <section className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-          <ul className="divide-y divide-line">
-            {rows.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center gap-3 px-3.5 py-2.5">
-                <span style={{ width: `${row.depth * 18}px` }} aria-hidden />
-                <span className="flex size-9 items-center justify-center overflow-hidden rounded-[var(--radius-control)] border border-line bg-canvas">
-                  <SafeImage src={productImageUrl(row.image)} alt="" className="size-full object-cover" logoClassName="size-5 opacity-40" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-ink">{row.name || `قسم ${row.id}`}</span>
-                  <span className="block text-xs text-muted">
-                    #{row.id} · {row.productCount} منتج · ترتيب {row.sortOrder}
-                  </span>
-                </span>
-                <StatusPill tone={row.status ? "ok" : "neutral"}>{row.status ? "مفعّل" : "مقفول"}</StatusPill>
-                <Link href={`/admin/categories/${row.id}`} className="rounded-full border border-line px-2.5 py-1 text-xs text-ink-soft hover:border-brand-300 hover:text-brand-800">
-                  تعديل
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <div className={tableWrap}>
+          <table className="w-full text-sm">
+            <thead className={tableHead}>
+              <tr>
+                <th className={th}>اسم القسم</th>
+                <th className={th}>ترتيب الفرز</th>
+                <th className={th}>تحرير</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td className={`${td} text-ink`} data-label="اسم القسم">
+                    <span className="inline-flex items-center gap-2">
+                      <span style={{ width: `${row.depth * 18}px` }} aria-hidden />
+                      {row.name || `قسم ${row.id}`}
+                    </span>
+                  </td>
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="ترتيب الفرز">
+                    {row.sortOrder}
+                  </td>
+                  <td className={td} data-label="تحرير">
+                    <Link href={`/admin/categories/${row.id}`} className="text-brand-700 hover:underline">
+                      تحرير
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

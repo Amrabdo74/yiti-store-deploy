@@ -17,7 +17,7 @@ import { ConfirmButton } from "../users/confirm-button";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "الليّاوتس" };
+export const metadata: Metadata = { title: "صفحات" };
 
 const BACK = "/admin/layouts";
 
@@ -122,10 +122,10 @@ export default async function LayoutsPage({
       {ok ? <Notice>تم الحفظ.</Notice> : null}
 
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-        <h2 className="mb-3 text-sm font-semibold text-ink">ليّاوت جديد</h2>
+        <h2 className="mb-3 text-sm font-semibold text-ink">إضافة</h2>
         <form action={create} className="flex flex-wrap items-end gap-3">
           <label className="space-y-1">
-            <span className={fieldLabel}>الاسم</span>
+            <span className={fieldLabel}>اسم التخطيط</span>
             <input name="name" required maxLength={64} className={input} />
           </label>
           <button type="submit" className={btnPrimary}>
@@ -161,112 +161,146 @@ async function Rows({
   }
 
   return (
-    <div className="space-y-4">
-      {data.rows.map((layout) => (
-        <section key={layout.id} className="rounded-[var(--radius-card)] border border-line bg-surface">
-          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
-            <form action={rename} className="flex flex-wrap items-center gap-2">
-              <input type="hidden" name="id" value={layout.id} />
-              <input name="name" defaultValue={layout.name} maxLength={64} className={`${input} w-56`} />
-              <button type="submit" className="text-xs text-brand-700 hover:underline">
-                حفظ الاسم
-              </button>
-            </form>
-            <div className="flex items-center gap-3 text-xs text-muted">
-              <span>#{layout.id}</span>
-              <span>{layout.routes.length} صفحة</span>
-              <span>{layout.modules.length} موديول</span>
-              <span>{layout.productCount} منتج</span>
-              <form action={remove}>
-                <input type="hidden" name="id" value={layout.id} />
-                <ConfirmButton label="حذف الليّاوت" message={`حذف الليّاوت «${layout.name}»؟`} />
-              </form>
-            </div>
-          </header>
+    <div className={tableWrap}>
+      <table className="w-full text-sm">
+        <thead className={tableHead}>
+          <tr>
+            <th className={th}>اسم التخطيط</th>
+            <th className={th}>تحرير</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {data.rows.map((layout) => (
+            <tr key={layout.id}>
+              <td className={`${td} text-ink`} data-label="اسم التخطيط">{layout.name || "—"}</td>
+              <td className={td} data-label="تحرير">
+                <details>
+                  <summary className="cursor-pointer text-xs text-brand-700">تحرير</summary>
+                  <div className="mt-2 space-y-3">
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                      <form action={rename} className="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="id" value={layout.id} />
+                        <label className="space-y-1">
+                          <span className={fieldLabel}>اسم التخطيط</span>
+                          <input name="name" defaultValue={layout.name} maxLength={64} className={`${input} w-56`} />
+                        </label>
+                        <button type="submit" className={btnPrimary}>
+                          حفظ
+                        </button>
+                      </form>
+                      <form action={remove}>
+                        <input type="hidden" name="id" value={layout.id} />
+                        <ConfirmButton label="حذف الليّاوت" message={`حذف الليّاوت «${layout.name}»؟`} />
+                      </form>
+                    </div>
 
-          <div className="grid gap-4 p-4 lg:grid-cols-2">
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-ink">الصفحات</h3>
-              {layout.routes.length === 0 ? (
-                <p className="text-xs text-muted">مفيش صفحات مربوطة بالليّاوت ده.</p>
-              ) : (
-                <ul className="space-y-1">
-                  {layout.routes.map((route) => (
-                    <li key={route.id} className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line px-2 py-1.5">
-                      <span className="text-xs text-ink-soft" dir="ltr">
-                        {route.route === "" ? "(الرئيسية)" : route.route}
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <StatusPill tone="neutral">{route.storeName}</StatusPill>
-                        <form action={removeRoute}>
-                          <input type="hidden" name="routeId" value={route.id} />
-                          <ConfirmButton label="حذف" message={`حذف الصفحة «${route.route || "الرئيسية"}» من الليّاوت؟`} />
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <div>
+                        <h3 className="mb-2 text-sm font-semibold text-ink">الصفحات ({layout.routes.length})</h3>
+                        {layout.routes.length === 0 ? (
+                          <p className="text-xs text-muted">مفيش صفحات مربوطة بالليّاوت ده.</p>
+                        ) : (
+                          <ul className="space-y-1">
+                            {layout.routes.map((route) => (
+                              <li
+                                key={route.id}
+                                className="flex items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line px-2 py-1.5"
+                              >
+                                <span className="text-xs text-ink-soft" dir="ltr">
+                                  {route.route === "" ? "(الرئيسية)" : route.route}
+                                </span>
+                                <span className="flex items-center gap-2">
+                                  <StatusPill tone="neutral">{route.storeName}</StatusPill>
+                                  <form action={removeRoute}>
+                                    <input type="hidden" name="routeId" value={route.id} />
+                                    <ConfirmButton
+                                      label="حذف"
+                                      message={`حذف الصفحة «${route.route || "الرئيسية"}» من الليّاوت؟`}
+                                    />
+                                  </form>
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <form action={addRoute} className="mt-3 flex flex-wrap items-end gap-2">
+                          <input type="hidden" name="id" value={layout.id} />
+                          <label className="space-y-1">
+                            <span className={fieldLabel}>صفحة جديدة</span>
+                            <input
+                              name="route"
+                              placeholder="product/category"
+                              maxLength={64}
+                              className={`${input} w-44`}
+                              dir="ltr"
+                            />
+                          </label>
+                          <label className="space-y-1">
+                            <span className={fieldLabel}>المتجر</span>
+                            <select name="storeId" className={input} defaultValue="0">
+                              {data.stores.map((store) => (
+                                <option key={store.id} value={store.id}>
+                                  {store.name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <button type="submit" className="pb-2 text-xs text-brand-700 hover:underline">
+                            إضافة
+                          </button>
                         </form>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <form action={addRoute} className="mt-3 flex flex-wrap items-end gap-2">
-                <input type="hidden" name="id" value={layout.id} />
-                <label className="space-y-1">
-                  <span className={fieldLabel}>صفحة جديدة</span>
-                  <input name="route" placeholder="product/category" maxLength={64} className={`${input} w-48`} dir="ltr" />
-                </label>
-                <label className="space-y-1">
-                  <span className={fieldLabel}>المتجر</span>
-                  <select name="storeId" className={input} defaultValue="0">
-                    {data.stores.map((store) => (
-                      <option key={store.id} value={store.id}>
-                        {store.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button type="submit" className="text-xs text-brand-700 hover:underline">
-                  إضافة
-                </button>
-              </form>
-            </div>
+                      </div>
 
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-ink">الموديولات</h3>
-              {layout.modules.length === 0 ? (
-                <p className="text-xs text-muted">مفيش موديولات على الليّاوت ده.</p>
-              ) : (
-                <div className={tableWrap}>
-                  <table className="w-full text-xs">
-                    <thead className={tableHead}>
-                      <tr>
-                        <th className={th}>الموديول</th>
-                        <th className={th}>المكان</th>
-                        <th className={th}>الترتيب</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {layout.modules.map((module) => (
-                        <tr key={module.id}>
-                          <td className={td} data-label="الموديول">
-                            <span className="text-ink">{module.name}</span>
-                            <span className="ms-1 text-muted" dir="ltr">
-                              ({module.code})
-                            </span>
-                          </td>
-                          <td className={`${td} text-ink-soft`} dir="ltr" data-label="المكان">
-                            {module.position}
-                          </td>
-                          <td className={`${td} text-ink-soft`} data-label="الترتيب">{module.sortOrder}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <p className="mt-2 text-xs text-muted">مكان الموديول وترتيبه بيتقروا من الليّاوت نفسه ومش بيتعدلوا من هنا.</p>
-            </div>
-          </div>
-        </section>
-      ))}
+                      <div>
+                        <h3 className="mb-2 text-sm font-semibold text-ink">الموديولات ({layout.modules.length})</h3>
+                        {layout.modules.length === 0 ? (
+                          <p className="text-xs text-muted">مفيش موديولات على الليّاوت ده.</p>
+                        ) : (
+                          <table className="w-full text-xs">
+                            <thead className={tableHead}>
+                              <tr>
+                                <th className={th}>الموديول</th>
+                                <th className={th}>المكان</th>
+                                <th className={th}>الترتيب</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {layout.modules.map((module) => (
+                                <tr key={module.id}>
+                                  <td className={td}>
+                                    <span className="text-ink">{module.name}</span>
+                                    <span className="ms-1 text-muted" dir="ltr">
+                                      ({module.code})
+                                    </span>
+                                  </td>
+                                  <td className={`${td} text-ink-soft`} dir="ltr">
+                                    {module.position}
+                                  </td>
+                                  <td className={`${td} text-ink-soft`}>{module.sortOrder}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                        <p className="mt-2 text-xs text-muted">
+                          مكان الموديول وترتيبه بيتقروا من الليّاوت نفسه ومش بيتعدلوا من هنا.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </details>
+              </td>
+            </tr>
+          ))}
+          {data.rows.length === 0 ? (
+            <tr>
+              <td className={`${td} text-muted`} colSpan={2}>
+                مفيش تخطيطات لسه.
+              </td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
     </div>
   );
 }

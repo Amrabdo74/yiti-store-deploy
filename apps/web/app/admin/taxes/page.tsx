@@ -20,7 +20,7 @@ import { ConfirmButton } from "../users/confirm-button";
 
 export const instant = false;
 
-export const metadata: Metadata = { title: "الضرائب" };
+export const metadata: Metadata = { title: "نوع الضريبة" };
 
 const BASED_LABELS: Record<string, string> = {
   store: "عنوان المتجر",
@@ -283,7 +283,7 @@ async function Body(actions: Actions) {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-sm font-semibold text-ink">فئات الضرائب</h2>
+        <h2 className="text-sm font-semibold text-ink">نوع الضريبة</h2>
 
         <form action={actions.createClass} className="flex flex-wrap items-end gap-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
           <label className="space-y-1">
@@ -299,95 +299,114 @@ async function Body(actions: Actions) {
           </button>
         </form>
 
-        {classes.length === 0 ? (
-          <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 text-sm text-muted">مفيش فئات ضريبية لسه.</div>
-        ) : (
-          classes.map((taxClass) => (
-            <div key={taxClass.id} className="rounded-[var(--radius-card)] border border-line bg-surface">
-              <header className="flex flex-wrap items-end justify-between gap-3 border-b border-line bg-canvas px-4 py-3">
-                <form action={actions.updateClass} className="flex flex-wrap items-end gap-2">
-                  <input type="hidden" name="id" value={taxClass.id} />
-                  <label className="space-y-1">
-                    <span className={fieldLabel}>الاسم</span>
-                    <input name="title" defaultValue={taxClass.title} maxLength={32} className={`${input} w-44`} />
-                  </label>
-                  <label className="space-y-1">
-                    <span className={fieldLabel}>الوصف</span>
-                    <input name="description" defaultValue={taxClass.description} maxLength={255} className={`${input} w-56`} />
-                  </label>
-                  <button type="submit" className="pb-2 text-xs text-brand-700 hover:underline">
-                    حفظ
-                  </button>
-                </form>
-                <div className="flex items-center gap-3 pb-2 text-xs text-muted">
-                  <span>{taxClass.productCount} منتج</span>
-                  <form action={actions.deleteClass}>
-                    <input type="hidden" name="id" value={taxClass.id} />
-                    <ConfirmButton label="حذف الفئة" message={`حذف فئة «${taxClass.title}»؟`} />
-                  </form>
-                </div>
-              </header>
-
-              <table className="w-full text-sm">
-                <thead className={tableHead}>
-                  <tr>
-                    <th className={th}>النسبة</th>
-                    <th className={th}>القيمة</th>
-                    <th className={th}>الأساس</th>
-                    <th className={th}> </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {taxClass.rules.length === 0 ? (
-                    <tr>
-                      <td className={`${td} text-muted`} colSpan={4}>
-                        مفيش نسب مربوطة بالفئة دي.
-                      </td>
-                    </tr>
-                  ) : (
-                    taxClass.rules.map((rule) => (
-                      <tr key={rule.id}>
-                        <td className={`${td} font-medium text-ink`} data-label="النسبة">{rule.rateName}</td>
-                        <td className={`${td} text-ink-soft`} dir="ltr" data-label="القيمة">
-                          {rule.rate}
-                        </td>
-                        <td className={`${td} text-ink-soft`} data-label="الأساس">{BASED_LABELS[rule.based] ?? rule.based}</td>
-                        <td className={td}>
-                          <form action={actions.deleteRule}>
-                            <input type="hidden" name="id" value={rule.id} />
-                            <ConfirmButton label="شيل" message="شيل النسبة من الفئة دي؟" />
+        <div className={tableWrap}>
+          <table className="w-full text-sm">
+            <thead className={tableHead}>
+              <tr>
+                <th className={th}>عنوان نوع الضريبة</th>
+                <th className={th}>تحرير</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {classes.map((taxClass) => (
+                <tr key={taxClass.id}>
+                  <td className={`${td} text-ink`} data-label="عنوان نوع الضريبة">{taxClass.title || "—"}</td>
+                  <td className={td} data-label="تحرير">
+                    <details>
+                      <summary className="cursor-pointer text-xs text-brand-700">تحرير</summary>
+                      <div className="mt-2 space-y-3">
+                        <div className="flex flex-wrap items-end justify-between gap-3">
+                          <form action={actions.updateClass} className="flex flex-wrap items-end gap-2">
+                            <input type="hidden" name="id" value={taxClass.id} />
+                            <label className="space-y-1">
+                              <span className={fieldLabel}>عنوان نوع الضريبة</span>
+                              <input name="title" defaultValue={taxClass.title} maxLength={32} className={`${input} w-44`} />
+                            </label>
+                            <label className="space-y-1">
+                              <span className={fieldLabel}>الوصف</span>
+                              <input name="description" defaultValue={taxClass.description} maxLength={255} className={`${input} w-56`} />
+                            </label>
+                            <button type="submit" className={btnPrimary}>
+                              حفظ
+                            </button>
                           </form>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                          <form action={actions.deleteClass}>
+                            <input type="hidden" name="id" value={taxClass.id} />
+                            <ConfirmButton label="حذف الفئة" message={`حذف فئة «${taxClass.title}»؟`} />
+                          </form>
+                        </div>
 
-              <form action={actions.addRule} className="flex flex-wrap items-end gap-2 border-t border-line px-4 py-3">
-                <input type="hidden" name="classId" value={taxClass.id} />
-                <select name="rateId" defaultValue="0" className={`${input} w-48`}>
-                  <option value="0">اختار نسبة</option>
-                  {rates.map((rate) => (
-                    <option key={rate.id} value={rate.id}>
-                      {rate.name} ({rate.type === "P" ? `${rate.rate}%` : rate.rate})
-                    </option>
-                  ))}
-                </select>
-                <select name="based" defaultValue="store" className={`${input} w-40`}>
-                  {Object.entries(BASED_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <button type="submit" className="text-xs text-brand-700 hover:underline">
-                  اربط النسبة
-                </button>
-              </form>
-            </div>
-          ))
-        )}
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr>
+                              <th className={`${th} text-xs`}>النسبة</th>
+                              <th className={`${th} text-xs`}>القيمة</th>
+                              <th className={`${th} text-xs`}>الأساس</th>
+                              <th className={`${th} text-xs`}> </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-line">
+                            {taxClass.rules.map((rule) => (
+                              <tr key={rule.id}>
+                                <td className={`${td} text-ink`} data-label="النسبة">{rule.rateName}</td>
+                                <td className={`${td} text-ink-soft`} dir="ltr" data-label="القيمة">
+                                  {rule.rate}
+                                </td>
+                                <td className={`${td} text-ink-soft`} data-label="الأساس">{BASED_LABELS[rule.based] ?? rule.based}</td>
+                                <td className={td}>
+                                  <form action={actions.deleteRule}>
+                                    <input type="hidden" name="id" value={rule.id} />
+                                    <ConfirmButton label="شيل" message="شيل النسبة من الفئة دي؟" />
+                                  </form>
+                                </td>
+                              </tr>
+                            ))}
+                            {taxClass.rules.length === 0 ? (
+                              <tr>
+                                <td className={`${td} text-muted`} colSpan={4}>
+                                  مفيش نسب مربوطة بالفئة دي.
+                                </td>
+                              </tr>
+                            ) : null}
+                          </tbody>
+                        </table>
+
+                        <form action={actions.addRule} className="flex flex-wrap items-end gap-2">
+                          <input type="hidden" name="classId" value={taxClass.id} />
+                          <select name="rateId" defaultValue="0" className={`${input} w-48`}>
+                            <option value="0">اختار نسبة</option>
+                            {rates.map((rate) => (
+                              <option key={rate.id} value={rate.id}>
+                                {rate.name} ({rate.type === "P" ? `${rate.rate}%` : rate.rate})
+                              </option>
+                            ))}
+                          </select>
+                          <select name="based" defaultValue="store" className={`${input} w-40`}>
+                            {Object.entries(BASED_LABELS).map(([value, label]) => (
+                              <option key={value} value={value}>
+                                {label}
+                              </option>
+                            ))}
+                          </select>
+                          <button type="submit" className="pb-2 text-xs text-brand-700 hover:underline">
+                            اربط النسبة
+                          </button>
+                        </form>
+                      </div>
+                    </details>
+                  </td>
+                </tr>
+              ))}
+              {classes.length === 0 ? (
+                <tr>
+                  <td className={`${td} text-muted`} colSpan={2}>
+                    مفيش فئات ضريبية لسه.
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
   );
