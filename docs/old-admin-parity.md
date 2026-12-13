@@ -52,13 +52,19 @@ screen is titled «حالة الإرجاع». Keep the swap; it is what the stor
 - localisation/return_reason → `/admin/return-reasons` (d98a5a6)
 - localisation/return_action → `/admin/return-actions` (d98a5a6)
 - localisation/return_status → `/admin/return-statuses` (0c1a0e6)
+- localisation/country → `/admin/countries` (b0af7bd)
+- localisation/currency → `/admin/currencies` (be2b5b6)
+- localisation/zone → `/admin/zones` (19e8111)
+
+The three editors (countries, currencies, zones) carry the old table columns and nothing else:
+the old screens have no status column, so neither do these; the status switch lives inside each
+row's editor, where the old form has it. (6ed8883 removed the extra columns I had added.)
 
 Each one lists the store's own rows, adds a name for every language the store runs,
 renames in place, and refuses to delete a value that a return still points at.
 
 ## Still open on this list
 
-countries, currencies, geo zones, languages, length classes, weight classes, zones,
-store location; catalog/recurring; customer/custom_field; sale/recurring, sale/voucher_theme;
+geo zones, languages, length classes, weight classes, store location; catalog/recurring; customer/custom_field; sale/recurring, sale/voucher_theme;
 design/theme, design/translation; the marketplace block (extension, modification, installer,
 marketplace, event); tool/backup, tool/log; marketing/marketing; the web-push settings module.
