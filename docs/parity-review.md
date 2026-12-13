@@ -63,6 +63,42 @@ shows it and ours does not; "extra" means we added a column the old screen does 
 | design/seo_url → /admin/seo-urls | استعلام · كلمات · المتجر · اللغة · تحرير | الكلمة · الصفحة · اللغة · تعديل | missing المتجر; labels differ |
 | design/banner → /admin/banners | اسم البنر · الحالة · تحرير | الصورة · العنوان · الرابط · الترتيب · اللغة · تعديل | missing الحالة; extra الصورة, الرابط, الترتيب, اللغة |
 
-Not yet compared (our page does not use the same table markup, so this needs a visual check):
-returns, coupons, reviews, categories, pages, taxes, stock-units, layouts, approvals, users, and every
-editor behind تحرير on both sides. Those are the next batch.
+## Differences found — batch 2 (screens that did not use a table at all)
+
+These screens were card lists, so the comparison was structural, not just the header row. All of them are
+now the old admin's own table, in the old column order, with the old labels.
+
+| screen | old | ours before | difference |
+| --- | --- | --- | --- |
+| catalog/attribute → /admin/attributes | اسم الوصف · نوع الوصف · ترتيب الفرز · تحرير | الخصائصة · منتجات · تحرير | grouped cards instead of the old flat table; missing نوع الوصف and ترتيب الفرز; extra منتجات |
+| catalog/option → /admin/options | اسم الخيار · ترتيب الفرز · تحرير | القيمة · تحرير | listed the values instead of the options; missing اسم الخيار and ترتيب الفرز |
+| catalog/filter → /admin/filters | اسم الفلتر · فرز الطلب · تحرير | القيمة · منتجات · تحرير | same shape as attributes; the old sort label is «فرز الطلب», not «ترتيب الفرز» |
+| catalog/download → /admin/downloads | اسم ملف التنزيل · تاريخ الاضافة · اسم متجر البائع · تحرير | الملف · الحالة · الحجم · أضيف في · تحرير | missing اسم متجر البائع; extra الحالة, الحجم; the date cell was even labelled «أضيف في» while the editor cell held it |
+| catalog/review → /admin/reviews | المنتج · الكاتب · التصنيف · الحالة · تاريخ الاضافة · تحرير | cards with the review text inline | not a table; no column labels at all |
+| catalog/information → /admin/pages | عنوان المعلومات · ترتيب الفرز · تحرير | cards: title, #id, English title, letter count, status | not a table; extra status and counts |
+| catalog/category → /admin/categories | اسم القسم · ترتيب الفرز · تحرير | cards with picture, product count, status | not a table; extra picture, count, status |
+| design/layout → /admin/layouts | اسم التخطيط · تحرير | one block per layout with its routes and modules always open | not a table; the old screen is name + تحرير only |
+| localisation/stock_status → /admin/stock-units | نوع حالة التوفر · تحرير | # · الحالة · الأسماء باللغات · منتجات · تحرير | extra #, الأسماء باللغات, منتجات |
+| localisation/tax_class → /admin/taxes | عنوان نوع الضريبة · تحرير | one block per class with its rates open | not a table; extra product count |
+| customer/customer_approval → /admin/approvals | اسم العميل · البريد الالكتروني · مجموعة العميل · النوع · تاريخ التسجيل · تحرير | العميل · المجموعة · نوع الطلب · التاريخ · الحساب · قرار | labels differ; الحساب and قرار are our additions |
+| marketing/coupon → /admin/coupons | Store Name · اسم القسيمة · الرمز · الخصم · تاريخ البداية · تاريخ النهاية · الحالة · تحرير | cards: name, code, discount, uses, dates, status | not a table; missing Store Name and the two date columns |
+| sale/return → /admin/returns | رقم الإرجاع · رقم الطلب · العميل · اسم المنتج · النوع · الحالة · تاريخ الإضافة · تاريخ التعديل · تحرير | cards with the status form under each one | not a table; missing رقم الإرجاع, النوع, تاريخ التعديل |
+| user/user → /admin/users | اسم المستخدم · الحالة · تاريخ الاضافة · تحرير | المستخدم · البريد · المجموعة · الحالة · كلمة مرور جديدة | extra البريد, المجموعة, كلمة مرور جديدة; missing تاريخ الاضافة |
+| user/user_permission → /admin/user-groups | اسم مجموعات المدراء · تحرير | اسم المجموعة · المستخدمون · مسارات مسموحة · مسارات قابلة للتعديل · تحرير | extra المستخدمون and the two route counts |
+
+### Additions kept, and why
+
+- The small «إضافة» form on each screen. The old admin adds from a separate page; we have no such page, and
+  a screen that cannot add a row is not usable.
+- The group blocks under /admin/attributes and /admin/filters, inside collapsed sections. An attribute or a
+  filter must belong to a group, and the old store edits groups on its own screen («أنواع المواصفات»).
+- The detail content that used to sit in the list (a return's comment and its status form, an option's
+  values, a banner's slides, a layout's routes and modules) now sits behind تحرير instead of being removed,
+  because those edits have nowhere else to happen.
+
+### Old nav addresses
+
+The old navigation links to addresses our app did not have: attribute-groups, customer-approvals,
+product-options, seo, stock-statuses, units, vendor-products. Each one now redirects to the screen that
+holds it, so no entry in the old menu lands on a 404. vendor-products still needs its own screen with the
+rest of the multi-vendor block.
