@@ -1379,6 +1379,7 @@ export type AdminApiUser = {
   key: string;
   status: boolean;
   dateAdded: string;
+  dateModified: string;
   ips: { id: number; ip: string }[];
   sessions: number;
 };

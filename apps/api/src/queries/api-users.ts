@@ -35,6 +35,7 @@ export async function listApiUsers(): Promise<{ rows: AdminApiUser[] }> {
       key: user.key,
       status: user.status,
       dateAdded: user.date_added.toISOString(),
+      dateModified: user.date_modified.toISOString(),
       ips: ips.filter((row) => row.api_id === user.api_id).map((row) => ({ id: row.api_ip_id, ip: row.ip })),
       sessions: sessionCount.get(user.api_id) ?? 0,
     })),
