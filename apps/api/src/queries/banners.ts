@@ -118,21 +118,24 @@ export async function deleteBannerImage(id: number): Promise<void> {
   await db.bannerImage.delete({ where: { banner_image_id: id } });
 }
 
-export type AdminSeoUrl = { id: number; keyword: string; query: string; languageCode: string; storeId: number };
+export type AdminSeoUrl = { id: number; keyword: string; query: string; languageCode: string; storeId: number; storeName: string };
 
 /** The SEO keywords that map a readable path to a store query. */
 export async function listSeoUrls(limit = 500): Promise<AdminSeoUrl[]> {
-  const [rows, languages] = await Promise.all([
+  const [rows, languages, stores] = await Promise.all([
     db.seoUrl.findMany({ orderBy: { seo_url_id: "desc" }, take: limit }),
     getLanguages(),
+    db.store.findMany({ select: { store_id: true, name: true } }),
   ]);
   const codeById = new Map(languages.map((language) => [language.id, language.code]));
+  const storeName = new Map(stores.map((store) => [store.store_id, store.name]));
   return rows.map((row) => ({
     id: row.seo_url_id,
     keyword: row.keyword,
     query: row.query,
     languageCode: codeById.get(row.language_id) ?? "",
     storeId: row.store_id,
+    storeName: storeName.get(row.store_id) ?? "",
   }));
 }
 

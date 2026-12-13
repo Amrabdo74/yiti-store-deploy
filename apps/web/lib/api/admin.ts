@@ -433,7 +433,7 @@ export async function adminDeleteBannerImage(id: number) {
   });
 }
 
-export type AdminSeoUrl = { id: number; keyword: string; query: string; languageCode: string; storeId: number };
+export type AdminSeoUrl = { id: number; keyword: string; query: string; languageCode: string; storeId: number; storeName: string };
 
 export async function adminSeoUrls() {
   return apiFetch<{ rows: AdminSeoUrl[] }>("/api/admin/seo-urls", { token: await adminToken() });
