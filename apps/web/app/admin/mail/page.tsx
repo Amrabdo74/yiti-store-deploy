@@ -185,8 +185,8 @@ async function Body({
               <input name="storeName" defaultValue={settings.storeName} className={input} placeholder="يتي" />
             </label>
             <label className="block">
-              <span className={`mb-1 block ${fieldLabel}`}>بريد التنبيهات</span>
-              <input name="alertEmail" defaultValue={settings.alertEmail} dir="ltr" className={input} placeholder="orders@yitistore.com" />
+              <span className={`mb-1 block ${fieldLabel}`}>بريد التنبيهات (أكثر من واحد بفاصلة)</span>
+              <input name="alertEmail" defaultValue={settings.alertEmail} dir="ltr" className={input} placeholder="orders@yitistore.com, owner@yitistore.com" />
             </label>
           </div>
           <label className="flex items-center gap-2 text-sm text-ink-soft">

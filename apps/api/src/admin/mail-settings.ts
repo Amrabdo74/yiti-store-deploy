@@ -67,7 +67,25 @@ const saveSchema = z.object({
   from: z.string().trim().email("بريد المتجر مش صحيح.").max(96),
   storeName: z.string().trim().min(1, "اسم المتجر مطلوب.").max(64),
   alert: z.boolean().default(true),
-  alertEmail: z.union([z.string().trim().email("بريد التنبيهات مش صحيح.").max(96), z.literal("")]).default(""),
+  /**
+   * The old store keeps this as one string holding every alert address,
+   * separated by commas (and it can start with one), so each address is checked
+   * and the list is stored back the way it was written.
+   */
+  alertEmail: z
+    .string()
+    .trim()
+    .max(400)
+    .default("")
+    .refine(
+      (value) =>
+        value
+          .split(",")
+          .map((entry) => entry.trim())
+          .filter((entry) => entry !== "")
+          .every((entry) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(entry)),
+      "بريد التنبيهات مش صحيح.",
+    ),
 });
 
 /** Writes one setting row, updating the row that is there instead of adding a second. */
