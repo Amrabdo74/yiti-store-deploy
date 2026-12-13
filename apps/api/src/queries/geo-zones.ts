@@ -27,7 +27,13 @@ export async function listGeoZones(): Promise<AdminGeoZone[]> {
   // Read one table at a time and count in memory: the first version grouped in
   // the database and the whole screen failed on it, so nothing here depends on
   // a database-side aggregate.
-  const zones = await db.geoZone.findMany({ orderBy: { name: "asc" } });
+  // Only the columns the screen prints: some geo zone rows carry a zero date in
+  // date_added/date_modified, and reading those columns makes Prisma reject the
+  // whole query ("day or month set to zero").
+  const zones = await db.geoZone.findMany({
+    orderBy: { name: "asc" },
+    select: { geo_zone_id: true, name: true, description: true },
+  });
   const members = await db.zoneToGeoZone.findMany({ select: { geo_zone_id: true, country_id: true, zone_id: true } });
   const taxes = await db.taxRate.findMany({ select: { geo_zone_id: true } });
   const countries = await db.country.findMany({ select: { country_id: true, name: true } });
