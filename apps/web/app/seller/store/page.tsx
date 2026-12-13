@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getVendorProfile } from "@/lib/vendor-session";
-import { PageHeader, Notice, SectionTitle, StatusPill, tableHead, tableWrap, td, th } from "../admin/ui";
+import { PageHeader, Notice, SectionTitle, StatusPill, tableHead, tableWrap, td, th } from "../../admin/ui";
 
 export const metadata: Metadata = { title: "معلومات المتجر" };
 /** Reads the seller's session and shop per request; nothing here is prerendered. */
