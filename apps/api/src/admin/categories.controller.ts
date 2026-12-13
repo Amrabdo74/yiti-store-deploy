@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, Param, Post, UploadedFile, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Param, Post, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { AdminPermissionGuard } from "./admin.guard";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
@@ -16,6 +17,7 @@ type UploadedFile = { mimetype: string; size: number; buffer: Buffer };
  * three things a category actually is (the row, its names, its place), so a
  * mistake on the screen cannot leave a half-written branch behind.
  */
+@UseGuards(AdminPermissionGuard)
 @Controller("admin/categories")
 export class CategoriesController {
   private async guard(token: string | undefined): Promise<void> {

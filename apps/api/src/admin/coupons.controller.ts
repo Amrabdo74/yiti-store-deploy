@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Param, Post, UseGuards } from "@nestjs/common";
+import { AdminPermissionGuard } from "./admin.guard";
 import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
 import { readAdminToken } from "../auth/token";
@@ -6,6 +7,7 @@ import { getAdminById } from "../queries/admin";
 import { couponRows, createCoupon, deleteCoupon, updateCoupon, type CouponInput } from "./coupons";
 
 /** The coupon list and its edits. Reading needs a signed-in admin; writing also needs writes on. */
+@UseGuards(AdminPermissionGuard)
 @Controller("admin/coupons")
 export class CouponsController {
   private async guard(token: string | undefined, write: boolean): Promise<void> {

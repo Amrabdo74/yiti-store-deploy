@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Headers, Param, Post, UploadedFiles, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Headers, Param, Post, UploadedFiles, UseGuards, UseInterceptors } from "@nestjs/common";
+import { AdminPermissionGuard } from "./admin.guard";
 import { FilesInterceptor } from "@nestjs/platform-express";
 import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
@@ -15,6 +16,7 @@ type UploadedFile = { mimetype: string; size: number; buffer: Buffer };
  * needs a signed-in admin and it is refused outright when the database writes
  * are switched off for this environment.
  */
+@UseGuards(AdminPermissionGuard)
 @Controller("admin/products/:id/images")
 export class ProductImagesController {
   private async guard(token: string | undefined): Promise<number> {

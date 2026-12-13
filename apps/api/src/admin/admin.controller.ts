@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, Param, Post, Query } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { AdminPermissionGuard } from "./admin.guard";
 import { apiError } from "../common/errors";
 import { parseWith } from "../common/zod";
 import { z } from "zod";
@@ -14,6 +15,7 @@ import { readAdminToken } from "../auth/token";
  * the storefront passes a customer token; the token is signed with AUTH_SECRET
  * and carries the admin role, so a customer token cannot open these routes.
  */
+@UseGuards(AdminPermissionGuard)
 @Controller("admin")
 export class AdminController {
   constructor(private readonly admin: AdminService) {}

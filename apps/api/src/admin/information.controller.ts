@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, Post } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Post, UseGuards } from "@nestjs/common";
+import { AdminPermissionGuard } from "./admin.guard";
 import { apiError } from "../common/errors";
 import { dbWritesEnabled } from "../common/flags";
 import { readAdminToken } from "../auth/token";
@@ -6,6 +7,7 @@ import { getAdminById } from "../queries/admin";
 import { informationRows, saveInformation } from "./information";
 
 /** The information pages: read for the editor, written by it. */
+@UseGuards(AdminPermissionGuard)
 @Controller("admin/information")
 export class InformationController {
   private async guard(token: string | undefined, write: boolean): Promise<void> {

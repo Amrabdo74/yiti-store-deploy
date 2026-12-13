@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { CatalogModule } from "../catalog/catalog.module";
 import { AdminController } from "./admin.controller";
 import { AdminService } from "./admin.service";
+import { AdminPermissionGuard } from "./admin.guard";
 import { ProductImagesController } from "./product-images.controller";
 import { CategoriesController } from "./categories.controller";
 import { CouponsController } from "./coupons.controller";
@@ -18,6 +19,6 @@ import { DownloadsController } from "./downloads.controller";
     InformationController,
     DownloadsController,
   ],
-  providers: [AdminService],
+  providers: [AdminService, AdminPermissionGuard],
 })
 export class AdminModule {}

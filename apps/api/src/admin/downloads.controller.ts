@@ -1,15 +1,5 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Headers,
-  Param,
-  Post,
-  Res,
-  UploadedFile,
-  UseInterceptors,
-} from "@nestjs/common";
+import { Body, Controller, Delete, Get, Headers, Param, Post, Res, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { AdminPermissionGuard } from "./admin.guard";
 import { FileInterceptor } from "@nestjs/platform-express";
 import type { Response } from "express";
 import { createReadStream } from "node:fs";
@@ -35,6 +25,7 @@ type UploadedDownload = { originalname?: string; mimetype: string; size: number;
  * writes are switched off for this environment. The file itself is only handed
  * out by the last route, after that check, so a download has no public address.
  */
+@UseGuards(AdminPermissionGuard)
 @Controller("admin/downloads")
 export class DownloadsController {
   @Get()
