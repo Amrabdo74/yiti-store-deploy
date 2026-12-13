@@ -1612,3 +1612,34 @@ export async function adminUpdateGeoZone(id: number, input: GeoZoneInput) {
 export async function adminDeleteGeoZone(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/geo-zones/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminLanguage = {
+  id: number;
+  name: string;
+  code: string;
+  locale: string;
+  image: string;
+  directory: string;
+  sortOrder: number;
+  status: boolean;
+  isStore: boolean;
+  productCount: number;
+};
+
+export type LanguageInput = Omit<AdminLanguage, "id" | "isStore" | "productCount">;
+
+export async function adminLanguages() {
+  return apiFetch<{ rows: AdminLanguage[] }>("/api/admin/languages", { token: await adminToken() });
+}
+
+export async function adminCreateLanguage(input: LanguageInput) {
+  return apiFetch<{ id: number }>("/api/admin/languages", { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminUpdateLanguage(id: number, input: LanguageInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/languages/${id}`, { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminDeleteLanguage(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/languages/${id}/delete`, { method: "POST", token: await adminToken() });
+}

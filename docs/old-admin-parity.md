@@ -55,7 +55,8 @@ screen is titled «حالة الإرجاع». Keep the swap; it is what the stor
 - localisation/country → `/admin/countries` (b0af7bd)
 - localisation/currency → `/admin/currencies` (be2b5b6)
 - localisation/zone → `/admin/zones` (19e8111)
-- localisation/geo_zone → `/admin/geo-zones` (this commit)
+- localisation/geo_zone → `/admin/geo-zones` (02bc6cc)
+- localisation/language → `/admin/languages` (this commit)
 
 The three editors (countries, currencies, zones) carry the old table columns and nothing else:
 the old screens have no status column, so neither do these; the status switch lives inside each
@@ -66,6 +67,6 @@ renames in place, and refuses to delete a value that a return still points at.
 
 ## Still open on this list
 
-languages, store location; catalog/recurring; customer/custom_field; sale/recurring, sale/voucher_theme;
+store location; catalog/recurring; customer/custom_field; sale/recurring, sale/voucher_theme;
 design/theme, design/translation; the marketplace block (extension, modification, installer,
 marketplace, event); tool/backup, tool/log; marketing/marketing; the web-push settings module.

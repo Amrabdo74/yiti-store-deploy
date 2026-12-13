@@ -50,6 +50,16 @@ const geoZoneSchema = z.object({
     .default([]),
 });
 
+const languageSchema = z.object({
+  name: z.string().trim().min(1).max(32),
+  code: z.string().trim().min(2).max(5),
+  locale: z.string().trim().max(255).default(""),
+  image: z.string().trim().max(64).default(""),
+  directory: z.string().trim().max(32).default(""),
+  sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+  status: z.boolean().default(true),
+});
+
 @UseGuards(AdminPermissionGuard)
 @Controller("admin")
 export class AdminController {
@@ -1086,6 +1096,51 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** The languages the store runs in. */
+  @Get("languages")
+  async languages(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listAdminLanguages } = await import("../queries/languages-admin");
+    return { rows: await listAdminLanguages() };
+  }
+
+  @Post("languages")
+  async createLanguage(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(languageSchema, body);
+    const { createLanguage } = await import("../queries/languages-admin");
+    return { id: await createLanguage(input) };
+  }
+
+  @Post("languages/:id")
+  async updateLanguage(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const languageId = num(id);
+    if (languageId === undefined) throw apiError(404, "not_found", "اللغة مش موجودة.");
+    const input = parseWith(languageSchema, body);
+    const { updateLanguage } = await import("../queries/languages-admin");
+    await updateLanguage(languageId, input);
+    return { ok: true };
+  }
+
+  @Post("languages/:id/delete")
+  async deleteLanguage(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const languageId = num(id);
+    if (languageId === undefined) throw apiError(404, "not_found", "اللغة مش موجودة.");
+    const { deleteLanguage } = await import("../queries/languages-admin");
+    try {
+      await deleteLanguage(languageId);
+    } catch {
+      throw apiError(409, "language_in_use", "فيه محتوى مكتوب باللغة دي، متقدرش تتحذف.");
+    }
+    return { ok: true };
+  }
+
   /** The shipping zones, with their country/region membership. */
   @Get("geo-zones")
   async geoZones(@Headers("authorization") authorization?: string) {
