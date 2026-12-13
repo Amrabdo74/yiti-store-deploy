@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
@@ -173,7 +174,7 @@ function Panel({
   title: string;
   note: string;
   href: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <section className="mt-5 rounded-[var(--radius-card)] border border-line bg-surface">
