@@ -1051,6 +1051,96 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** أسباب الإرجاع — the return look-up lists, one row per language. */
+  @Get("return-reasons")
+  async reasonList(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listLookup } = await import("../queries/localisation");
+    return { rows: await listLookup("reason") };
+  }
+
+  @Post("return-reasons")
+  async reasonCreate(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(128) }), body);
+    const { createLookup } = await import("../queries/localisation");
+    return { id: await createLookup("reason", input.name) };
+  }
+
+  @Post("return-reasons/:id")
+  async reasonRename(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const rowId = num(id);
+    if (rowId === undefined) throw apiError(404, "not_found", "القيمة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(128) }), body);
+    const { renameLookup } = await import("../queries/localisation");
+    await renameLookup("reason", rowId, input.name);
+    return { ok: true };
+  }
+
+  @Post("return-reasons/:id/delete")
+  async reasonDelete(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const rowId = num(id);
+    if (rowId === undefined) throw apiError(404, "not_found", "القيمة مش موجودة.");
+    const { deleteLookup } = await import("../queries/localisation");
+    try {
+      await deleteLookup("reason", rowId);
+    } catch {
+      throw apiError(409, "lookup_in_use", "فيه مرتجعات على القيمة دي، انقلها الأول.");
+    }
+    return { ok: true };
+  }
+
+  /** تحرير إرجاع المنتج — the return look-up lists, one row per language. */
+  @Get("return-actions")
+  async actionList(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listLookup } = await import("../queries/localisation");
+    return { rows: await listLookup("action") };
+  }
+
+  @Post("return-actions")
+  async actionCreate(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(128) }), body);
+    const { createLookup } = await import("../queries/localisation");
+    return { id: await createLookup("action", input.name) };
+  }
+
+  @Post("return-actions/:id")
+  async actionRename(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const rowId = num(id);
+    if (rowId === undefined) throw apiError(404, "not_found", "القيمة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(128) }), body);
+    const { renameLookup } = await import("../queries/localisation");
+    await renameLookup("action", rowId, input.name);
+    return { ok: true };
+  }
+
+  @Post("return-actions/:id/delete")
+  async actionDelete(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const rowId = num(id);
+    if (rowId === undefined) throw apiError(404, "not_found", "القيمة مش موجودة.");
+    const { deleteLookup } = await import("../queries/localisation");
+    try {
+      await deleteLookup("action", rowId);
+    } catch {
+      throw apiError(409, "lookup_in_use", "فيه مرتجعات على القيمة دي، انقلها الأول.");
+    }
+    return { ok: true };
+  }
+
   @Get("order-statuses")
   async orderStatuses(@Headers("authorization") authorization?: string) {
     await this.admin.state(this.token(authorization));

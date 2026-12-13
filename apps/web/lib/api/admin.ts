@@ -1446,3 +1446,43 @@ export async function adminTestMail(to: string) {
     token: await adminToken(),
   });
 }
+
+export type AdminLookupRow = {
+  id: number;
+  name: string;
+  names: { languageId: number; languageCode: string; name: string }[];
+  usedBy: number;
+};
+
+/** The two return look-up lists the old admin keeps under localisation. */
+export async function adminReturnReasons() {
+  return apiFetch<{ rows: AdminLookupRow[] }>("/api/admin/return-reasons", { token: await adminToken() });
+}
+
+export async function adminCreateReturnReason(name: string) {
+  return apiFetch<{ id: number }>("/api/admin/return-reasons", { method: "POST", token: await adminToken(), body: { name } });
+}
+
+export async function adminRenameReturnReason(id: number, name: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/return-reasons/${id}`, { method: "POST", token: await adminToken(), body: { name } });
+}
+
+export async function adminDeleteReturnReason(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/return-reasons/${id}/delete`, { method: "POST", token: await adminToken() });
+}
+
+export async function adminReturnActions() {
+  return apiFetch<{ rows: AdminLookupRow[] }>("/api/admin/return-actions", { token: await adminToken() });
+}
+
+export async function adminCreateReturnAction(name: string) {
+  return apiFetch<{ id: number }>("/api/admin/return-actions", { method: "POST", token: await adminToken(), body: { name } });
+}
+
+export async function adminRenameReturnAction(id: number, name: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/return-actions/${id}`, { method: "POST", token: await adminToken(), body: { name } });
+}
+
+export async function adminDeleteReturnAction(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/return-actions/${id}/delete`, { method: "POST", token: await adminToken() });
+}
