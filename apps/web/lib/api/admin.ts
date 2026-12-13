@@ -1586,3 +1586,29 @@ export async function adminUpdateZone(id: number, input: ZoneInput) {
 export async function adminDeleteZone(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/zones/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminGeoZone = {
+  id: number;
+  name: string;
+  description: string;
+  members: { countryId: number; zoneId: number; label: string }[];
+  taxRateCount: number;
+};
+
+export type GeoZoneInput = { name: string; description: string; members: { countryId: number; zoneId: number }[] };
+
+export async function adminGeoZones() {
+  return apiFetch<{ rows: AdminGeoZone[] }>("/api/admin/geo-zones", { token: await adminToken() });
+}
+
+export async function adminCreateGeoZone(input: GeoZoneInput) {
+  return apiFetch<{ id: number }>("/api/admin/geo-zones", { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminUpdateGeoZone(id: number, input: GeoZoneInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/geo-zones/${id}`, { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminDeleteGeoZone(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/geo-zones/${id}/delete`, { method: "POST", token: await adminToken() });
+}

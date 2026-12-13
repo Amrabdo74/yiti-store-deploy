@@ -41,6 +41,15 @@ const zoneSchema = z.object({
   status: z.boolean().default(true),
 });
 
+const geoZoneSchema = z.object({
+  name: z.string().trim().min(1).max(32),
+  description: z.string().trim().max(255).default(""),
+  members: z
+    .array(z.object({ countryId: z.coerce.number().int().positive(), zoneId: z.coerce.number().int().min(0) }))
+    .max(2000)
+    .default([]),
+});
+
 @UseGuards(AdminPermissionGuard)
 @Controller("admin")
 export class AdminController {
@@ -1077,6 +1086,51 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** The shipping zones, with their country/region membership. */
+  @Get("geo-zones")
+  async geoZones(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listGeoZones } = await import("../queries/geo-zones");
+    return { rows: await listGeoZones() };
+  }
+
+  @Post("geo-zones")
+  async createGeoZone(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(geoZoneSchema, body);
+    const { createGeoZone } = await import("../queries/geo-zones");
+    return { id: await createGeoZone(input) };
+  }
+
+  @Post("geo-zones/:id")
+  async updateGeoZone(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const geoZoneId = num(id);
+    if (geoZoneId === undefined) throw apiError(404, "not_found", "المنطقة الجغرافية مش موجودة.");
+    const input = parseWith(geoZoneSchema, body);
+    const { updateGeoZone } = await import("../queries/geo-zones");
+    await updateGeoZone(geoZoneId, input);
+    return { ok: true };
+  }
+
+  @Post("geo-zones/:id/delete")
+  async deleteGeoZone(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const geoZoneId = num(id);
+    if (geoZoneId === undefined) throw apiError(404, "not_found", "المنطقة الجغرافية مش موجودة.");
+    const { deleteGeoZone } = await import("../queries/geo-zones");
+    try {
+      await deleteGeoZone(geoZoneId);
+    } catch {
+      throw apiError(409, "geo_zone_in_use", "فيه فئات ضريبة على المنطقة دي، شيلها الأول.");
+    }
+    return { ok: true };
+  }
+
   /** The regions inside each country, as the old admin lists them. */
   @Get("zones")
   async zones(@Headers("authorization") authorization?: string) {
