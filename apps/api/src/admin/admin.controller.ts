@@ -1051,6 +1051,44 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** Return statuses: the list endpoint above feeds the returns screen, these three edit it. */
+  @Post("return-statuses")
+  async returnStatusCreate(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(32) }), body);
+    const { createLookup } = await import("../queries/localisation");
+    return { id: await createLookup("status", input.name) };
+  }
+
+  @Post("return-statuses/:id")
+  async returnStatusRename(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const rowId = num(id);
+    if (rowId === undefined) throw apiError(404, "not_found", "الحالة مش موجودة.");
+    const input = parseWith(z.object({ name: z.string().trim().min(1).max(32) }), body);
+    const { renameLookup } = await import("../queries/localisation");
+    await renameLookup("status", rowId, input.name);
+    return { ok: true };
+  }
+
+  @Post("return-statuses/:id/delete")
+  async returnStatusDelete(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const rowId = num(id);
+    if (rowId === undefined) throw apiError(404, "not_found", "الحالة مش موجودة.");
+    const { deleteLookup } = await import("../queries/localisation");
+    try {
+      await deleteLookup("status", rowId);
+    } catch {
+      throw apiError(409, "lookup_in_use", "فيه مرتجعات على الحالة دي، انقلها الأول.");
+    }
+    return { ok: true };
+  }
+
   /** أسباب الإرجاع — the return look-up lists, one row per language. */
   @Get("return-reasons")
   async reasonList(@Headers("authorization") authorization?: string) {

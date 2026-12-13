@@ -1486,3 +1486,15 @@ export async function adminRenameReturnAction(id: number, name: string) {
 export async function adminDeleteReturnAction(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/return-actions/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export async function adminCreateReturnStatus(name: string) {
+  return apiFetch<{ id: number }>("/api/admin/return-statuses", { method: "POST", token: await adminToken(), body: { name } });
+}
+
+export async function adminRenameReturnStatus(id: number, name: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/return-statuses/${id}`, { method: "POST", token: await adminToken(), body: { name } });
+}
+
+export async function adminDeleteReturnStatus(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/return-statuses/${id}/delete`, { method: "POST", token: await adminToken() });
+}

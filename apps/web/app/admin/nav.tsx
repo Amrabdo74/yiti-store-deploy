@@ -86,6 +86,7 @@ const GROUPS: Group[] = [
       { href: "/admin/order-statuses", route: "localisation/order_status", label: "حالات الطلب", icon: "settings" },
       { href: "/admin/return-reasons", route: "localisation/return_reason", label: "أسباب الإرجاع", icon: "settings" },
       { href: "/admin/return-actions", route: "localisation/return_action", label: "تحرير إرجاع المنتج", icon: "settings" },
+      { href: "/admin/return-statuses", route: "localisation/return_status", label: "أسباب الإرجاع (حالات المرتجع)", icon: "settings" },
       { href: "/admin/store-settings", route: "localisation/language", label: "اللغات والعملات", icon: "settings" },
       { href: "/admin/settings", route: "setting/setting", label: "الإعدادات", icon: "settings" },
       { href: "/admin/mail", route: "setting/setting", label: "البريد الإلكتروني", icon: "settings" },
