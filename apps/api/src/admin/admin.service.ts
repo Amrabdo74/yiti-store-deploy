@@ -107,6 +107,8 @@ const userSchema = z.object({
   firstname: z.string().trim().min(1).max(32),
   lastname: z.string().trim().min(1).max(32),
   email: z.string().trim().email().max(96),
+  /** The admin group the account belongs to; the store's administrator group when omitted. */
+  userGroupId: z.number().int().positive().optional(),
 });
 
 const userUpdateSchema = z.object({
@@ -115,6 +117,7 @@ const userUpdateSchema = z.object({
   email: z.string().trim().email().max(96).optional(),
   status: z.boolean().optional(),
   password: z.string().min(8).max(200).optional(),
+  userGroupId: z.number().int().positive().optional(),
 });
 
 const loginSchema = z.object({
@@ -192,6 +195,7 @@ export class AdminService {
       firstname: input.firstname,
       lastname: input.lastname,
       email: input.email,
+      userGroupId: input.userGroupId,
     });
     return { id };
   }

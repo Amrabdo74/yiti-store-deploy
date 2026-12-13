@@ -915,13 +915,14 @@ export async function adminCreateUser(body: {
   firstname: string;
   lastname: string;
   email: string;
+  userGroupId?: number;
 }) {
   return apiFetch<{ id: number }>("/api/admin/users", { method: "POST", token: await adminToken(), body });
 }
 
 export async function adminUpdateUser(
   id: number,
-  body: { firstname?: string; lastname?: string; email?: string; status?: boolean; password?: string },
+  body: { firstname?: string; lastname?: string; email?: string; status?: boolean; password?: string; userGroupId?: number },
 ) {
   return apiFetch<{ ok: boolean }>(`/api/admin/users/${id}`, { method: "POST", token: await adminToken(), body });
 }

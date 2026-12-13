@@ -7,6 +7,7 @@ import {
   adminDeleteUser,
   adminState,
   adminUpdateUser,
+  adminUserGroups,
   adminUsers,
 } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
@@ -39,6 +40,7 @@ async function createUser(formData: FormData) {
     firstname: String(formData.get("firstname") ?? "").trim(),
     lastname: String(formData.get("lastname") ?? "").trim(),
     email: String(formData.get("email") ?? "").trim(),
+    userGroupId: Number(formData.get("userGroupId")) > 0 ? Number(formData.get("userGroupId")) : undefined,
   };
   try {
     await adminCreateUser(body);
@@ -108,6 +110,9 @@ export default async function UsersPage({
   if (!state) redirect("/admin/login");
   if (!state.signedIn) redirect("/admin/login");
   const { ok, error } = await searchParams;
+  // The groups a new account can join; the old admin's own user form carries the
+  // same list, and without it every account lands in the administrator group.
+  const groups = await adminUserGroups().catch(() => []);
 
   return (
     <div className="space-y-6">
@@ -139,6 +144,17 @@ export default async function UsersPage({
           <label className="space-y-1">
             <span className={fieldLabel}>الاسم الأخير</span>
             <input name="lastname" required className={input} />
+          </label>
+          <label className="space-y-1">
+            <span className={fieldLabel}>المجموعة</span>
+            <select name="userGroupId" className={input} defaultValue="">
+              <option value="">— بدون تغيير —</option>
+              {groups.map((group) => (
+                <option key={group.id} value={group.id}>
+                  {group.name}
+                </option>
+              ))}
+            </select>
           </label>
           <div className="flex items-end">
             <button type="submit" className={btnPrimary}>

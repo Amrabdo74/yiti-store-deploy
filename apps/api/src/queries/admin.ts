@@ -1,4 +1,5 @@
 import { db } from "../common/db";
+import { apiError } from "../common/errors";
 
 /**
  * Admin reads and the one admin write (creating the first account).
@@ -18,11 +19,19 @@ export type NewAdmin = {
   firstname: string;
   lastname: string;
   email: string;
+  /** The admin group the account joins; the administrator group when omitted. */
+  userGroupId?: number;
 };
 
 export async function createAdmin(input: NewAdmin): Promise<number> {
-  // The old store's first group is the full administrator group.
-  const group = await db.userGroup.findFirst({ orderBy: { user_group_id: "asc" }, select: { user_group_id: true } });
+  // The old store's first group is the full administrator group, and an account
+  // created without a group belongs to it, exactly as the old admin's own form
+  // defaults. A group that does not exist falls back to it rather than failing.
+  const first = await db.userGroup.findFirst({ orderBy: { user_group_id: "asc" }, select: { user_group_id: true } });
+  const wanted = input.userGroupId
+    ? await db.userGroup.findUnique({ where: { user_group_id: input.userGroupId }, select: { user_group_id: true } })
+    : null;
+  const group = wanted ?? first;
   const row = await db.user.create({
     data: {
       user_group_id: group?.user_group_id ?? 1,
@@ -1115,8 +1124,17 @@ export async function adminGroupOf(adminId: number): Promise<{ groupId: number; 
 
 export async function updateAdminUser(
   adminId: number,
-  input: { firstname?: string; lastname?: string; email?: string; status?: boolean },
+  input: { firstname?: string; lastname?: string; email?: string; status?: boolean; userGroupId?: number },
 ): Promise<void> {
+  let groupId: number | undefined;
+  if (input.userGroupId !== undefined) {
+    const group = await db.userGroup.findUnique({
+      where: { user_group_id: input.userGroupId },
+      select: { user_group_id: true },
+    });
+    if (!group) throw apiError(404, "no_group", "المجموعة دي مش موجودة.");
+    groupId = group.user_group_id;
+  }
   await db.user.update({
     where: { user_id: adminId },
     data: {
@@ -1124,6 +1142,7 @@ export async function updateAdminUser(
       ...(input.lastname !== undefined ? { lastname: input.lastname } : {}),
       ...(input.email !== undefined ? { email: input.email } : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
+      ...(groupId !== undefined ? { user_group_id: groupId } : {}),
     },
   });
 }
