@@ -303,3 +303,10 @@ export async function sellerOptionsRequest(token: string) {
 export async function sellerDownloadsRequest(token: string) {
   return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/downloads", { token });
 }
+
+export type SellerProfileInput = { firstname: string; lastname: string; email: string; telephone: string };
+
+/** Saves the seller's own account fields; the API answers with the fresh profile. */
+export async function sellerProfileSaveRequest(token: string, input: SellerProfileInput): Promise<VendorProfile> {
+  return apiFetch<VendorProfile>("/api/seller/profile", { method: "POST", token, body: input });
+}

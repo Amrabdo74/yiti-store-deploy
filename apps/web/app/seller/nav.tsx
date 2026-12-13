@@ -116,6 +116,11 @@ export function SellerNav({ signedIn, storeName }: { signedIn: boolean; storeNam
     <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2.5">
       <div className="flex items-center gap-3">
         {signedIn ? (
+          <Link href="/seller/profile" className="text-xs text-ink-soft hover:text-ink">
+            معلومات حسابي
+          </Link>
+        ) : null}
+        {signedIn ? (
           <form action={signOut}>
             <button type="submit" className="text-xs text-ink-soft hover:text-danger-700">
               تسجيل الخروج

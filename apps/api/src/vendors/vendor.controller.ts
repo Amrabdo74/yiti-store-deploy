@@ -248,6 +248,27 @@ export class VendorController {
     return getSellerSummary(sellerId, resolved.id);
   }
 
+  /** The seller's own account details, the four fields the old panel edits. */
+  @Post("profile")
+  @UseGuards(VendorGuard)
+  async saveProfile(@CurrentSeller() sellerId: number, @Body() body: unknown) {
+    if (!dbWritesEnabled()) {
+      throw apiError(503, "writes_disabled", "تعديل البيانات مقفول مؤقتًا في البيئة دي.");
+    }
+    const input = parseWith(
+      z.object({
+        firstname: z.string().trim().min(1).max(32),
+        lastname: z.string().trim().min(1).max(32),
+        email: z.string().trim().email().max(96),
+        telephone: z.string().trim().min(6).max(32),
+      }),
+      body,
+    );
+    const { saveSellerProfile } = await import("../queries/seller-panel");
+    await saveSellerProfile(sellerId, input);
+    return this.auth.me(sellerId);
+  }
+
   @Get("me")
   @UseGuards(VendorGuard)
   me(@CurrentSeller() sellerId: number) {

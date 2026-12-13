@@ -1,3 +1,4 @@
+import { BadRequestException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { db } from "../common/db";
 import { toNumber } from "./money";
@@ -356,4 +357,29 @@ export async function listSellerDownloads(sellerId: number, languageId: number):
   const fileMap = new Map(files.map((row) => [row.download_id, row.filename]));
   const nameMap = new Map(names.map((row) => [row.download_id, row.name]));
   return ids.map((id) => ({ id, name: nameMap.get(id) ?? `#${id}`, extra: fileMap.get(id) ?? "" }));
+}
+
+export type SellerProfileInput = { firstname: string; lastname: string; email: string; telephone: string };
+
+/** The four account fields the old panel lets a seller edit. */
+export async function saveSellerProfile(sellerId: number, input: SellerProfileInput): Promise<void> {
+  const clash = await db.customer.findFirst({
+    where: { email: input.email, NOT: { customer_id: sellerId } },
+    select: { customer_id: true },
+  });
+  if (clash) {
+    throw new BadRequestException({
+      code: "email_taken",
+      message: "البريد الإلكتروني ده مستخدم على حساب تاني.",
+    });
+  }
+  await db.customer.update({
+    where: { customer_id: sellerId },
+    data: {
+      firstname: input.firstname,
+      lastname: input.lastname,
+      email: input.email,
+      telephone: input.telephone,
+    },
+  });
 }
