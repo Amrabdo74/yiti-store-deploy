@@ -71,9 +71,18 @@ store location; catalog/recurring; customer/custom_field; sale/recurring, sale/v
 design/theme, design/translation; the marketplace block (extension, modification, installer,
 marketplace, event); tool/backup, tool/log; marketing/marketing; the web-push settings module.
 
+## Fixed: geo zones zero-date (2026-12-13 20:49)
+
+`GET /api/admin/geo-zones` was failing on `prisma.geoZone.findMany()` with
+"Value out of range for the type: the column `date_modified` contained an invalid datetime value
+with either day or month set to zero" — some rows in `oc_geo_zone` carry MySQL's zero date.
+The fix (a0c2a50) selects only the columns the screen prints, so the zero date is never read.
+Lesson for the rest of the parity work: on these old tables, never `findMany` a whole row when the
+model has `date_added`/`date_modified`; select the fields you print.
+
 ## Open defect (2026-12-13 20:40)
 
-`/admin/geo-zones` (02bc6cc) deploys and renders its header, but the table shows
+RESOLVED at 20:49 (a0c2a50) — kept for the record. `/admin/geo-zones` (02bc6cc) deployed and rendered its header, but the table showed
 «تعذّر الوصول لبيانات المتجر دلوقتي»: `GET /api/admin/geo-zones` fails inside the handler.
 Ruled out: the session (the same signed-in session returns rows on `/admin/countries`) and
 a missing route (`/api/admin/geo-zones` answers 401 without a token, so the route is live).
