@@ -145,39 +145,6 @@ export class VendorController {
     });
   }
 
-  /** The shop's own catalog pieces. */
-  @Get("attributes")
-  @UseGuards(VendorGuard)
-  async attributes(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
-    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
-    const { listSellerAttributes } = await import("../queries/seller-panel");
-    return { items: await listSellerAttributes(sellerId, resolved.id) };
-  }
-
-  @Get("attribute-groups")
-  @UseGuards(VendorGuard)
-  async attributeGroups(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
-    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
-    const { listSellerAttributeGroups } = await import("../queries/seller-panel");
-    return { items: await listSellerAttributeGroups(sellerId, resolved.id) };
-  }
-
-  @Get("options")
-  @UseGuards(VendorGuard)
-  async options(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
-    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
-    const { listSellerOptions } = await import("../queries/seller-panel");
-    return { items: await listSellerOptions(sellerId, resolved.id) };
-  }
-
-  @Get("downloads")
-  @UseGuards(VendorGuard)
-  async downloads(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
-    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
-    const { listSellerDownloads } = await import("../queries/seller-panel");
-    return { items: await listSellerDownloads(sellerId, resolved.id) };
-  }
-
   /** The shop's blog posts. */
   @Get("blog")
   @UseGuards(VendorGuard)
