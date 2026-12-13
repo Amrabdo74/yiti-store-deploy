@@ -70,3 +70,14 @@ renames in place, and refuses to delete a value that a return still points at.
 store location; catalog/recurring; customer/custom_field; sale/recurring, sale/voucher_theme;
 design/theme, design/translation; the marketplace block (extension, modification, installer,
 marketplace, event); tool/backup, tool/log; marketing/marketing; the web-push settings module.
+
+## Open defect (2026-12-13 20:40)
+
+`/admin/geo-zones` (02bc6cc) deploys and renders its header, but the table shows
+«تعذّر الوصول لبيانات المتجر دلوقتي»: `GET /api/admin/geo-zones` fails inside the handler.
+Ruled out: the session (the same signed-in session returns rows on `/admin/countries`) and
+a missing route (`/api/admin/geo-zones` answers 401 without a token, so the route is live).
+Start here next: read the API's runtime error for that handler, which runs five queries in one
+`Promise.all` (geo zones, zone→geo-zone membership, tax-rate counts per zone, countries, regions)
+in `apps/api/src/queries/geo-zones.ts`. The languages editor (`/admin/languages`, 2e71d77) is
+pushed and typechecked but was still building when the run ended, so it is unverified too.
