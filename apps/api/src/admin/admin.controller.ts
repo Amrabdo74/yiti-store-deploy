@@ -2215,6 +2215,14 @@ export class AdminController {
     return { ok: true };
   }
 
+  /** The error report, as the old «تقرير الأخطاء» prints it. */
+  @Get("error-log")
+  async errorLog(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { readErrorLog } = await import("../admin/error-log");
+    return readErrorLog();
+  }
+
   /** Every brand, with how many products each one holds. */
   @Get("manufacturers")
   async manufacturers(@Headers("authorization") authorization?: string) {

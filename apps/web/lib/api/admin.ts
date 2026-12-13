@@ -1888,3 +1888,12 @@ export async function adminDeleteTranslation(id: number) {
     token: await adminToken(),
   });
 }
+
+/** The error report the old admin prints on its own screen. */
+export type AdminErrorLogLine = { at: string; text: string };
+
+export async function adminErrorLog() {
+  return apiFetch<{ lines: AdminErrorLogLine[]; path: string; missing: boolean }>("/api/admin/error-log", {
+    token: await adminToken(),
+  });
+}

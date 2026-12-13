@@ -34,13 +34,37 @@ function isConnectionFailure(error: unknown): boolean {
 const MESSAGE_LIMIT = 200;
 const CONNECTION_MESSAGE_LIMIT = 600;
 
+import { appendFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { UPLOAD_DIR } from "../admin/product-images";
+
+/**
+ * Where the error report reads from.
+ *
+ * The same value-free line that goes to the console is appended here, so the
+ * dashboard's own «تقرير الأخطاء» screen shows what happened without anyone
+ * needing the server's console. A failed write never breaks the request that
+ * was being logged.
+ */
+export const ERROR_LOG_FILE = (process.env.ERROR_LOG_FILE ?? join(dirname(UPLOAD_DIR), "logs", "error.log")).replace(/\/+$/, "");
+
+function appendLine(line: string): void {
+  try {
+    appendFileSync(ERROR_LOG_FILE, line + "\n", { encoding: "utf8", flag: "a" });
+  } catch {
+    // A log that cannot be written is not worth failing a request over.
+  }
+}
+
 export function logFailure(label: string, error: unknown): void {
   const name = error instanceof Error ? error.name : "Error";
   const limit = isConnectionFailure(error) ? CONNECTION_MESSAGE_LIMIT : MESSAGE_LIMIT;
   const raw = error instanceof Error ? error.message : "unknown failure";
   const code = codeOf(error);
 
-  console.error(`[${label}] ${name}${code ? ` ${code}` : ""}: ${pickLine(raw, limit)}`);
+  const line = `[${label}] ${name}${code ? ` ${code}` : ""}: ${pickLine(raw, limit)}`;
+  console.error(line);
+  appendLine(`${new Date().toISOString()} ${line}`);
 }
 
 /**
