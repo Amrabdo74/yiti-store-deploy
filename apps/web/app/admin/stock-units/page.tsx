@@ -173,7 +173,7 @@ function UnitTable({
               <th className={th}>الرمز</th>
               <th className={th}>القيمة</th>
               <th className={th}>منتجات</th>
-              <th className={th}>تعديل</th>
+              <th className={th}>تحرير</th>
               <th className={th}> </th>
             </tr>
           </thead>
@@ -195,7 +195,7 @@ function UnitTable({
                     {row.value}
                   </td>
                   <td className={`${td} text-ink-soft`} data-label="منتجات">{row.productCount}</td>
-                  <td className={td} data-label="تعديل">
+                  <td className={td} data-label="تحرير">
                     <form action={actions.updateUnit} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="kind" value={kind} />
                       <input type="hidden" name="id" value={row.id} />
@@ -263,7 +263,7 @@ async function Body(actions: Actions) {
                 <th className={th}>الحالة</th>
                 <th className={th}>الأسماء باللغات</th>
                 <th className={th}>منتجات</th>
-                <th className={th}>تعديل</th>
+                <th className={th}>تحرير</th>
                 <th className={th}> </th>
               </tr>
             </thead>
@@ -280,7 +280,7 @@ async function Body(actions: Actions) {
                     ))}
                   </td>
                   <td className={`${td} text-ink-soft`} data-label="منتجات">{status.productCount}</td>
-                  <td className={td} data-label="تعديل">
+                  <td className={td} data-label="تحرير">
                     <form action={actions.renameStatus} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={status.id} />
                       <input name="name" defaultValue={status.name} maxLength={32} className={`${input} w-40`} />

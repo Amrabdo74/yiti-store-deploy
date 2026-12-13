@@ -546,7 +546,8 @@ export class AdminService {
   async customers(token: string | undefined, query: { q?: string; page?: string }) {
     await this.requireAdmin(token);
     const page = Number(query.page ?? "1");
-    return listCustomers({ query: query.q, page: Number.isFinite(page) ? page : 1 });
+    const language = await this.language.resolve();
+    return listCustomers({ languageId: language.id, query: query.q, page: Number.isFinite(page) ? page : 1 });
   }
 
   async customer(token: string | undefined, customerId: number) {

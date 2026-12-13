@@ -174,7 +174,7 @@ async function Rows({
             <th className={th}>الحالة</th>
             <th className={th}>الحجم</th>
             <th className={th}>أضيف في</th>
-            <th className={th}>تعديل</th>
+            <th className={th}>تحرير</th>
             <th className={th}> </th>
           </tr>
         </thead>
@@ -220,7 +220,7 @@ async function Rows({
                   </form>
                 </details>
               </td>
-              <td className={td} data-label="تعديل">
+              <td className={td} data-label="تحرير">
                 <div className="flex flex-col items-start gap-2">
                   {row.available ? (
                     <a href={`/api/admin-downloads/${row.id}/file`} className="text-xs text-brand-700 hover:underline">

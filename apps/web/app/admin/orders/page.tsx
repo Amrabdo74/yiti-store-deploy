@@ -174,34 +174,32 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
             <table className="w-full text-sm">
               <thead className={tableHead}>
                 <tr>
-                  <th className={th}>الطلب</th>
-                  <th className={th}>التاريخ</th>
-                  <th className={th}>آخر تعديل</th>
+                  <th className={th}>رقم الطلب</th>
                   <th className={th}>العميل</th>
-                  <th className={`${th} text-start`}>الإجمالي</th>
-                  <th className={th}>الدفع</th>
                   <th className={th}>الحالة</th>
-                  <th className={`${th} w-16`} />
+                  <th className={`${th} text-start`}>الاجمالي</th>
+                  <th className={th}>تاريخ الاضافة</th>
+                  <th className={th}>تاريخ التعديل</th>
+                  <th className={`${th} w-16`}>تحرير</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((row) => (
                   <tr key={row.id} className={trHover}>
-                    <td className={`${td} font-medium text-brand-700`} data-label="الطلب">{row.id}</td>
-                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="التاريخ">{when(row.dateAdded)}</td>
-                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="آخر تعديل">{when(row.dateModified)}</td>
+                    <td className={`${td} font-medium text-brand-700`} data-label="رقم الطلب">{row.id}</td>
                     <td className={td} data-label="العميل">
                       <span className="block text-ink">{row.customer || "—"}</span>
                       <span className="block text-xs text-muted">{row.email}</span>
                     </td>
-                    <td className={`${td} whitespace-nowrap font-medium text-ink`} data-label="الإجمالي">
-                      {money(row.total, row.currencyCode)}
-                    </td>
-                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} data-label="الدفع">{paymentLabel(row.paymentCode, row.paymentMethod)}</td>
                     <td className={td} data-label="الحالة">
                       <StatusPill tone={orderTone(row.statusId, row.statusName)}>{statusName(row)}</StatusPill>
                     </td>
-                    <td className={td}>
+                    <td className={`${td} whitespace-nowrap font-medium text-ink`} data-label="الاجمالي">
+                      {money(row.total, row.currencyCode)}
+                    </td>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ الاضافة">{when(row.dateAdded)}</td>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ التعديل">{when(row.dateModified)}</td>
+                    <td className={td} data-label="تحرير">
                       <Link href={`/admin/orders/${row.id}`} className="text-xs text-brand-700 hover:underline">
                         عرض
                       </Link>

@@ -143,7 +143,7 @@ async function Rows({
             <th className={th}>الكلمة</th>
             <th className={th}>الصفحة</th>
             <th className={th}>اللغة</th>
-            <th className={th}>تعديل</th>
+            <th className={th}>تحرير</th>
             <th className={th}> </th>
           </tr>
         </thead>
@@ -157,7 +157,7 @@ async function Rows({
                 {row.query}
               </td>
               <td className={`${td} text-xs text-muted`} data-label="اللغة">{row.languageCode || row.id}</td>
-              <td className={td} data-label="تعديل">
+              <td className={td} data-label="تحرير">
                 <form action={update} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="id" value={row.id} />
                   <input name="keyword" defaultValue={row.keyword} maxLength={255} className={`${input} w-48`} dir="ltr" />

@@ -175,43 +175,44 @@ async function Body({
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>الكود</th>
-                <th className={th}>من → إلى</th>
+                <th className={th}>الرمز</th>
+                <th className={th}>من</th>
+                <th className={th}>إلى</th>
                 <th className={th}>المبلغ</th>
-                <th className={th}>المتبقي</th>
+                <th className={th}>القالب</th>
                 <th className={th}>الحالة</th>
-                <th className={th}>التاريخ</th>
-                <th className={th}> </th>
+                <th className={th}>تاريخ الإضافة</th>
+                <th className={th}>تحرير</th>
               </tr>
             </thead>
             <tbody>
               {data.rows.map((row) => (
                 <tr key={row.id} className={trHover}>
-                  <td className={td} data-label="الكود">
+                  <td className={td} data-label="الرمز">
                     <p className="font-mono text-xs text-ink" dir="ltr">
                       {row.code}
                     </p>
                     <p className="text-xs text-muted">#{row.id}</p>
                   </td>
-                  <td className={td} data-label="من → إلى">
+                  <td className={td} data-label="من">
                     <p className="text-ink">{row.fromName}</p>
-                    <p className="text-xs text-muted" dir="ltr">
-                      {row.fromEmail} → {row.toName}
-                    </p>
+                    <p className="text-xs text-muted" dir="ltr">{row.fromEmail}</p>
                   </td>
-                  <td className={`${td} text-ink-soft`} dir="ltr">
+                  <td className={td} data-label="إلى">
+                    <p className="text-ink">{row.toName}</p>
+                    <p className="text-xs text-muted" dir="ltr">{row.toEmail}</p>
+                  </td>
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="المبلغ">
                     {money(row.amount)}
                   </td>
-                  <td className={`${td} text-ink-soft`} dir="ltr">
-                    {money(Math.max(row.amount - row.spent, 0))}
-                  </td>
-                  <td className={td} data-label="المبلغ">
+                  <td className={`${td} text-xs text-ink-soft`} data-label="القالب">{row.themeName || "—"}</td>
+                  <td className={td} data-label="الحالة">
                     {row.status ? <StatusPill tone="ok">مفتوح</StatusPill> : <StatusPill tone="neutral">مقفول</StatusPill>}
                   </td>
-                  <td className={`${td} text-xs text-muted`} dir="ltr">
+                  <td className={`${td} text-xs text-muted`} dir="ltr" data-label="تاريخ الإضافة">
                     {row.dateAdded.slice(0, 10)}
                   </td>
-                  <td className={td} data-label="المتبقي">
+                  <td className={td} data-label="تحرير">
                     <div className="flex items-center gap-3">
                       <form action={toggle}>
                         <input type="hidden" name="id" value={row.id} />

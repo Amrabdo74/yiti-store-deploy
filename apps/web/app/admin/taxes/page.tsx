@@ -218,7 +218,7 @@ async function Body(actions: Actions) {
                 <th className={th}>النوع</th>
                 <th className={th}>المنطقة</th>
                 <th className={th}>فئات بتستخدمها</th>
-                <th className={th}>تعديل</th>
+                <th className={th}>تحرير</th>
                 <th className={th}> </th>
               </tr>
             </thead>
@@ -239,7 +239,7 @@ async function Body(actions: Actions) {
                     <td className={`${td} text-ink-soft`} data-label="النوع">{rate.type === "P" ? "نسبة" : "مبلغ ثابت"}</td>
                     <td className={`${td} text-ink-soft`} data-label="المنطقة">{rate.geoZone || "كل المناطق"}</td>
                     <td className={`${td} text-ink-soft`} data-label="فئات بتستخدمها">{rate.usedByClasses}</td>
-                    <td className={td} data-label="تعديل">
+                    <td className={td} data-label="تحرير">
                       <form action={actions.updateRate} className="flex flex-wrap items-center gap-2">
                         <input type="hidden" name="id" value={rate.id} />
                         <input name="name" defaultValue={rate.name} maxLength={32} className={`${input} w-32`} />

@@ -190,7 +190,7 @@ async function Rows(actions: Actions) {
                   <th className={th}>الرابط</th>
                   <th className={th}>الترتيب</th>
                   <th className={th}>اللغة</th>
-                  <th className={th}>تعديل</th>
+                  <th className={th}>تحرير</th>
                   <th className={th}> </th>
                 </tr>
               </thead>
@@ -215,7 +215,7 @@ async function Rows(actions: Actions) {
                       </td>
                       <td className={`${td} text-ink-soft`} data-label="الترتيب">{image.sortOrder}</td>
                       <td className={`${td} text-xs text-muted`} data-label="اللغة">{image.languageCode || "—"}</td>
-                      <td className={td} data-label="تعديل">
+                      <td className={td} data-label="تحرير">
                         <form action={actions.updateSlide} className="flex flex-wrap items-center gap-2">
                           <input type="hidden" name="id" value={image.id} />
                           <input name="title" defaultValue={image.title} maxLength={64} placeholder="العنوان" className={`${input} w-32`} />

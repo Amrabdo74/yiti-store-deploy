@@ -151,7 +151,7 @@ async function Rows({
           <tr>
             <th className={th}>الماركة</th>
             <th className={th}>المنتجات</th>
-            <th className={th}>تعديل</th>
+            <th className={th}>تحرير</th>
             <th className={th}> </th>
           </tr>
         </thead>
@@ -163,7 +163,7 @@ async function Rows({
                 <p className="text-xs text-muted">#{row.id}</p>
               </td>
               <td className={`${td} text-ink-soft`} data-label="المنتجات">{row.productCount}</td>
-              <td className={td} data-label="تعديل">
+              <td className={td} data-label="تحرير">
                 <form action={rename} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="id" value={row.id} />
                   <input name="name" defaultValue={row.name} maxLength={64} className={`${input} w-48`} />

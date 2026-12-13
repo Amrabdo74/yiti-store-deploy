@@ -137,7 +137,7 @@ async function Rows({
             <th className={th}>الوصف</th>
             <th className={th}>العملاء</th>
             <th className={th}>الموافقة</th>
-            <th className={th}>تعديل</th>
+            <th className={th}>تحرير</th>
             <th className={th}> </th>
           </tr>
         </thead>
@@ -152,7 +152,7 @@ async function Rows({
                   {group.approval ? "تحتاج موافقة" : "بدون موافقة"}
                 </StatusPill>
               </td>
-              <td className={td} data-label="تعديل">
+              <td className={td} data-label="تحرير">
                 <form action={update} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="id" value={group.id} />
                   <input name="name" defaultValue={group.name} maxLength={32} className={`${input} w-36`} />

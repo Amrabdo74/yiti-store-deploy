@@ -354,9 +354,11 @@ export type AdminProductRow = {
   id: number;
   name: string;
   model: string;
+  image: string | null;
   price: number;
   quantity: number;
   status: boolean;
+  categories: string[];
 };
 
 export async function listProducts(params: {
@@ -385,6 +387,7 @@ export async function listProducts(params: {
       select: {
         product_id: true,
         model: true,
+        image: true,
         price: true,
         quantity: true,
         status: true,
@@ -392,6 +395,20 @@ export async function listProducts(params: {
           where: { language_id: params.languageId },
           select: { name: true },
           take: 1,
+        },
+        // The old product list prints the product's categories, so they come along.
+        productToCategories: {
+          select: {
+            category: {
+              select: {
+                categoryDescriptions: {
+                  where: { language_id: params.languageId },
+                  select: { name: true },
+                  take: 1,
+                },
+              },
+            },
+          },
         },
       },
       orderBy: { product_id: "desc" },
@@ -407,9 +424,13 @@ export async function listProducts(params: {
       id: row.product_id,
       name: row.productDescriptions[0]?.name ?? "",
       model: row.model,
+      image: row.image,
       price: Number(row.price),
       quantity: row.quantity,
       status: row.status,
+      categories: row.productToCategories
+        .map((link) => link.category.categoryDescriptions[0]?.name ?? "")
+        .filter((name) => name !== ""),
     })),
   };
 }
@@ -894,6 +915,8 @@ export type AdminCustomerRow = {
   name: string;
   email: string;
   telephone: string;
+  ip: string;
+  groupName: string;
   status: boolean;
   dateAdded: string;
   orders: number;
@@ -902,6 +925,7 @@ export type AdminCustomerRow = {
 
 /** Customers as the admin lists them: who they are, how many orders, how much they spent. */
 export async function listCustomers(params: {
+  languageId: number;
   query?: string;
   page?: number;
   perPage?: number;
@@ -931,8 +955,10 @@ export async function listCustomers(params: {
         lastname: true,
         email: true,
         telephone: true,
+        ip: true,
         status: true,
         date_added: true,
+        customer_group_id: true,
         _count: { select: { orders: true } },
       },
       orderBy: { customer_id: "desc" },
@@ -952,6 +978,13 @@ export async function listCustomers(params: {
     : [];
   const spent = new Map(sums.map((row) => [row.customer_id, Number(row._sum.total ?? 0)]));
 
+  // The group's name lives in its own description table, one row per language.
+  const groupNames = await db.customerGroupDescription.findMany({
+    where: { language_id: params.languageId },
+    select: { customer_group_id: true, name: true },
+  });
+  const groupNameById = new Map(groupNames.map((row) => [row.customer_group_id, row.name]));
+
   return {
     total,
     rows: rows.map((row) => ({
@@ -959,6 +992,8 @@ export async function listCustomers(params: {
       name: `${row.firstname} ${row.lastname}`.trim(),
       email: row.email,
       telephone: row.telephone,
+      ip: row.ip,
+      groupName: groupNameById.get(row.customer_group_id) ?? "",
       status: row.status,
       dateAdded: row.date_added.toISOString(),
       orders: row._count.orders,

@@ -114,28 +114,16 @@ async function Rows({
       <table className="w-full text-sm">
         <thead className={tableHead}>
           <tr>
-            <th className={th}>#</th>
-            <th className={th}>الحالة</th>
-            <th className={th}>الأسماء باللغات</th>
-            <th className={th}>طلبات</th>
-            <th className={th}>تعديل</th>
+            <th className={th}>اسم حالة الطلب</th>
+            <th className={th}>تحرير</th>
             <th className={th}> </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.id}>
-              <td className={`${td} text-muted`} data-label="#">{row.id}</td>
-              <td className={`${td} font-medium text-ink`} data-label="الحالة">{row.name || "—"}</td>
-              <td className={`${td} text-xs text-ink-soft`} data-label="الأسماء باللغات">
-                {row.names.map((entry) => (
-                  <span key={entry.languageId} className="me-2 whitespace-nowrap">
-                    {entry.languageCode}: {entry.name}
-                  </span>
-                ))}
-              </td>
-              <td className={`${td} text-ink-soft`} data-label="طلبات">{row.orderCount}</td>
-              <td className={td} data-label="تعديل">
+              <td className={`${td} font-medium text-ink`} data-label="اسم حالة الطلب">{row.name || "—"}</td>
+              <td className={td} data-label="تحرير">
                 <form action={rename} className="flex items-center gap-2">
                   <input type="hidden" name="id" value={row.id} />
                   <input name="name" defaultValue={row.name} maxLength={32} className={`${input} w-44`} />

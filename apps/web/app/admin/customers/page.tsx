@@ -110,19 +110,19 @@ export default async function AdminCustomersPage({ searchParams }: Props) {
             <table className="w-full text-sm">
               <thead className={tableHead}>
                 <tr>
-                  <th className={th}>العميل</th>
-                  <th className={th}>الهاتف</th>
-                  <th className={th}>البريد</th>
-                  <th className={`${th} text-start`}>الطلبات</th>
-                  <th className={`${th} text-start`}>إجمالي المشتريات</th>
-                  <th className={th}>سُجّل في</th>
-                  <th className={th}>الحساب</th>
+                  <th className={th}>اسم العميل</th>
+                  <th className={th}>البريد الالكتروني</th>
+                  <th className={th}>مجموعة العميل</th>
+                  <th className={th}>الحالة</th>
+                  <th className={th}>آي بي</th>
+                  <th className={th}>تاريخ الاضافة</th>
+                  <th className={th}>تحرير</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id} className={`border-b border-line last:border-b-0 ${trHover}`}>
-                    <td className={td} data-label="العميل">
+                    <td className={td} data-label="اسم العميل">
                       <span className="flex min-w-0 items-baseline gap-1.5">
                         <Link
                           href={`/admin/customers/${row.id}`}
@@ -134,21 +134,23 @@ export default async function AdminCustomersPage({ searchParams }: Props) {
                         <span className="shrink-0 text-xs text-muted" dir="ltr">#{row.id}</span>
                       </span>
                     </td>
-                    <td className={`${td} whitespace-nowrap text-ink-soft`} dir="ltr" data-label="الهاتف">
-                      {row.telephone || "—"}
-                    </td>
-                    <td className={`${td} max-w-[220px] truncate text-ink-soft`} dir="ltr" data-label="البريد">
+                    <td className={`${td} max-w-[220px] truncate text-ink-soft`} dir="ltr" data-label="البريد الالكتروني">
                       {row.email || "—"}
                     </td>
-                    <td className={`${td} whitespace-nowrap`} data-label="الطلبات">{row.orders}</td>
-                    <td className={`${td} whitespace-nowrap`} data-label="إجمالي المشتريات">{money(row.spent)}</td>
-                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="سُجّل في">
-                      {when(row.dateAdded)}
-                    </td>
-                    <td className={td} data-label="الحساب">
+                    <td className={`${td} whitespace-nowrap text-ink-soft`} data-label="مجموعة العميل">{row.groupName || "—"}</td>
+                    <td className={td} data-label="الحالة">
                       <StatusPill tone={row.status ? "ok" : "neutral"}>
                         {row.status ? "مفعّل" : "موقوف"}
                       </StatusPill>
+                    </td>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="آي بي">{row.ip || "—"}</td>
+                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ الاضافة">
+                      {when(row.dateAdded)}
+                    </td>
+                    <td className={td} data-label="تحرير">
+                      <Link href={`/admin/customers/${row.id}`} className="text-xs text-brand-700 hover:underline">
+                        تحرير
+                      </Link>
                     </td>
                   </tr>
                 ))}

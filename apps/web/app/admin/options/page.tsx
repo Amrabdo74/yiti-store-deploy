@@ -210,7 +210,7 @@ async function Rows(actions: Actions) {
               <thead className={tableHead}>
                 <tr>
                   <th className={th}>القيمة</th>
-                  <th className={th}>تعديل</th>
+                  <th className={th}>تحرير</th>
                   <th className={th}> </th>
                 </tr>
               </thead>
@@ -225,7 +225,7 @@ async function Rows(actions: Actions) {
                   option.values.map((value) => (
                     <tr key={value.id}>
                       <td className={`${td} font-medium text-ink`} data-label="القيمة">{value.name || "—"}</td>
-                      <td className={td} data-label="تعديل">
+                      <td className={td} data-label="تحرير">
                         <form action={actions.renameValue} className="flex items-center gap-2">
                           <input type="hidden" name="id" value={value.id} />
                           <input name="name" defaultValue={value.name} maxLength={128} className={`${input} w-40`} />

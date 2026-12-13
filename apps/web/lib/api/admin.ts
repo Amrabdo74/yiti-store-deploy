@@ -42,9 +42,11 @@ export type AdminProductRow = {
   id: number;
   name: string;
   model: string;
+  image: string | null;
   price: number;
   quantity: number;
   status: boolean;
+  categories: string[];
 };
 
 export async function adminState(): Promise<AdminState | null> {
@@ -333,6 +335,8 @@ export type AdminCustomerRow = {
   name: string;
   email: string;
   telephone: string;
+  ip: string;
+  groupName: string;
   status: boolean;
   dateAdded: string;
   orders: number;

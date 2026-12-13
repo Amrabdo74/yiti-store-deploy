@@ -23,6 +23,16 @@ import {
 export const metadata: Metadata = { title: "المنتجات" };
 export const instant = false;
 
+/** Hotlinked from the old store's own image directory; nothing is copied. */
+function imageUrl(path: string | null): string | null {
+  if (!path) return null;
+  const base = (process.env.NEXT_PUBLIC_IMAGE_BASE_URL ?? "").replace(/\/+$/, "");
+  if (!base) return null;
+  if (path.startsWith("http")) return path;
+  return `${base}/${path.replace(/^\/+/, "")}`;
+}
+
+
 type Props = { searchParams: Promise<{ q?: string; page?: string }> };
 
 export default async function AdminProductsPage({ searchParams }: Props) {
@@ -100,33 +110,42 @@ export default async function AdminProductsPage({ searchParams }: Props) {
             <table className="w-full text-sm">
               <thead className={tableHead}>
                 <tr>
-                  <th className={th}>المنتج</th>
-                  <th className={th}>الكود</th>
+                  <th className={th}>الصورة</th>
+                  <th className={th}>اسم المنتج</th>
                   <th className={`${th} text-start`}>السعر</th>
-                  <th className={`${th} text-start`}>المخزون</th>
+                  <th className={th}>Categories</th>
+                  <th className={`${th} text-start`}>الكمية</th>
                   <th className={th}>الحالة</th>
-                  <th className={`${th} w-16`} />
+                  <th className={`${th} w-16`}>تحرير</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {rows.map((row) => (
                   <tr key={row.id} className={trHover}>
-                    <td className={td} data-label="المنتج">
+                    <td className={td} data-label="الصورة">
+                      {row.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={imageUrl(row.image) ?? ""} alt="" className="size-10 rounded object-cover" />
+                      ) : (
+                        <span className="text-xs text-muted">—</span>
+                      )}
+                    </td>
+                    <td className={td} data-label="اسم المنتج">
                       <Link href={`/admin/products/${row.id}`} className="block max-w-[420px] truncate font-medium text-brand-700 hover:underline">
                         {row.name || "—"}
                       </Link>
                     </td>
-                    <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="الكود">
-                      {row.model || "—"}
-                    </td>
                     <td className={`${td} whitespace-nowrap font-medium text-ink`} data-label="السعر">{row.price.toFixed(3)} ر.ع.</td>
-                    <td className={`${td} text-ink-soft`} data-label="المخزون">{row.quantity}</td>
+                    <td className={`${td} text-xs text-ink-soft`} data-label="Categories">
+                      {row.categories.length > 0 ? row.categories.join(" · ") : "—"}
+                    </td>
+                    <td className={`${td} text-ink-soft`} data-label="الكمية">{row.quantity}</td>
                     <td className={td} data-label="الحالة">
                       <StatusPill tone={flagTone(row.status)}>{row.status ? "مفعّل" : "موقوف"}</StatusPill>
                     </td>
                     <td className={td}>
                       <Link href={`/admin/products/${row.id}`} className="text-xs text-brand-700 hover:underline">
-                        تعديل
+                        تحرير
                       </Link>
                     </td>
                   </tr>

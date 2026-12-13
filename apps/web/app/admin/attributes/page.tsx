@@ -187,7 +187,7 @@ async function Groups(actions: Actions) {
                 <tr>
                   <th className={th}>الخصائصة</th>
                   <th className={th}>منتجات</th>
-                  <th className={th}>تعديل</th>
+                  <th className={th}>تحرير</th>
                   <th className={th}> </th>
                 </tr>
               </thead>
@@ -203,7 +203,7 @@ async function Groups(actions: Actions) {
                     <tr key={attribute.id}>
                       <td className={`${td} font-medium text-ink`} data-label="الخصائصة">{attribute.name || "—"}</td>
                       <td className={`${td} text-ink-soft`} data-label="منتجات">{attribute.productCount}</td>
-                      <td className={td} data-label="تعديل">
+                      <td className={td} data-label="تحرير">
                         <form action={actions.renameAttribute} className="flex items-center gap-2">
                           <input type="hidden" name="id" value={attribute.id} />
                           <input name="name" defaultValue={attribute.name} maxLength={64} className={`${input} w-40`} />
