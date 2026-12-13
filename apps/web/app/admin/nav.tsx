@@ -86,6 +86,7 @@ const GROUPS: Group[] = [
       { href: "/admin/order-statuses", label: "حالات الطلب", icon: "settings" },
       { href: "/admin/store-settings", label: "اللغات والعملات", icon: "settings" },
       { href: "/admin/settings", label: "الإعدادات", icon: "settings" },
+      { href: "/admin/mail", label: "البريد الإلكتروني", icon: "settings" },
       { href: "/admin/users", label: "المستخدمون", icon: "users" },
       { href: "/admin/api-users", label: "مستخدمو API", icon: "users" },
     ],
