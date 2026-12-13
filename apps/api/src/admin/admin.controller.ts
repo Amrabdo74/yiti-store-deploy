@@ -2004,8 +2004,9 @@ export class AdminController {
   @Get("filters")
   async filters(@Headers("authorization") authorization?: string) {
     await this.admin.state(this.token(authorization));
-    const { listFilterGroups } = await import("../queries/filters");
-    return { groups: await listFilterGroups() };
+    const { listFilterGroups, listFilters } = await import("../queries/filters");
+    const [rows, groups] = await Promise.all([listFilters(), listFilterGroups()]);
+    return { rows, groups };
   }
 
   @Post("filters")
@@ -2054,9 +2055,15 @@ export class AdminController {
     await this.admin.state(this.token(authorization));
     const groupId = num(id);
     if (groupId === undefined) throw apiError(404, "not_found", "المجموعة مش موجودة.");
-    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(64),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+      }),
+      body,
+    );
     const { createFilter } = await import("../queries/filters");
-    return { id: await createFilter(groupId, input.name) };
+    return { id: await createFilter(groupId, input.name, input.sortOrder ?? 0) };
   }
 
   @Post("filter-values/:id")
@@ -2068,9 +2075,16 @@ export class AdminController {
     await this.admin.state(this.token(authorization));
     const filterId = num(id);
     if (filterId === undefined) throw apiError(404, "not_found", "القيمة مش موجودة.");
-    const input = parseWith(z.object({ name: z.string().trim().min(1).max(64) }), body);
-    const { renameFilter } = await import("../queries/filters");
-    await renameFilter(filterId, input.name);
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(64).optional(),
+        groupId: z.number().int().positive().optional(),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+      }),
+      body,
+    );
+    const { updateFilter } = await import("../queries/filters");
+    await updateFilter(filterId, input);
     return { ok: true };
   }
 

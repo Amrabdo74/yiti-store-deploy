@@ -857,11 +857,19 @@ export async function adminDeleteAttribute(id: number) {
   });
 }
 
-export type AdminFilterRow = { id: number; name: string; productCount: number };
-export type AdminFilterGroup = { id: number; name: string; sortOrder: number; filters: AdminFilterRow[] };
+export type AdminFilterRow = {
+  id: number;
+  name: string;
+  groupId: number;
+  groupName: string;
+  sortOrder: number;
+};
+export type AdminFilterGroup = { id: number; name: string; sortOrder: number; filterCount: number };
 
 export async function adminFilters() {
-  return apiFetch<{ groups: AdminFilterGroup[] }>("/api/admin/filters", { token: await adminToken() });
+  return apiFetch<{ rows: AdminFilterRow[]; groups: AdminFilterGroup[] }>("/api/admin/filters", {
+    token: await adminToken(),
+  });
 }
 
 export async function adminCreateFilterGroup(name: string) {
@@ -876,19 +884,19 @@ export async function adminDeleteFilterGroup(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/filters/${id}/delete`, { method: "POST", token: await adminToken() });
 }
 
-export async function adminCreateFilter(groupId: number, name: string) {
+export async function adminCreateFilter(groupId: number, name: string, sortOrder?: number) {
   return apiFetch<{ id: number }>(`/api/admin/filters/${groupId}/values`, {
     method: "POST",
     token: await adminToken(),
-    body: { name },
+    body: { name, sortOrder },
   });
 }
 
-export async function adminRenameFilter(id: number, name: string) {
+export async function adminUpdateFilter(id: number, body: { name?: string; groupId?: number; sortOrder?: number }) {
   return apiFetch<{ ok: boolean }>(`/api/admin/filter-values/${id}`, {
     method: "POST",
     token: await adminToken(),
-    body: { name },
+    body,
   });
 }
 
