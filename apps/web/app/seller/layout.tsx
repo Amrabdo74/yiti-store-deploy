@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "../globals.css";
-import { SellerNav } from "./nav";
+import { SellerNav, SellerRail } from "./nav";
 import { getVendorProfile } from "@/lib/vendor-session";
 
 export const metadata: Metadata = {
@@ -23,8 +23,13 @@ export default async function SellerLayout({ children }: { children: ReactNode }
   return (
     <html lang="ar" dir="rtl">
       <body className="min-h-screen bg-canvas text-ink antialiased">
-        <SellerNav signedIn={Boolean(profile)} />
-        <main className="mx-auto w-full max-w-5xl px-4 py-5 pb-10">{children}</main>
+        <SellerNav signedIn={Boolean(profile)} storeName={profile?.store?.name ?? undefined} />
+        <div className="md:flex md:flex-row-reverse">
+          {profile ? <SellerRail /> : null}
+          <main className="min-w-0 flex-1 px-4 py-5 pb-10 md:px-6">
+            <div className="mx-auto w-full max-w-5xl">{children}</div>
+          </main>
+        </div>
       </body>
     </html>
   );
