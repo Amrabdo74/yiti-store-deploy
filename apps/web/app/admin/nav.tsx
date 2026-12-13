@@ -91,6 +91,7 @@ const GROUPS: Group[] = [
       { href: "/admin/zones", route: "localisation/zone", label: "المناطق", icon: "settings" },
       { href: "/admin/geo-zones", route: "localisation/geo_zone", label: "المناطق الجغرافية", icon: "settings" },
       { href: "/admin/languages", route: "localisation/language", label: "اللغات", icon: "settings" },
+      { href: "/admin/locations", route: "localisation/location", label: "عنوان متجرنا", icon: "settings" },
       { href: "/admin/currencies", route: "localisation/currency", label: "العملات", icon: "settings" },
       { href: "/admin/store-settings", route: "localisation/language", label: "اللغات والعملات", icon: "settings" },
       { href: "/admin/settings", route: "setting/setting", label: "الإعدادات", icon: "settings" },

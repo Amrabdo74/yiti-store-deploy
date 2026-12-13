@@ -60,6 +60,17 @@ const languageSchema = z.object({
   status: z.boolean().default(true),
 });
 
+const locationSchema = z.object({
+  name: z.string().trim().min(1).max(32),
+  address: z.string().max(5000).default(""),
+  geocode: z.string().trim().max(32).default(""),
+  telephone: z.string().trim().max(32).default(""),
+  fax: z.string().trim().max(32).default(""),
+  image: z.string().trim().max(255).default(""),
+  open: z.string().max(5000).default(""),
+  comment: z.string().max(5000).default(""),
+});
+
 @UseGuards(AdminPermissionGuard)
 @Controller("admin")
 export class AdminController {
@@ -1096,6 +1107,47 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** The store's own locations, with the old editor's eight fields. */
+  @Get("locations")
+  async locations(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listLocations } = await import("../queries/locations");
+    return { rows: await listLocations() };
+  }
+
+  @Post("locations")
+  async createLocation(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(locationSchema, body);
+    const { createLocation } = await import("../queries/locations");
+    return { id: await createLocation(input) };
+  }
+
+  @Post("locations/:id")
+  async updateLocation(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const locationId = num(id);
+    if (locationId === undefined) throw apiError(404, "not_found", "الموقع مش موجود.");
+    const input = parseWith(locationSchema, body);
+    const { updateLocation } = await import("../queries/locations");
+    await updateLocation(locationId, input);
+    return { ok: true };
+  }
+
+  @Post("locations/:id/delete")
+  async deleteLocation(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const locationId = num(id);
+    if (locationId === undefined) throw apiError(404, "not_found", "الموقع مش موجود.");
+    const { deleteLocation } = await import("../queries/locations");
+    await deleteLocation(locationId);
+    return { ok: true };
+  }
+
   /** The languages the store runs in. */
   @Get("languages")
   async languages(@Headers("authorization") authorization?: string) {

@@ -1643,3 +1643,33 @@ export async function adminUpdateLanguage(id: number, input: LanguageInput) {
 export async function adminDeleteLanguage(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/languages/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminLocation = {
+  id: number;
+  name: string;
+  address: string;
+  geocode: string;
+  telephone: string;
+  fax: string;
+  image: string;
+  open: string;
+  comment: string;
+};
+
+export type LocationInput = Omit<AdminLocation, "id">;
+
+export async function adminLocations() {
+  return apiFetch<{ rows: AdminLocation[] }>("/api/admin/locations", { token: await adminToken() });
+}
+
+export async function adminCreateLocation(input: LocationInput) {
+  return apiFetch<{ id: number }>("/api/admin/locations", { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminUpdateLocation(id: number, input: LocationInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/locations/${id}`, { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminDeleteLocation(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/locations/${id}/delete`, { method: "POST", token: await adminToken() });
+}
