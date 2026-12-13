@@ -1558,3 +1558,31 @@ export async function adminUpdateCurrency(id: number, input: CurrencyInput) {
 export async function adminDeleteCurrency(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/currencies/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminZone = {
+  id: number;
+  name: string;
+  code: string;
+  status: boolean;
+  countryId: number;
+  countryName: string;
+  addressCount: number;
+};
+
+export type ZoneInput = { name: string; code: string; countryId: number; status: boolean };
+
+export async function adminZones() {
+  return apiFetch<{ rows: AdminZone[] }>("/api/admin/zones", { token: await adminToken() });
+}
+
+export async function adminCreateZone(input: ZoneInput) {
+  return apiFetch<{ id: number }>("/api/admin/zones", { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminUpdateZone(id: number, input: ZoneInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/zones/${id}`, { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminDeleteZone(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/zones/${id}/delete`, { method: "POST", token: await adminToken() });
+}

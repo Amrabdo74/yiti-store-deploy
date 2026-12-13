@@ -34,6 +34,13 @@ const currencySchema = z.object({
   status: z.boolean().default(true),
 });
 
+const zoneSchema = z.object({
+  name: z.string().trim().min(1).max(128),
+  code: z.string().trim().max(32).default(""),
+  countryId: z.coerce.number().int().positive(),
+  status: z.boolean().default(true),
+});
+
 @UseGuards(AdminPermissionGuard)
 @Controller("admin")
 export class AdminController {
@@ -1070,6 +1077,51 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** The regions inside each country, as the old admin lists them. */
+  @Get("zones")
+  async zones(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listZones } = await import("../queries/zones");
+    return { rows: await listZones() };
+  }
+
+  @Post("zones")
+  async createZone(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(zoneSchema, body);
+    const { createZone } = await import("../queries/zones");
+    return { id: await createZone(input) };
+  }
+
+  @Post("zones/:id")
+  async updateZone(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const zoneId = num(id);
+    if (zoneId === undefined) throw apiError(404, "not_found", "المنطقة مش موجودة.");
+    const input = parseWith(zoneSchema, body);
+    const { updateZone } = await import("../queries/zones");
+    await updateZone(zoneId, input);
+    return { ok: true };
+  }
+
+  @Post("zones/:id/delete")
+  async deleteZone(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const zoneId = num(id);
+    if (zoneId === undefined) throw apiError(404, "not_found", "المنطقة مش موجودة.");
+    const { deleteZone } = await import("../queries/zones");
+    try {
+      await deleteZone(zoneId);
+    } catch {
+      throw apiError(409, "zone_in_use", "فيه عناوين على المنطقة دي، متقدرش تتحذف.");
+    }
+    return { ok: true };
+  }
+
   /** The currencies the store prices in, with the old editor's own fields. */
   @Get("currencies")
   async currencies(@Headers("authorization") authorization?: string) {
