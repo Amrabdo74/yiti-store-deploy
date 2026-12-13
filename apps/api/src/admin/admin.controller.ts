@@ -15,6 +15,15 @@ import { readAdminToken } from "../auth/token";
  * the storefront passes a customer token; the token is signed with AUTH_SECRET
  * and carries the admin role, so a customer token cannot open these routes.
  */
+const countrySchema = z.object({
+  name: z.string().trim().min(1).max(128),
+  isoCode2: z.string().trim().min(2).max(2),
+  isoCode3: z.string().trim().min(3).max(3),
+  addressFormat: z.string().max(5000).default(""),
+  postcodeRequired: z.boolean().default(false),
+  status: z.boolean().default(true),
+});
+
 @UseGuards(AdminPermissionGuard)
 @Controller("admin")
 export class AdminController {
@@ -1051,6 +1060,51 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** The countries the store ships to, with the old admin's own editor fields. */
+  @Get("countries")
+  async countries(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listCountries } = await import("../queries/countries");
+    return { rows: await listCountries() };
+  }
+
+  @Post("countries")
+  async createCountry(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(countrySchema, body);
+    const { createCountry } = await import("../queries/countries");
+    return { id: await createCountry(input) };
+  }
+
+  @Post("countries/:id")
+  async updateCountry(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const countryId = num(id);
+    if (countryId === undefined) throw apiError(404, "not_found", "الدولة مش موجودة.");
+    const input = parseWith(countrySchema, body);
+    const { updateCountry } = await import("../queries/countries");
+    await updateCountry(countryId, input);
+    return { ok: true };
+  }
+
+  @Post("countries/:id/delete")
+  async deleteCountry(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const countryId = num(id);
+    if (countryId === undefined) throw apiError(404, "not_found", "الدولة مش موجودة.");
+    const { deleteCountry } = await import("../queries/countries");
+    try {
+      await deleteCountry(countryId);
+    } catch {
+      throw apiError(409, "country_in_use", "فيه مناطق أو عناوين على الدولة دي، شيلها الأول.");
+    }
+    return { ok: true };
+  }
+
   /** Return statuses: the list endpoint above feeds the returns screen, these three edit it. */
   @Post("return-statuses")
   async returnStatusCreate(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {

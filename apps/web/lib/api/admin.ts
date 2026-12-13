@@ -1498,3 +1498,32 @@ export async function adminRenameReturnStatus(id: number, name: string) {
 export async function adminDeleteReturnStatus(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/return-statuses/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminCountry = {
+  id: number;
+  name: string;
+  isoCode2: string;
+  isoCode3: string;
+  addressFormat: string;
+  postcodeRequired: boolean;
+  status: boolean;
+  zoneCount: number;
+};
+
+export type CountryInput = Omit<AdminCountry, "id" | "zoneCount">;
+
+export async function adminCountries() {
+  return apiFetch<{ rows: AdminCountry[] }>("/api/admin/countries", { token: await adminToken() });
+}
+
+export async function adminCreateCountry(input: CountryInput) {
+  return apiFetch<{ id: number }>("/api/admin/countries", { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminUpdateCountry(id: number, input: CountryInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/countries/${id}`, { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminDeleteCountry(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/countries/${id}/delete`, { method: "POST", token: await adminToken() });
+}
