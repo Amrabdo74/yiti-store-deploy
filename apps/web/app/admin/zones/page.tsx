@@ -11,7 +11,7 @@ import {
   type ZoneInput,
 } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
-import { ErrorNote, Notice, PageHeader, StatusPill, btnPrimary, btnSecondary, fieldLabel, input, tableHead, tableWrap, td, th } from "../ui";
+import { ErrorNote, Notice, PageHeader, btnPrimary, btnSecondary, fieldLabel, input, tableHead, tableWrap, td, th } from "../ui";
 
 export const instant = false;
 
@@ -144,7 +144,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
               <th className={th}>الدولة</th>
               <th className={th}>اسم المنطقة</th>
               <th className={th}>رمز المنطقة</th>
-              <th className={th}>الحالة</th>
               <th className={th}>تحرير</th>
             </tr>
           </thead>
@@ -154,9 +153,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
                 <td className={`${td} text-ink-soft`} data-label="الدولة">{row.countryName || "—"}</td>
                 <td className={`${td} font-medium text-ink`} data-label="اسم المنطقة">{row.name || "—"}</td>
                 <td className={td} data-label="رمز المنطقة"><span dir="ltr">{row.code || "—"}</span></td>
-                <td className={td} data-label="الحالة">
-                  <StatusPill tone={row.status ? "ok" : "warn"}>{row.status ? "مفعّلة" : "موقوفة"}</StatusPill>
-                </td>
                 <td className={td} data-label="تحرير">
                   <details>
                     <summary className="cursor-pointer text-xs text-brand-700">تحرير</summary>

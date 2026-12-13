@@ -10,7 +10,7 @@ import {
   type CountryInput,
 } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api/client";
-import { ErrorNote, Notice, PageHeader, StatusPill, btnPrimary, btnSecondary, fieldLabel, input, tableHead, tableWrap, td, th } from "../ui";
+import { ErrorNote, Notice, PageHeader, btnPrimary, btnSecondary, fieldLabel, input, tableHead, tableWrap, td, th } from "../ui";
 
 export const instant = false;
 
@@ -142,8 +142,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
               <th className={th}>اسم الدولة</th>
               <th className={th}>رمز الآيزو - ثنائي</th>
               <th className={th}>رمز الآيزو - ثلاثي</th>
-              <th className={th}>مناطق</th>
-              <th className={th}>الحالة</th>
               <th className={th}>تحرير</th>
             </tr>
           </thead>
@@ -153,10 +151,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
                 <td className={`${td} font-medium text-ink`} data-label="اسم الدولة">{row.name || "—"}</td>
                 <td className={td} data-label="رمز الآيزو - ثنائي"><span dir="ltr">{row.isoCode2 || "—"}</span></td>
                 <td className={td} data-label="رمز الآيزو - ثلاثي"><span dir="ltr">{row.isoCode3 || "—"}</span></td>
-                <td className={`${td} text-ink-soft`} data-label="مناطق">{row.zoneCount}</td>
-                <td className={td} data-label="الحالة">
-                  <StatusPill tone={row.status ? "ok" : "warn"}>{row.status ? "مفعّلة" : "موقوفة"}</StatusPill>
-                </td>
                 <td className={td} data-label="تحرير">
                   <details>
                     <summary className="cursor-pointer text-xs text-brand-700">تحرير</summary>
