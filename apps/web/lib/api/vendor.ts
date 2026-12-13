@@ -288,3 +288,18 @@ export async function sellerPlansRequest(token: string) {
 export async function sellerPlanInvoicesRequest(token: string) {
   return apiFetch<{ items: SellerPlanInvoiceRow[] }>("/api/seller/plan-invoices", { token });
 }
+
+export type SellerNamedRow = { id: number; name: string; extra?: string };
+
+export async function sellerAttributesRequest(token: string) {
+  return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/attributes", { token });
+}
+export async function sellerAttributeGroupsRequest(token: string) {
+  return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/attribute-groups", { token });
+}
+export async function sellerOptionsRequest(token: string) {
+  return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/options", { token });
+}
+export async function sellerDownloadsRequest(token: string) {
+  return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/downloads", { token });
+}

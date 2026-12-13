@@ -73,10 +73,10 @@ const GROUPS: Group[] = [
     label: "فهرس",
     items: [
       { label: "إدارة المنتجات", href: "/seller/products", icon: "catalog" },
-      { label: "صفات المنتج", href: null, icon: "catalog" },
-      { label: "أنواع مواصفات", href: null, icon: "catalog" },
-      { label: "خيارات المنتج", href: null, icon: "catalog" },
-      { label: "إدارة التنزيلات", href: null, icon: "catalog" },
+      { label: "صفات المنتج", href: "/seller/attributes", icon: "catalog" },
+      { label: "أنواع مواصفات", href: "/seller/attribute-groups", icon: "catalog" },
+      { label: "خيارات المنتج", href: "/seller/options", icon: "catalog" },
+      { label: "إدارة التنزيلات", href: "/seller/downloads", icon: "catalog" },
     ],
   },
   {
