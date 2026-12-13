@@ -258,8 +258,10 @@ export type AdminReturnRow = {
   opened: boolean;
   statusId: number;
   statusName: string;
+  typeName: string;
   comment: string;
   dateAdded: string;
+  dateModified: string;
 };
 
 export async function adminReturns() {
@@ -1121,9 +1123,10 @@ export type AdminCouponRow = {
   dateEnd: string | null;
   usesTotal: number;
   usedCount: number;
+  storeName: string;
 };
 
-export type CouponInput = Omit<AdminCouponRow, "id" | "usedCount">;
+export type CouponInput = Omit<AdminCouponRow, "id" | "usedCount" | "storeName">;
 
 export async function adminCoupons(): Promise<AdminCouponRow[]> {
   const result = await apiFetch<{ rows: AdminCouponRow[] }>("/api/admin/coupons", { token: await adminToken() });

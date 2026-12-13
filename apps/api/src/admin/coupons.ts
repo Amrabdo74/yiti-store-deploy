@@ -24,6 +24,8 @@ export type CouponRow = {
   dateEnd: string | null;
   usesTotal: number;
   usedCount: number;
+  /** The seller's store that owns the coupon, as the old admin shows it; empty for the store's own. */
+  storeName: string;
 };
 
 export type CouponInput = {
@@ -72,6 +74,22 @@ export async function couponRows(): Promise<CouponRow[]> {
       FROM oc_coupon c
       ORDER BY c.coupon_id DESC`;
 
+  // The old list carries a "Store Name" column from the multi-vendor tables. A
+  // missing or empty table means no seller store owns a coupon, not an error.
+  const storeByCoupon = new Map<number, string>();
+  try {
+    const links = await db.$queryRaw<{ coupon_id: number; store_name: string | null }[]>`
+      SELECT vc.coupon_id, d.name AS store_name
+      FROM oc_purpletree_vendor_coupons vc
+      LEFT JOIN oc_ka_vendor_description d ON d.customer_id = vc.seller_id
+    `;
+    for (const link of links) {
+      if (link.store_name && !storeByCoupon.has(link.coupon_id)) storeByCoupon.set(link.coupon_id, link.store_name);
+    }
+  } catch {
+    // The table is absent on a store without the multi-vendor module.
+  }
+
   return rows.map((row) => ({
     id: row.coupon_id,
     name: row.name,
@@ -86,6 +104,7 @@ export async function couponRows(): Promise<CouponRow[]> {
     dateEnd: row.date_end && !row.date_end.startsWith("0000") ? row.date_end.slice(0, 10) : null,
     usesTotal: Number(row.uses_total),
     usedCount: Number(row.used),
+    storeName: storeByCoupon.get(row.coupon_id) ?? "",
   }));
 }
 

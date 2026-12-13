@@ -18,10 +18,14 @@ import {
   fieldLabel,
   input,
   orderTone,
+  tableHead,
+  tableWrap,
+  td,
+  th,
   when,
 } from "../ui";
 
-export const metadata: Metadata = { title: "المرتجعات" };
+export const metadata: Metadata = { title: "إرجاع الطلب" };
 export const instant = false;
 
 type Props = { searchParams: Promise<{ saved?: string; error?: string }> };
@@ -70,7 +74,7 @@ export default async function AdminReturnsPage({ searchParams }: Props) {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="المرتجعات"
+        title="إرجاع الطلب"
         meta={failed ? "تعذّر القراءة" : `${rows.length} طلب إرجاع`}
         action={open > 0 ? <StatusPill tone="info">{open} مفتوح</StatusPill> : null}
       />
@@ -81,71 +85,92 @@ export default async function AdminReturnsPage({ searchParams }: Props) {
 
       {rows.length === 0 && !failed ? <EmptyState>مفيش طلبات إرجاع.</EmptyState> : null}
 
-      <ul className="space-y-3">
-        {rows.map((row) => (
-          <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface">
-            <div className="space-y-1 px-3.5 py-2.5">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="min-w-0 text-sm font-medium text-ink" dir="auto">
+      <div className={tableWrap}>
+        <table className="w-full text-sm">
+          <thead className={tableHead}>
+            <tr>
+              <th className={th}>رقم الإرجاع</th>
+              <th className={th}>رقم الطلب</th>
+              <th className={th}>العميل</th>
+              <th className={th}>اسم المنتج</th>
+              <th className={th}>النوع</th>
+              <th className={th}>الحالة</th>
+              <th className={th}>تاريخ الإضافة</th>
+              <th className={th}>تاريخ التعديل</th>
+              <th className={th}>تحرير</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <td className={`${td} text-ink-soft`} dir="ltr" data-label="رقم الإرجاع">{row.id}</td>
+                <td className={`${td} text-ink-soft`} data-label="رقم الطلب">
+                  <Link href={`/admin/orders/${row.orderId}`} className="text-brand-700 hover:underline" dir="ltr">
+                    {row.orderId}
+                  </Link>
+                </td>
+                <td className={`${td} text-ink`} dir="auto" data-label="العميل">{row.customer || "—"}</td>
+                <td className={`${td} text-ink`} dir="auto" data-label="اسم المنتج">
                   {row.product || "منتج بدون اسم"}
-                </span>
-                <StatusPill tone={orderTone(row.statusId, row.statusName)}>
-                  {row.statusName || "بدون حالة"}
-                </StatusPill>
-                <Link
-                  href={`/admin/orders/${row.orderId}`}
-                  className="text-xs text-brand-700 hover:underline"
-                >
-                  طلب <span dir="ltr">#{row.orderId}</span>
-                </Link>
-                <StatusPill tone={row.opened ? "info" : "neutral"}>
-                  {row.opened ? "مفتوح" : "مغلق"}
-                </StatusPill>
-                <span className="text-xs text-muted" dir="auto">{row.customer || "بدون عميل"}</span>
-                <span className="text-xs text-muted">كمية {row.quantity}</span>
-                <span className="text-xs text-muted" dir="ltr">{when(row.dateAdded)}</span>
-              </div>
-
-              {row.comment ? (
-                <p className="w-full text-sm leading-6 text-ink-soft" dir="auto">
-                  {row.comment}
-                </p>
-              ) : null}
-            </div>
-
-            <form
-              action={changeStatus}
-              className="flex flex-wrap items-end gap-2 border-t border-line bg-canvas px-3.5 py-2.5"
-            >
-              <input type="hidden" name="returnId" value={row.id} />
-              <label className="block w-[170px] shrink-0">
-                <span className={`mb-1 block ${fieldLabel}`}>الحالة الجديدة</span>
-                <select name="statusId" required defaultValue="" className={input}>
-                  <option value="" disabled>
-                    اختر الحالة
-                  </option>
-                  {statuses.map((status) => (
-                    <option key={status.id} value={status.id}>
-                      {status.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block min-w-[180px] flex-1">
-                <span className={`mb-1 block ${fieldLabel}`}>ملاحظة</span>
-                <input name="comment" maxLength={1000} placeholder="اختياري" className={input} />
-              </label>
-              <label className="flex h-[38px] items-center gap-1.5 whitespace-nowrap text-xs text-ink-soft">
-                <input type="checkbox" name="notify" className="size-4" />
-                إشعار
-              </label>
-              <button type="submit" className={btnPrimary}>
-                حفظ
-              </button>
-            </form>
-          </li>
-        ))}
-      </ul>
+                  <span className="block text-xs text-muted">كمية {row.quantity}</span>
+                </td>
+                <td className={`${td} text-ink-soft`} data-label="النوع">{row.typeName || "—"}</td>
+                <td className={td} data-label="الحالة">
+                  <StatusPill tone={orderTone(row.statusId, row.statusName)}>
+                    {row.statusName || "بدون حالة"}
+                  </StatusPill>
+                </td>
+                <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ الإضافة">
+                  {when(row.dateAdded)}
+                </td>
+                <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ التعديل">
+                  {row.dateModified ? row.dateModified.slice(0, 16) : "—"}
+                </td>
+                <td className={td} data-label="تحرير">
+                  <details>
+                    <summary className="cursor-pointer text-xs text-brand-700 hover:underline">تحرير</summary>
+                    <div className="mt-2 space-y-2">
+                      <StatusPill tone={row.opened ? "info" : "neutral"}>{row.opened ? "مفتوح" : "مغلق"}</StatusPill>
+                      {row.comment ? (
+                        <p className="w-full max-w-[420px] whitespace-pre-line text-sm leading-6 text-ink-soft" dir="auto">
+                          {row.comment}
+                        </p>
+                      ) : null}
+                      <form action={changeStatus} className="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="returnId" value={row.id} />
+                        <label className="block w-[170px] shrink-0">
+                          <span className={`mb-1 block ${fieldLabel}`}>الحالة الجديدة</span>
+                          <select name="statusId" required defaultValue="" className={input}>
+                            <option value="" disabled>
+                              اختر الحالة
+                            </option>
+                            {statuses.map((status) => (
+                              <option key={status.id} value={status.id}>
+                                {status.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="block min-w-[180px] flex-1">
+                          <span className={`mb-1 block ${fieldLabel}`}>ملاحظة</span>
+                          <input name="comment" maxLength={1000} placeholder="اختياري" className={input} />
+                        </label>
+                        <label className="flex h-[38px] items-center gap-1.5 whitespace-nowrap text-xs text-ink-soft">
+                          <input type="checkbox" name="notify" className="size-4" />
+                          إشعار
+                        </label>
+                        <button type="submit" className={btnPrimary}>
+                          حفظ
+                        </button>
+                      </form>
+                    </div>
+                  </details>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

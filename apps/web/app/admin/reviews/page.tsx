@@ -12,10 +12,14 @@ import {
   StatusPill,
   btnSmall,
   btnSmallQuiet,
+  tableHead,
+  tableWrap,
+  td,
+  th,
   when,
 } from "../ui";
 
-export const metadata: Metadata = { title: "التقييمات" };
+export const metadata: Metadata = { title: "التقييم" };
 export const instant = false;
 
 type Props = { searchParams: Promise<{ pending?: string; saved?: string; error?: string }> };
@@ -106,7 +110,7 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="التقييمات"
+        title="التقييم"
         meta={failed ? "تعذّر القراءة" : `${rows.length} تقييم`}
         action={
           <div className="flex items-center gap-1 rounded-[var(--radius-control)] border border-line bg-surface p-1">
@@ -128,26 +132,52 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
         <EmptyState>{pendingOnly ? "مفيش تقييمات بانتظار الاعتماد." : "مفيش تقييمات لسه."}</EmptyState>
       ) : null}
 
-      <ul className="space-y-3">
-        {rows.map((row) => {
-          const stars = Math.max(1, Math.min(5, row.rating));
-          return (
-            <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface px-3.5 py-3">
-              <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium text-ink" dir="auto">
-                      {row.author || "بدون اسم"}
-                    </span>
-                    <span className="text-sm text-warn-700" aria-label={`${stars} من 5`}>
+      <div className={tableWrap}>
+        <table className="w-full text-sm">
+          <thead className={tableHead}>
+            <tr>
+              <th className={th}>المنتج</th>
+              <th className={th}>الكاتب</th>
+              <th className={th}>التصنيف</th>
+              <th className={th}>الحالة</th>
+              <th className={th}>تاريخ الاضافة</th>
+              <th className={th}>تحرير</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {rows.map((row) => {
+              const stars = Math.max(1, Math.min(5, row.rating));
+              return (
+                <tr key={row.id}>
+                  <td className={td} data-label="المنتج">
+                    <Link
+                      href={`/admin/products/${row.productId}`}
+                      className="text-brand-700 hover:underline"
+                      dir="auto"
+                    >
+                      {row.productName || `منتج #${row.productId}`}
+                    </Link>
+                  </td>
+                  <td className={`${td} text-ink`} dir="auto" data-label="الكاتب">
+                    {row.author || "بدون اسم"}
+                  </td>
+                  <td className={td} data-label="التصنيف">
+                    <span className="whitespace-nowrap text-sm text-warn-700" aria-label={`${stars} من 5`}>
                       {"★".repeat(stars)}
                       <span className="text-line-strong">{"★".repeat(5 - stars)}</span>
                     </span>
+                  </td>
+                  <td className={td} data-label="الحالة">
                     <StatusPill tone={row.status ? "ok" : "warn"}>
                       {row.status ? "معتمد" : "بانتظار الاعتماد"}
                     </StatusPill>
-
-                    <span className="ms-auto flex items-center gap-1.5">
-                      <Link href={`/admin/reviews/${row.id}`} className={btnSmallQuiet}>
+                  </td>
+                  <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ الاضافة">
+                    {when(row.dateAdded)}
+                  </td>
+                  <td className={td} data-label="تحرير">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link href={`/admin/reviews/${row.id}`} className="text-brand-700 hover:underline">
                         تحرير
                       </Link>
                       {!row.status ? (
@@ -164,29 +194,14 @@ export default async function AdminReviewsPage({ searchParams }: Props) {
                           حذف
                         </button>
                       </form>
-                    </span>
-                  </div>
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                    <Link
-                      href={`/admin/products/${row.productId}`}
-                      className="min-w-0 max-w-full truncate text-brand-700 hover:underline"
-                      dir="auto"
-                    >
-                      {row.productName || `منتج #${row.productId}`}
-                    </Link>
-                    <span className="text-line-strong">·</span>
-                    <span dir="ltr">{when(row.dateAdded)}</span>
-                  </p>
-
-                  <p className="mt-1 whitespace-pre-line text-sm leading-6 text-ink-soft" dir="auto">
-                    {row.text.trim()}
-                  </p>
-              </div>
-
-            </li>
-          );
-        })}
-      </ul>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

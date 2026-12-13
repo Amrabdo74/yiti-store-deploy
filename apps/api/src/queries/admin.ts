@@ -700,8 +700,11 @@ export type AdminReturnRow = {
   opened: boolean;
   statusId: number;
   statusName: string;
+  /** The return's own kind (return action), the old list's "النوع" column. */
+  typeName: string;
   comment: string;
   dateAdded: string;
+  dateModified: string;
 };
 
 export async function listReturns(params: { languageId: number; limit?: number }): Promise<AdminReturnRow[]> {
@@ -726,18 +729,36 @@ export async function listReturns(params: { languageId: number; limit?: number }
     select: { return_status_id: true, name: true },
   });
   const names = new Map(statuses.map((row) => [row.return_status_id, row.name]));
-  return rows.map((row) => ({
-    id: row.return_id,
-    orderId: row.order_id,
-    customer: `${row.firstname} ${row.lastname}`.trim(),
-    product: row.product,
-    quantity: row.quantity,
-    opened: row.opened,
-    statusId: row.return_status_id,
-    statusName: names.get(row.return_status_id) ?? "",
-    comment: row.comment ?? "",
-    dateAdded: row.date_added.toISOString(),
-  }));
+
+  // The kind of return and the last edit, read as text: a zero date would make
+  // Prisma reject the row and take the whole list down with it.
+  const [actions, extras] = await Promise.all([
+    db.returnAction.findMany({ where: { language_id: params.languageId }, select: { return_action_id: true, name: true } }),
+    db.$queryRaw<{ return_id: number; return_action_id: number; date_modified: string | null }[]>`
+      SELECT return_id, return_action_id, CAST(date_modified AS CHAR) AS date_modified FROM oc_return
+    `,
+  ]);
+  const actionNames = new Map(actions.map((row) => [row.return_action_id, row.name]));
+  const extraById = new Map(extras.map((row) => [row.return_id, row]));
+
+  return rows.map((row) => {
+    const extra = extraById.get(row.return_id);
+    const modified = extra?.date_modified ?? "";
+    return {
+      id: row.return_id,
+      orderId: row.order_id,
+      customer: `${row.firstname} ${row.lastname}`.trim(),
+      product: row.product,
+      quantity: row.quantity,
+      opened: row.opened,
+      statusId: row.return_status_id,
+      statusName: names.get(row.return_status_id) ?? "",
+      typeName: actionNames.get(extra?.return_action_id ?? 0) ?? "",
+      comment: row.comment ?? "",
+      dateAdded: row.date_added.toISOString(),
+      dateModified: modified.startsWith("0000") ? "" : modified,
+    };
+  });
 }
 
 /** The statuses a return can move to, from the store's own table. */

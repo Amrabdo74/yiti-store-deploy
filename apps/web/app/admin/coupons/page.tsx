@@ -3,11 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminCoupons, adminState } from "@/lib/api/admin";
-import { EmptyState, Notice, PageHeader, StatusPill, btnPrimary, btnSecondary, fieldLabel, input } from "../ui";
+import { EmptyState, Notice, PageHeader, StatusPill, btnPrimary, btnSecondary, fieldLabel, input, tableHead, tableWrap, td, th } from "../ui";
 import { createCoupon } from "./actions";
 import { DateField } from "../date-field";
 
-export const metadata: Metadata = { title: "الكوبونات" };
+export const metadata: Metadata = { title: "قسيمة التخفيض" };
 export const instant = false;
 
 type Props = { searchParams: Promise<{ saved?: string; error?: string }> };
@@ -36,7 +36,7 @@ export default async function CouponsPage({ searchParams }: Props) {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="الكوبونات" meta={`${rows.length} كوبون`} />
+      <PageHeader title="قسيمة التخفيض" meta={`${rows.length} قسيمة`} />
 
       {saved ? <Notice>تم الحفظ.</Notice> : null}
       {error ? (
@@ -104,27 +104,52 @@ export default async function CouponsPage({ searchParams }: Props) {
       ) : rows.length === 0 ? (
         <EmptyState>مفيش كوبونات في المتجر.</EmptyState>
       ) : (
-        <section className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-          <ul className="divide-y divide-line">
-            {rows.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center gap-3 px-3.5 py-2.5">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-ink">{row.name}</span>
-                  <span className="block text-xs text-muted" dir="ltr">
-                    {row.code} · {discountLabel(row)} · استُخدم {row.usedCount}
-                    {row.usesTotal > 0 ? ` / ${row.usesTotal}` : ""}
-                    {row.dateStart ? ` · من ${row.dateStart}` : ""}
-                    {row.dateEnd ? ` · إلى ${row.dateEnd}` : ""}
-                  </span>
-                </span>
-                <StatusPill tone={row.status ? "ok" : "neutral"}>{row.status ? "مفعّل" : "مقفول"}</StatusPill>
-                <Link href={`/admin/coupons/${row.id}`} className="rounded-full border border-line px-2.5 py-1 text-xs text-ink-soft hover:border-brand-300 hover:text-brand-800">
-                  تعديل
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <div className={tableWrap}>
+          <table className="w-full text-sm">
+            <thead className={tableHead}>
+              <tr>
+                <th className={th}>Store Name</th>
+                <th className={th}>اسم القسيمة</th>
+                <th className={th}>الرمز</th>
+                <th className={th}>الخصم</th>
+                <th className={th}>تاريخ البداية</th>
+                <th className={th}>تاريخ النهاية</th>
+                <th className={th}>الحالة</th>
+                <th className={th}>تحرير</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td className={`${td} text-ink-soft`} data-label="Store Name">{row.storeName || "—"}</td>
+                  <td className={`${td} text-ink`} data-label="اسم القسيمة">
+                    {row.name}
+                    <span className="block text-xs text-muted">
+                      استُخدم {row.usedCount}
+                      {row.usesTotal > 0 ? ` / ${row.usesTotal}` : ""}
+                    </span>
+                  </td>
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="الرمز">{row.code}</td>
+                  <td className={`${td} text-ink-soft`} data-label="الخصم">{discountLabel(row)}</td>
+                  <td className={`${td} whitespace-nowrap text-ink-soft`} dir="ltr" data-label="تاريخ البداية">
+                    {row.dateStart ?? "—"}
+                  </td>
+                  <td className={`${td} whitespace-nowrap text-ink-soft`} dir="ltr" data-label="تاريخ النهاية">
+                    {row.dateEnd ?? "—"}
+                  </td>
+                  <td className={td} data-label="الحالة">
+                    <StatusPill tone={row.status ? "ok" : "neutral"}>{row.status ? "مفعّل" : "مقفول"}</StatusPill>
+                  </td>
+                  <td className={td} data-label="تحرير">
+                    <Link href={`/admin/coupons/${row.id}`} className="text-brand-700 hover:underline">
+                      تحرير
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
