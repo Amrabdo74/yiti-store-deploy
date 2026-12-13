@@ -1721,3 +1721,43 @@ export async function adminUpdateMarketing(id: number, input: MarketingInput) {
 export async function adminDeleteMarketing(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/marketing/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminCustomField = {
+  id: number;
+  name: string;
+  location: string;
+  type: string;
+  validation: string;
+  sortOrder: number;
+  status: boolean;
+  values: string[];
+  requiredFor: { customerGroupId: number; required: boolean }[];
+  usedBy: number;
+};
+
+export type CustomFieldInput = {
+  name: string;
+  location: string;
+  type: string;
+  validation: string;
+  sortOrder: number;
+  status: boolean;
+  values: string[];
+  requiredFor: { customerGroupId: number; required: boolean }[];
+};
+
+export async function adminCustomFields() {
+  return apiFetch<{ rows: AdminCustomField[] }>("/api/admin/custom-fields", { token: await adminToken() });
+}
+
+export async function adminCreateCustomField(input: CustomFieldInput) {
+  return apiFetch<{ id: number }>("/api/admin/custom-fields", { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminUpdateCustomField(id: number, input: CustomFieldInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/custom-fields/${id}`, { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminDeleteCustomField(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/custom-fields/${id}/delete`, { method: "POST", token: await adminToken() });
+}

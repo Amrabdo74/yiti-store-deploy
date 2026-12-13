@@ -82,6 +82,20 @@ const marketingSchema = z.object({
   code: z.string().trim().max(64).default(""),
 });
 
+const customFieldSchema = z.object({
+  name: z.string().trim().min(1).max(128),
+  location: z.string().trim().min(1).max(10),
+  type: z.string().trim().min(1).max(32),
+  validation: z.string().trim().max(255).default(""),
+  sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
+  status: z.boolean().default(true),
+  values: z.array(z.string().trim().min(1).max(128)).max(200).default([]),
+  requiredFor: z
+    .array(z.object({ customerGroupId: z.coerce.number().int().positive(), required: z.boolean() }))
+    .max(50)
+    .default([]),
+});
+
 @UseGuards(AdminPermissionGuard)
 @Controller("admin")
 export class AdminController {
@@ -1118,6 +1132,47 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** The extra customer fields, with their choices and per-group requirements. */
+  @Get("custom-fields")
+  async customFields(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listCustomFields } = await import("../queries/custom-fields");
+    return { rows: await listCustomFields() };
+  }
+
+  @Post("custom-fields")
+  async createCustomField(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(customFieldSchema, body);
+    const { createCustomField } = await import("../queries/custom-fields");
+    return { id: await createCustomField(input) };
+  }
+
+  @Post("custom-fields/:id")
+  async updateCustomField(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const fieldId = num(id);
+    if (fieldId === undefined) throw apiError(404, "not_found", "الحقل مش موجود.");
+    const input = parseWith(customFieldSchema, body);
+    const { updateCustomField } = await import("../queries/custom-fields");
+    await updateCustomField(fieldId, input);
+    return { ok: true };
+  }
+
+  @Post("custom-fields/:id/delete")
+  async deleteCustomField(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const fieldId = num(id);
+    if (fieldId === undefined) throw apiError(404, "not_found", "الحقل مش موجود.");
+    const { deleteCustomField } = await import("../queries/custom-fields");
+    await deleteCustomField(fieldId);
+    return { ok: true };
+  }
+
   /** The marketing campaigns the store tracks, with their click and order counts. */
   @Get("marketing")
   async marketing(@Headers("authorization") authorization?: string) {

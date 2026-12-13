@@ -59,7 +59,8 @@ screen is titled «حالة الإرجاع». Keep the swap; it is what the stor
 - localisation/language → `/admin/languages` (2e71d77, verified)
 - localisation/location → `/admin/locations` (cda1f5b, verified: 1 row, add and delete proven;
 - sale/voucher_theme → `/admin/voucher-themes` (d06272a, verified: 4 real rows, add and delete proven)
-- marketing/marketing → `/admin/marketing` (this commit) editor has the old eight fields: name, address, geocode, telephone, fax, image, open, comment)
+- marketing/marketing → `/admin/marketing` (a9c579c)
+- customer/custom_field → `/admin/custom-fields` (this commit; editor: name, location, type, choices, validation, per-group required, status, sort order) editor has the old eight fields: name, address, geocode, telephone, fax, image, open, comment)
 
 The three editors (countries, currencies, zones) carry the old table columns and nothing else:
 the old screens have no status column, so neither do these; the status switch lives inside each

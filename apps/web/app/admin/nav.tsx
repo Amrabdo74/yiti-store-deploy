@@ -94,6 +94,7 @@ const GROUPS: Group[] = [
       { href: "/admin/locations", route: "localisation/location", label: "عنوان متجرنا", icon: "settings" },
       { href: "/admin/voucher-themes", route: "sale/voucher_theme", label: "قالب القسيمة", icon: "settings" },
       { href: "/admin/marketing", route: "marketing/marketing", label: "تتبع نظام التسويق", icon: "settings" },
+      { href: "/admin/custom-fields", route: "customer/custom_field", label: "حقول مخصصة", icon: "settings" },
       { href: "/admin/currencies", route: "localisation/currency", label: "العملات", icon: "settings" },
       { href: "/admin/store-settings", route: "localisation/language", label: "اللغات والعملات", icon: "settings" },
       { href: "/admin/settings", route: "setting/setting", label: "الإعدادات", icon: "settings" },
