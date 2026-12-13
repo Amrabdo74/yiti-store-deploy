@@ -133,44 +133,35 @@ async function Rows({
       <table className="w-full text-sm">
         <thead className={tableHead}>
           <tr>
-            <th className={th}>المجموعة</th>
-            <th className={th}>الوصف</th>
-            <th className={th}>العملاء</th>
-            <th className={th}>الموافقة</th>
+            <th className={th}>اسم مجموعة العميل</th>
+            <th className={th}>ترتيب الفرز</th>
             <th className={th}>تحرير</th>
-            <th className={th}> </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((group) => (
             <tr key={group.id}>
-              <td className={`${td} font-medium text-ink`} data-label="المجموعة">{group.name || "—"}</td>
-              <td className={`${td} text-ink-soft`} data-label="الوصف">{group.description || "—"}</td>
-              <td className={`${td} text-ink-soft`} data-label="العملاء">{group.customerCount}</td>
-              <td className={td} data-label="الموافقة">
-                <StatusPill tone={group.approval ? "warn" : "neutral"}>
-                  {group.approval ? "تحتاج موافقة" : "بدون موافقة"}
-                </StatusPill>
-              </td>
+              <td className={`${td} font-medium text-ink`} data-label="اسم مجموعة العميل">{group.name || "—"}</td>
+              <td className={`${td} text-ink-soft`} data-label="ترتيب الفرز">{group.sortOrder}</td>
               <td className={td} data-label="تحرير">
-                <form action={update} className="flex flex-wrap items-center gap-2">
-                  <input type="hidden" name="id" value={group.id} />
-                  <input name="name" defaultValue={group.name} maxLength={32} className={`${input} w-36`} />
-                  <input name="description" defaultValue={group.description} maxLength={255} className={`${input} w-56`} />
-                  <select name="approval" defaultValue={group.approval ? "1" : "0"} className={`${input} w-32`}>
-                    <option value="0">بدون موافقة</option>
-                    <option value="1">تحتاج موافقة</option>
-                  </select>
-                  <button type="submit" className="text-xs text-brand-700 hover:underline">
-                    حفظ
-                  </button>
-                </form>
-              </td>
-              <td className={td}>
-                <form action={remove}>
-                  <input type="hidden" name="id" value={group.id} />
-                  <ConfirmButton label="حذف" message={`حذف مجموعة «${group.name}»؟`} />
-                </form>
+                <div className="flex flex-wrap items-center gap-2">
+                  <form action={update} className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="id" value={group.id} />
+                    <input name="name" defaultValue={group.name} maxLength={32} className={`${input} w-36`} />
+                    <input name="description" defaultValue={group.description} maxLength={255} className={`${input} w-56`} />
+                    <select name="approval" defaultValue={group.approval ? "1" : "0"} className={`${input} w-32`}>
+                      <option value="0">بدون موافقة</option>
+                      <option value="1">تحتاج موافقة</option>
+                    </select>
+                    <button type="submit" className="text-xs text-brand-700 hover:underline">
+                      حفظ
+                    </button>
+                  </form>
+                  <form action={remove}>
+                    <input type="hidden" name="id" value={group.id} />
+                    <ConfirmButton label="حذف" message={`حذف مجموعة «${group.name}»؟`} />
+                  </form>
+                </div>
               </td>
             </tr>
           ))}

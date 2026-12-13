@@ -66,6 +66,7 @@ export async function listAllManufacturers(): Promise<AdminManufacturerRow[]> {
     id: row.manufacturer_id,
     name: decodeEntitiesOnce(row.name).replace(/\s+/g, " ").trim(),
     image: row.image ?? "",
+    sortOrder: row.sort_order,
     productCount: countsById.get(row.manufacturer_id) ?? 0,
   }));
 }

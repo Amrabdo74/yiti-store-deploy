@@ -14,6 +14,7 @@ export type AdminCustomerGroup = {
   name: string;
   description: string;
   approval: boolean;
+  sortOrder: number;
   customerCount: number;
 };
 
@@ -48,6 +49,7 @@ export async function listCustomerGroups(): Promise<AdminCustomerGroup[]> {
     name: label.get(group.customer_group_id)?.name ?? "",
     description: label.get(group.customer_group_id)?.description ?? "",
     approval: group.approval === 1,
+    sortOrder: group.sort_order,
     customerCount: countByGroup.get(group.customer_group_id) ?? 0,
   }));
 }

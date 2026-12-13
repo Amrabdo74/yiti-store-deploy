@@ -679,6 +679,7 @@ export type AdminCustomerGroup = {
   name: string;
   description: string;
   approval: boolean;
+  sortOrder: number;
   customerCount: number;
 };
 
@@ -880,7 +881,7 @@ export async function adminDeleteFilter(id: number) {
   });
 }
 
-export type AdminManufacturerRow = { id: number; name: string; image: string; productCount: number };
+export type AdminManufacturerRow = { id: number; name: string; image: string; sortOrder: number; productCount: number };
 
 export async function adminManufacturers() {
   return apiFetch<{ rows: AdminManufacturerRow[] }>("/api/admin/manufacturers", { token: await adminToken() });

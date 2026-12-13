@@ -149,42 +149,41 @@ async function Rows({
       <table className="w-full text-sm">
         <thead className={tableHead}>
           <tr>
-            <th className={th}>الماركة</th>
-            <th className={th}>المنتجات</th>
+            <th className={th}>اسم الشركة</th>
+            <th className={th}>ترتيب الفرز</th>
             <th className={th}>تحرير</th>
-            <th className={th}> </th>
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={row.id} className={trHover}>
-              <td className={td} data-label="الماركة">
+              <td className={td} data-label="اسم الشركة">
                 <p className="font-medium text-ink">{row.name || "—"}</p>
                 <p className="text-xs text-muted">#{row.id}</p>
               </td>
-              <td className={`${td} text-ink-soft`} data-label="المنتجات">{row.productCount}</td>
+              <td className={`${td} text-ink-soft`} data-label="ترتيب الفرز">{row.sortOrder}</td>
               <td className={td} data-label="تحرير">
-                <form action={rename} className="flex flex-wrap items-center gap-2">
-                  <input type="hidden" name="id" value={row.id} />
-                  <input name="name" defaultValue={row.name} maxLength={64} className={`${input} w-48`} />
-                  <input
-                    name="image"
-                    defaultValue={row.image}
-                    maxLength={255}
-                    placeholder="رابط الصورة"
-                    className={`${input} w-56`}
-                    dir="ltr"
-                  />
-                  <button type="submit" className="text-xs text-brand-700 hover:underline">
-                    حفظ
-                  </button>
-                </form>
-              </td>
-              <td className={td}>
-                <form action={remove}>
-                  <input type="hidden" name="id" value={row.id} />
-                  <ConfirmButton label="حذف" message={`حذف الماركة «${row.name}»؟`} />
-                </form>
+                <div className="flex flex-wrap items-center gap-2">
+                  <form action={rename} className="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="id" value={row.id} />
+                    <input name="name" defaultValue={row.name} maxLength={64} className={`${input} w-48`} />
+                    <input
+                      name="image"
+                      defaultValue={row.image}
+                      maxLength={255}
+                      placeholder="رابط الصورة"
+                      className={`${input} w-56`}
+                      dir="ltr"
+                    />
+                    <button type="submit" className="text-xs text-brand-700 hover:underline">
+                      حفظ
+                    </button>
+                  </form>
+                  <form action={remove}>
+                    <input type="hidden" name="id" value={row.id} />
+                    <ConfirmButton label="حذف" message={`حذف الماركة «${row.name}»؟`} />
+                  </form>
+                </div>
               </td>
             </tr>
           ))}
