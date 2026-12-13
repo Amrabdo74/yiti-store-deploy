@@ -76,6 +76,12 @@ const voucherThemeSchema = z.object({
   image: z.string().trim().max(255).default(""),
 });
 
+const marketingSchema = z.object({
+  name: z.string().trim().min(1).max(32),
+  description: z.string().max(5000).default(""),
+  code: z.string().trim().max(64).default(""),
+});
+
 @UseGuards(AdminPermissionGuard)
 @Controller("admin")
 export class AdminController {
@@ -1112,6 +1118,47 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** The marketing campaigns the store tracks, with their click and order counts. */
+  @Get("marketing")
+  async marketing(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listMarketing } = await import("../queries/marketing");
+    return { rows: await listMarketing() };
+  }
+
+  @Post("marketing")
+  async createMarketing(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(marketingSchema, body);
+    const { createMarketing } = await import("../queries/marketing");
+    return { id: await createMarketing(input) };
+  }
+
+  @Post("marketing/:id")
+  async updateMarketing(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const marketingId = num(id);
+    if (marketingId === undefined) throw apiError(404, "not_found", "الحملة مش موجودة.");
+    const input = parseWith(marketingSchema, body);
+    const { updateMarketing } = await import("../queries/marketing");
+    await updateMarketing(marketingId, input);
+    return { ok: true };
+  }
+
+  @Post("marketing/:id/delete")
+  async deleteMarketing(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const marketingId = num(id);
+    if (marketingId === undefined) throw apiError(404, "not_found", "الحملة مش موجودة.");
+    const { deleteMarketing } = await import("../queries/marketing");
+    await deleteMarketing(marketingId);
+    return { ok: true };
+  }
+
   /** The voucher designs, name per language plus the printed image. */
   @Get("voucher-themes")
   async voucherThemes(@Headers("authorization") authorization?: string) {

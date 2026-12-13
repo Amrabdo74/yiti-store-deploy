@@ -1693,3 +1693,31 @@ export async function adminUpdateVoucherTheme(id: number, input: VoucherThemeInp
 export async function adminDeleteVoucherTheme(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/voucher-themes/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminMarketing = {
+  id: number;
+  name: string;
+  description: string;
+  code: string;
+  clicks: number;
+  orderCount: number;
+  dateAdded: string;
+};
+
+export type MarketingInput = { name: string; description: string; code: string };
+
+export async function adminMarketing() {
+  return apiFetch<{ rows: AdminMarketing[] }>("/api/admin/marketing", { token: await adminToken() });
+}
+
+export async function adminCreateMarketing(input: MarketingInput) {
+  return apiFetch<{ id: number }>("/api/admin/marketing", { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminUpdateMarketing(id: number, input: MarketingInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/marketing/${id}`, { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminDeleteMarketing(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/marketing/${id}/delete`, { method: "POST", token: await adminToken() });
+}
