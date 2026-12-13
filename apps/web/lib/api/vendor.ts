@@ -220,3 +220,42 @@ export type SellerSummary = {
 export async function sellerSummaryRequest(token: string): Promise<SellerSummary> {
   return apiFetch<SellerSummary>("/api/seller/summary", { token });
 }
+
+export type SellerReviewRow = {
+  id: number;
+  customer: string;
+  title: string;
+  description: string;
+  rating: number;
+  status: boolean;
+  createdAt: string;
+};
+
+export type SellerEnquiryRow = {
+  id: number;
+  name: string;
+  email: string;
+  message: string;
+  fromCustomer: boolean;
+  createdAt: string;
+};
+
+export type SellerShippingRow = {
+  id: number;
+  zone: string;
+  weightFrom: number;
+  weightTo: number;
+  price: number;
+};
+
+export async function sellerReviewsRequest(token: string) {
+  return apiFetch<{ items: SellerReviewRow[] }>("/api/seller/reviews", { token });
+}
+
+export async function sellerEnquiriesRequest(token: string) {
+  return apiFetch<{ items: SellerEnquiryRow[] }>("/api/seller/enquiries", { token });
+}
+
+export async function sellerShippingRequest(token: string) {
+  return apiFetch<{ items: SellerShippingRow[] }>("/api/seller/shipping", { token });
+}

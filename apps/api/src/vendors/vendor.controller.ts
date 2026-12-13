@@ -145,6 +145,31 @@ export class VendorController {
     });
   }
 
+  /** What customers wrote about the shop. */
+  @Get("reviews")
+  @UseGuards(VendorGuard)
+  async reviews(@CurrentSeller() sellerId: number) {
+    const { listSellerReviews } = await import("../queries/seller-panel");
+    return { items: await listSellerReviews(sellerId) };
+  }
+
+  /** The shop's inbox: customer enquiries and what the store's admin sent it. */
+  @Get("enquiries")
+  @UseGuards(VendorGuard)
+  async enquiries(@CurrentSeller() sellerId: number) {
+    const { listSellerEnquiries } = await import("../queries/seller-panel");
+    return { items: await listSellerEnquiries(sellerId) };
+  }
+
+  /** The shop's own shipping rates per zone and weight band. */
+  @Get("shipping")
+  @UseGuards(VendorGuard)
+  async shipping(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { listSellerShipping } = await import("../queries/seller-panel");
+    return { items: await listSellerShipping(sellerId, resolved.id) };
+  }
+
   /** The seller's summary: four totals and the last five rows of each list. */
   @Get("summary")
   @UseGuards(VendorGuard)
