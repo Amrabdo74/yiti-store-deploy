@@ -1527,3 +1527,34 @@ export async function adminUpdateCountry(id: number, input: CountryInput) {
 export async function adminDeleteCountry(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/countries/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+export type AdminCurrency = {
+  id: number;
+  title: string;
+  code: string;
+  symbolLeft: string;
+  symbolRight: string;
+  decimalPlace: string;
+  value: number;
+  status: boolean;
+  dateModified: string;
+  orderCount: number;
+};
+
+export type CurrencyInput = Omit<AdminCurrency, "id" | "dateModified" | "orderCount">;
+
+export async function adminCurrencies() {
+  return apiFetch<{ rows: AdminCurrency[] }>("/api/admin/currencies", { token: await adminToken() });
+}
+
+export async function adminCreateCurrency(input: CurrencyInput) {
+  return apiFetch<{ id: number }>("/api/admin/currencies", { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminUpdateCurrency(id: number, input: CurrencyInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/currencies/${id}`, { method: "POST", token: await adminToken(), body: input });
+}
+
+export async function adminDeleteCurrency(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/currencies/${id}/delete`, { method: "POST", token: await adminToken() });
+}

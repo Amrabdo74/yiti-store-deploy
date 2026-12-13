@@ -24,6 +24,16 @@ const countrySchema = z.object({
   status: z.boolean().default(true),
 });
 
+const currencySchema = z.object({
+  title: z.string().trim().min(1).max(32),
+  code: z.string().trim().min(3).max(3),
+  symbolLeft: z.string().max(12).default(""),
+  symbolRight: z.string().max(12).default(""),
+  decimalPlace: z.string().trim().length(1).default("2"),
+  value: z.coerce.number().min(0),
+  status: z.boolean().default(true),
+});
+
 @UseGuards(AdminPermissionGuard)
 @Controller("admin")
 export class AdminController {
@@ -1060,6 +1070,51 @@ export class AdminController {
   }
 
   /** The statuses an order moves through, with how many orders sit in each. */
+  /** The currencies the store prices in, with the old editor's own fields. */
+  @Get("currencies")
+  async currencies(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { listCurrencies } = await import("../queries/currencies");
+    return { rows: await listCurrencies() };
+  }
+
+  @Post("currencies")
+  async createCurrency(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(currencySchema, body);
+    const { createCurrency } = await import("../queries/currencies");
+    return { id: await createCurrency(input) };
+  }
+
+  @Post("currencies/:id")
+  async updateCurrency(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const currencyId = num(id);
+    if (currencyId === undefined) throw apiError(404, "not_found", "العملة مش موجودة.");
+    const input = parseWith(currencySchema, body);
+    const { updateCurrency } = await import("../queries/currencies");
+    await updateCurrency(currencyId, input);
+    return { ok: true };
+  }
+
+  @Post("currencies/:id/delete")
+  async deleteCurrency(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const currencyId = num(id);
+    if (currencyId === undefined) throw apiError(404, "not_found", "العملة مش موجودة.");
+    const { deleteCurrency } = await import("../queries/currencies");
+    try {
+      await deleteCurrency(currencyId);
+    } catch {
+      throw apiError(409, "currency_in_use", "فيه طلبات بالعملة دي، متقدرش تتحذف.");
+    }
+    return { ok: true };
+  }
+
   /** The countries the store ships to, with the old admin's own editor fields. */
   @Get("countries")
   async countries(@Headers("authorization") authorization?: string) {
