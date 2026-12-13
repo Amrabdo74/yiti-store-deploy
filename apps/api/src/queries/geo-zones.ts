@@ -24,29 +24,36 @@ export type GeoZoneInput = {
 };
 
 export async function listGeoZones(): Promise<AdminGeoZone[]> {
-  const [zones, members, taxes, countries, regionNames] = await Promise.all([
-    db.geoZone.findMany({ orderBy: { name: "asc" } }),
-    db.zoneToGeoZone.findMany(),
-    db.taxRate.groupBy({ by: ["geo_zone_id"], _count: { tax_rate_id: true } }),
-    db.country.findMany({ select: { country_id: true, name: true } }),
-    db.zone.findMany({ select: { zone_id: true, name: true, country_id: true } }),
-  ]);
+  // Read one table at a time and count in memory: the first version grouped in
+  // the database and the whole screen failed on it, so nothing here depends on
+  // a database-side aggregate.
+  const zones = await db.geoZone.findMany({ orderBy: { name: "asc" } });
+  const members = await db.zoneToGeoZone.findMany({ select: { geo_zone_id: true, country_id: true, zone_id: true } });
+  const taxes = await db.taxRate.findMany({ select: { geo_zone_id: true } });
+  const countries = await db.country.findMany({ select: { country_id: true, name: true } });
+  const regions = await db.zone.findMany({ select: { zone_id: true, name: true, country_id: true } });
+
   const countryName = new Map(countries.map((row) => [row.country_id, row.name]));
-  const zoneName = new Map(regionNames.map((row) => [row.zone_id, row.name]));
-  const taxById = new Map(taxes.map((row) => [row.geo_zone_id, row._count.tax_rate_id]));
+  const zoneName = new Map(regions.map((row) => [row.zone_id, row.name]));
+
+  const membersByZone = new Map<number, { countryId: number; zoneId: number; label: string }[]>();
+  for (const row of members) {
+    const list = membersByZone.get(row.geo_zone_id) ?? [];
+    const country = countryName.get(row.country_id) ?? "";
+    const region = row.zone_id === 0 ? "كل الدولة" : zoneName.get(row.zone_id) ?? "";
+    list.push({ countryId: row.country_id, zoneId: row.zone_id, label: `${country} — ${region}` });
+    membersByZone.set(row.geo_zone_id, list);
+  }
+
+  const taxCount = new Map<number, number>();
+  for (const row of taxes) taxCount.set(row.geo_zone_id, (taxCount.get(row.geo_zone_id) ?? 0) + 1);
 
   return zones.map((zone) => ({
     id: zone.geo_zone_id,
     name: zone.name,
     description: zone.description,
-    taxRateCount: taxById.get(zone.geo_zone_id) ?? 0,
-    members: members
-      .filter((row) => row.geo_zone_id === zone.geo_zone_id)
-      .map((row) => {
-        const country = countryName.get(row.country_id) ?? "";
-        const region = row.zone_id === 0 ? "كل الدولة" : zoneName.get(row.zone_id) ?? "";
-        return { countryId: row.country_id, zoneId: row.zone_id, label: `${country} — ${region}` };
-      }),
+    taxRateCount: taxCount.get(zone.geo_zone_id) ?? 0,
+    members: membersByZone.get(zone.geo_zone_id) ?? [],
   }));
 }
 
