@@ -90,3 +90,20 @@ Start here next: read the API's runtime error for that handler, which runs five 
 `Promise.all` (geo zones, zone→geo-zone membership, tax-rate counts per zone, countries, regions)
 in `apps/api/src/queries/geo-zones.ts`. The languages editor (`/admin/languages`, 2e71d77) is
 pushed and typechecked but was still building when the run ended, so it is unverified too.
+
+## Captured 2026-12-13 20:53 (old admin, signed in read-only) — columns verbatim
+
+| old route | old title | columns | rows |
+| --- | --- | --- | --- |
+| catalog/recurring | المدفوعات المتكررة | الاسم · ترتيب الفرز · تحرير | 1 |
+| customer/custom_field | حقول مخصصة | اسم الخيار · الموقع · النوع · ترتيب الفرز · تحرير | 1 |
+| sale/recurring | طلبات المدفوعات المتكررة | رقم المدفوعات المتكررة · رقم الطلب · مرجع الدفع · اسم العميل · الحالة · تاريخ البداية · تحرير | 1 |
+| sale/voucher_theme | قالب القسيمة | اسم قالب القسيمة · تحرير | 4 |
+| marketing/marketing | تتبع نظام التسويق | اسم الحملة · الشفرة · النقرات · الطلبات · تاريخ البداية · تحرير | 3 |
+| design/translation | محرر اللغات | المتجر · اللغة · المسار · مفتاح الكود · القيمة · تحرير | 1 |
+| localisation/location | عنوان متجرنا | اسم المتجر · عنوان المتجر · تحرير | 1 |
+| tool/log | تقرير الأخطاء | no table (it prints the error log itself) | — |
+
+Still to capture before building: the editor fields behind تحرير on each of these. The edit anchors carry
+no text (icon buttons), so click the row's first link by href rather than by label, or open the form route
+directly with the user_token in the URL — the old admin drops the session on any URL without its token.
