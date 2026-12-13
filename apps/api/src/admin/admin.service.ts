@@ -9,6 +9,7 @@ import { createAdminToken, readAdminToken } from "../auth/token";
 import { LanguageService } from "../catalog/language.service";
 import { readSettings, saveSettings as saveSettingsRows } from "./settings";
 import { readMailSettings, saveMailSettings as saveMailSettingsRows } from "./mail-settings";
+import { adminPermissions } from "./admin-permissions";
 import { deleteOrder as deleteOrderRow, setOrderStatus } from "../queries/orders";
 import { createCommissionInvoice, getAdminVendor, listAdminVendors } from "../queries/vendors";
 import {
@@ -142,10 +143,19 @@ export class AdminService {
     const admins = await countAdmins();
     const adminId = readAdminToken(token);
     const admin = adminId === null ? null : await getAdminById(adminId);
+    // The routes this admin may open, so the sidebar can leave out the screens
+    // its group cannot reach - the old admin hides them the same way. `null`
+    // means the store's administrator group, which may open everything.
+    let routes: string[] | null = null;
+    if (adminId !== null) {
+      const permissions = await adminPermissions(adminId);
+      if (permissions && !permissions.isAdministrator) routes = [...permissions.access];
+    }
     return {
       setupRequired: admins === 0,
       signedIn: admin !== null,
       admin: admin === null ? null : { id: admin.id, username: admin.username, firstname: admin.firstname },
+      routes,
     };
   }
 

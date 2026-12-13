@@ -5,6 +5,8 @@ export type AdminState = {
   setupRequired: boolean;
   signedIn: boolean;
   admin: { id: number; username: string; firstname: string } | null;
+  /** The routes this admin may open; null for the administrator group, which may open everything. */
+  routes?: string[] | null;
 };
 
 export type AdminOrderRow = {

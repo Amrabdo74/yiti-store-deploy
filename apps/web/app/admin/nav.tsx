@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { logout } from "./logout";
 
-type Item = { href: string; label: string; icon: keyof typeof ICONS };
+type Item = { href: string; label: string; icon: keyof typeof ICONS; route?: string | null };
 type Group = { title: string; items: Item[] };
 
 const ICONS = {
@@ -35,60 +35,60 @@ const GROUPS: Group[] = [
   {
     title: "البيع",
     items: [
-      { href: "/admin/orders", label: "الطلبات", icon: "orders" },
-      { href: "/admin/returns", label: "المرتجعات", icon: "returns" },
-      { href: "/admin/vouchers", label: "كروت الهدايا", icon: "orders" },
-      { href: "/admin/coupons", label: "الكوبونات", icon: "orders" },
+      { href: "/admin/orders", route: "sale/order", label: "الطلبات", icon: "orders" },
+      { href: "/admin/returns", route: "sale/return", label: "المرتجعات", icon: "returns" },
+      { href: "/admin/vouchers", route: "sale/voucher", label: "كروت الهدايا", icon: "orders" },
+      { href: "/admin/coupons", route: "marketing/coupon", label: "الكوبونات", icon: "orders" },
     ],
   },
   {
     title: "الكتالوج",
     items: [
-      { href: "/admin/products", label: "المنتجات", icon: "products" },
-      { href: "/admin/categories", label: "الأقسام", icon: "products" },
-      { href: "/admin/manufacturers", label: "الماركات", icon: "products" },
-      { href: "/admin/filters", label: "الفلاتر", icon: "products" },
-      { href: "/admin/attributes", label: "الخصائص", icon: "products" },
-      { href: "/admin/options", label: "خيارات المنتج", icon: "products" },
-      { href: "/admin/stock-units", label: "المخزون والوحدات", icon: "products" },
+      { href: "/admin/products", route: "catalog/product", label: "المنتجات", icon: "products" },
+      { href: "/admin/categories", route: "catalog/category", label: "الأقسام", icon: "products" },
+      { href: "/admin/manufacturers", route: "catalog/manufacturer", label: "الماركات", icon: "products" },
+      { href: "/admin/filters", route: "catalog/filter", label: "الفلاتر", icon: "products" },
+      { href: "/admin/attributes", route: "catalog/attribute", label: "الخصائص", icon: "products" },
+      { href: "/admin/options", route: "catalog/option", label: "خيارات المنتج", icon: "products" },
+      { href: "/admin/stock-units", route: "localisation/stock_status", label: "المخزون والوحدات", icon: "products" },
     ],
   },
   {
     title: "العملاء",
     items: [
-      { href: "/admin/customers", label: "العملاء", icon: "customers" },
-      { href: "/admin/customer-groups", label: "مجموعات العملاء", icon: "customers" },
-      { href: "/admin/group-permissions", label: "طرق الدفع والشحن للمجموعات", icon: "customers" },
-      { href: "/admin/user-groups", label: "مجموعات المدراء", icon: "users" },
-      { href: "/admin/approvals", label: "موافقات العملاء", icon: "customers" },
-      { href: "/admin/rewards", label: "نقاط المكافآت", icon: "reviews" },
-      { href: "/admin/messages", label: "الرسائل", icon: "reviews" },
+      { href: "/admin/customers", route: "customer/customer", label: "العملاء", icon: "customers" },
+      { href: "/admin/customer-groups", route: "customer/customer_group", label: "مجموعات العملاء", icon: "customers" },
+      { href: "/admin/group-permissions", route: "extension/extension/payment", label: "طرق الدفع والشحن للمجموعات", icon: "customers" },
+      { href: "/admin/user-groups", route: "user/user_permission", label: "مجموعات المدراء", icon: "users" },
+      { href: "/admin/approvals", route: "customer/customer_approval", label: "موافقات العملاء", icon: "customers" },
+      { href: "/admin/rewards", route: "customer/customer", label: "نقاط المكافآت", icon: "reviews" },
+      { href: "/admin/messages", route: "marketing/contact", label: "الرسائل", icon: "reviews" },
     ],
   },
   {
     title: "المحتوى",
     items: [
-      { href: "/admin/pages", label: "الصفحات", icon: "content" },
-      { href: "/admin/banners", label: "البانرات", icon: "content" },
-      { href: "/admin/layouts", label: "الليّاوتس", icon: "content" },
-      { href: "/admin/seo-urls", label: "روابط SEO", icon: "content" },
-      { href: "/admin/downloads", label: "ملفات التحميل", icon: "content" },
-      { href: "/admin/newsletter", label: "النشرة البريدية", icon: "content" },
-      { href: "/admin/reviews", label: "التقييمات", icon: "reviews" },
+      { href: "/admin/pages", route: "catalog/information", label: "الصفحات", icon: "content" },
+      { href: "/admin/banners", route: "design/banner", label: "البانرات", icon: "content" },
+      { href: "/admin/layouts", route: "design/layout", label: "الليّاوتس", icon: "content" },
+      { href: "/admin/seo-urls", route: "design/seo_url", label: "روابط SEO", icon: "content" },
+      { href: "/admin/downloads", route: "catalog/download", label: "ملفات التحميل", icon: "content" },
+      { href: "/admin/newsletter", route: "marketing/marketing", label: "النشرة البريدية", icon: "content" },
+      { href: "/admin/reviews", route: "catalog/review", label: "التقييمات", icon: "reviews" },
     ],
   },
   {
     title: "المتجر",
     items: [
-      { href: "/admin/vendors", label: "البائعون", icon: "products" },
-      { href: "/admin/reports", label: "التقارير", icon: "orders" },
-      { href: "/admin/taxes", label: "الضرائب", icon: "settings" },
-      { href: "/admin/order-statuses", label: "حالات الطلب", icon: "settings" },
-      { href: "/admin/store-settings", label: "اللغات والعملات", icon: "settings" },
-      { href: "/admin/settings", label: "الإعدادات", icon: "settings" },
-      { href: "/admin/mail", label: "البريد الإلكتروني", icon: "settings" },
-      { href: "/admin/users", label: "المستخدمون", icon: "users" },
-      { href: "/admin/api-users", label: "مستخدمو API", icon: "users" },
+      { href: "/admin/vendors", route: "extension/purpletree_multivendor/vendor", label: "البائعون", icon: "products" },
+      { href: "/admin/reports", route: "extension/report/sale_order", label: "التقارير", icon: "orders" },
+      { href: "/admin/taxes", route: "localisation/tax_class", label: "الضرائب", icon: "settings" },
+      { href: "/admin/order-statuses", route: "localisation/order_status", label: "حالات الطلب", icon: "settings" },
+      { href: "/admin/store-settings", route: "localisation/language", label: "اللغات والعملات", icon: "settings" },
+      { href: "/admin/settings", route: "setting/setting", label: "الإعدادات", icon: "settings" },
+      { href: "/admin/mail", route: "setting/setting", label: "البريد الإلكتروني", icon: "settings" },
+      { href: "/admin/users", route: "user/user", label: "المستخدمون", icon: "users" },
+      { href: "/admin/api-users", route: "user/api", label: "مستخدمو API", icon: "users" },
     ],
   },
 ];
@@ -108,7 +108,7 @@ function Glyph({ name, className = "size-[18px]" }: { name: keyof typeof ICONS; 
  * remembered. A phone opens the same groups in a drawer, because a rail would eat
  * the width a table needs.
  */
-export function AdminNav() {
+export function AdminNav({ allowed }: { allowed?: string[] | null }) {
   const pathname = usePathname() ?? "";
   const bare = pathname.startsWith("/admin/login") || pathname.startsWith("/admin/setup");
   const [open, setOpen] = useState(false);
@@ -143,9 +143,16 @@ export function AdminNav() {
 
   if (bare) return null;
 
+  // A group limited to some routes only sees those screens, which is what the old
+  // admin does. `null` is the store's administrator group: it sees everything.
+  const visible = GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => allowed == null || item.route == null || allowed.includes(item.route)),
+  })).filter((group) => group.items.length > 0);
+
   const sections = (
     <nav className="flex-1 overflow-y-auto overscroll-contain px-2 py-3">
-      {GROUPS.map((group) => (
+      {visible.map((group) => (
         <div key={group.title} className="mb-3 last:mb-0">
           <p className={`px-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted ${folded ? "md:sr-only" : ""}`}>
             {group.title}
