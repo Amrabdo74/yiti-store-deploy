@@ -46,3 +46,19 @@ reference: a route here that has no new screen is a gap to close, not a suggesti
 Two of the old labels are swapped in its own language file: the return **status** screen is
 titled «أسباب الإرجاع» and its column reads «اسم سبب الارجاع», while the return **reason**
 screen is titled «حالة الإرجاع». Keep the swap; it is what the store shows today.
+
+## Closed so far
+
+- localisation/return_reason → `/admin/return-reasons` (d98a5a6)
+- localisation/return_action → `/admin/return-actions` (d98a5a6)
+- localisation/return_status → `/admin/return-statuses` (0c1a0e6)
+
+Each one lists the store's own rows, adds a name for every language the store runs,
+renames in place, and refuses to delete a value that a return still points at.
+
+## Still open on this list
+
+countries, currencies, geo zones, languages, length classes, weight classes, zones,
+store location; catalog/recurring; customer/custom_field; sale/recurring, sale/voucher_theme;
+design/theme, design/translation; the marketplace block (extension, modification, installer,
+marketplace, event); tool/backup, tool/log; marketing/marketing; the web-push settings module.
