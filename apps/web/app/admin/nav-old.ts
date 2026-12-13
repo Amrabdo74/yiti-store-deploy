@@ -52,7 +52,7 @@ export const OLD_ADMIN_NAV: OldNavItem[] = [
     children: [
       { label: "الأقسام", href: "/admin/categories" },
       { label: "المنتجات", href: "/admin/products" },
-      { label: "المدفوعات المتكررة", href: null },
+      { label: "المدفوعات المتكررة", href: "/admin/recurring" },
       { label: "الفلاتر", href: "/admin/filters" },
       {
         label: "مواصفات المنتجات",
@@ -106,7 +106,7 @@ export const OLD_ADMIN_NAV: OldNavItem[] = [
     href: null,
     children: [
       { label: "الطلبات", href: "/admin/orders" },
-      { label: "طلبات المدفوعات المتكررة", href: null },
+      { label: "طلبات المدفوعات المتكررة", href: "/admin/order-recurring" },
       { label: "إرجاع المنتجات", href: "/admin/returns" },
       {
         label: "قسائم الهدايا",

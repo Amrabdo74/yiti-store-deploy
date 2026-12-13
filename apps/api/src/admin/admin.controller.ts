@@ -2102,6 +2102,68 @@ export class AdminController {
     return { ok: true };
   }
 
+  /** Recurring payment profiles, as the old admin lists them. */
+  @Get("recurring")
+  async recurring(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { recurringRows } = await import("../admin/recurring");
+    return { rows: await recurringRows() };
+  }
+
+  @Post("recurring")
+  async createRecurring(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(255),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+      }),
+      body,
+    );
+    const { createRecurring } = await import("../admin/recurring");
+    return { id: await createRecurring(input.name, input.sortOrder ?? 0) };
+  }
+
+  @Post("recurring/:id")
+  async updateRecurring(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const recurringId = num(id);
+    if (recurringId === undefined) throw apiError(404, "not_found", "المدفوعات المتكررة مش موجودة.");
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(255).optional(),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+        status: z.boolean().optional(),
+      }),
+      body,
+    );
+    const { updateRecurring } = await import("../admin/recurring");
+    await updateRecurring(recurringId, input);
+    return { ok: true };
+  }
+
+  @Post("recurring/:id/delete")
+  async deleteRecurring(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const recurringId = num(id);
+    if (recurringId === undefined) throw apiError(404, "not_found", "المدفوعات المتكررة مش موجودة.");
+    const { deleteRecurring } = await import("../admin/recurring");
+    await deleteRecurring(recurringId);
+    return { ok: true };
+  }
+
+  /** The orders sold on a recurring profile. */
+  @Get("order-recurring")
+  async orderRecurring(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { orderRecurringRows } = await import("../admin/recurring");
+    return { rows: await orderRecurringRows() };
+  }
+
   /** Every brand, with how many products each one holds. */
   @Get("manufacturers")
   async manufacturers(@Headers("authorization") authorization?: string) {

@@ -1798,3 +1798,48 @@ export async function adminUpdateCustomField(id: number, input: CustomFieldInput
 export async function adminDeleteCustomField(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/custom-fields/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+/** Recurring payment profiles, as the dashboard lists and edits them. */
+export type AdminRecurringRow = {
+  id: number;
+  name: string;
+  sortOrder: number;
+  price: number;
+  frequency: string;
+  duration: number;
+  cycle: number;
+  status: boolean;
+};
+
+export async function adminRecurring() {
+  return apiFetch<{ rows: AdminRecurringRow[] }>("/api/admin/recurring", { token: await adminToken() });
+}
+
+export async function adminCreateRecurring(body: { name: string; sortOrder?: number }) {
+  return apiFetch<{ id: number }>("/api/admin/recurring", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateRecurring(id: number, body: { name?: string; sortOrder?: number; status?: boolean }) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/recurring/${id}`, { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminDeleteRecurring(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/recurring/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
+/** The orders sold on a recurring profile. */
+export type AdminOrderRecurringRow = {
+  id: number;
+  orderId: number;
+  reference: string;
+  customer: string;
+  statusName: string;
+  dateStart: string;
+};
+
+export async function adminOrderRecurring() {
+  return apiFetch<{ rows: AdminOrderRecurringRow[] }>("/api/admin/order-recurring", { token: await adminToken() });
+}
