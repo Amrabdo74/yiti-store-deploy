@@ -96,7 +96,7 @@ export const OLD_ADMIN_NAV: OldNavItem[] = [
     children: [
       { label: "صفحات", href: "/admin/layouts" },
       { label: "محرر القوالب", href: null },
-      { label: "تحرير اللغات", href: null },
+      { label: "تحرير اللغات", href: "/admin/translation" },
       { label: "البنرات", href: "/admin/banners" },
       { label: "رابط السيو", href: "/admin/seo" },
     ],

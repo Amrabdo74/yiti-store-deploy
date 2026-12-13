@@ -1843,3 +1843,48 @@ export type AdminOrderRecurringRow = {
 export async function adminOrderRecurring() {
   return apiFetch<{ rows: AdminOrderRecurringRow[] }>("/api/admin/order-recurring", { token: await adminToken() });
 }
+
+/** The store's translation overrides, for the language editor. */
+export type AdminTranslationRow = {
+  id: number;
+  storeId: number;
+  storeName: string;
+  languageId: number;
+  languageName: string;
+  route: string;
+  key: string;
+  value: string;
+};
+
+export async function adminTranslations() {
+  return apiFetch<{
+    rows: AdminTranslationRow[];
+    stores: { id: number; name: string }[];
+    languages: { id: number; name: string }[];
+  }>("/api/admin/translations", { token: await adminToken() });
+}
+
+export async function adminCreateTranslation(body: {
+  storeId: number;
+  languageId: number;
+  route: string;
+  key: string;
+  value: string;
+}) {
+  return apiFetch<{ id: number }>("/api/admin/translations", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateTranslation(id: number, value: string) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/translations/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { value },
+  });
+}
+
+export async function adminDeleteTranslation(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/translations/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}

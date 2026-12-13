@@ -2164,6 +2164,57 @@ export class AdminController {
     return { rows: await orderRecurringRows() };
   }
 
+  /** The store's translation overrides, as the old «محرر اللغات» lists them. */
+  @Get("translations")
+  async translations(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { translationRows, translationTargets } = await import("../admin/translations");
+    const [rows, targets] = await Promise.all([translationRows(), translationTargets()]);
+    return { rows, ...targets };
+  }
+
+  @Post("translations")
+  async createTranslation(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({
+        storeId: z.number().int().positive(),
+        languageId: z.number().int().positive(),
+        route: z.string().trim().min(1).max(64),
+        key: z.string().trim().min(1).max(64),
+        value: z.string().max(65535),
+      }),
+      body,
+    );
+    const { createTranslation } = await import("../admin/translations");
+    return { id: await createTranslation(input) };
+  }
+
+  @Post("translations/:id")
+  async updateTranslation(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const translationId = num(id);
+    if (translationId === undefined) throw apiError(404, "not_found", "الترجمة مش موجودة.");
+    const input = parseWith(z.object({ value: z.string().max(65535) }), body);
+    const { updateTranslation } = await import("../admin/translations");
+    await updateTranslation(translationId, input.value);
+    return { ok: true };
+  }
+
+  @Post("translations/:id/delete")
+  async deleteTranslation(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const translationId = num(id);
+    if (translationId === undefined) throw apiError(404, "not_found", "الترجمة مش موجودة.");
+    const { deleteTranslation } = await import("../admin/translations");
+    await deleteTranslation(translationId);
+    return { ok: true };
+  }
+
   /** Every brand, with how many products each one holds. */
   @Get("manufacturers")
   async manufacturers(@Headers("authorization") authorization?: string) {
