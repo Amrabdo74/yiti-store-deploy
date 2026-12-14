@@ -66,7 +66,7 @@ export default async function NotFound() {
         {picture ? (
           <div className="hidden items-start justify-center lg:flex">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/image/${picture}`} alt="" className="h-auto w-full max-w-sm" />
+            <img src={picture} alt="" className="h-auto w-full max-w-sm" />
           </div>
         ) : null}
       </div>
