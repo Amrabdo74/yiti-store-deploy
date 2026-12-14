@@ -33,13 +33,15 @@ export default async function SellerOrdersPage() {
 
       {rows.length > 0 ? (
         <div className={tableWrap}>
-          <table className="w-full text-sm">
+          {/* The name column keeps its width and the table scrolls sideways on a narrow screen. */}
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[1180px] text-sm">
             <thead className={tableHead}>
               <tr>
                 <th className={th}>رقم الطلبية</th>
                 <th className={th}>عميل</th>
-                <th className={`${th} min-w-[420px]`}>
-                  <span className="grid grid-cols-[38%_24%_22%_16%] gap-x-2 text-xs font-semibold">
+                <th className={`${th} min-w-[560px]`}>
+                  <span className="grid grid-cols-[minmax(240px,1fr)_130px_110px_60px] gap-x-3 text-xs font-semibold">
                     <span>اسم</span>
                     <span>متجر البائع</span>
                     <span>الحالة</span>
@@ -63,16 +65,26 @@ export default async function SellerOrdersPage() {
                     </Link>
                   </td>
                   <td className={`${td} text-ink`} dir="auto" data-label="عميل">{row.customer || "—"}</td>
-                  <td className={`${td} align-top text-ink-soft`} data-label="اسم · متجر البائع · الحالة · الشحن">
-                    {/* The old row sets these four as four even sub-columns inside one cell, one line each. */}
-                    <div className="grid grid-cols-[46%_20%_18%_16%] items-start gap-x-2 text-xs leading-5">
-                      <span className="line-clamp-2 text-ink" dir="auto" title={row.products || undefined}>
+                  <td className={`${td} text-ink-soft`} data-label="اسم · متجر البائع · الحالة · الشحن">
+                    {/*
+                      The old row sets these four as four sub-columns inside one cell, one line each.
+                      When the store and the status are both empty the pair prints one dash, not two,
+                      so an empty pair does not read as a value.
+                    */}
+                    <div className="grid grid-cols-[minmax(240px,1fr)_130px_110px_60px] items-center gap-x-3 text-xs leading-5">
+                      <span className="text-ink" dir="auto" title={row.products || undefined}>
                         {row.products || "—"}
                       </span>
-                      <span className="truncate" dir="auto" title={row.store || undefined}>
-                        {row.store || "—"}
-                      </span>
-                      <span className="truncate">{row.orderStatus || "—"}</span>
+                      {row.store || row.orderStatus ? (
+                        <>
+                          <span className="truncate" dir="auto" title={row.store || undefined}>
+                            {row.store || "—"}
+                          </span>
+                          <span className="truncate">{row.orderStatus || "—"}</span>
+                        </>
+                      ) : (
+                        <span className="col-span-2">—</span>
+                      )}
                       <span className="tabular-nums" dir="ltr">{row.shipping}</span>
                     </div>
                   </td>
@@ -96,6 +108,7 @@ export default async function SellerOrdersPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       ) : null}
     </div>
