@@ -450,7 +450,7 @@ model PurpletreeVendorHoliday {
   id       Int      @id @default(autoincrement())
   store_id Int
   date     DateTime
-  store    Store    @relation(fields: [store_id], references: [store_id])
+  store    Store? @relation(fields: [store_id], references: [store_id])
 
   @@index([store_id], map: "store_id")
   @@map("oc_purpletree_vendor_holiday")
@@ -805,7 +805,7 @@ model PurpletreeVendorSocialLinks {
   pinterest_link String @db.VarChar(255)
   wesbsite_link  String @db.VarChar(255)
   whatsapp_link  String @db.VarChar(255)
-  store          Store  @relation(fields: [store_id], references: [store_id])
+  store          Store? @relation(fields: [store_id], references: [store_id])
 
   @@index([store_id], map: "store_id")
   @@map("oc_purpletree_vendor_social_links")
@@ -867,7 +867,7 @@ model PurpletreeVendorStoreTime {
   day_name   String   @db.VarChar(30)
   open_time  DateTime @db.Time(0)
   close_time DateTime @db.Time(0)
-  store      Store    @relation(fields: [store_id], references: [store_id])
+  store      Store? @relation(fields: [store_id], references: [store_id])
 
   @@index([store_id], map: "store_id")
   @@index([day_id], map: "day_id")

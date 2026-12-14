@@ -360,7 +360,7 @@ model ProductToLayout {
   store_id   Int
   layout_id  Int
   product    Product @relation(fields: [product_id], references: [product_id])
-  store      Store   @relation(fields: [store_id], references: [store_id])
+  store      Store? @relation(fields: [store_id], references: [store_id])
 
   @@id([product_id, store_id])
   @@index([layout_id], map: "layout_id")

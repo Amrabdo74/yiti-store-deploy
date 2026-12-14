@@ -727,3 +727,18 @@ A large share of the `store` ones are the default store: the old data writes `st
 customers, and there is no `oc_store` row with id 0 — the storefront treats 0 as «the main store». Any Prisma batch that
 includes the `store` relation on one of those rows throws, so those relations need to be optional (or the queries need to
 stop including them) before the screens that use them can be trusted.
+
+### The default-store relations are optional now (2026-12-14 18:43)
+
+The nine `store` relations on carried-over tables are optional in the schema: `CategoryToStore`, `ManufacturerToStore`,
+`ProductToStore`, `ProductToLayout`, `Customer`, `Order`, `PurpletreeVendorHoliday`, `PurpletreeVendorSocialLinks`,
+`PurpletreeVendorStoreTime`. The old data writes `store_id = 0` for the main store and there is no `oc_store` row with
+id 0, so a required relation there was a screen-killer waiting for the first batch that touched it. No code reads those
+relations — the store list comes from `db.store.findMany` — so the schema change is the whole fix, and the data stays as
+it is: `store_id = 0` means «the main store» and nothing rewrites it.
+
+Also recorded, and deliberately not changed: the stored product descriptions are escaped once (`&lt;p&gt;…`). The old
+storefront and ours both decode once and render clean HTML, so a customer sees the same thing on both. The only
+difference is inside the editor — the old Summernote showed the decoded markup, our plain textarea shows the raw
+entities. Decoding for display and writing back on save would rewrite the stored HTML of every description a seller
+opens, so it stays as it is.

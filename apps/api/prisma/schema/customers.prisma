@@ -52,7 +52,7 @@ model Customer {
   code                                   String                                   @db.VarChar(40)
   date_added                             DateTime                                 @db.DateTime(0)
   customer_group                         CustomerGroup                            @relation(fields: [customer_group_id], references: [customer_group_id])
-  store                                  Store                                    @relation(fields: [store_id], references: [store_id])
+  store                                  Store? @relation(fields: [store_id], references: [store_id])
   language                               Language                                 @relation(fields: [language_id], references: [language_id])
   address                                Address                                  @relation("CustomerAddressAddress", fields: [address_id], references: [address_id])
   addresses                              Address[]                                @relation("AddressCustomerCustomer")

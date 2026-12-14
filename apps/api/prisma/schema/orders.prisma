@@ -83,7 +83,7 @@ model Order {
   date_added                             DateTime                                 @db.DateTime(0)
   date_modified                          DateTime                                 @db.DateTime(0)
   abandoned                              Boolean                                  @default(false)
-  store                                  Store                                    @relation(fields: [store_id], references: [store_id])
+  store                                  Store? @relation(fields: [store_id], references: [store_id])
   customer                               Customer                                 @relation(fields: [customer_id], references: [customer_id])
   customer_group                         CustomerGroup                            @relation(fields: [customer_group_id], references: [customer_group_id])
   language                               Language                                 @relation(fields: [language_id], references: [language_id])

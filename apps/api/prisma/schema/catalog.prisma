@@ -119,7 +119,7 @@ model CategoryToStore {
   category_id Int
   store_id    Int
   category    Category @relation(fields: [category_id], references: [category_id])
-  store       Store    @relation(fields: [store_id], references: [store_id])
+  store       Store? @relation(fields: [store_id], references: [store_id])
 
   @@id([category_id, store_id])
   @@map("oc_category_to_store")
@@ -232,7 +232,7 @@ model ManufacturerToStore {
   manufacturer_id Int
   store_id        Int
   manufacturer    Manufacturer @relation(fields: [manufacturer_id], references: [manufacturer_id])
-  store           Store        @relation(fields: [store_id], references: [store_id])
+  store           Store? @relation(fields: [store_id], references: [store_id])
 
   @@id([manufacturer_id, store_id])
   @@map("oc_manufacturer_to_store")
@@ -579,7 +579,7 @@ model ProductToStore {
   product_id Int
   store_id   Int     @default(0)
   product    Product @relation(fields: [product_id], references: [product_id])
-  store      Store   @relation(fields: [store_id], references: [store_id])
+  store      Store? @relation(fields: [store_id], references: [store_id])
 
   @@id([product_id, store_id])
   /// Every listing filters by store.
