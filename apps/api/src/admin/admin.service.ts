@@ -622,6 +622,14 @@ export class AdminService {
     };
   }
 
+  /** خطط الاشتراك, the plans a seller can subscribe to. */
+  async plans(token: string | undefined, query: { languageId?: string }) {
+    await this.requireAdmin(token);
+    const { listAdminPlans } = await import("../queries/vendors");
+    const languageId = query.languageId ? Number(query.languageId) : 1;
+    return { items: await listAdminPlans(Number.isFinite(languageId) ? languageId : 1) };
+  }
+
   /** عمولة الأقسام: list and save one category's rate. */
   async categoryCommissions(token: string | undefined, query: { languageId?: string }) {
     await this.requireAdmin(token);

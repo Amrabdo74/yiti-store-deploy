@@ -263,6 +263,11 @@ export class AdminController {
     });
   }
 
+  @Get("plans")
+  plans(@Headers("authorization") authorization: string | undefined, @Query() query: Record<string, string>) {
+    return this.admin.plans(this.token(authorization), { languageId: query.languageId });
+  }
+
   @Get("category-commissions")
   categoryCommissions(
     @Headers("authorization") authorization: string | undefined,

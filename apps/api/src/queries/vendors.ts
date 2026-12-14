@@ -1679,3 +1679,39 @@ export async function setCategoryCommission(input: {
   });
   return created.id;
 }
+
+export type AdminPlanRow = {
+  planId: number;
+  name: string;
+  status: number;
+  productLimit: number;
+  validity: number;
+  price: number;
+};
+
+/** خطط الاشتراك: the plans a seller can subscribe to. */
+export async function listAdminPlans(languageId: number): Promise<AdminPlanRow[]> {
+  const plans = await db.purpletreeVendorPlan.findMany({
+    orderBy: { plan_id: "desc" },
+    select: {
+      plan_id: true,
+      no_of_product: true,
+      validity: true,
+      status: true,
+      subscription_price: true,
+      purpletreeVendorPlanDescriptions: { select: { plan_name: true, language_id: true } },
+    },
+  });
+  return plans.map((plan) => {
+    const descriptions = plan.purpletreeVendorPlanDescriptions;
+    const description = descriptions.find((entry) => entry.language_id === languageId) ?? descriptions[0];
+    return {
+      planId: plan.plan_id,
+      name: description?.plan_name ?? "خطة " + plan.plan_id,
+      status: plan.status,
+      productLimit: plan.no_of_product,
+      validity: plan.validity,
+      price: Number(plan.subscription_price),
+    };
+  });
+}

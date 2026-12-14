@@ -1293,6 +1293,19 @@ export async function adminSaveCategoryCommission(body: { categoryId: number; pe
   });
 }
 
+export type AdminPlanRow = {
+  planId: number;
+  name: string;
+  status: number;
+  productLimit: number;
+  validity: number;
+  price: number;
+};
+
+export async function adminPlans() {
+  return apiFetch<{ items: AdminPlanRow[] }>("/api/admin/plans", { token: await adminToken() });
+}
+
 export async function adminSellers(query: { q?: string; status?: string; page?: number } = {}) {
   return apiFetch<{ items: AdminSellerRow[]; total: number }>("/api/admin/sellers", {
     token: await adminToken(),
