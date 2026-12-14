@@ -17,7 +17,7 @@ import { db } from "../common/db";
  */
 function categoryNames(rows: { category_id: number; language_id: number; name: string | null }[], languageId: number) {
   const map = new Map<number, string>();
-  const sorted = [...rows].sort((a, b) => a.language_id - b.language_id);
+  const sorted = [...rows].sort((a, b) => b.language_id - a.language_id);
   for (const row of sorted) {
     const name = row.name?.trim();
     if (!name) continue;
@@ -139,6 +139,9 @@ export async function listBlogPosts(
   };
 }
 
+/** How many top-level comments one page of a post shows; the old store pages them too. */
+export const COMMENT_PAGE_SIZE = 20;
+
 export type BlogPostDetail = BlogPostRow & {
   body: string;
   metaTitle: string;
@@ -163,7 +166,8 @@ export async function getBlogPost(idOrSlug: string, languageId: number): Promise
     db.journal3BlogCategoryDescription.findMany({ select: { category_id: true, language_id: true, name: true } }),
     db.journal3BlogComments.findMany({
       where: { post_id: post.post_id, status: true },
-      orderBy: { date: "asc" },
+      orderBy: { date: "desc" },
+      take: COMMENT_PAGE_SIZE * 4,
       select: { comment_id: true, parent_id: true, name: true, comment: true, date: true },
     }),
   ]);
@@ -175,7 +179,9 @@ export async function getBlogPost(idOrSlug: string, languageId: number): Promise
     date: (row.date ?? new Date()).toISOString(),
     body: plainText(row.comment ?? "", 4000),
   });
-  const roots = comments.filter((row) => !row.parent_id || row.parent_id === 0);
+  const roots = comments
+    .filter((row) => !row.parent_id || row.parent_id === 0)
+    .slice(0, COMMENT_PAGE_SIZE);
   const repliesFor = (id: number) => comments.filter((row) => row.parent_id === id).map(shape);
 
   return {
@@ -193,8 +199,8 @@ export async function getBlogPost(idOrSlug: string, languageId: number): Promise
       id: link.category_id,
       name: nameMap.get(link.category_id) ?? `#${link.category_id}`,
     })),
-    comments: roots.map((row) => ({ ...shape(row), replies: repliesFor(row.comment_id) })),
-    commentCount: comments.length,
+    comments: roots.map((row) => ({ ...shape(row), replies: repliesFor(row.comment_id) })).reverse(),
+    commentCount: await db.journal3BlogComments.count({ where: { post_id: post.post_id, status: true } }),
   };
 }
 
