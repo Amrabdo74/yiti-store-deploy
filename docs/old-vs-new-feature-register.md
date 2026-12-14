@@ -108,8 +108,10 @@ customer from the order, العمولات summed from the commission rows and ح
 opens the product for now because this panel has no product edit route yet (bfac853); المدفوعات — the old five
 headings (dc54496).
 
-Still to rebuild on the seller side: خطة الاشتراك, صفات المنتج, خيارات المنتج, إدارة التنزيلات, المدونة,
-تعليقات المدونة, اسعار الشحن.
+المدونة — the old three columns عنوان · ترتيب الفرز · الحالة, with ترتيب الفرز read from the post row (5309566); its
+إجراء opens the post form, which this panel does not have yet. تعليقات المدونة — the old five headings (37742bd).
+
+Still to rebuild on the seller side: خطة الاشتراك, صفات المنتج, خيارات المنتج, إدارة التنزيلات, اسعار الشحن.
 
 So the seller panel needs the same rebuild pass the admin got: the columns above, the filters each template carries,
 and the buttons (إضافة · حذف · تحرير · عرض · منقي · طباعة).
