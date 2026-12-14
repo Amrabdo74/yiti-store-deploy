@@ -66,8 +66,26 @@ hPanel file manager renders a file's text when the URL's `path` points at the fi
 `https://hpanel.hostinger.com/websites/yitistore.com/files/file-manager?path=/domains/yitistore.com/public_html/<path>`
 
 The editor shows only the visible ~24 lines and the line-number gutter comes through as its own block, so a big
-file needs scrolling. A read-only SFTP/SSH route would be far faster; that needs Amr's word because it changes the
-old hosting account's configuration.
+file needs scrolling. **Read-only SSH is now set up** (approved by Amr 2026-12-14 06:33): one ed25519 key named
+`instinct-readonly` whose public half is in hPanel's SSH page and whose private half stays in the agent's own
+workspace at `~/.ssh/yiti_old_ro`. Reads only, one-shot commands, nothing written on the server.
+
+The source is pulled locally with (paths are relative to the site root):
+
+```
+ssh -i ~/.ssh/yiti_old_ro -p 65002 -o BatchMode=yes u278707806@72.62.118.93 \
+  "cd ~/domains/yitistore.com/public_html && tar czf - \
+     admin/controller/extension/purpletree_multivendor admin/model/extension/purpletree_multivendor \
+     admin/view/template/extension/purpletree_multivendor admin/language \
+     catalog/controller/extension/purpletree_multivendor catalog/language \
+     catalog/view/theme/*/template *.php co firebase-messaging-sw.js" > /tmp/yiti-old.tar.gz
+```
+
+3,498 files, 24 MB. Read it at `/tmp/yiti-old-src`; the old source itself is never committed to this repo.
+
+**This tree is the authority for every remaining screen**: the `*_list.twig` and `*_form.twig` templates give the
+columns, labels and field order, the controller gives validation and what each button posts, and
+`admin/language/*/purpletree_multivendor/<screen>.php` gives the exact strings.
 
 ## Part 1 — الأدمن
 
