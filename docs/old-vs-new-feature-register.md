@@ -494,10 +494,17 @@ carries a tax class; ours had neither. The form now has both pickers on the crea
 ماركة» and «بدون ضريبة» are the 0 values the old form saves, and the API writes `manufacturer_id` and
 `tax_class_id` on create and update and returns them with the product.
 
-Not yet proved live: the write needs one synthetic product (set a brand and a tax class through the form, read
-`oc_product` back, delete it). That proof adds `oc_product_description`, `oc_product_to_category` and
-`oc_product_to_store` to the sequence list in the same push — the earlier product fixtures bumped `oc_product`
-alone, which is why those three are not on it yet.
+**Proved 2026-12-14 23:27 on the serving build.** Order 3791 now prints «- الألوان : اسود» under its product line.
+One synthetic product was created through `/admin/products/new` with الماركة = شاومي (62) and نوع الضريبة = ضريبة
+القيمة المضافة (9); `oc_product` 5547 read back with `manufacturer_id` 62, `tax_class_id` 9 and price 12.5000, one
+`oc_product_description` row in language 2 and one `oc_product_to_store` row, and the edit screen re-opened with both
+pickers showing the saved values.
+
+Cleanup was done in SQL, not through the screen, because **the dashboard has no delete for a product** — the list
+carries only تحرير and the edit screen has no delete at all, where the old admin has a delete action. That is a gap
+of its own, recorded here; the synthetic rows (5547 and its description and store rows) were deleted directly and
+the counter left at 5548, which is now on the sequence list together with `oc_product_description`,
+`oc_product_to_category` and `oc_product_to_store`.
 
 ### The optional relations, on the screens that read them (2026-12-14 23:04)
 
@@ -966,7 +973,10 @@ minute. «—» means the old table is empty, so the first real row there takes 
 | `oc_purpletree_vendor_downloads` | 5 | 17 | the proofs' link rows, deleted; the rest of the gap came with the copy |
 | `oc_address` | 1362 | 1365 | the two إضافة proofs' address rows 1363 and 1364 (both deleted) |
 | `oc_purpletree_vendor_stores` | 1738 | 1746 | QA seller's store and the two fixtures' stores, deleted |
-| `oc_product` | 5539 | 5547 | the fixtures' two catalog products, deleted (the box was ticked on the second run) |
+| `oc_product` | 5539 | 5548 | the fixtures' two catalog products and the brand/tax-class proof's product 5547, all deleted |
+| `oc_product_description` | 5539 | 5548 | the same products' description rows, deleted |
+| `oc_product_to_category` | — | — | the proof's product had no category; no counter moves until one is written |
+| `oc_product_to_store` | — | — | the proof's product's store row, deleted |
 | `oc_purpletree_vendor_products` | 2916 | 2923 | QA seller's products and the fixtures' links, deleted |
 | `oc_purpletree_vendor_plan_invoice` | 13 | 18 | the خطة test assignments 13 and 14, and the fixtures' invoices 16 and 17, all deleted |
 | `oc_purpletree_vendor_plan_invoice_item` | 39 | 43 | their item lines, deleted |
