@@ -168,6 +168,21 @@ Labels: الوقت الأقصى المسموح به للتحميل (4.8 seconds)
 عمود المطابقة (`import_product_column`). Buttons: تصدير · استيراد · تحديث, and the update panel adds
 `update_product_column`.
 
+### فواتير العمولات (`commissioninvoice`) — captured 2026-12-14 06:24
+
+Heading «قائمة فاتورة العمولات». Filters: التاريخ من · التاريخ الى (both date pickers, defaulted to the
+last 30 days) with one فلتر button. Columns, verbatim: رقم تعريف الفاتورة · تاريخ الإنشاء · عمل.
+Empty table reads «لس لديك أي فاتورة عمولة!» (the store's own text, missing its first ل) and the footer
+«عرض 0 الى 0 من 0 (0 صفحات)». No متجر البائع column on the seller side — that column is the admin's.
+
+### The old seller rail's own links, as read off the page
+
+لوحة تحكم البائع `dashboardicons` · ملخص `dashboard` · معلومات المتجر `sellerstore` · مبيعات (collapse) ·
+فهرس (collapse) · اسعار الشحن `sellergeozone` · تحميل المنتج بالجملة `bulkproductupload` ·
+استفسارات العملاء `sellercontact/sellercontactlist` · رسائل الإدارة `sellerenquiries` ·
+التقيمات `sellerstore/sellerreview` · المدونة `sellerblogpost` · تعليقات المدونة `sellerblogcomment` ·
+خطة الاشتراك `subscriptionplan` · فاتورة الاشتراك `subscriptions` · قم بإزالة البائع `sellerstore/removeseller`.
+
 ### قم بإزالة البائع (`sellerstore/removeseller`)
 
 Not captured yet: the route answers with the account page when fetched directly, so it needs a real click
