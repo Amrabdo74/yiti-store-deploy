@@ -96,6 +96,8 @@ const GROUPS: Group[] = [
       { href: "/admin/online", route: "report/online", label: "المتواجدون الآن", icon: "orders" },
       { href: "/admin/statistics", route: "report/statistics", label: "إحصائيات", icon: "orders" },
       { href: "/admin/bulk-upload", route: "extension/purpletree_multivendor/bulkproductupload", label: "تحميل المنتجات بالجملة", icon: "orders" },
+      { href: "/admin/waclient-settings", route: "extension/module/waclient", label: "إعدادات WA Client", icon: "orders" },
+      { href: "/admin/waclient-send", route: "extension/module/waclient/contact", label: "إرسال رسالة واتساب", icon: "orders" },
       { href: "/admin/reports", route: "extension/report/sale_order", label: "التقارير", icon: "orders" },
       { href: "/admin/tax-classes", route: "localisation/tax_class", label: "نوع الضريبة", icon: "settings" },
       { href: "/admin/tax-rates", route: "localisation/tax_rate", label: "سعر الضريبة", icon: "settings" },

@@ -746,6 +746,31 @@ export class AdminService {
     return { created, failed: errors.length, errors: errors.slice(0, 20) };
   }
 
+  /** إعدادات WA Client: read the module's settings. */
+  async waclientSettings(token: string | undefined) {
+    await this.requireAdmin(token);
+    const { getWaclientSettings } = await import("../queries/waclient-settings");
+    return await getWaclientSettings();
+  }
+
+  /** إعدادات WA Client: save them. Saving does not connect a gateway by itself. */
+  async saveWaclientSettings(
+    token: string | undefined,
+    body: { status?: boolean; token?: string; instance?: string; countryCode?: string; delay?: string; delayMessages?: string },
+  ) {
+    await this.requireAdmin(token);
+    const { saveWaclientSettings } = await import("../queries/waclient-settings");
+    await saveWaclientSettings({
+      status: Boolean(body.status),
+      token: String(body.token ?? "").trim(),
+      instance: String(body.instance ?? "").trim(),
+      countryCode: String(body.countryCode ?? "").trim(),
+      delay: String(body.delay ?? "").trim(),
+      delayMessages: String(body.delayMessages ?? "").trim(),
+    });
+    return { saved: true };
+  }
+
   /** إحصائيات: the stored counters. */
   async statistics(token: string | undefined) {
     await this.requireAdmin(token);

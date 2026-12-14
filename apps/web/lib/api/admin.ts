@@ -1307,6 +1307,27 @@ export async function adminPlans() {
   return apiFetch<{ items: AdminPlanRow[] }>("/api/admin/plans", { token: await adminToken() });
 }
 
+export type AdminWaclientSettings = {
+  status: boolean;
+  token: string;
+  instance: string;
+  countryCode: string;
+  delay: string;
+  delayMessages: string;
+};
+
+export async function adminWaclientSettings() {
+  return apiFetch<AdminWaclientSettings>("/api/admin/waclient-settings", { token: await adminToken() });
+}
+
+export async function adminSaveWaclientSettings(input: AdminWaclientSettings) {
+  return apiFetch<{ saved: boolean }>("/api/admin/waclient-settings", {
+    method: "POST",
+    token: await adminToken(),
+    body: input,
+  });
+}
+
 export async function adminBulkExport(input: { sellerId: number; languageId: number }) {
   return apiFetch<{ filename: string; csv: string; count: number }>("/api/admin/bulk/export", {
     method: "POST",

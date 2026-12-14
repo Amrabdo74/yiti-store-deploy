@@ -276,6 +276,19 @@ export class AdminController {
     return this.admin.generateCommissionInvoices(this.token(authorization), (body?.ids ?? []).map(Number));
   }
 
+  @Get("waclient-settings")
+  waclientSettings(@Headers("authorization") authorization: string | undefined) {
+    return this.admin.waclientSettings(this.token(authorization));
+  }
+
+  @Post("waclient-settings")
+  saveWaclientSettings(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { status?: boolean; token?: string; instance?: string; countryCode?: string; delay?: string; delayMessages?: string },
+  ) {
+    return this.admin.saveWaclientSettings(this.token(authorization), body);
+  }
+
   @Post("bulk/export")
   bulkExport(
     @Headers("authorization") authorization: string | undefined,
