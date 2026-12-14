@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { db } from "../common/db";
-import { oldDateDay, oldDateSql } from "../common/old-dates";
+import { dateOr, dateOrNull, oldDateDay, oldDateSql } from "../common/old-dates";
 import { toNumber } from "./money";
 
 /**
@@ -2836,8 +2836,8 @@ export async function setSellerProductDiscounts(
       id: entry.id,
       quantity: entry.quantity,
       price: entry.price,
-      dateStart: entry.dateStart ? new Date(entry.dateStart) : new Date(),
-      dateEnd: entry.dateEnd ? new Date(entry.dateEnd) : null,
+      dateStart: dateOr(entry.dateStart, new Date()),
+      dateEnd: dateOrNull(entry.dateEnd),
     }));
   await db.$transaction(async (tx) => {
     // Nothing the form never showed is deleted: only what the seller removed by hand.
@@ -2888,8 +2888,8 @@ export async function setSellerProductSpecials(
     .map((entry) => ({
       id: entry.id,
       price: entry.price,
-      dateStart: entry.dateStart ? new Date(entry.dateStart) : null,
-      dateEnd: entry.dateEnd ? new Date(entry.dateEnd) : null,
+      dateStart: dateOrNull(entry.dateStart),
+      dateEnd: dateOrNull(entry.dateEnd),
     }));
   await db.$transaction(async (tx) => {
     // Same rule as the other tabs: only the rows the seller removed by hand are deleted.
@@ -3008,7 +3008,9 @@ export async function updateSellerProduct(
         subtract: input.subtract,
         image: input.image,
         manufacturer_id: input.manufacturerId,
-        ...(input.dateAvailable ? { date_available: new Date(`${input.dateAvailable}T00:00:00Z`) } : {}),
+        ...(dateOrNull(input.dateAvailable ? `${input.dateAvailable}T00:00:00Z` : null)
+          ? { date_available: dateOrNull(`${input.dateAvailable}T00:00:00Z`) as Date }
+          : {}),
         date_modified: new Date(),
       },
     });

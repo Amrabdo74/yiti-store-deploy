@@ -800,3 +800,20 @@ and the old store is read, never written.
 
 **From here on, write testing uses a synthetic QA seller created on the new database**, not a copied real identity.
 If a screen cannot be proved that way, stop and ask before using a real one.
+
+### The third class: a zero date on the write side (2026-12-14 19:22)
+
+The two classes so far were both on the read side. The third is the same value going the other way: Prisma hands a zero
+date back as an **invalid Date** on a read (rather than throwing, in some paths), and writing an invalid Date is a
+**P2020** that fails the whole save — which is how the first run of خطة died. `new Date("")` and `new Date("0000-00-00")`
+produce the same thing, so a form that posts an empty or zero date can poison a save even when nothing came from the old
+data.
+
+`apps/api/src/common/old-dates.ts` now carries the write side too: `dateOrNull(value)` treats an unparseable value as
+absent, and `dateOr(value, fallback)` does the same for a column that cannot be null. The three write paths that take a
+date from a form or from a carried-over row go through them — the product's date_available, the discount window and the
+special window — and خطة's start-date arithmetic treats an unreadable old date as absent.
+
+The restore source for the QA login, recorded for a later reader: the **old store's own row** for customer 1797 in
+database `u278707806_test` still holds the original password hash and salt. The cleanup copies those two values back into
+our copy; the password was never invented, and the old store is only read.

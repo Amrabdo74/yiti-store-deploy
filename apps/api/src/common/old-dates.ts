@@ -32,6 +32,24 @@ export function oldDateIso(value: string | null | undefined): string | null {
   return `${normalised}Z`.replace(/Z+$/, "Z");
 }
 
+/**
+ * The write side of the same class: never hand Prisma an invalid Date.
+ *
+ * `new Date("")`, `new Date("0000-00-00")` and a value read back from a zero-date column all
+ * produce an invalid Date, and writing one is a P2020 that fails the whole save. A value that
+ * cannot be parsed is treated as absent — the column keeps its default or stays null.
+ */
+export function dateOrNull(value: string | Date | null | undefined): Date | null {
+  if (!value) return null;
+  const parsed = value instanceof Date ? value : new Date(value);
+  return Number.isFinite(parsed.getTime()) ? parsed : null;
+}
+
+/** As `dateOrNull`, with a fallback for a column that cannot be null. */
+export function dateOr(value: string | Date | null | undefined, fallback: Date): Date {
+  return dateOrNull(value) ?? fallback;
+}
+
 /** A date-only column (no time part) through the same lens. */
 export function oldDateDay(value: string | null | undefined): string | null {
   const iso = oldDateIso(value);
