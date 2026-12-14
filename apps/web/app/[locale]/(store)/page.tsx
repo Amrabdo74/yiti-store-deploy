@@ -7,6 +7,7 @@ import { CategoryStrip } from "@/components/store/category-strip";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { HomeCategoryStrip } from "@/components/store/home-category-strip";
+import { HomeBlog } from "@/components/store/home-blog";
 import { HomeHero } from "@/components/store/home-hero";
 import { ProductCarousel } from "@/components/store/product-carousel";
 import type { OfferTab } from "@/components/store/offers-tabs";
@@ -82,13 +83,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </Suspense>
 
 
+      <Suspense fallback={null}>
+        <HomeBlog t={t} />
+      </Suspense>
+
+      {/* The carousel prints its own «وصل حديثًا» heading; a wrapper heading above
+          it printed the same words twice. */}
       <section id="new-products" className={`${SECTION} scroll-mt-20 pt-12`}>
-        <SectionTitle title={t("وصل حديثًا")} href="/products?sort=newest" linkLabel={t("كل الجديد")} />
-        <div className="mt-5">
-          <Suspense fallback={<ProductGridSkeleton count={8} />}>
-            <NewProductsSection t={t} locale={locale} />
-          </Suspense>
-        </div>
+        <Suspense fallback={<ProductGridSkeleton count={8} />}>
+          <NewProductsSection t={t} locale={locale} />
+        </Suspense>
       </section>
     </>
   );
