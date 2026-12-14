@@ -1,12 +1,33 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { adminCustomersReport, adminProductsReport, adminSalesReport, adminState } from "@/lib/api/admin";
-import { ErrorNote, PageHeader, tableWrap, td, th, trHover, input, btnPrimary } from "../ui";
+import { ErrorNote, Notice, PageHeader, tableWrap, td, th, trHover, input, btnPrimary } from "../ui";
 
 export const metadata: Metadata = { title: "التقارير" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ from?: string; to?: string; unconfirmed?: string }> };
+type Props = { searchParams: Promise<{ from?: string; to?: string; unconfirmed?: string; type?: string }> };
+
+/**
+ * The report types the old admin's التقارير screen offers, named from its own
+ * language files, in the order its report list gives them.
+ */
+const REPORT_TYPES: { code: string; name: string }[] = [
+  { code: "sale_order", name: "تقرير المبيعات" },
+  { code: "sale_return", name: "تقرير إرجاع المنتجات" },
+  { code: "sale_shipping", name: "تقرير شحن المنتجات" },
+  { code: "sale_tax", name: "تقرير الضريبة" },
+  { code: "sale_coupon", name: "تقرير قسائم التخفيض" },
+  { code: "customer_order", name: "تقرير طلبات العملاء" },
+  { code: "customer_reward", name: "تقرير نقاط المكافآت للعملاء" },
+  { code: "customer_transaction", name: "تقرير رصيد العميل" },
+  { code: "customer_activity", name: "تقرير آخر أحداث العملاء" },
+  { code: "customer_search", name: "تقرير بحث العملاء" },
+  { code: "product_purchased", name: "تقرير المنتجات التي تم شراؤها" },
+  { code: "product_viewed", name: "تقرير المنتجات التي تمت مشاهدتها" },
+  { code: "marketing", name: "تقرير التسويق" },
+  { code: "abandoned_carts", name: "سلة المشتريات المتروكة" },
+];
 
 function money(value: number) {
   return `${value.toFixed(3)} ر.ع.`;
@@ -39,6 +60,11 @@ export default async function AdminReportsPage({ searchParams }: Props) {
   // The old store left 61% of its orders with no status at all; counting them is
   // the reader's choice, not a decision baked into the report.
   const includeUnconfirmed = query.unconfirmed === "1";
+  // اختر نوع التقرير: the old screen picks one report and shows it alone; nothing
+  // chosen shows the three this store already counts.
+  const type = query.type ?? "";
+  const shows = (...codes: string[]) => type === "" || codes.includes(type);
+  const chosen = REPORT_TYPES.find((row) => row.code === type);
 
   const iso = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -60,7 +86,31 @@ export default async function AdminReportsPage({ searchParams }: Props) {
     <div className="space-y-8">
       <PageHeader title="التقارير" meta="المبيعات وأفضل المنتجات وأفضل العملاء، محسوبة من الطلبات نفسها." />
 
+      <form className="flex flex-wrap items-end gap-3 rounded-[var(--radius-card)] border border-line bg-white p-3" method="get">
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-ink-soft">اختر نوع التقرير</span>
+          <select name="type" defaultValue={type} className={input}>
+            <option value="">الكل</option>
+            {REPORT_TYPES.map((row) => (
+              <option key={row.code} value={row.code}>{row.name}</option>
+            ))}
+          </select>
+        </label>
+        <input type="hidden" name="from" value={iso(from)} />
+        <input type="hidden" name="to" value={iso(to)} />
+        {includeUnconfirmed ? <input type="hidden" name="unconfirmed" value="1" /> : null}
+        <button type="submit" className={btnPrimary}>تصفية</button>
+      </form>
+
+      {chosen && !["sale_order", "customer_order", "product_purchased", "product_viewed"].includes(chosen.code) ? (
+        <Notice>
+          {chosen.name} لسه مش مبني في المتجر الجديد. الشاشة القديمة كانت بتفتحه من نفس القائمة، وهو في قايمة
+          الشغل.
+        </Notice>
+      ) : null}
+
       <form className="flex flex-wrap items-end gap-3" method="get">
+        <input type="hidden" name="type" value={type} />
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-ink-soft">من</span>
           <input type="date" name="from" defaultValue={iso(from)} className={input} />
@@ -86,7 +136,7 @@ export default async function AdminReportsPage({ searchParams }: Props) {
 
       {failed ? <ErrorNote>تعذّر تحميل التقارير الآن.</ErrorNote> : null}
 
-      {sales ? (
+      {sales && shows("sale_order") ? (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold text-ink">المبيعات</h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -131,7 +181,7 @@ export default async function AdminReportsPage({ searchParams }: Props) {
         </section>
       ) : null}
 
-      {products ? (
+      {products && shows("product_purchased", "product_viewed") ? (
         <section className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-3">
             <h2 className="text-lg font-semibold text-ink">الأكثر مشاهدة</h2>
@@ -181,7 +231,7 @@ export default async function AdminReportsPage({ searchParams }: Props) {
         </section>
       ) : null}
 
-      {customers ? (
+      {customers && shows("customer_order") ? (
         <section className="space-y-3">
           <h2 className="text-lg font-semibold text-ink">أفضل العملاء</h2>
           <div className={tableWrap}>

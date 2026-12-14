@@ -174,6 +174,7 @@ The sweep continues screen by screen through the 40 admin screens, the 25 seller
 | مثبت الموديولات | `/admin/installer` | local, not pushed | no |
 | شراء الإضافات | `/admin/marketplace` | local, not pushed | no |
 | إعلانات جوجل | `/admin/google-ads` | local, not pushed | no |
+| التقارير: اختر نوع التقرير | `/admin/reports` | local, not pushed | no |
 
 حالات فواتير الخطط was built from the columns captured at 06:15 (اسم الحالة · تاريخ الإنشاء · تاريخ معدل · عمل).
 Its forms were not captured from the old screen; the old admin tab hung after sign-in. Reading the source instead
