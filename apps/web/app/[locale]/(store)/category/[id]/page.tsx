@@ -6,6 +6,7 @@ import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { ProductResults } from "@/components/store/product-results";
+import { SideProducts } from "@/components/store/side-products";
 import { SafeImage } from "@/components/store/safe-image";
 import { productImageUrl } from "@/lib/images";
 import { catalogHref, parseCatalogParams, type SearchParamsInput } from "@/lib/catalog-params";
@@ -30,6 +31,7 @@ type CategoryPageData = {
   breadcrumb: CategorySummary[];
   children: CategorySummary[];
   listing: Awaited<ReturnType<typeof listProductsWithFacets>>;
+  side: Awaited<ReturnType<typeof listProductsWithFacets>>;
 };
 
 type Props = {
@@ -75,7 +77,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     const category = await getCategory(id, { languageId, lang });
     if (!category) return { status: "empty" };
 
-    const [breadcrumb, children, listing] = await Promise.all([
+    const [breadcrumb, children, listing, side] = await Promise.all([
       getCategoryBreadcrumb(id, { languageId, lang }),
       getCategoryChildren(id, { languageId, lang }),
       listProductsWithFacets({
@@ -91,9 +93,20 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         manufacturerId: filters.brand,
         sort: filters.sort,
       }),
+      // The old category page keeps a product column on each side of the grid
+      // ("المنتجات الجانبية" on the right, "SIDE PRODUCTS MODULE" on the left),
+      // filled from the same category. One extra read fills both.
+      listProductsWithFacets({
+        lang,
+        languageId,
+        categoryId: id,
+        page: 1,
+        perPage: 9,
+        view: "grid",
+      }),
     ]);
 
-    return { status: "ready", data: { category, breadcrumb, children, listing } };
+    return { status: "ready", data: { category, breadcrumb, children, listing, side } };
   });
 
   if (state.status === "empty") notFound();
@@ -115,7 +128,12 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     );
   }
 
-  const { category, breadcrumb, children, listing } = state.data;
+  const { category, breadcrumb, children, listing, side } = state.data;
+  const sideProducts = side.items.filter(
+    (item) => !listing.items.some((shown) => shown.id === item.id),
+  );
+  const sideLeft = sideProducts.slice(0, 3);
+  const sideRight = sideProducts.slice(3, 8);
   const trail = [
     { label: t("الرئيسية"), href: "/" },
     ...breadcrumb
@@ -167,7 +185,14 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         ) : null}
       </header>
 
-      <div className="mt-8">
+      <div className="mt-8 grid gap-6 lg:grid-cols-[190px_minmax(0,1fr)_190px]">
+        <SideProducts
+          title={t("المنتجات الجانبية")}
+          products={sideLeft}
+          locale={locale}
+          href={catalogHref(`/category/${id}`, { ...filters, sort: "rating-desc" })}
+        />
+        <div className="min-w-0">
         <ProductResults
           t={t}
           locale={locale}
@@ -178,6 +203,8 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           emptyTitle={t("مفيش منتجات في القسم ده")}
           emptyDescription={t("مفيش منتجات مفعّلة مطابقة للفلاتر الحالية. جرّب تشيل الفلاتر أو تختار قسم تاني.")}
         />
+        </div>
+        <SideProducts title="SIDE PRODUCTS MODULE" products={sideRight} locale={locale} />
       </div>
     </div>
   );

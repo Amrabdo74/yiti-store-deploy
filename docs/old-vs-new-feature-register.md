@@ -440,3 +440,11 @@ text in our footer on purpose, so nobody later turns it into a link to a store t
 
 The newsletter block in the old footer carries a checkbox line reading «سياسية الخصوصية» — the store's own spelling,
 not a typo to fix. Ours carries the same line with the same spelling, pointing at /privacy.
+
+## Category page: the two product columns beside the grid
+
+The old category page is not a plain grid. It carries a narrow product column on each side: «المنتجات الجانبية»
+on the right and a module titled «SIDE PRODUCTS MODULE» on the left, each a short stack of picture, name and price
+drawn from the same category (journal3 side_products modules 39 and 222 in the old admin). Ours now has both columns
+at the same place, filled from the category's own products, hidden below the lg breakpoint where the old store stacks
+them out of the way too.
