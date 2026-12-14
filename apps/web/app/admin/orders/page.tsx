@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getOrderStatusColours, type OrderStatusColours } from "@/lib/api/admin";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminOrders, adminState, adminStatuses } from "@/lib/api/admin";
@@ -52,6 +53,13 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
   if (!state) redirect("/admin/login");
   if (state.setupRequired) redirect("/admin/setup");
   if (!state.signedIn) redirect("/admin/login");
+
+  // The old store's own status colours, so a status reads the same way it does there.
+  const statusColours: OrderStatusColours = await getOrderStatusColours().catch(() => ({
+    enabled: false,
+    display: [],
+    colours: {},
+  }));
 
   const { q, page, status, payment, total, addedOn, modifiedOn } = await searchParams;
   const current = Math.max(1, Number(page ?? "1") || 1);
@@ -160,7 +168,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                   {
                     label: "الحالة",
                     value: (
-                      <StatusPill tone={orderTone(row.statusId, row.statusName)}>
+                      <StatusPill tone={orderTone(row.statusId, row.statusName)} colors={statusColours.colours[String(row.statusId)]}>
                         {statusName(row)}
                       </StatusPill>
                     ),
@@ -192,7 +200,7 @@ export default async function AdminOrdersPage({ searchParams }: Props) {
                       <span className="block text-xs text-muted">{row.email}</span>
                     </td>
                     <td className={td} data-label="الحالة">
-                      <StatusPill tone={orderTone(row.statusId, row.statusName)}>{statusName(row)}</StatusPill>
+                      <StatusPill tone={orderTone(row.statusId, row.statusName)} colors={statusColours.colours[String(row.statusId)]}>{statusName(row)}</StatusPill>
                     </td>
                     <td className={`${td} whitespace-nowrap font-medium text-ink`} data-label="الاجمالي">
                       {money(row.total, row.currencyCode)}

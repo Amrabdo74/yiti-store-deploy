@@ -2043,6 +2043,43 @@ export class AdminController {
     return { ok: true };
   }
 
+  /**
+   * The old order-status colours, as the store keeps them.
+   *
+   * `order_status_color_picker` holds a background and a font colour per order status id, and
+   * `order_status_color_display` says where they show. The old admin coloured the status in its
+   * lists and dropdowns from exactly these values, so they are read here rather than restyled.
+   */
+  @Get("order-status-colours")
+  async orderStatusColours(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { readSetting } = await import("../queries/store-settings");
+    const [enabled, display, picker] = await Promise.all([
+      readSetting("order_status_color_status"),
+      readSetting("order_status_color_display"),
+      readSetting("order_status_color_picker"),
+    ]);
+    const colours: Record<string, { background: string; font: string }> = {};
+    try {
+      const parsed = JSON.parse(picker) as Record<string, { background_color?: string; font_color?: string }>;
+      for (const [id, value] of Object.entries(parsed)) {
+        const background = String(value?.background_color ?? "").trim();
+        const font = String(value?.font_color ?? "").trim();
+        if (background !== "" && font !== "") colours[id] = { background, font };
+      }
+    } catch {
+      // A setting that is not JSON colours nothing rather than breaking the list.
+    }
+    let where: string[] = [];
+    try {
+      const parsed = JSON.parse(display) as unknown;
+      if (Array.isArray(parsed)) where = parsed.map((value) => String(value));
+    } catch {
+      where = [];
+    }
+    return { enabled: enabled === "1", display: where, colours };
+  }
+
   @Get("order-statuses")
   async orderStatuses(@Headers("authorization") authorization?: string) {
     await this.admin.state(this.token(authorization));

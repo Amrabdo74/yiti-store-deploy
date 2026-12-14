@@ -2832,3 +2832,14 @@ export async function adminBlogUpdate(id: number, body: AdminBlogInput) {
 export async function adminBlogDelete(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/blog/${id}`, { method: "DELETE", token: await adminToken() });
 }
+
+export type OrderStatusColours = {
+  enabled: boolean;
+  display: string[];
+  colours: Record<string, { background: string; font: string }>;
+};
+
+/** The old order-status colours, per status id, exactly as the store keeps them. */
+export async function getOrderStatusColours(): Promise<OrderStatusColours> {
+  return apiFetch<OrderStatusColours>("/api/admin/order-status-colours", { token: await adminToken() });
+}

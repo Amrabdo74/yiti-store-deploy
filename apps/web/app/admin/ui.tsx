@@ -44,7 +44,26 @@ const TONES = {
 
 export type Tone = keyof typeof TONES;
 
-export function StatusPill({ children, tone = "neutral" }: { children: ReactNode; tone?: Tone }) {
+export function StatusPill({
+  children,
+  tone = "neutral",
+  colors,
+}: {
+  children: ReactNode;
+  tone?: Tone;
+  /** The old store's own colour for this status, when it has one. */
+  colors?: { background: string; font: string };
+}) {
+  if (colors) {
+    return (
+      <span
+        className="inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium"
+        style={{ backgroundColor: colors.background, color: colors.font, borderColor: colors.background }}
+      >
+        {children}
+      </span>
+    );
+  }
   return (
     <span
       className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${TONES[tone]}`}
