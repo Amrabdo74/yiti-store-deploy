@@ -54,6 +54,7 @@ export function SavedLink({ kind, withLabel = false }: { kind: "wishlist" | "com
         )}
         {ready ? <Count value={value} /> : null}
       </span>
+      {withLabel ? <span className="whitespace-nowrap text-xs">{label}</span> : null}
     </LocaleLink>
   );
 }
