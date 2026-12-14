@@ -84,3 +84,32 @@ subscription plan, subscription invoices — all built. Coupons are built as of 
 
 Not started. Everything above is the dashboard and the seller panel; the customer-facing store is a
 separate body of work and the largest remaining piece.
+
+## Deltas found in the code, not in the admin menu
+
+Read from Hostinger's file manager (site dashboard → مدير الملفات → `/domains/yitistore.com`), read-only.
+The working URL is `hpanel.hostinger.com/websites/yitistore.com/files/file-manager?path=/domains/yitistore.com`;
+the direct `/website/file-manager` path answers 404.
+
+What the menu hid:
+
+1. **`d_export_import`** — an export/import module with both a storefront and an admin controller
+   (`admin/controller/extension/module/d_export_import.php`). It is not in the admin menu's own list, so the
+   inventory missed it. This is a real gap: data export/import beyond the product bulk upload.
+2. **Web push** — `OneSignalSDKWorker.js`, `OneSignalSDKUpdaterWorker.js`, `firebase-messaging-sw.js` at the
+   site root and a `psa_pushassist` module. The old store can push browser notifications; nothing in our
+   build does. New gap.
+3. **Custom root scripts**, none of them part of stock OpenCart: `config.php`, `one.php`, `check.php`,
+   `co_phone.php`, `cleanup_images.php`, `send_notification.php`, and a small `co/` folder with `db.php` and
+   `default.php`. These are site-specific helpers, most likely the WhatsApp/OTP and notification glue.
+   They need reading before we decide whether any of them is a feature or a hack.
+4. **A second admin module set.** `admin/controller/extension/module` holds 193 entries against the 83 the
+   الاضافات screen lists, so the screen only shows installed ones. Modules worth naming: `waclient`,
+   `psa_pushassist`, `d_export_import`, `order_status_color`, `login_one`, `page404`, `delaccount`,
+   `customer_bought_products`, plus the PurpleTree family and the standard OpenCart set.
+5. **Leftovers, not features:** `admin.916`, `catalog.2564`, `co.5947` (versioned copies of the same folders),
+   `backupweb` (67 MB), `image.old`, `websit-m/web`, `app/index.html` (421 bytes), three Google verification
+   files, `sitemap.xml`, `robots.txt`.
+
+So the missing list grows by three items: the `d_export_import` screen, web push notifications, and a
+decision on the custom root scripts after reading them. Nothing comes off the list.
