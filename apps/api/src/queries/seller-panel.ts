@@ -367,16 +367,25 @@ export async function listSellerAttributeGroups(sellerId: number, languageId: nu
   return ids.map((id) => ({ id, name: map.get(id) ?? `#${id}` }));
 }
 
-export async function listSellerOptions(sellerId: number, languageId: number): Promise<SellerNamedRow[]> {
+export async function listSellerOptions(sellerId: number, languageId: number): Promise<SellerAttributeRow[]> {
   const links = await db.purpletreeVendorOption.findMany({ where: { seller_id: sellerId }, select: { option_id: true } });
   if (links.length === 0) return [];
   const ids = links.map((row) => row.option_id);
-  const names = await db.optionDescription.findMany({
-    where: { option_id: { in: ids }, language_id: languageId },
-    select: { option_id: true, name: true },
-  });
-  const map = new Map(names.map((row) => [row.option_id, row.name]));
-  return ids.map((id) => ({ id, name: map.get(id) ?? `#${id}` }));
+  const [names, rows] = await Promise.all([
+    db.optionDescription.findMany({
+      where: { option_id: { in: ids }, language_id: languageId },
+      select: { option_id: true, name: true },
+    }),
+    db.option.findMany({ where: { option_id: { in: ids } }, select: { option_id: true, sort_order: true } }),
+  ]);
+  const nameMap = new Map(names.map((row) => [row.option_id, row.name]));
+  const sortMap = new Map(rows.map((row) => [row.option_id, row.sort_order]));
+  return ids.map((id) => ({
+    id,
+    name: nameMap.get(id) ?? `#${id}`,
+    group: "",
+    sortOrder: sortMap.get(id) ?? 0,
+  }));
 }
 
 export async function listSellerDownloads(sellerId: number, languageId: number): Promise<SellerNamedRow[]> {

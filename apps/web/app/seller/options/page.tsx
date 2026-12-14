@@ -33,15 +33,19 @@ export default async function SellerOptionsPage() {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>الخيار</th>
-                <th className={th}>المعرّف</th>
+                <th className={th}>اسم الخيار</th>
+                <th className={th}>ترتيب الفرز</th>
+                <th className={th}>إجراء</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((row) => (
                 <tr key={row.id}>
-                  <td className={td} data-label="الخيار">{row.name}</td>
-                  <td className={td} data-label="المعرّف" dir="ltr">{row.id}</td>
+                  <td className={td} data-label="اسم الخيار">{row.name}</td>
+                  <td className={td} data-label="ترتيب الفرز" dir="ltr">{row.sortOrder}</td>
+                  <td className={td} data-label="إجراء">
+                    <span className="text-xs text-muted" dir="ltr">#{row.id}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>

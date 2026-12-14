@@ -403,7 +403,7 @@ export async function sellerAttributeGroupsRequest(token: string) {
   return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/attribute-groups", { token });
 }
 export async function sellerOptionsRequest(token: string) {
-  return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/options", { token });
+  return apiFetch<{ items: SellerAttributeRow[] }>("/api/seller/options", { token });
 }
 export async function sellerDownloadsRequest(token: string) {
   return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/downloads", { token });
