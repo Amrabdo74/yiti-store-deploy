@@ -263,6 +263,18 @@ export class AdminController {
     });
   }
 
+  @Get("sellers")
+  sellers(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.sellers(this.token(authorization), {
+      q: query.q,
+      status: query.status,
+      page: query.page,
+    });
+  }
+
   @Post("vendors/status")
   setVendorsStatus(
     @Headers("authorization") authorization: string | undefined,

@@ -192,3 +192,15 @@ Our البائعون screen now matches: the same nine columns in the same order
 مرجع الدفع · اسم العميل · الحالة · تاريخ البداية), محرر اللغات (المتجر · اللغة · المسار · مفتاح الكود · القيمة ·
 تحرير), تقرير الأخطاء (prints the log itself), and الاضافات (83 additions grouped by type with each module's
 status). All four tables are empty in both databases, so the screens show their empty state.
+
+## Seller list (البائع) — added
+
+The old التجار المتعددين block has two lists that look alike and are not the same screen: البائع
+(اسم البائع · البريد الإلكتروني · الحالة · اسم المتجر · تاريخ الإضافة · عمل) and المتاجر (the nine columns
+above). Our build only had one of them, and the nav pointed البائعون at the vendor route while the page showed
+shops. Now both exist: /admin/sellers is the seller list with the old columns, its name linking to the customer
+editor and تحرير to the same place, and /admin/vendors stays the stores list with وافق/تعطيل. Both sit under the
+same permission route, extension/purpletree_multivendor/vendor, so no new grant is needed.
+
+The seller list is built from the shop rows (a seller is whoever has a shop) with the name, email and status
+read from the customer behind it. `oc_ka_vendor` is empty in both databases, so it cannot be the source.

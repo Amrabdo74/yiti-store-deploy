@@ -1379,3 +1379,90 @@ export async function setVendorsStatus(storeIds: number[], status: boolean): Pro
   });
   return result.count;
 }
+
+export type AdminSellerRow = {
+  sellerId: number;
+  name: string;
+  email: string;
+  status: boolean;
+  store: string;
+  dateAdded: string;
+};
+
+/**
+ * The old «البائع» screen. A seller is a customer row plus a shop row; the shop
+ * is what makes them a seller here, so the list is built from the shops and the
+ * seller's name, email and status come from the customer behind each one.
+ */
+export async function listAdminSellers(params: {
+  q?: string;
+  status?: boolean;
+  page?: number;
+  perPage?: number;
+}): Promise<{ items: AdminSellerRow[]; total: number }> {
+  const perPage = Math.min(100, Math.max(10, Math.trunc(params.perPage ?? 20)));
+  const page = Math.max(1, Math.trunc(params.page ?? 1));
+  const search = params.q?.trim();
+
+  const where = {
+    ...(params.status === undefined ? {} : { store_status: params.status }),
+    ...(search
+      ? {
+          OR: [
+            { store_name: { contains: search } },
+            { store_email: { contains: search } },
+            {
+              customer: {
+                OR: [
+                  { firstname: { contains: search } },
+                  { lastname: { contains: search } },
+                  { email: { contains: search } },
+                ],
+              },
+            },
+          ],
+        }
+      : {}),
+  };
+
+  const [rows, total] = await db.$transaction([
+    db.purpletreeVendorStores.findMany({
+      where,
+      orderBy: { store_created_at: "desc" },
+      skip: (page - 1) * perPage,
+      take: perPage,
+      select: {
+        id: true,
+        seller_id: true,
+        store_name: true,
+        store_status: true,
+        store_created_at: true,
+      },
+    }),
+    db.purpletreeVendorStores.count({ where }),
+  ]);
+
+  const sellerIds = [...new Set(rows.map((row) => row.seller_id))];
+  const owners = sellerIds.length
+    ? await db.customer.findMany({
+        where: { customer_id: { in: sellerIds } },
+        select: { customer_id: true, firstname: true, lastname: true, email: true, status: true, date_added: true },
+      })
+    : [];
+  const ownerById = new Map(owners.map((owner) => [owner.customer_id, owner]));
+
+  return {
+    items: rows.map((row) => {
+      const owner = ownerById.get(row.seller_id);
+      return {
+        sellerId: row.seller_id,
+        name: owner ? `${owner.firstname} ${owner.lastname}`.trim() : "",
+        email: owner?.email ?? "",
+        status: row.store_status && (owner?.status ?? true),
+        store: row.store_name ?? "",
+        dateAdded: (owner?.date_added ?? row.store_created_at).toISOString(),
+      };
+    }),
+    total,
+  };
+}

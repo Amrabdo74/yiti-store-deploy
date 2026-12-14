@@ -11,7 +11,13 @@ import { readSettings, saveSettings as saveSettingsRows } from "./settings";
 import { readMailSettings, saveMailSettings as saveMailSettingsRows } from "./mail-settings";
 import { adminPermissions } from "./admin-permissions";
 import { deleteOrder as deleteOrderRow, setOrderStatus } from "../queries/orders";
-import { createCommissionInvoice, getAdminVendor, listAdminVendors, setVendorsStatus } from "../queries/vendors";
+import {
+  createCommissionInvoice,
+  getAdminVendor,
+  listAdminSellers,
+  listAdminVendors,
+  setVendorsStatus,
+} from "../queries/vendors";
 import {
   adminGroupOf,
   adminUsernameExists,
@@ -593,6 +599,16 @@ export class AdminService {
       q: query.q,
       published:
         query.published === "1" ? true : query.published === "0" ? false : undefined,
+      page: Number.isFinite(page) ? page : 1,
+    });
+  }
+
+  async sellers(token: string | undefined, query: { q?: string; status?: string; page?: string }) {
+    await this.requireAdmin(token);
+    const page = Number(query.page ?? "1");
+    return listAdminSellers({
+      q: query.q,
+      status: query.status === "1" ? true : query.status === "0" ? false : undefined,
       page: Number.isFinite(page) ? page : 1,
     });
   }

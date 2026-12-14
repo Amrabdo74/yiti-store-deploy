@@ -1224,6 +1224,23 @@ export type AdminVendorDetail = AdminVendorRow & {
   recentOrders: { orderId: number; quantity: number; total: number; statusId: number; createdAt: string }[];
 };
 
+export type AdminSellerRow = {
+  sellerId: number;
+  name: string;
+  email: string;
+  status: boolean;
+  store: string;
+  dateAdded: string;
+};
+
+/** The old «البائع» list: every seller as a customer, with the shop's name. */
+export async function adminSellers(query: { q?: string; status?: string; page?: number } = {}) {
+  return apiFetch<{ items: AdminSellerRow[]; total: number }>("/api/admin/sellers", {
+    token: await adminToken(),
+    query: { q: query.q, status: query.status, page: query.page },
+  });
+}
+
 export async function adminVendors(query: { q?: string; published?: string; page?: number } = {}) {
   return apiFetch<{ items: AdminVendorRow[]; total: number }>("/api/admin/vendors", {
     token: await adminToken(),
