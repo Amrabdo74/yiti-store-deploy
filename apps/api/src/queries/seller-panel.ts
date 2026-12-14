@@ -340,10 +340,14 @@ export async function listSellerAttributes(sellerId: number, languageId: number)
     where: { attribute_id: { in: ids } },
     select: { attribute_id: true, attribute_group_id: true, sort_order: true },
   });
-  const [names, groups] = await Promise.all([
+  const [names, allNames, groups] = await Promise.all([
     db.attributeDescription.findMany({
       where: { attribute_id: { in: ids }, language_id: languageId },
       select: { attribute_id: true, name: true },
+    }),
+    db.attributeDescription.findMany({
+      where: { attribute_id: { in: ids } },
+      select: { attribute_id: true, language_id: true, name: true },
     }),
     db.attributeGroupDescription.findMany({
       where: { language_id: languageId },
@@ -359,7 +363,11 @@ export async function listSellerAttributes(sellerId: number, languageId: number)
       id,
       name: nameMap.get(id) ?? `#${id}`,
       group: row ? groupMap.get(row.attribute_group_id) ?? "" : "",
+      groupId: row?.attribute_group_id ?? 0,
       sortOrder: row?.sort_order ?? 0,
+      names: allNames
+        .filter((entry) => entry.attribute_id === id)
+        .map((entry) => ({ languageId: entry.language_id, name: entry.name })),
     };
   });
 }
@@ -1087,4 +1095,137 @@ export async function saveSellerBlogPost(sellerId: number, input: SellerBlogPost
     }
     return postId;
   });
+}
+
+/**
+ * صفات المنتج / أنواع مواصفات: the seller creates its own attributes and attribute
+ * groups, the same way the old panel's attribute_form does — one attribute row, its
+ * per-language names, and the link row that makes it visible to this seller only.
+ */
+export type SellerNameInput = { languageId: number; name: string };
+export type SellerAttributeInput = { groupId: number; sortOrder: number; names: SellerNameInput[] };
+export type SellerGroupInput = { sortOrder: number; names: SellerNameInput[] };
+
+function cleanNames(names: SellerNameInput[]): SellerNameInput[] {
+  return (names ?? [])
+    .map((row) => ({ languageId: Number(row.languageId), name: String(row.name ?? "").trim() }))
+    .filter((row) => row.name !== "" && Number.isInteger(row.languageId) && row.languageId > 0);
+}
+
+/** The languages the shop prints names in, and the groups this seller may file an attribute under. */
+export async function sellerAttributeFormOptions(sellerId: number, languageId: number) {
+  const [languages, groups] = await Promise.all([
+    db.language.findMany({ orderBy: { language_id: "asc" }, select: { language_id: true, name: true, code: true } }),
+    listSellerAttributeGroups(sellerId, languageId),
+  ]);
+  return { languages, groups };
+}
+
+export async function createSellerAttribute(sellerId: number, input: SellerAttributeInput): Promise<number> {
+  const names = cleanNames(input.names);
+  if (names.length === 0) throw new BadRequestException("اسم السمة مطلوب.");
+  const mine = await db.purpletreeVendorAttributeGroup.count({
+    where: { seller_id: sellerId, attribute_group_id: input.groupId },
+  });
+  if (mine === 0) throw new BadRequestException("اعمل نوع مواصفات الأول واختاره.");
+  return db.$transaction(async (tx) => {
+    const created = await tx.attribute.create({
+      data: { attribute_group_id: input.groupId, sort_order: Number(input.sortOrder) || 0 },
+      select: { attribute_id: true },
+    });
+    await tx.purpletreeVendorAttribute.create({
+      data: { seller_id: sellerId, attribute_id: created.attribute_id },
+    });
+    await tx.attributeDescription.createMany({
+      data: names.map((row) => ({ attribute_id: created.attribute_id, language_id: row.languageId, name: row.name })),
+    });
+    return created.attribute_id;
+  });
+}
+
+export async function updateSellerAttribute(sellerId: number, attributeId: number, input: SellerAttributeInput): Promise<boolean> {
+  const names = cleanNames(input.names);
+  if (names.length === 0) throw new BadRequestException("اسم السمة مطلوب.");
+  const owned = await db.purpletreeVendorAttribute.count({ where: { seller_id: sellerId, attribute_id: attributeId } });
+  if (owned === 0) throw new BadRequestException("السمة مش على متجرك.");
+  await db.$transaction(async (tx) => {
+    await tx.attribute.update({
+      where: { attribute_id: attributeId },
+      data: { attribute_group_id: input.groupId, sort_order: Number(input.sortOrder) || 0 },
+    });
+    await tx.attributeDescription.deleteMany({ where: { attribute_id: attributeId } });
+    await tx.attributeDescription.createMany({
+      data: names.map((row) => ({ attribute_id: attributeId, language_id: row.languageId, name: row.name })),
+    });
+  });
+  return true;
+}
+
+export async function deleteSellerAttribute(sellerId: number, attributeId: number): Promise<boolean> {
+  const owned = await db.purpletreeVendorAttribute.count({ where: { seller_id: sellerId, attribute_id: attributeId } });
+  if (owned === 0) throw new BadRequestException("السمة مش على متجرك.");
+  await db.$transaction(async (tx) => {
+    await tx.productAttribute.deleteMany({ where: { attribute_id: attributeId } });
+    await tx.attributeDescription.deleteMany({ where: { attribute_id: attributeId } });
+    await tx.purpletreeVendorAttribute.deleteMany({ where: { attribute_id: attributeId } });
+    await tx.attribute.delete({ where: { attribute_id: attributeId } });
+  });
+  return true;
+}
+
+export async function createSellerAttributeGroup(sellerId: number, input: SellerGroupInput): Promise<number> {
+  const names = cleanNames(input.names);
+  if (names.length === 0) throw new BadRequestException("اسم النوع مطلوب.");
+  return db.$transaction(async (tx) => {
+    const created = await tx.attributeGroup.create({
+      data: { sort_order: Number(input.sortOrder) || 0 },
+      select: { attribute_group_id: true },
+    });
+    await tx.purpletreeVendorAttributeGroup.create({
+      data: { seller_id: sellerId, attribute_group_id: created.attribute_group_id },
+    });
+    await tx.attributeGroupDescription.createMany({
+      data: names.map((row) => ({
+        attribute_group_id: created.attribute_group_id,
+        language_id: row.languageId,
+        name: row.name,
+      })),
+    });
+    return created.attribute_group_id;
+  });
+}
+
+export async function updateSellerAttributeGroup(sellerId: number, groupId: number, input: SellerGroupInput): Promise<boolean> {
+  const names = cleanNames(input.names);
+  if (names.length === 0) throw new BadRequestException("اسم النوع مطلوب.");
+  const owned = await db.purpletreeVendorAttributeGroup.count({
+    where: { seller_id: sellerId, attribute_group_id: groupId },
+  });
+  if (owned === 0) throw new BadRequestException("النوع مش على متجرك.");
+  await db.$transaction(async (tx) => {
+    await tx.attributeGroup.update({ where: { attribute_group_id: groupId }, data: { sort_order: Number(input.sortOrder) || 0 } });
+    await tx.attributeGroupDescription.deleteMany({ where: { attribute_group_id: groupId } });
+    await tx.attributeGroupDescription.createMany({
+      data: names.map((row) => ({ attribute_group_id: groupId, language_id: row.languageId, name: row.name })),
+    });
+  });
+  return true;
+}
+
+export async function deleteSellerAttributeGroup(sellerId: number, groupId: number): Promise<boolean> {
+  const owned = await db.purpletreeVendorAttributeGroup.count({
+    where: { seller_id: sellerId, attribute_group_id: groupId },
+  });
+  if (owned === 0) throw new BadRequestException("النوع مش على متجرك.");
+  const links = await db.purpletreeVendorAttribute.findMany({ where: { seller_id: sellerId }, select: { attribute_id: true } });
+  const used = await db.attribute.count({
+    where: { attribute_group_id: groupId, attribute_id: { in: links.map((row) => row.attribute_id) } },
+  });
+  if (used > 0) throw new BadRequestException("فيه صفات لسه تحت النوع ده. امسحها الأول.");
+  await db.$transaction(async (tx) => {
+    await tx.attributeGroupDescription.deleteMany({ where: { attribute_group_id: groupId } });
+    await tx.purpletreeVendorAttributeGroup.deleteMany({ where: { attribute_group_id: groupId } });
+    await tx.attributeGroup.delete({ where: { attribute_group_id: groupId } });
+  });
+  return true;
 }

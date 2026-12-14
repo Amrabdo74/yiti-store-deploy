@@ -336,8 +336,102 @@ export class VendorController {
   @UseGuards(VendorGuard)
   async attributes(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
     const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
-    const { listSellerAttributes } = await import("../queries/seller-panel");
-    return { items: await listSellerAttributes(sellerId, resolved.id) };
+    const { listSellerAttributes, sellerAttributeFormOptions } = await import("../queries/seller-panel");
+    const [items, form] = await Promise.all([
+      listSellerAttributes(sellerId, resolved.id),
+      sellerAttributeFormOptions(sellerId, resolved.id),
+    ]);
+    return { items, groups: form.groups, languages: form.languages };
+  }
+
+  @Post("attributes")
+  @UseGuards(VendorGuard)
+  async createAttribute(@CurrentSeller() sellerId: number, @Body() body: unknown) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إضافة الصفات مقفولة مؤقتًا في البيئة دي.");
+    const input = parseWith(
+      z.object({
+        groupId: z.coerce.number().int().min(0),
+        sortOrder: z.coerce.number().int().default(0),
+        names: z
+          .array(z.object({ languageId: z.coerce.number().int(), name: z.string().trim().max(64) }))
+          .max(10)
+          .default([]),
+      }),
+      body,
+    );
+    const { createSellerAttribute } = await import("../queries/seller-panel");
+    return { attributeId: await createSellerAttribute(sellerId, input) };
+  }
+
+  @Post("attributes/:id")
+  @UseGuards(VendorGuard)
+  async updateAttribute(@CurrentSeller() sellerId: number, @Param("id") id: string, @Body() body: unknown) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "تعديل الصفات مقفول مؤقتًا في البيئة دي.");
+    const input = parseWith(
+      z.object({
+        groupId: z.coerce.number().int().min(0),
+        sortOrder: z.coerce.number().int().default(0),
+        names: z
+          .array(z.object({ languageId: z.coerce.number().int(), name: z.string().trim().max(64) }))
+          .max(10)
+          .default([]),
+      }),
+      body,
+    );
+    const { updateSellerAttribute } = await import("../queries/seller-panel");
+    return { ok: await updateSellerAttribute(sellerId, num(id) ?? 0, input) };
+  }
+
+  @Delete("attributes/:id")
+  @UseGuards(VendorGuard)
+  async deleteAttribute(@CurrentSeller() sellerId: number, @Param("id") id: string) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حذف الصفات مقفول مؤقتًا في البيئة دي.");
+    const { deleteSellerAttribute } = await import("../queries/seller-panel");
+    return { ok: await deleteSellerAttribute(sellerId, num(id) ?? 0) };
+  }
+
+  @Post("attribute-groups")
+  @UseGuards(VendorGuard)
+  async createAttributeGroup(@CurrentSeller() sellerId: number, @Body() body: unknown) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إضافة الأنواع مقفولة مؤقتًا في البيئة دي.");
+    const input = parseWith(
+      z.object({
+        sortOrder: z.coerce.number().int().default(0),
+        names: z
+          .array(z.object({ languageId: z.coerce.number().int(), name: z.string().trim().max(64) }))
+          .max(10)
+          .default([]),
+      }),
+      body,
+    );
+    const { createSellerAttributeGroup } = await import("../queries/seller-panel");
+    return { attributeGroupId: await createSellerAttributeGroup(sellerId, input) };
+  }
+
+  @Post("attribute-groups/:id")
+  @UseGuards(VendorGuard)
+  async updateAttributeGroup(@CurrentSeller() sellerId: number, @Param("id") id: string, @Body() body: unknown) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "تعديل الأنواع مقفول مؤقتًا في البيئة دي.");
+    const input = parseWith(
+      z.object({
+        sortOrder: z.coerce.number().int().default(0),
+        names: z
+          .array(z.object({ languageId: z.coerce.number().int(), name: z.string().trim().max(64) }))
+          .max(10)
+          .default([]),
+      }),
+      body,
+    );
+    const { updateSellerAttributeGroup } = await import("../queries/seller-panel");
+    return { ok: await updateSellerAttributeGroup(sellerId, num(id) ?? 0, input) };
+  }
+
+  @Delete("attribute-groups/:id")
+  @UseGuards(VendorGuard)
+  async deleteAttributeGroup(@CurrentSeller() sellerId: number, @Param("id") id: string) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حذف الأنواع مقفول مؤقتًا في البيئة دي.");
+    const { deleteSellerAttributeGroup } = await import("../queries/seller-panel");
+    return { ok: await deleteSellerAttributeGroup(sellerId, num(id) ?? 0) };
   }
 
   @Get("attribute-groups")

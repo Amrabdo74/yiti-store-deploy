@@ -408,10 +408,56 @@ export async function sellerPlanInvoicesRequest(token: string) {
 }
 
 export type SellerNamedRow = { id: number; name: string; extra?: string; dateAdded?: string };
-export type SellerAttributeRow = { id: number; name: string; group: string; sortOrder: number };
+export type SellerAttributeRow = {
+  id: number;
+  name: string;
+  group: string;
+  groupId?: number;
+  sortOrder: number;
+  names?: { languageId: number; name: string }[];
+};
+
+export type SellerLanguageRow = { language_id: number; name: string; code: string };
+export type SellerNameInput = { languageId: number; name: string };
 
 export async function sellerAttributesRequest(token: string) {
-  return apiFetch<{ items: SellerAttributeRow[] }>("/api/seller/attributes", { token });
+  return apiFetch<{ items: SellerAttributeRow[]; groups: SellerNamedRow[]; languages: SellerLanguageRow[] }>(
+    "/api/seller/attributes",
+    { token },
+  );
+}
+/** صفات المنتج: the seller's own attribute, created or edited the way the old form does it. */
+export async function sellerCreateAttributeRequest(
+  token: string,
+  input: { groupId: number; sortOrder: number; names: SellerNameInput[] },
+) {
+  return apiFetch<{ attributeId: number }>("/api/seller/attributes", { method: "POST", token, body: input });
+}
+export async function sellerUpdateAttributeRequest(
+  token: string,
+  attributeId: number,
+  input: { groupId: number; sortOrder: number; names: SellerNameInput[] },
+) {
+  return apiFetch<{ ok: boolean }>(`/api/seller/attributes/${attributeId}`, { method: "POST", token, body: input });
+}
+export async function sellerDeleteAttributeRequest(token: string, attributeId: number) {
+  return apiFetch<{ ok: boolean }>(`/api/seller/attributes/${attributeId}`, { method: "DELETE", token });
+}
+export async function sellerCreateAttributeGroupRequest(
+  token: string,
+  input: { sortOrder: number; names: SellerNameInput[] },
+) {
+  return apiFetch<{ attributeGroupId: number }>("/api/seller/attribute-groups", { method: "POST", token, body: input });
+}
+export async function sellerUpdateAttributeGroupRequest(
+  token: string,
+  groupId: number,
+  input: { sortOrder: number; names: SellerNameInput[] },
+) {
+  return apiFetch<{ ok: boolean }>(`/api/seller/attribute-groups/${groupId}`, { method: "POST", token, body: input });
+}
+export async function sellerDeleteAttributeGroupRequest(token: string, groupId: number) {
+  return apiFetch<{ ok: boolean }>(`/api/seller/attribute-groups/${groupId}`, { method: "DELETE", token });
 }
 /** تبويب الخصائص: replace this product's attribute values. */
 export async function sellerSaveProductAttributes(
