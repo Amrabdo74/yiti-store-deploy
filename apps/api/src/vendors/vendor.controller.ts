@@ -12,6 +12,7 @@ import {
   createSellerProduct,
   setSellerProductAttributes,
   setSellerProductDiscounts,
+  setSellerProductImages,
   setSellerProductRelated,
   setSellerProductSpecials,
   listSellerOrders,
@@ -145,6 +146,26 @@ export class VendorController {
       input.attributes,
       input.removedAttributeIds,
     );
+  }
+
+  @Post("products/:id/images")
+  @UseGuards(VendorGuard)
+  async saveImages(
+    @CurrentSeller() sellerId: number,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const input = parseWith(
+      z.object({
+        images: z
+          .array(z.object({ id: z.coerce.number().int().positive().optional(), image: z.string().max(255) }))
+          .max(50)
+          .default([]),
+        removedIds: z.array(z.coerce.number().int().positive()).max(50).default([]),
+      }),
+      body,
+    );
+    return setSellerProductImages(sellerId, num(id) ?? 0, input.images, input.removedIds);
   }
 
   @Post("products/:id/related")

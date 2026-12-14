@@ -168,3 +168,39 @@ export function DiscountRows({
     </div>
   );
 }
+
+type ImageRow = { id: number; image: string };
+
+export function ImageRows({ initial }: { initial: { id: number; image: string }[] }) {
+  const [rows, setRows] = useState<ImageRow[]>(initial.length > 0 ? initial : [{ id: 0, image: "" }]);
+  const [removed, setRemoved] = useState<number[]>([]);
+  return (
+    <div className="space-y-3">
+      {rows.map((row, index) => (
+        <div key={index} className="grid gap-3 sm:grid-cols-[1fr_auto]">
+          <label className="block">
+            <span className={fieldLabel}>مسار الصورة</span>
+            <input type="hidden" name="imageId" value={row.id || ""} />
+            <input name="imagePath" dir="ltr" defaultValue={row.image} className={input} />
+          </label>
+          <button
+            type="button"
+            className={removeButton}
+            onClick={() => {
+              if (row.id > 0) setRemoved([...removed, row.id]);
+              setRows(rows.filter((_, at) => at !== index));
+            }}
+          >
+            حذف
+          </button>
+        </div>
+      ))}
+      {removed.map((id) => (
+        <input key={id} type="hidden" name="removedIds" value={id} />
+      ))}
+      <button type="button" className={addButton} onClick={() => setRows([...rows, { id: 0, image: "" }])}>
+        إضافة صورة
+      </button>
+    </div>
+  );
+}

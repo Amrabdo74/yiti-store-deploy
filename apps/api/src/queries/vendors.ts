@@ -1979,6 +1979,8 @@ export type SellerProductEdit = {
   discounts?: { quantity: number; price: number; dateStart: string; dateEnd: string }[];
   /** تبويب روابط: the products this one is related to. */
   relatedIds?: number[];
+  /** تبويب صور إضافية: the extra images. */
+  images?: { id: number; image: string }[];
 };
 
 /** One product of this shop, as the edit form needs it. */
@@ -2018,6 +2020,7 @@ export async function getSellerProduct(
       productSpecials: { select: { price: true, date_start: true, date_end: true }, orderBy: { priority: "asc" } },
       productDiscounts: { select: { quantity: true, price: true, date_start: true, date_end: true }, orderBy: { quantity: "asc" } },
       productRelatedLinks: { select: { related_id: true } },
+      productImages: { select: { product_image_id: true, image: true }, orderBy: { sort_order: "asc" } },
       productAttributes: {
         where: { language_id: languageId },
         select: { attribute_id: true, text: true, attribute: { select: { attributeDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 } } } },
@@ -2052,6 +2055,7 @@ export async function getSellerProduct(
     categoryIds: product.productToCategories.map((row: { category_id: number }) => row.category_id),
     manufacturerId: product.manufacturer_id,
     relatedIds: product.productRelatedLinks.map((row: { related_id: number }) => row.related_id),
+    images: product.productImages.map((row) => ({ id: row.product_image_id, image: row.image ?? "" })),
     discounts: product.productDiscounts.map((row) => ({
       quantity: row.quantity,
       price: toNumber(row.price),
@@ -2069,6 +2073,43 @@ export async function getSellerProduct(
       text: row.text,
     })),
   };
+}
+
+/**
+ * تبويب صور إضافية: the product's extra images.
+ *
+ * Same rule as the other tabs: a row the form shows is updated by its id, a new row is
+ * added, and only a row the seller removed by hand is deleted.
+ */
+export async function setSellerProductImages(
+  sellerId: number,
+  productId: number,
+  entries: { id?: number; image: string }[],
+  removed: number[] = [],
+): Promise<{ saved: number }> {
+  const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
+  if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
+  const clean = entries
+    .map((entry) => ({ id: entry.id, image: String(entry.image ?? "").trim() }))
+    .filter((entry) => entry.image !== "");
+  await db.$transaction(async (tx) => {
+    let sort = 0;
+    for (const entry of clean) {
+      if (entry.id && entry.id > 0) {
+        await tx.productImage.updateMany({
+          where: { product_image_id: entry.id, product_id: productId },
+          data: { image: entry.image, sort_order: sort },
+        });
+      } else {
+        await tx.productImage.create({ data: { product_id: productId, image: entry.image, sort_order: sort } });
+      }
+      sort += 1;
+    }
+    if (removed.length > 0) {
+      await tx.productImage.deleteMany({ where: { product_id: productId, product_image_id: { in: removed } } });
+    }
+  });
+  return { saved: clean.length };
 }
 
 /**

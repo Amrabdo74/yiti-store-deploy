@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { AttributeRows, DiscountRows, SpecialRows } from "./tab-rows";
+import { AttributeRows, DiscountRows, ImageRows, SpecialRows } from "./tab-rows";
 import {
   sellerAttributesRequest,
   sellerCategoriesRequest,
   sellerProductRequest,
   sellerSaveProductAttributes,
   sellerSaveProductDiscounts,
+  sellerSaveProductImages,
   sellerSaveProductRelated,
   sellerProductsRequest,
   sellerSaveProductSpecials,
@@ -91,6 +92,28 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
       redirect(`/seller/products/${id}?error=${encodeURIComponent(message)}`);
     }
     redirect("/seller/products");
+  }
+
+  async function saveImages(formData: FormData) {
+    "use server";
+    const current = await vendorToken();
+    if (!current) redirect("/seller/login");
+    const paths = formData.getAll("imagePath").map((value) => String(value));
+    const ids = formData.getAll("imageId").map((value) => Number(value));
+    const removedIds = formData.getAll("removedIds").map((value) => Number(value)).filter((value) => Number.isInteger(value) && value > 0);
+    const entries = paths
+      .map((image, index) => ({
+        id: Number.isInteger(ids[index]) && ids[index] > 0 ? ids[index] : undefined,
+        image,
+      }))
+      .filter((entry) => entry.image.trim() !== "");
+    try {
+      await sellerSaveProductImages(current, id, entries, removedIds);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
+      redirect(`/seller/products/${id}?error=images`);
+    }
+    redirect(`/seller/products/${id}?saved=images`);
   }
 
   async function saveRelated(formData: FormData) {
@@ -363,6 +386,15 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
           </select>
         </label>
         <button type="submit" className={btnSecondary}>حفظ الروابط</button>
+      </form>
+
+      {/* تبويب صور إضافية */}
+      <form action={saveImages} className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="text-sm font-semibold text-ink">صور إضافية</h2>
+        {saved === "images" ? <p className="text-xs text-brand-700">تم حفظ الصور.</p> : null}
+        {error === "images" ? <p className="text-xs text-accent-600">تعذّر حفظ الصور.</p> : null}
+        <ImageRows initial={product?.images ?? []} />
+        <button type="submit" className={btnSecondary}>حفظ الصور</button>
       </form>
     </div>
   );
