@@ -831,8 +831,8 @@ minute. «—» means the old table is empty, so the first real row there takes 
 | table | old store's last id | our copy's next id | what bumped it |
 | --- | --- | --- | --- |
 | `oc_customer` | 3650 | 3665 | the synthetic QA seller 3659, the two حذف fixtures 3661 and 3662, and the two إضافة proofs 3663 and 3664 (all deleted) |
-| `oc_download` | 12 | 14 | the إدارة التنزيلات proof's file (download 13), deleted |
-| `oc_purpletree_vendor_downloads` | 5 | 16 | the proof's link row, deleted; the rest of the gap came with the copy |
+| `oc_download` | 12 | 15 | the إدارة التنزيلات proofs' files (downloads 13 and 14), deleted |
+| `oc_purpletree_vendor_downloads` | 5 | 17 | the proofs' link rows, deleted; the rest of the gap came with the copy |
 | `oc_address` | 1362 | 1365 | the two إضافة proofs' address rows 1363 and 1364 (both deleted) |
 | `oc_purpletree_vendor_stores` | 1738 | 1746 | QA seller's store and the two fixtures' stores, deleted |
 | `oc_product` | 5539 | 5547 | the fixtures' two catalog products, deleted (the box was ticked on the second run) |
@@ -920,6 +920,11 @@ uploaded a 66 byte text file from the form and landed on `/seller/downloads?adde
 stored name `ae12a998-….txt`, mask `qa-download-proof`, `date_added 2026-12-14 19:33:56`; two descriptions, language 1
 «QA download proof» and language 2 «ملف تجربة التنزيل»; and the link 13 → seller 3659. Then حذف from the list removed all
 three (counts checked at 0).
+
+**Re-proved after the fix** (2026-12-14 21:38, API build `01a2760d-652a-7049-9981-b82f3f0d0390` on `189a29e`): a second file
+(download 14, `8a2a46cb-….txt`) uploaded from the form, the stored file seen on disk at
+`/home/u278707806/downloads/8a2a46cb-….txt`, then حذف — the three rows went to 0 **and** the downloads directory was empty
+afterwards.
 
 **A leak this proof found and fixed:** the seller delete deleted the three rows and left the uploaded file on disk, because
 it did not go through the admin path. It now removes the shop's link and then calls the admin `deleteDownload`, which
