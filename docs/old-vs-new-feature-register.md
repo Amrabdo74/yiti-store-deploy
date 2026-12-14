@@ -475,3 +475,10 @@ and descriptions are out of the search until that switch is ticked. Ours now doe
 lists every category, the subcategory switch swaps a direct category match for the subtree, and the description
 switch gates the description clause in the API's search. Product name, tag, model and SKU are always searched, which
 is what the old store does too.
+
+## Stores list: «البائعين», the search box, and the grid of cards
+
+The old screen behind «عرض المتاجر» is titled «البائعين» — that is its page title, its breadcrumb and its h1 — so
+ours uses that word instead of «المتاجر». It opens with a plain search box labelled «بحث» above the grid, shows each
+seller as a centred round thumbnail with the name under it in a five-column grid, and closes with OpenCart's own
+paging line, «عرض 1 الى 5 من 5 (1 صفحات)», which ours prints the same way.
