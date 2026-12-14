@@ -12,6 +12,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 /**
+ * Both shells read the visitor's session to draw their navigation, so they are
+ * render-on-demand: prerendering one would bake a signed-out rail into the
+ * build. tools/check-prerender.mjs holds this line.
+ */
+export const instant = false;
+
+/**
  * The seller shell.
  *
  * Its own root layout for the same reason the admin one is: the seller panel is

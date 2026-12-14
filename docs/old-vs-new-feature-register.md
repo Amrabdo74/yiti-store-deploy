@@ -224,9 +224,24 @@ runtime data during prerendering`, because that page and `/admin/tax-rates` are 
 missing `export const instant = false;`. Every deployment after that commit failed the same way, so nothing
 published for hours while the site kept serving an older build.
 
-The guard: `pnpm check:prerender` (`tools/check-prerender.mjs`) fails when any `app/**/page.tsx` calls `redirect()`,
-`cookies()`, `headers()` or `connection()` without `export const instant = false;`. Run it before a push.
-`notFound()` is deliberately not flagged: a dynamic route may call it and still prerender.
+The guard: `pnpm check:prerender` (`tools/check-prerender.mjs`) fails when a route reads runtime data and no layout
+above it declares `export const instant = false;`. Run it before a push; it is also the first step of `build:web`, so
+the host build stops on it with a readable message instead of dying inside `next build`.
+
+"Reads runtime data" covers `redirect()`, `cookies()`, `headers()`, `connection()`, a direct `apiFetch` or
+`loadStoreData` call, and an `await` on any helper imported from `lib/api/*` or a `lib/*-session` module
+(`adminState`, `getVendorProfile`, `listCurrencies`, …). `notFound()` is deliberately not flagged: a dynamic route
+may call it and still prerender.
+
+The second shape it was extended for (2026-12-14 17:00): a **layout** that starts reading the database turns every
+page under it into a blocking route. When the store layout began fetching the currency table, `/ar/wishlist` and
+`/ar/compare` failed at export and the whole web build failed on the host. The layout fix is `instant = false` in
+`app/[locale]/(store)/layout.tsx`; the admin and seller shells carry the same export because they read the session
+to draw their navigation.
+
+A page is covered when it or any layout above it declares the export, and `cart`, `checkout`, `compare`, `wishlist`
+and `account` are listed by name in the script (`REQUIRED_DYNAMIC`), so deleting a guard or renaming one of those
+routes fails the check by name rather than on the host.
 
 There is also a manual publish road on that server, `/home/u278707806/manual-build/deploy.sh`, which stages a
 version under `hbuilds/versions/` and swaps `hbuilds/current` the way hPanel does. It is not used; the platform

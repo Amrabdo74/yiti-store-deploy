@@ -12,6 +12,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 /**
+ * Both shells read the visitor's session to draw their navigation, so they are
+ * render-on-demand: prerendering one would bake a signed-out rail into the
+ * build. tools/check-prerender.mjs holds this line.
+ */
+export const instant = false;
+
+/**
  * The admin shell.
  *
  * It is its own root layout: the dashboard is Arabic and right-to-left, and it
