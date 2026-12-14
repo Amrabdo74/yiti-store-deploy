@@ -81,7 +81,9 @@ export function parseCatalogParams(input: SearchParamsInput): CatalogFilters {
     inStock: firstValue(input.stock) === "1",
     q,
     brand: Number.isSafeInteger(brandRaw) && brandRaw > 0 ? brandRaw : undefined,
-    view: firstValue(input.view) === "list" ? "list" : "grid",
+    // The old store opens every listing in the list view and switches to the grid
+    // from the toolbar, so list is the default and ?view=grid is the override.
+    view: firstValue(input.view) === "grid" ? "grid" : "list",
     attributes: (Array.isArray(input.attr) ? input.attr : [firstValue(input.attr)])
       .flatMap((value) => String(value ?? "").split(","))
       .map((value) => value.trim())
@@ -98,7 +100,7 @@ export function catalogQueryString(filters: Partial<CatalogFilters>): string {
   if (filters.maxPrice !== undefined) params.set("max", String(filters.maxPrice));
   if (filters.inStock) params.set("stock", "1");
   if (filters.brand !== undefined) params.set("brand", String(filters.brand));
-  if (filters.view === "list") params.set("view", "list");
+  if (filters.view === "grid") params.set("view", "grid");
   if (filters.attributes && filters.attributes.length > 0) params.set("attr", filters.attributes.join(","));
   if (filters.perPage && filters.perPage !== DEFAULT_PER_PAGE) params.set("per", String(filters.perPage));
   if (filters.page && filters.page > 1) params.set("page", String(filters.page));

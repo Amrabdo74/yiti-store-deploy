@@ -448,3 +448,10 @@ on the right and a module titled «SIDE PRODUCTS MODULE» on the left, each a sh
 drawn from the same category (journal3 side_products modules 39 and 222 in the old admin). Ours now has both columns
 at the same place, filled from the category's own products, hidden below the lg breakpoint where the old store stacks
 them out of the way too.
+
+## Listings open in the list view, and the child categories are circles
+
+The old store opens every product listing in the list view — one product per row with its picture, name, code,
+excerpt, price and add-to-cart — and the toolbar's list/grid buttons switch to the grid; ?view=grid is the only
+value the links carry now, because list is the default. Its child-category row on a category page is a row of
+circles with the name underneath, not square tiles, so ours is circles too.
