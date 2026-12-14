@@ -141,3 +141,18 @@ same words and same order.
   total, the logged-in flag, the free-shipping flag, or the product and category restrictions.
 - معلومات and الأقسام: ours does not carry the meta fields (عنوان/وصف/كلمات ميتا تاج), the stores block, or
   «عرض في الفوتر» / «العرض في القائمة العلوية» / «عدد الأعمدة».
+
+## Deliberately not built
+
+Three screens the old admin has, and why this build does not carry them. This is a decision, not an omission.
+
+| screen | why not |
+| --- | --- |
+| مثبت الموديولات (marketplace/installer) | It uploads and installs an OpenCart extension package (an .ocmod zip with its own XML). This store does not run on the OpenCart codebase, so an installed package would write modification rows that nothing reads. A working-looking upload that changes nothing is worse than its absence. |
+| شراء الإضافات (marketplace/marketplace) | It is OpenCart's own extension store, listing packages for sale against the OpenCart marketplace account. It has no meaning for this store. |
+| إرسال رسالة واتساب (extension/module/waclient/contact) | Sending needs a live WhatsApp gateway: the old store talks to one through the WA Client module, and this build has no gateway configured. The message history screen (الرسائل المرسلة) is built and reads what the old store sent; a send form without a gateway would accept a message and deliver nothing. |
+
+What إرسال رسالة واتساب would need to be built honestly: a provider account and API credentials (the old
+store's module stores its token in the store settings), a send call that records the provider's message id
+and delivery state into oc_waclient_history, a retry path for failures, and a decision on who may send and
+from which number. Until those exist, the history screen is the honest half of that feature.

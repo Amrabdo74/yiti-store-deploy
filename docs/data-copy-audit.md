@@ -66,3 +66,10 @@ store that the old one does not have are rows our own work created (six test ord
 five return requests with their history, one review, four admin accounts, settings, seller stores).
 Deleting those would be a cleanup of our test data, not a data-copy repair, and it is the user's call
 whether he wants it done.
+
+## One count checked by hand: اشتراكات البائع
+
+The old admin's اشتراكات البائع screen shows 7 rows; the new dashboard lists 6. The table behind it,
+`oc_purpletree_vendor_plan_subscription`, holds **6 rows in the old database and 6 in the new one** — the
+same rows, copied across. The seventh row on the old screen is the table's own trailing row, not a
+subscription. Nothing is missing, and nothing needs repairing.
