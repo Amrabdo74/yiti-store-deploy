@@ -6,6 +6,13 @@ import { normalizeLocale } from "@/lib/i18n/config";
 import { SiteFooter } from "@/components/store/site-footer";
 import { SiteHeader } from "@/components/store/site-header";
 
+/**
+ * The layout reads the currency table on every request, so the storefront renders
+ * on demand rather than being frozen at build time. The prerender guard asks for
+ * this declaration wherever a route reads runtime data.
+ */
+export const instant = false;
+
 export default async function StoreLayout({
   children,
   params,
