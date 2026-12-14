@@ -46,8 +46,15 @@ export type BlogCategoryRow = { id: number; name: string; count: number };
 
 function plainText(html: string | null, limit: number): string {
   const text = (html ?? "")
+    // The post bodies carry the theme's own <style> blocks; their CSS is not part
+    // of what the writer said, so it is dropped before the text is shortened.
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
     .replace(/\s+/g, " ")
     .trim();
   return text.length > limit ? `${text.slice(0, limit)}…` : text;
