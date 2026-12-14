@@ -735,7 +735,14 @@ export async function listSellerOrders(
     db.orderStatus.findMany({
       where: { language_id: params.languageId },
       select: { order_status_id: true, name: true },
-    }),
+    }).then(async (rows) =>
+      // A status table that has no rows for the language being browsed would leave
+      // every الحالة cell empty; the old store falls back rather than printing
+      // nothing, and so does this.
+      rows.length > 0
+        ? rows
+        : db.orderStatus.findMany({ select: { order_status_id: true, name: true }, orderBy: { language_id: "asc" } }),
+    ),
   ]);
 
   const names = new Map(statuses.map((status) => [status.order_status_id, status.name]));
@@ -769,13 +776,21 @@ export async function listSellerOrders(
   const commissionStatus = Number(commissionStatusSetting?.value ?? "") || 0;
   const saleByOrder = new Map(saleTotals.map((row) => [row.order_id, toNumber(row.value)]));
   const commissionByOrder = new Map(commissionTotals.map((row) => [row.order_id, Number(row._sum.commission ?? 0)]));
+  // One figure per ORDER, not per vendor row: a shop can have several rows for the
+  // same order (one per product), and the old screen looped over orders.
   const totals = { sale: 0, commission: 0, pay: 0 };
+  const sellerStatusByOrder = new Map<number, number>();
   for (const row of allRows) {
-    const sale = saleByOrder.get(row.order_id) ?? 0;
+    // The seller's own status counts when any of their rows for the order is at it.
+    if (row.order_status_id === commissionStatus) sellerStatusByOrder.set(row.order_id, row.order_status_id);
+    else if (!sellerStatusByOrder.has(row.order_id)) sellerStatusByOrder.set(row.order_id, row.order_status_id);
+  }
+  for (const orderId of allOrderIds) {
+    const sale = saleByOrder.get(orderId) ?? 0;
     totals.sale += sale;
-    if (commissionStatus !== 0 && orderStatusById.get(row.order_id) === commissionStatus && row.order_status_id === commissionStatus) {
+    if (commissionStatus !== 0 && orderStatusById.get(orderId) === commissionStatus && sellerStatusByOrder.get(orderId) === commissionStatus) {
       totals.pay += sale;
-      totals.commission += commissionByOrder.get(row.order_id) ?? 0;
+      totals.commission += commissionByOrder.get(orderId) ?? 0;
     }
   }
   if (params.adminStatusId !== undefined) {
