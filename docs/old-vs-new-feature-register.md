@@ -84,12 +84,15 @@ So each template reading is checked against the live screen's own row before it 
 
 ### Discrepancies found and still open
 
-| screen | the difference, from the old template |
+Re-checked against the code 2026-12-14 17:17 — two of the rows below were already built and the table had gone stale,
+which is worse than no table, so it now records the real state:
+
+| screen | state |
 | --- | --- |
-| العمولات `/admin/commissions` | the old screen has a print button beside منقي (`button_commission_invoice_print`); ours has the filter only |
-| حالات فواتير الخطط `/admin/plan-invoice-statuses` | the old form is per-language tabs, one name per language, with save and cancel at the top, and each row's عمل carries a حذف; ours is a single name field with no delete |
-| طلبات المبيعات `/admin/seller-orders` | the old row cell carries the store, the order status **and الشحن**; ours shows the store and status but has no shipping |
-| البائعون `/admin/sellers` | the old screen filters by حالة الاشتراك (المشترك / غير مشترك) and has إضافة, إرسال رسالة and حذف; ours has the name and status filters only |
+| العمولات `/admin/commissions` | **built**: the «إنشاء فاتورة» button, the generate action with the old refusal, the invoice list and now the invoice screen with its print sheet |
+| حالات فواتير الخطط `/admin/plan-invoice-statuses` | **built**: per-language name fields, save and cancel at the top, تحرير and حذف per row. One difference kept: the old form draws the languages as tabs, ours as one field per language on a single form |
+| طلبات المبيعات `/admin/seller-orders` | **built**: the row carries the store, the order status and الشحن |
+| البائعون `/admin/sellers` | **open**: the حالة الاشتراك filter (المشترك / غير مشترك) works; missing are the old row actions — خطة (add subscription), عرض الاشتراك, إرسال رسالة, تحرير, حذف — and the إضافة button at the top |
 
 ### Multi-vendor screens built from the templates (2026-12-14, after 07:20)
 
@@ -202,6 +205,16 @@ nothing is dropped for being inconvenient. As built:
 | مثبت الموديولات | the old upload field and button | this store does not install OpenCart packages; extensions are part of the app |
 | شراء الإضافات | the old search and type filter | the OpenCart marketplace is not connected |
 | إعلانات جوجل | the old columns (الصورة · اسم المنتج · الموديل · القسم · الحالة · النقرات · مرات الظهور · التكلفة · التحويلات · قيمة التحويل · المشاكل) and its buttons | the Google Ads account is not connected, so no numbers are shown and no button acts |
+
+### Two build facts worth not rediscovering (2026-12-14 17:40)
+
+A local `pnpm --filter @yiti/web build` with `NODE_OPTIONS=--max-old-space-size=7000` gets the Next webpack worker
+OOM-killed on the build box (`Next.js webpack worker (server) exited with code: null and signal: SIGKILL`, with the box
+showing ~1.6 GB free). `--max-old-space-size=1200` builds the same tree cleanly in under two minutes; use that.
+
+A host deploy can also die before it touches the code: `ERROR: Failed to clone the repository` at the «Checking out
+commit» step is the platform failing to fetch from GitHub, not a bad commit. Retry the deploy — an empty commit is
+enough — before changing anything in the tree.
 
 ### When a deployment sits in «مبنى»: read the build log first (rule set 2026-12-14 08:42)
 
