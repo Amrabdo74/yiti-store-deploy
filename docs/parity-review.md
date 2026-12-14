@@ -128,7 +128,24 @@ fields the editors must carry, in this order, with these words.
 مواصفات المنتجات and خيارات: our تحرير carries اسم الوصف/نوع الوصف/ترتيب الفرز and اسم الخيار/النوع/ترتيب الفرز,
 same words and same order.
 
-### Where they do not, and what each needs
+### Closed since the capture
+
+- المدراء: the editor now carries first name, last name, email and admin group, plus the password and status.
+- ملفات التنزيل: old labels (اسم ملف التنزيل · اسم الملف · اسم قناع للملف) and the «اسم متجر البائع» line.
+- التقييم: already carried all six (الكاتب · المنتج · النص · التصنيف · الحالة · تاريخ الاضافة); the date is shown read-only.
+- قسيمة التخفيض: old labels, the Store Name line, and «عدد مرات الاستخدام للعميل» as a real field.
+- معلومات: الوصف · عنوان ميتا تاج · وصف ميتا تاج · كلمات ميتا تاج · عرض في الفوتر · ترتيب الفرز · الحالة.
+- الأقسام: الوصف · عنوان الميتا تاج · وصف ميتا تاج · كلمات ميتا تاج · عدد الأعمدة · العرض في القائمة العلوية · ترتيب الفرز · الحالة.
+- العملاء: الاسم الأول · اسم العائلة · البريد الالكتروني · رقم الهاتف · مجموعة العميل · الحالة · كن بائعًا · اسم المتجر · العمولة (%).
+
+### Still open
+
+- قسيمة التخفيض: المنتجات and الأقسام restrictions, and «شحن مجاني» / «تسجيل دخول العميل» exist as flags but the product and category pickers do not.
+- العملاء: الشركة · الموقع الالكتروني · رمز التتبع · معرف الضريبة · طرق الدفع (شيك/باي بال/تحويل) · اسم المدفوع لأمره · بريد باي بال · اسم البنك · رقم فرع البنك · رمز سويفت · صورة · القائمة البريدية · آمن.
+- الأقسام: الفلاتر · المتاجر · صورة البنر للقسم · رابط المنتج.
+- معلومات: المتاجر block.
+
+### Where they did not match at capture time
 
 - المدراء: ours edits the password and the status only. The old editor carries the username, the admin group,
   the first and last name, the email, an image and a confirmed password. The biggest gap of the set.
