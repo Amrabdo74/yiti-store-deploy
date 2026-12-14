@@ -558,6 +558,34 @@ export class VendorController {
     });
   }
 
+  /** إدارة التنزيلات: one of this shop's files, for the edit form. */
+  @Get("downloads/:id")
+  @UseGuards(VendorGuard)
+  async download(@CurrentSeller() sellerId: number, @Param("id") id: string) {
+    const { getSellerDownload } = await import("../queries/seller-panel");
+    return getSellerDownload(sellerId, num(id) ?? 0);
+  }
+
+  /** إدارة التنزيلات: save an edited file, the old downloads/edit. A new upload replaces the stored file. */
+  @Post("downloads/:id")
+  @UseGuards(VendorGuard)
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 20 * 1024 * 1024 } }))
+  async updateDownload(
+    @CurrentSeller() sellerId: number,
+    @Param("id") id: string,
+    @Body() body: Record<string, string | undefined>,
+    @UploadedFile() file: { originalname?: string; mimetype: string; size: number; buffer: Buffer } | undefined,
+  ) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "تعديل ملف مقفول مؤقتًا في البيئة دي.");
+    const { updateSellerDownload } = await import("../queries/seller-panel");
+    return updateSellerDownload(sellerId, num(id) ?? 0, {
+      file: file && file.size > 0 ? file : undefined,
+      nameAr: String(body.nameAr ?? ""),
+      nameEn: String(body.nameEn ?? ""),
+      mask: String(body.mask ?? ""),
+    });
+  }
+
   /** إدارة التنزيلات: remove one of this shop's files. */
   @Post("downloads/:id/delete")
   @UseGuards(VendorGuard)

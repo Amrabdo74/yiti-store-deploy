@@ -14,9 +14,10 @@ type Props = { searchParams: Promise<{ error?: string }> };
 /**
  * إدارة التنزيلات, the old seller downloads/add: a name per language, the file itself, and a mask.
  *
- * The old form validates the name at 3–64 characters, the mask at 3–128, and refuses a filename that is not a
- * file in the store's download directory; the file is uploaded here and written into that directory by the API,
- * then `oc_download`, its descriptions and the shop's link are written — the old `addDownload()`.
+ * The old form validates every language's name at 3–64 characters, the mask at 3–128, and refuses a filename
+ * that is not a file in the store's download directory (`catalog/controller/extension/account/
+ * purpletree_multivendor/downloads.php:499-520`); the file is uploaded here and written into that directory by the
+ * API, then `oc_download`, its descriptions and the shop's link are written — the old `addDownload()`.
  */
 export default async function SellerDownloadAddPage({ searchParams }: Props) {
   const profile = await getVendorProfile();
@@ -38,7 +39,7 @@ export default async function SellerDownloadAddPage({ searchParams }: Props) {
     forward.append("file", file, file.name);
     forward.append("nameAr", nameAr);
     forward.append("nameEn", nameEn || nameAr);
-    forward.append("mask", mask || file.name);
+    forward.append("mask", mask);
     let created = 0;
     try {
       const result = await sellerCreateDownloadRequest(token!, forward);
@@ -74,7 +75,7 @@ export default async function SellerDownloadAddPage({ searchParams }: Props) {
           </label>
           <label className="space-y-1">
             <span className={fieldLabel}>اسم التنزيل (إنجليزي)</span>
-            <input name="nameEn" maxLength={64} className={input} dir="ltr" />
+            <input name="nameEn" required minLength={3} maxLength={64} className={input} dir="ltr" />
           </label>
           <label className="space-y-1">
             <span className={fieldLabel}>الملف</span>
@@ -82,7 +83,7 @@ export default async function SellerDownloadAddPage({ searchParams }: Props) {
           </label>
           <label className="space-y-1">
             <span className={fieldLabel}>القناع (mask)</span>
-            <input name="mask" maxLength={128} className={input} dir="ltr" placeholder="سيبها فاضية = اسم الملف" />
+            <input name="mask" required minLength={3} maxLength={128} className={input} dir="ltr" placeholder="guide.pdf" />
           </label>
         </div>
         <div className="flex items-center gap-2">

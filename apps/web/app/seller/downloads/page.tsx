@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "إدارة التنزيلات" };
 export const instant = false;
 
 /** The downloadable files this shop owns. */
-export default async function SellerDownloadsPage({ searchParams }: { searchParams: Promise<{ added?: string; error?: string }> }) {
+export default async function SellerDownloadsPage({ searchParams }: { searchParams: Promise<{ added?: string; updated?: string; error?: string }> }) {
   const params = await searchParams;
   const profile = await getVendorProfile();
   if (!profile) redirect("/seller/login");
@@ -50,6 +50,7 @@ export default async function SellerDownloadsPage({ searchParams }: { searchPara
         }
       />
       {params.added ? <Notice>تم حفظ الملف على متجرك.</Notice> : null}
+      {params.updated ? <Notice>تم تعديل الملف.</Notice> : null}
       {params.error ? <Notice>{params.error}</Notice> : null}
       {items.length === 0 ? (
         <EmptyState>مفيش ملفات لسه.</EmptyState>
@@ -73,6 +74,9 @@ export default async function SellerDownloadsPage({ searchParams }: { searchPara
                   <td className={td} data-label="إجراء">
                     <div className="flex items-center gap-3">
                       <span className="text-xs text-muted" dir="ltr">{row.extra || `#${row.id}`}</span>
+                      <Link href={`/seller/downloads/${row.id}/edit`} className={btnSmallQuiet}>
+                        تحرير
+                      </Link>
                       <form action={remove.bind(null, row.id)}>
                         <button type="submit" className={btnSmallQuiet}>
                           حذف

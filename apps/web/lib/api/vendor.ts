@@ -416,6 +416,25 @@ export async function sellerCreateDownloadRequest(token: string, form: FormData)
 }
 
 /** إدارة التنزيلات: remove one of the shop's files. */
+export type SellerDownloadDetail = { id: number; nameAr: string; nameEn: string; mask: string; filename: string };
+
+export async function sellerDownloadRequest(token: string, downloadId: number) {
+  return apiFetch<SellerDownloadDetail>(`/api/seller/downloads/${downloadId}`, { token });
+}
+
+export async function sellerUpdateDownloadRequest(token: string, downloadId: number, form: FormData) {
+  const response = await fetch(`${apiBase()}/api/seller/downloads/${downloadId}`, {
+    method: "POST",
+    body: form,
+    headers: { authorization: `Bearer ${token}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(60_000),
+  });
+  const body = (await response.json().catch(() => ({}))) as { updated?: boolean; message?: string; code?: string };
+  if (!response.ok) throw new ApiError(response.status, body.code ?? "save_failed", body.message ?? "تعذّر حفظ الملف.");
+  return body as { updated: boolean };
+}
+
 export async function sellerDeleteDownloadRequest(token: string, downloadId: number) {
   return apiFetch<{ deleted: boolean }>(`/api/seller/downloads/${downloadId}/delete`, { token, method: "POST" });
 }

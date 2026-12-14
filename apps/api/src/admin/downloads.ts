@@ -121,12 +121,15 @@ export async function downloadRows(): Promise<{ rows: DownloadRow[]; total: numb
 function cleanName(value: string, label: string): string {
   const name = value.trim();
   if (name === "") throw apiError(400, "name_required", `${label} مطلوب.`);
+  if (name.length < 3) throw apiError(400, "name_too_short", `${label} أقصر من ٣ حروف.`);
   if (name.length > 64) throw apiError(400, "name_too_long", `${label} أطول من ٦٤ حرف.`);
   return name;
 }
 
 function cleanMask(value: string): string {
   const mask = value.trim();
+  if (mask === "") throw apiError(400, "mask_required", "اسم الملف اللي بيشوفه العميل مطلوب.");
+  if (mask.length < 3) throw apiError(400, "mask_too_short", "اسم الملف اللي بيشوفه العميل أقصر من ٣ حروف.");
   if (mask.length > 128) throw apiError(400, "mask_too_long", "اسم الملف اللي بيشوفه العميل أطول من ١٢٨ حرف.");
   return mask;
 }
@@ -197,6 +200,13 @@ export async function updateDownload(input: {
   const mask = cleanMask(input.mask);
 
   let filename = existing.filename;
+  // The old form checks is_file(DIR_DOWNLOAD . filename) on both add and edit, so an edit that keeps the
+  // stored name refuses a row whose file is not on disk. A carried-over row keeps pointing at nothing, and
+  // the old screen would not save it either; uploading a file is the way past it.
+  if (!input.file) {
+    const kept = storedFile(existing.filename);
+    if (!kept || !existsSync(kept)) throw apiError(400, "file_missing", "الملف مش موجود في مجلد التنزيلات. ارفع الملف تاني.");
+  }
   if (input.file) {
     filename = saveFile(input.file);
     const previous = storedFile(existing.filename);

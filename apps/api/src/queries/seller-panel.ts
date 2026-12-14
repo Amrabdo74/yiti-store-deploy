@@ -671,6 +671,55 @@ export async function deleteSellerDownload(sellerId: number, downloadId: number)
   return { deleted: true };
 }
 
+/** One of this shop's files, with both names and its mask, for the old downloads/edit form. */
+export async function getSellerDownload(
+  sellerId: number,
+  downloadId: number,
+): Promise<{ id: number; nameAr: string; nameEn: string; mask: string; filename: string }> {
+  const link = await db.purpletreeVendorDownloads.findFirst({
+    where: { seller_id: sellerId, download_id: downloadId },
+    select: { download_id: true },
+  });
+  if (!link) throw new BadRequestException("الملف مش على متجرك.");
+  const row = await db.download.findUnique({
+    where: { download_id: downloadId },
+    select: { download_id: true, filename: true, mask: true },
+  });
+  if (!row) throw new BadRequestException("الملف مش موجود.");
+  const languages = await db.language.findMany({
+    select: { language_id: true, code: true },
+    orderBy: { sort_order: "asc" },
+  });
+  const ar = languages.find((entry) => entry.code === "ar")?.language_id ?? languages[0]?.language_id ?? 1;
+  const en = languages.find((entry) => entry.code === "en")?.language_id ?? languages[1]?.language_id ?? ar;
+  const names = await db.downloadDescription.findMany({
+    where: { download_id: downloadId },
+    select: { language_id: true, name: true },
+  });
+  const arName = names.find((entry) => entry.language_id === ar)?.name ?? names[0]?.name ?? "";
+  const enName = names.find((entry) => entry.language_id === en)?.name ?? arName;
+  return { id: row.download_id, nameAr: arName, nameEn: enName, mask: String(row.mask ?? ""), filename: row.filename };
+}
+
+/**
+ * إدارة التنزيلات, the old seller downloads/edit: the same three writes as the add — `oc_download` filename and
+ * mask, and one `oc_download_description` per language — but only for a file this shop is linked to.
+ */
+export async function updateSellerDownload(
+  sellerId: number,
+  downloadId: number,
+  input: { file?: { originalname?: string; mimetype: string; size: number; buffer: Buffer }; nameAr: string; nameEn: string; mask: string },
+): Promise<{ updated: boolean }> {
+  const link = await db.purpletreeVendorDownloads.findFirst({
+    where: { seller_id: sellerId, download_id: downloadId },
+    select: { download_id: true },
+  });
+  if (!link) throw new BadRequestException("الملف مش على متجرك.");
+  const { updateDownload } = await import("../admin/downloads");
+  await updateDownload({ id: downloadId, ...input });
+  return { updated: true };
+}
+
 export type SellerProfileInput = { firstname: string; lastname: string; email: string; telephone: string };
 
 /** The four account fields the old panel lets a seller edit. */

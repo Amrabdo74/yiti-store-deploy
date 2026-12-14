@@ -125,7 +125,7 @@ export default async function DownloadsPage({
           </label>
           <label className="space-y-1">
             <span className={fieldLabel}>اسم الملف اللي بيشوفه العميل (اختياري)</span>
-            <input name="mask" maxLength={128} placeholder="guide.pdf" className={input} dir="ltr" />
+            <input name="mask" required minLength={3} maxLength={128} placeholder="guide.pdf" className={input} dir="ltr" />
           </label>
           <div className="flex items-end">
             <button type="submit" className={btnPrimary}>
@@ -214,7 +214,7 @@ async function Rows({
                       </label>
                       <label className="space-y-1">
                         <span className={fieldLabel}>اسم قناع للملف</span>
-                        <input name="mask" defaultValue={row.mask} maxLength={128} className={input} dir="ltr" />
+                        <input name="mask" defaultValue={row.mask} required minLength={3} maxLength={128} className={input} dir="ltr" />
                       </label>
                       <input type="file" name="file" className={input} aria-label="ملف بديل" />
                       <button type="submit" className="text-xs text-brand-700 hover:underline">

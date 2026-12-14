@@ -914,6 +914,34 @@ list worked. The API's `where` clause filtered through a relation called `custom
 the search now filters through `seller`. (The commit body lost the two field names to shell quoting; the code and this note
 carry what it was.)
 
+### إدارة التنزيلات: تعديل ملف (2026-12-14 21:56)
+
+**built** — `/seller/downloads/[id]/edit`, from the old seller `downloads/edit`.
+
+The old screen is the same form as the add, filled from the row, and both go through one `validateForm()`
+(`catalog/controller/extension/account/purpletree_multivendor/downloads.php:499-520`): every language's name 3–64
+characters, the filename 3–128 **and** `is_file(DIR_DOWNLOAD . filename)`, the mask 3–128. Saving calls
+`editDownload()` (`catalog/model/extension/purpletree_multivendor/downloads.php:17-25`), which rewrites
+`oc_download` (filename, mask) and deletes then re-inserts one `oc_download_description` per language. The lookup
+`getDownload()` joins `oc_purpletree_vendor_downloads` on the seller's own id, so a seller can only open a file
+linked to their shop.
+
+What the new screen does, and the three rules taken from that code:
+
+- The form is prefilled from the row: both names, the stored filename (shown, not editable) and the mask. An
+  upload is optional; when one arrives it replaces the stored file and the previous file this folder holds is
+  deleted. Leaving it empty keeps the current file.
+- The old `is_file()` check is copied: an edit that keeps the stored filename refuses a row whose file is not in
+  the download folder (`file_missing`, «الملف مش موجود في مجلد التنزيلات. ارفع الملف تاني.»). A carried-over row
+  whose file never made the trip behaves exactly as the old screen behaves — the way past it is to upload a file.
+- The length rules are now enforced on the add screens too, because the old form shares `validateForm()`: both
+  names 3–64 and the mask 3–128 on `/seller/downloads/add` and on the admin add/edit forms. The old form has no
+  "empty mask means the filename" shortcut; the seller add form's silent default was removed to match.
+
+API: `GET /api/seller/downloads/:id` and `POST /api/seller/downloads/:id` (multipart, file optional), both behind
+`VendorGuard` and the shop-link check; writes go through the admin `updateDownload()` so the file handling stays in
+one place.
+
 ### The orphan relations, grouped by what a missing row means (2026-12-14 21:43)
 
 `node tools/check-old-relations.mjs --count` measures 180 required relations; 53 hold orphan rows. Grouped by what the
