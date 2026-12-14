@@ -638,6 +638,13 @@ export class AdminService {
     return generateCommissionInvoices(ids);
   }
 
+  /** إحصائيات: the stored counters. */
+  async statistics(token: string | undefined) {
+    await this.requireAdmin(token);
+    const { listAdminStatistics } = await import("../queries/vendors");
+    return { items: await listAdminStatistics() };
+  }
+
   /** المتواجدون الآن: who is on the store right now. */
   async online(token: string | undefined, query: { ip?: string; customer?: string }) {
     await this.requireAdmin(token);

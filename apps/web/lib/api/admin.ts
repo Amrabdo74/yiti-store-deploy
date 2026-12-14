@@ -1307,6 +1307,12 @@ export async function adminPlans() {
   return apiFetch<{ items: AdminPlanRow[] }>("/api/admin/plans", { token: await adminToken() });
 }
 
+export type AdminStatisticRow = { code: string; value: number };
+
+export async function adminStatistics() {
+  return apiFetch<{ items: AdminStatisticRow[] }>("/api/admin/statistics", { token: await adminToken() });
+}
+
 export type AdminOnlineRow = {
   ip: string;
   customer: string;

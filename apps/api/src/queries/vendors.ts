@@ -2445,3 +2445,14 @@ export async function listAdminOnline(filters: { ip?: string; customer?: string 
     }))
     .filter((row) => (wanted ? row.customer.includes(wanted) : true));
 }
+
+export type AdminStatisticRow = { code: string; value: number };
+
+/** إحصائيات: the store's stored statistic counters, which the old screen prints as name and value. */
+export async function listAdminStatistics(): Promise<AdminStatisticRow[]> {
+  const rows = await db.statistics.findMany({
+    orderBy: { statistics_id: "asc" },
+    select: { code: true, value: true },
+  });
+  return rows.map((row) => ({ code: row.code, value: toNumber(row.value) }));
+}

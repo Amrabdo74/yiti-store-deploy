@@ -276,6 +276,11 @@ export class AdminController {
     return this.admin.generateCommissionInvoices(this.token(authorization), (body?.ids ?? []).map(Number));
   }
 
+  @Get("statistics")
+  statistics(@Headers("authorization") authorization: string | undefined) {
+    return this.admin.statistics(this.token(authorization));
+  }
+
   @Get("online")
   online(
     @Headers("authorization") authorization: string | undefined,
