@@ -991,3 +991,100 @@ export async function listSellerSubscriptions(sellerId: number, languageId: numb
     };
   });
 }
+
+export type SellerBlogPostInput = {
+  id?: number;
+  image: string;
+  sortOrder: number;
+  status: boolean;
+  descriptions: {
+    languageId: number;
+    title: string;
+    description: string;
+    metaTitle: string;
+    metaKeyword: string;
+    metaDescription: string;
+    postTags: string;
+  }[];
+};
+
+/** One post of this shop, with every language's text, for the old form. */
+export async function getSellerBlogPost(sellerId: number, postId: number) {
+  const posts = await db.purpletreeVendorBlogPost.findMany({
+    where: { blog_post_id: postId, seller_id: sellerId },
+    select: { blog_post_id: true, image: true, author: true, sort_order: true, status: true },
+    take: 1,
+  });
+  const post = posts[0];
+  if (!post) return null;
+  const descriptions = await db.$queryRaw<
+    {
+      language_id: number;
+      title: string | null;
+      description: string | null;
+      meta_title: string | null;
+      meta_keyword: string | null;
+      meta_description: string | null;
+      post_tags: string | null;
+    }[]
+  >`
+    SELECT language_id, title, description, meta_title, meta_keyword, meta_description, post_tags
+    FROM oc_purpletree_vendor_blog_post_description WHERE blog_post_id = ${postId}
+  `;
+  return {
+    id: post.blog_post_id,
+    image: post.image,
+    author: post.author,
+    sortOrder: post.sort_order,
+    status: post.status,
+    descriptions: descriptions.map((row) => ({
+      languageId: Number(row.language_id),
+      title: row.title ?? "",
+      description: row.description ?? "",
+      metaTitle: row.meta_title ?? "",
+      metaKeyword: row.meta_keyword ?? "",
+      metaDescription: row.meta_description ?? "",
+      postTags: row.post_tags ?? "",
+    })),
+  };
+}
+
+/** Saving a post: the row plus one description row per language, as the old form posts it. */
+export async function saveSellerBlogPost(sellerId: number, input: SellerBlogPostInput): Promise<number> {
+  return db.$transaction(async (tx) => {
+    let postId = Number(input.id ?? 0);
+    if (postId > 0) {
+      const owned = await tx.purpletreeVendorBlogPost.count({ where: { blog_post_id: postId, seller_id: sellerId } });
+      if (owned === 0) throw new BadRequestException("المقال مش على متجرك.");
+      await tx.purpletreeVendorBlogPost.update({
+        where: { blog_post_id: postId },
+        data: { image: input.image, sort_order: input.sortOrder, status: input.status, updated_at: new Date() },
+      });
+      await tx.$executeRaw`DELETE FROM oc_purpletree_vendor_blog_post_description WHERE blog_post_id = ${postId}`;
+    } else {
+      const created = await tx.purpletreeVendorBlogPost.create({
+        data: {
+          seller_id: sellerId,
+          image: input.image,
+          author: "",
+          sort_order: input.sortOrder,
+          status: input.status,
+          created_at: new Date(),
+          updated_at: new Date(),
+        },
+        select: { blog_post_id: true },
+      });
+      postId = created.blog_post_id;
+    }
+    for (const entry of input.descriptions) {
+      if (!entry.title && !entry.description) continue;
+      await tx.$executeRaw`
+        INSERT INTO oc_purpletree_vendor_blog_post_description
+          (blog_post_id, language_id, title, description, meta_title, meta_keyword, meta_description, post_tags)
+        VALUES (${postId}, ${entry.languageId}, ${entry.title}, ${entry.description}, ${entry.metaTitle},
+                ${entry.metaKeyword}, ${entry.metaDescription}, ${entry.postTags})
+      `;
+    }
+    return postId;
+  });
+}

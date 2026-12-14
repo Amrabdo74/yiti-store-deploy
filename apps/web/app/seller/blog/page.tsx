@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { sellerBlogRequest } from "@/lib/api/vendor";
 import { getVendorProfile, vendorToken } from "@/lib/vendor-session";
-import { EmptyState, PageHeader, StatusPill, tableHead, tableWrap, td, th } from "../../admin/ui";
+import { EmptyState, PageHeader, StatusPill, btnPrimary, tableHead, tableWrap, td, th } from "../../admin/ui";
 
 export const metadata: Metadata = { title: "المدونة" };
 export const instant = false;
@@ -30,7 +31,15 @@ export default async function SellerBlogPage() {
 
   return (
     <>
-      <PageHeader title="المدونة" meta={`${items.length} مقال على متجرك.`} />
+      <PageHeader
+        title="المدونة"
+        meta={`${items.length} مقال على متجرك.`}
+        action={
+          <Link href="/seller/blog/new" className={btnPrimary}>
+            إضافة
+          </Link>
+        }
+      />
       {items.length === 0 ? (
         <EmptyState>مفيش مقالات لسه.</EmptyState>
       ) : (
@@ -41,6 +50,7 @@ export default async function SellerBlogPage() {
                 <th className={th}>عنوان</th>
                 <th className={th}>ترتيب الفرز</th>
                 <th className={th}>الحالة</th>
+                <th className={th}>إجراء</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -51,7 +61,11 @@ export default async function SellerBlogPage() {
                   <td className={td} data-label="الحالة">
                     <StatusPill tone={row.status ? "ok" : "warn"}>{row.status ? "منشور" : "موقوف"}</StatusPill>
                   </td>
-                  {/* The old screen's إجراء opens the post form; this panel has no blog edit route yet. */}
+                  <td className={td} data-label="إجراء">
+                    <Link href={`/seller/blog/${row.id}`} className="text-brand-800 hover:underline">
+                      تحرير
+                    </Link>
+                  </td>
                 </tr>
               ))}
             </tbody>

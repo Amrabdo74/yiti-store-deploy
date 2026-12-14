@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Post, Query, UploadedFile, UseGua
 import { FileInterceptor } from "@nestjs/platform-express";
 import { z } from "zod";
 import { apiError } from "../common/errors";
+import { db } from "../common/db";
 import { dbWritesEnabled } from "../common/flags";
 import { parseWith } from "../common/zod";
 import { num, str } from "../common/query";
@@ -376,6 +377,61 @@ export class VendorController {
     const detail = await getSellerCommissionInvoice(sellerId, num(id) ?? 0, resolved.id);
     if (!detail) throw apiError(404, "not_found", "الفاتورة مش موجودة على متجرك.");
     return detail;
+  }
+
+  /** The store's languages, for the forms that carry text per language. */
+  @Get("languages")
+  @UseGuards(VendorGuard)
+  async languages() {
+    const rows = await db.language.findMany({
+      where: { status: true },
+      select: { language_id: true, name: true },
+      orderBy: { sort_order: "asc" },
+    });
+    return { items: rows.map((row) => ({ id: row.language_id, name: row.name })) };
+  }
+
+  /** One blog post of this shop, and its save. */
+  @Get("blog/:id")
+  @UseGuards(VendorGuard)
+  async blogPost(@CurrentSeller() sellerId: number, @Param("id") id: string) {
+    const { getSellerBlogPost } = await import("../queries/seller-panel");
+    const post = await getSellerBlogPost(sellerId, num(id) ?? 0);
+    if (!post) throw apiError(404, "not_found", "المقال مش موجود على متجرك.");
+    return post;
+  }
+
+  @Post("blog")
+  @UseGuards(VendorGuard)
+  async saveBlogPost(
+    @CurrentSeller() sellerId: number,
+    @Body()
+    body: {
+      id?: number;
+      image?: string;
+      sortOrder?: number;
+      status?: boolean;
+      descriptions?: { languageId: number; title?: string; description?: string; metaTitle?: string; metaKeyword?: string; metaDescription?: string; postTags?: string }[];
+    },
+  ) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حفظ المقال مقفول مؤقتًا في البيئة دي.");
+    const { saveSellerBlogPost } = await import("../queries/seller-panel");
+    const id = await saveSellerBlogPost(sellerId, {
+      id: body?.id,
+      image: String(body?.image ?? ""),
+      sortOrder: Number(body?.sortOrder ?? 0) || 0,
+      status: Boolean(body?.status),
+      descriptions: (body?.descriptions ?? []).map((entry) => ({
+        languageId: Number(entry.languageId),
+        title: String(entry.title ?? ""),
+        description: String(entry.description ?? ""),
+        metaTitle: String(entry.metaTitle ?? ""),
+        metaKeyword: String(entry.metaKeyword ?? ""),
+        metaDescription: String(entry.metaDescription ?? ""),
+        postTags: String(entry.postTags ?? ""),
+      })),
+    });
+    return { ok: true, id };
   }
 
   /** What customers wrote about the shop. */

@@ -451,3 +451,41 @@ export type SellerSubscriptionRow = {
 export async function sellerSubscriptionsRequest(token: string) {
   return apiFetch<{ items: SellerSubscriptionRow[] }>("/api/seller/subscriptions", { token });
 }
+
+export async function sellerLanguagesRequest(token: string) {
+  return apiFetch<{ items: { id: number; name: string }[] }>("/api/seller/languages", { token });
+}
+
+export type SellerBlogPost = {
+  id: number;
+  image: string;
+  author: string;
+  sortOrder: number;
+  status: boolean;
+  descriptions: {
+    languageId: number;
+    title: string;
+    description: string;
+    metaTitle: string;
+    metaKeyword: string;
+    metaDescription: string;
+    postTags: string;
+  }[];
+};
+
+export async function sellerBlogPostRequest(token: string, id: string | number) {
+  return apiFetch<SellerBlogPost>(`/api/seller/blog/${id}`, { token });
+}
+
+export async function sellerSaveBlogPostRequest(
+  token: string,
+  body: {
+    id?: number;
+    image: string;
+    sortOrder: number;
+    status: boolean;
+    descriptions: SellerBlogPost["descriptions"];
+  },
+) {
+  return apiFetch<{ ok: boolean; id: number }>("/api/seller/blog", { method: "POST", token, body });
+}
