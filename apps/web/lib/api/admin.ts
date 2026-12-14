@@ -1151,7 +1151,16 @@ export type AdminInformationRow = {
   id: number;
   status: boolean;
   sortOrder: number;
-  languages: { languageId: number; code: string; title: string; description: string }[];
+  bottom: boolean;
+  languages: {
+    languageId: number;
+    code: string;
+    title: string;
+    description: string;
+    metaTitle: string;
+    metaDescription: string;
+    metaKeyword: string;
+  }[];
 };
 
 export async function adminInformationPages(): Promise<AdminInformationRow[]> {
@@ -1162,7 +1171,16 @@ export async function adminInformationPages(): Promise<AdminInformationRow[]> {
 export async function adminSaveInformationPage(body: {
   id: number;
   status: boolean;
-  languages: { languageId: number; title: string; description: string }[];
+  sortOrder?: number;
+  bottom?: boolean;
+  languages: {
+    languageId: number;
+    title: string;
+    description: string;
+    metaTitle?: string;
+    metaDescription?: string;
+    metaKeyword?: string;
+  }[];
 }) {
   return apiFetch<{ ok: boolean }>("/api/admin/information", { method: "POST", body, token: await adminToken() });
 }

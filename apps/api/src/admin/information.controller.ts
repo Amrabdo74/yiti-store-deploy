@@ -30,11 +30,25 @@ export class InformationController {
     await saveInformation({
       id: Number(raw.id ?? 0),
       status: raw.status === true,
+      sortOrder: raw.sortOrder === undefined ? undefined : Number(raw.sortOrder),
+      bottom: typeof raw.bottom === "boolean" ? raw.bottom : undefined,
       languages: Array.isArray(raw.languages)
-        ? (raw.languages as { languageId: unknown; title: unknown; description: unknown }[]).map((entry) => ({
+        ? (
+            raw.languages as {
+              languageId: unknown;
+              title: unknown;
+              description: unknown;
+              metaTitle?: unknown;
+              metaDescription?: unknown;
+              metaKeyword?: unknown;
+            }[]
+          ).map((entry) => ({
             languageId: Number(entry.languageId ?? 0),
             title: String(entry.title ?? ""),
             description: String(entry.description ?? ""),
+            metaTitle: entry.metaTitle === undefined ? undefined : String(entry.metaTitle),
+            metaDescription: entry.metaDescription === undefined ? undefined : String(entry.metaDescription),
+            metaKeyword: entry.metaKeyword === undefined ? undefined : String(entry.metaKeyword),
           }))
         : [],
     });
