@@ -16,7 +16,7 @@ export function CategoryTile({ category }: { category: CategoryNode }) {
           src={image}
           alt=""
           loading="lazy"
-          className="absolute inset-0 h-full w-full object-cover opacity-70 transition-opacity group-hover:opacity-80"
+          className="category-thumb-image absolute inset-0 h-full w-full object-cover opacity-70 transition-opacity group-hover:opacity-80"
         />
       ) : (
         <span className="absolute inset-0 bg-gradient-to-t from-brand-900/80 to-brand-600/30" />

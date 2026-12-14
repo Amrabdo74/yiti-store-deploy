@@ -171,7 +171,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
                   href={catalogHref(`/category/${child.id}`, filters)}
                   className="group flex h-full flex-col items-center gap-2 p-2 text-center"
                 >
-                  <span className="block aspect-square w-full overflow-hidden rounded-full border border-line bg-canvas">
+                  <span className="category-thumb-image block aspect-square w-full overflow-hidden rounded-full border border-line bg-canvas">
                     <SafeImage
                       src={productImageUrl(child.image ?? null)}
                       className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"

@@ -503,3 +503,16 @@ The old header prints «مقارنة المنتجات» and «المفضلة» a
 «الوضع الليلي» switch in the same strip. Ours now shows both words and the switch. The switch flips the design tokens
 themselves, so every screen keeps its shape and only the paper changes, and the choice is remembered: it is written to
 localStorage and applied before the first paint, so a reload keeps the dark palette with no white flash.
+
+## Dark mode: what the old theme does to pictures, and its own palette
+
+The old store's dark mode is a handful of rules shipped inside its page: `body.dark-mode` takes #121212 with white
+text, its header and footer take #1e1e1e, links take #90caf9, and — the only picture treatment in it — the category
+thumbnail box takes #1e1e1e with a #333 border and its image takes #2a2a2a plus `filter: brightness(0.85)`. Product
+pictures get nothing at all: no filter, no opacity, no blend mode, which I checked on the live old page with dark mode
+on (computed filter `none`, opacity `1`, mix-blend `normal`).
+
+Ours follows that: the dark palette uses the old colours (#121212 page, #1e1e1e panels, #333 hairlines), category
+thumbnails carry `category-thumb-image` so the same #2a2a2a box and brightness(0.85) apply, and product pictures are
+left untouched exactly as the old store leaves them. So a white-background product photo reading light on a dark page
+is the old store's behaviour too, not a miss here.
