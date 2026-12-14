@@ -218,3 +218,119 @@ export async function returnsReport(range: Range): Promise<ReturnsReport> {
     total: rows.length,
   };
 }
+
+/** تقرير قسائم التخفيض: what each coupon took off in the range. */
+export type CouponReport = {
+  from: string;
+  to: string;
+  rows: { name: string; code: string; orders: number; total: number }[];
+  total: number;
+};
+
+export async function couponReport(range: Range): Promise<CouponReport> {
+  const rows = await db.couponHistory.findMany({
+    where: { date_added: { gte: range.from, lte: range.to } },
+    select: { coupon_id: true, order_id: true, amount: true },
+  });
+  const coupons = await db.coupon.findMany({
+    where: { coupon_id: { in: [...new Set(rows.map((row) => row.coupon_id))] } },
+    select: { coupon_id: true, name: true, code: true },
+  });
+  const named = new Map(coupons.map((row) => [row.coupon_id, row]));
+
+  const grouped = new Map<number, { orders: Set<number>; total: number }>();
+  for (const row of rows) {
+    const entry = grouped.get(row.coupon_id) ?? { orders: new Set<number>(), total: 0 };
+    entry.orders.add(row.order_id);
+    entry.total += money(row.amount);
+    grouped.set(row.coupon_id, entry);
+  }
+
+  const list = [...grouped.entries()].map(([id, entry]) => ({
+    name: named.get(id)?.name ?? `#${id}`,
+    code: named.get(id)?.code ?? "—",
+    orders: entry.orders.size,
+    total: Math.round(entry.total * 1000) / 1000,
+  }));
+
+  return {
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+    rows: list.sort((a, b) => b.total - a.total),
+    total: Math.round(list.reduce((sum, row) => sum + row.total, 0) * 1000) / 1000,
+  };
+}
+
+/** تقرير بحث العملاء: what people searched for, and what it found. */
+export type SearchReport = {
+  from: string;
+  to: string;
+  rows: { keyword: string; products: number; visits: number }[];
+  total: number;
+};
+
+export async function searchReport(range: Range): Promise<SearchReport> {
+  const rows = await db.customerSearch.findMany({
+    where: { date_added: { gte: range.from, lte: range.to } },
+    select: { keyword: true, products: true },
+    take: 5000,
+  });
+  const grouped = new Map<string, { products: number; visits: number }>();
+  for (const row of rows) {
+    const key = row.keyword.trim() || "—";
+    const entry = grouped.get(key) ?? { products: row.products, visits: 0 };
+    entry.visits += 1;
+    entry.products = row.products;
+    grouped.set(key, entry);
+  }
+  const list = [...grouped.entries()]
+    .map(([keyword, entry]) => ({ keyword, products: entry.products, visits: entry.visits }))
+    .sort((a, b) => b.visits - a.visits);
+  return {
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+    rows: list,
+    total: rows.length,
+  };
+}
+
+/** تقرير التسويق: clicks per campaign and what the campaigns brought in. */
+export type MarketingReport = {
+  from: string;
+  to: string;
+  rows: { name: string; code: string; clicks: number; orders: number; total: number }[];
+  total: number;
+};
+
+export async function marketingReport(range: Range): Promise<MarketingReport> {
+  const campaigns = await db.marketing.findMany({ select: { marketing_id: true, name: true, code: true, clicks: true } });
+  const orders = await db.order.findMany({
+    where: { date_added: { gte: range.from, lte: range.to }, marketing_id: { gt: 0 } },
+    select: { marketing_id: true, total: true },
+  });
+  const grouped = new Map<number, { orders: number; total: number }>();
+  for (const order of orders) {
+    const entry = grouped.get(order.marketing_id) ?? { orders: 0, total: 0 };
+    entry.orders += 1;
+    entry.total += money(order.total);
+    grouped.set(order.marketing_id, entry);
+  }
+  const list = campaigns
+    .map((campaign) => {
+      const entry = grouped.get(campaign.marketing_id) ?? { orders: 0, total: 0 };
+      return {
+        name: campaign.name,
+        code: campaign.code,
+        clicks: campaign.clicks,
+        orders: entry.orders,
+        total: Math.round(entry.total * 1000) / 1000,
+      };
+    })
+    .sort((a, b) => b.orders - a.orders);
+  return {
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+    rows: list,
+    total: list.reduce((sum, row) => sum + row.orders, 0),
+  };
+}

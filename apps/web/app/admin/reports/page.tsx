@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
+  adminCouponReport,
   adminCustomersReport,
+  adminMarketingReport,
+  adminSearchReport,
   adminProductsReport,
   adminReturnsReport,
   adminSalesReport,
@@ -78,6 +81,9 @@ export default async function AdminReportsPage({ searchParams }: Props) {
   const totalsKind = type === "sale_shipping" ? "shipping" : type === "sale_tax" ? "tax" : null;
   let totals: Awaited<ReturnType<typeof adminTotalsReport>> | null = null;
   let returns: Awaited<ReturnType<typeof adminReturnsReport>> | null = null;
+  let coupons: Awaited<ReturnType<typeof adminCouponReport>> | null = null;
+  let searches: Awaited<ReturnType<typeof adminSearchReport>> | null = null;
+  let campaigns: Awaited<ReturnType<typeof adminMarketingReport>> | null = null;
   let sales: Awaited<ReturnType<typeof adminSalesReport>> | null = null;
   let products: Awaited<ReturnType<typeof adminProductsReport>> | null = null;
   let customers: Awaited<ReturnType<typeof adminCustomersReport>> | null = null;
@@ -85,6 +91,9 @@ export default async function AdminReportsPage({ searchParams }: Props) {
   try {
     if (totalsKind) totals = await adminTotalsReport(totalsKind, { from: from.toISOString(), to: toEnd.toISOString(), unconfirmed: includeUnconfirmed });
     if (type === "sale_return") returns = await adminReturnsReport({ from: from.toISOString(), to: toEnd.toISOString() });
+    if (type === "sale_coupon") coupons = await adminCouponReport({ from: from.toISOString(), to: toEnd.toISOString() });
+    if (type === "customer_search") searches = await adminSearchReport({ from: from.toISOString(), to: toEnd.toISOString() });
+    if (type === "marketing") campaigns = await adminMarketingReport({ from: from.toISOString(), to: toEnd.toISOString() });
     [sales, products, customers] = await Promise.all([
       adminSalesReport({ from: from.toISOString(), to: toEnd.toISOString() }, includeUnconfirmed),
       adminProductsReport(),
@@ -114,7 +123,7 @@ export default async function AdminReportsPage({ searchParams }: Props) {
         <button type="submit" className={btnPrimary}>تصفية</button>
       </form>
 
-      {chosen && !["sale_order", "sale_tax", "sale_shipping", "sale_return", "customer_order", "product_purchased", "product_viewed"].includes(chosen.code) ? (
+      {chosen && !["sale_order", "sale_tax", "sale_shipping", "sale_return", "sale_coupon", "customer_search", "marketing", "customer_order", "product_purchased", "product_viewed"].includes(chosen.code) ? (
         <Notice>
           {chosen.name} لسه مش مبني في المتجر الجديد. الشاشة القديمة كانت بتفتحه من نفس القائمة، وهو في قايمة
           الشغل.
@@ -147,6 +156,105 @@ export default async function AdminReportsPage({ searchParams }: Props) {
       </form>
 
       {failed ? <ErrorNote>تعذّر تحميل التقارير الآن.</ErrorNote> : null}
+
+      {coupons ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-ink">تقرير قسائم التخفيض</h2>
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead className={tableHead}>
+                <tr>
+                  <th className={th}>اسم التخفيض</th>
+                  <th className={th}>الرمز</th>
+                  <th className={th}>الطلبات</th>
+                  <th className={th}>الاجمالي</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {coupons.rows.length === 0 ? (
+                  <tr><td className={td} colSpan={4}>مفيش قسائم مستخدمة في الفترة دي.</td></tr>
+                ) : (
+                  coupons.rows.map((row) => (
+                    <tr key={`${row.name}-${row.code}`} className={trHover}>
+                      <td className={td} data-label="اسم التخفيض">{row.name}</td>
+                      <td className={`${td} font-mono text-xs`} dir="ltr">{row.code}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{row.orders}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{money(row.total)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted">إجمالي ما خصمته القسائم: {money(coupons.total)}.</p>
+        </section>
+      ) : null}
+
+      {searches ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-ink">تقرير بحث العملاء</h2>
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead className={tableHead}>
+                <tr>
+                  <th className={th}>الكلمة</th>
+                  <th className={th}>عدد النتائج</th>
+                  <th className={th}>عدد الزيارات</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {searches.rows.length === 0 ? (
+                  <tr><td className={td} colSpan={3}>مفيش عمليات بحث في الفترة دي.</td></tr>
+                ) : (
+                  searches.rows.map((row) => (
+                    <tr key={row.keyword} className={trHover}>
+                      <td className={td} data-label="الكلمة">{row.keyword}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{row.products}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{row.visits}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted">{searches.total} عملية بحث في الفترة.</p>
+        </section>
+      ) : null}
+
+      {campaigns ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-ink">تقرير التسويق</h2>
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead className={tableHead}>
+                <tr>
+                  <th className={th}>اسم الحملة</th>
+                  <th className={th}>الرمز</th>
+                  <th className={th}>النقرات</th>
+                  <th className={th}>الطلبات</th>
+                  <th className={th}>الاجمالي</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {campaigns.rows.length === 0 ? (
+                  <tr><td className={td} colSpan={5}>مفيش حملات مسجلة.</td></tr>
+                ) : (
+                  campaigns.rows.map((row) => (
+                    <tr key={row.name} className={trHover}>
+                      <td className={td} data-label="اسم الحملة">{row.name}</td>
+                      <td className={`${td} font-mono text-xs`} dir="ltr">{row.code}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{row.clicks}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{row.orders}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{money(row.total)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted">{campaigns.total} طلب من الحملات في الفترة.</p>
+        </section>
+      ) : null}
 
       {totals ? (
         <section className="space-y-3">

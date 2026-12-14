@@ -1387,6 +1387,48 @@ export async function adminTotalsReport(
   });
 }
 
+export type AdminCouponReport = {
+  from: string;
+  to: string;
+  rows: { name: string; code: string; orders: number; total: number }[];
+  total: number;
+};
+
+export async function adminCouponReport(query: { from: string; to: string } = { from: "", to: "" }) {
+  return apiFetch<AdminCouponReport>("/api/admin/reports/coupon", {
+    token: await adminToken(),
+    query: { from: query.from, to: query.to },
+  });
+}
+
+export type AdminSearchReport = {
+  from: string;
+  to: string;
+  rows: { keyword: string; products: number; visits: number }[];
+  total: number;
+};
+
+export async function adminSearchReport(query: { from: string; to: string } = { from: "", to: "" }) {
+  return apiFetch<AdminSearchReport>("/api/admin/reports/search", {
+    token: await adminToken(),
+    query: { from: query.from, to: query.to },
+  });
+}
+
+export type AdminMarketingReport = {
+  from: string;
+  to: string;
+  rows: { name: string; code: string; clicks: number; orders: number; total: number }[];
+  total: number;
+};
+
+export async function adminMarketingReport(query: { from: string; to: string } = { from: "", to: "" }) {
+  return apiFetch<AdminMarketingReport>("/api/admin/reports/marketing", {
+    token: await adminToken(),
+    query: { from: query.from, to: query.to },
+  });
+}
+
 export type AdminReturnsReport = {
   from: string;
   to: string;

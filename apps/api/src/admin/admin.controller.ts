@@ -6,7 +6,16 @@ import { parseWith } from "../common/zod";
 import { z } from "zod";
 import { num } from "../common/query";
 import { AdminService } from "./admin.service";
-import { customersReport, groupedTotalsReport, productsReport, returnsReport, salesReport } from "./reports";
+import {
+  couponReport,
+  customersReport,
+  groupedTotalsReport,
+  marketingReport,
+  productsReport,
+  returnsReport,
+  salesReport,
+  searchReport,
+} from "./reports";
 import { readAdminToken } from "../auth/token";
 
 /**
@@ -16,6 +25,16 @@ import { readAdminToken } from "../auth/token";
  * the storefront passes a customer token; the token is signed with AUTH_SECRET
  * and carries the admin role, so a customer token cannot open these routes.
  */
+/** The date window the report routes share: the last 30 days when nothing is given. */
+function rangeOf(from?: string, to?: string): { from: Date; to: Date } {
+  const end = to ? new Date(to) : new Date();
+  const start = from ? new Date(from) : new Date(end.getTime() - 29 * 24 * 60 * 60 * 1000);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw apiError(400, "bad_range", "التاريخ مش مقروء.");
+  }
+  return { from: start, to: end };
+}
+
 const countrySchema = z.object({
   name: z.string().trim().min(1).max(128),
   isoCode2: z.string().trim().min(2).max(2),
@@ -194,6 +213,36 @@ export class AdminController {
       throw apiError(400, "bad_range", "التاريخ مش مقروء.");
     }
     return returnsReport({ from: start, to: end });
+  }
+
+  @Get("reports/coupon")
+  async couponReport(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    return couponReport(rangeOf(from, to));
+  }
+
+  @Get("reports/search")
+  async searchReport(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    return searchReport(rangeOf(from, to));
+  }
+
+  @Get("reports/marketing")
+  async marketingReport(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    return marketingReport(rangeOf(from, to));
   }
 
   @Get("reports/products")
