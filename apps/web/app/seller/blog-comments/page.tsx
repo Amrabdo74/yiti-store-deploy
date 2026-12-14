@@ -38,26 +38,23 @@ export default async function SellerBlogCommentsPage() {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>المقال</th>
-                <th className={th}>الاسم</th>
-                <th className={th}>التعليق</th>
+                <th className={th}>اسم المشاركة</th>
+                <th className={th}>اسم الزبون</th>
+                <th className={th}>عنوان الايميل</th>
                 <th className={th}>الحالة</th>
-                <th className={th}>التاريخ</th>
+                <th className={th}>تاريخ الإضافة</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((row) => (
                 <tr key={row.id}>
-                  <td className={td} data-label="المقال">{row.post}</td>
-                  <td className={td} data-label="الاسم">
-                    <p className="text-ink">{row.name || "—"}</p>
-                    <p className="text-xs text-muted" dir="ltr">{row.email}</p>
-                  </td>
-                  <td className={td} data-label="التعليق">{row.text}</td>
+                  <td className={td} data-label="اسم المشاركة">{row.post}</td>
+                  <td className={td} data-label="اسم الزبون">{row.name || "—"}</td>
+                  <td className={`${td} text-xs text-muted`} data-label="عنوان الايميل" dir="ltr">{row.email}</td>
                   <td className={td} data-label="الحالة">
                     <StatusPill tone={row.status ? "ok" : "warn"}>{row.status ? "منشور" : "موقوف"}</StatusPill>
                   </td>
-                  <td className={td} data-label="التاريخ" dir="ltr">{day(row.createdAt)}</td>
+                  <td className={td} data-label="تاريخ الإضافة" dir="ltr">{day(row.createdAt)}</td>
                 </tr>
               ))}
             </tbody>
