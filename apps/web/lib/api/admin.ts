@@ -1271,6 +1271,28 @@ export async function adminCommissionInvoices(query: { storeId?: string; from?: 
   });
 }
 
+export type AdminCategoryCommissionRow = {
+  id: number;
+  categoryId: number;
+  categoryName: string;
+  percent: number;
+  fixed: number;
+};
+
+export async function adminCategoryCommissions() {
+  return apiFetch<{ items: AdminCategoryCommissionRow[] }>("/api/admin/category-commissions", {
+    token: await adminToken(),
+  });
+}
+
+export async function adminSaveCategoryCommission(body: { categoryId: number; percent: number; fixed: number }) {
+  return apiFetch<{ id: number }>("/api/admin/category-commissions", {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
+}
+
 export async function adminSellers(query: { q?: string; status?: string; page?: number } = {}) {
   return apiFetch<{ items: AdminSellerRow[]; total: number }>("/api/admin/sellers", {
     token: await adminToken(),

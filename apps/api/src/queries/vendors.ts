@@ -1625,3 +1625,57 @@ export async function listAdminCommissionInvoices(params: {
     .filter((row) => params.storeId === undefined || row.sellerId === params.storeId)
     .map(({ sellerId: _sellerId, ...rest }) => rest);
 }
+
+export type AdminCategoryCommissionRow = {
+  id: number;
+  categoryId: number;
+  categoryName: string;
+  percent: number;
+  fixed: number;
+};
+
+/** عمولة الأقسام: the commission rate the store takes per category. */
+export async function listAdminCategoryCommissions(languageId: number): Promise<AdminCategoryCommissionRow[]> {
+  const rows = await db.purpletreeVendorCategoriesCommission.findMany({
+    orderBy: { id: "desc" },
+    select: { id: true, category_id: true, commission: true, commison_fixed: true },
+  });
+  const ids = [...new Set(rows.map((row) => row.category_id))];
+  const names = ids.length
+    ? await db.categoryDescription.findMany({
+        where: { category_id: { in: ids }, language_id: languageId },
+        select: { category_id: true, name: true },
+      })
+    : [];
+  const nameById = new Map(names.map((row) => [row.category_id, row.name]));
+  return rows.map((row) => ({
+    id: row.id,
+    categoryId: row.category_id,
+    categoryName: nameById.get(row.category_id) ?? "قسم " + row.category_id,
+    percent: Number(row.commission),
+    fixed: row.commison_fixed ?? 0,
+  }));
+}
+
+export async function setCategoryCommission(input: {
+  categoryId: number;
+  percent: number;
+  fixed: number;
+}): Promise<number> {
+  const existing = await db.purpletreeVendorCategoriesCommission.findFirst({
+    where: { category_id: input.categoryId },
+    select: { id: true },
+  });
+  if (existing) {
+    await db.purpletreeVendorCategoriesCommission.update({
+      where: { id: existing.id },
+      data: { commission: input.percent, commison_fixed: input.fixed },
+    });
+    return existing.id;
+  }
+  const created = await db.purpletreeVendorCategoriesCommission.create({
+    data: { category_id: input.categoryId, commission: input.percent, commison_fixed: input.fixed },
+    select: { id: true },
+  });
+  return created.id;
+}

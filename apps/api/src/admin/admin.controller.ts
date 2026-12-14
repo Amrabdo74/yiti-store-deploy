@@ -263,6 +263,22 @@ export class AdminController {
     });
   }
 
+  @Get("category-commissions")
+  categoryCommissions(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.categoryCommissions(this.token(authorization), { languageId: query.languageId });
+  }
+
+  @Post("category-commissions")
+  saveCategoryCommission(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { categoryId?: number; percent?: number; fixed?: number },
+  ) {
+    return this.admin.saveCategoryCommission(this.token(authorization), body ?? {});
+  }
+
   @Get("commission-invoices")
   commissionInvoices(
     @Headers("authorization") authorization: string | undefined,
