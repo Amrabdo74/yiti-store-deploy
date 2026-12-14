@@ -6,6 +6,31 @@ import { db } from "../common/db";
  * they are filed under, and the comments a visitor left (approved ones only).
  */
 
+
+/**
+ * A blog category's name in the language being browsed.
+ *
+ * The blog tables came over from the old store, which filed its Arabic category
+ * names under a language id this shop no longer has (4, against our ar = 2). When
+ * the requested language has no row, the newest non-empty description is used, so
+ * Arabic readers still see the Arabic name instead of a blank.
+ */
+function categoryNames(rows: { category_id: number; language_id: number; name: string | null }[], languageId: number) {
+  const map = new Map<number, string>();
+  const sorted = [...rows].sort((a, b) => a.language_id - b.language_id);
+  for (const row of sorted) {
+    const name = row.name?.trim();
+    if (!name) continue;
+    if (row.language_id === languageId) map.set(row.category_id, name);
+    else if (!map.has(row.category_id)) map.set(row.category_id, name);
+  }
+  for (const row of sorted) {
+    const name = row.name?.trim();
+    if (name && row.language_id === languageId) map.set(row.category_id, name);
+  }
+  return map;
+}
+
 export type BlogPostRow = {
   id: number;
   title: string;
@@ -33,12 +58,11 @@ export async function listBlogCategories(languageId: number): Promise<BlogCatego
   const [categories, names, links] = await Promise.all([
     db.journal3BlogCategory.findMany({ select: { category_id: true }, orderBy: { category_id: "asc" } }),
     db.journal3BlogCategoryDescription.findMany({
-      where: { language_id: languageId },
-      select: { category_id: true, name: true },
+      select: { category_id: true, language_id: true, name: true },
     }),
     db.journal3BlogPostToCategory.findMany({ select: { category_id: true, post_id: true } }),
   ]);
-  const nameMap = new Map(names.map((row) => [row.category_id, row.name ?? `#${row.category_id}`]));
+  const nameMap = categoryNames(names, languageId);
   const counts = new Map<number, number>();
   for (const link of links) counts.set(link.category_id, (counts.get(link.category_id) ?? 0) + 1);
   return categories
@@ -84,14 +108,13 @@ export async function listBlogPosts(
     }),
     db.journal3BlogCategory.findMany({ select: { category_id: true } }),
     db.journal3BlogCategoryDescription.findMany({
-      where: { language_id: languageId },
-      select: { category_id: true, name: true },
+      select: { category_id: true, language_id: true, name: true },
     }),
     db.journal3BlogPostToCategory.findMany({ select: { post_id: true, category_id: true } }),
   ]);
 
   const descriptionMap = new Map(descriptions.map((row) => [row.post_id, row]));
-  const categoryName = new Map(names.map((row) => [row.category_id, row.name ?? `#${row.category_id}`]));
+  const categoryName = categoryNames(names, languageId);
   const knownCategory = new Set(categories.map((row) => row.category_id));
 
   return {
@@ -105,7 +128,7 @@ export async function listBlogPosts(
         title: description?.name ?? `#${post.post_id}`,
         excerpt: plainText(description?.description ?? "", 180),
         image: post.image ?? "",
-        slug: description?.keyword ?? String(post.post_id),
+        slug: description?.keyword?.trim() || String(post.post_id),
         date: (post.date_created ?? new Date()).toISOString(),
         views: post.views ?? 0,
         categories: links
@@ -135,9 +158,9 @@ export async function getBlogPost(idOrSlug: string, languageId: number): Promise
   const post = await db.journal3BlogPost.findFirst({ where: { post_id: description.post_id, status: true } });
   if (!post) return null;
 
-  const [categoryLinks, categoryNames, comments] = await Promise.all([
+  const [categoryLinks, categoryNameRows, comments] = await Promise.all([
     db.journal3BlogPostToCategory.findMany({ where: { post_id: post.post_id }, select: { category_id: true } }),
-    db.journal3BlogCategoryDescription.findMany({ where: { language_id: languageId }, select: { category_id: true, name: true } }),
+    db.journal3BlogCategoryDescription.findMany({ select: { category_id: true, language_id: true, name: true } }),
     db.journal3BlogComments.findMany({
       where: { post_id: post.post_id, status: true },
       orderBy: { date: "asc" },
@@ -145,7 +168,7 @@ export async function getBlogPost(idOrSlug: string, languageId: number): Promise
     }),
   ]);
 
-  const nameMap = new Map(categoryNames.map((row) => [row.category_id, row.name ?? `#${row.category_id}`]));
+  const nameMap = categoryNames(categoryNameRows, languageId);
   const shape = (row: { comment_id: number; name: string | null; comment: string | null; date: Date | null }) => ({
     id: row.comment_id,
     name: row.name?.trim() || "زائر",
@@ -161,7 +184,7 @@ export async function getBlogPost(idOrSlug: string, languageId: number): Promise
     excerpt: plainText(description.description ?? "", 180),
     body: description.description ?? "",
     image: post.image ?? "",
-    slug: description.keyword ?? String(post.post_id),
+    slug: description.keyword?.trim() || String(post.post_id),
     date: (post.date_created ?? new Date()).toISOString(),
     views: post.views ?? 0,
     metaTitle: description.meta_title ?? "",
