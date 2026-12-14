@@ -634,21 +634,27 @@ export async function listSellerProducts(
     db.purpletreeVendorProducts.count({ where }),
   ]);
 
-  return {
-    items: rows.map((row) => ({
-      productId: row.product_id,
-      name: row.product.productDescriptions[0]?.name ?? "",
-      model: row.product.model || null,
-      price: toNumber(row.product.price),
-      quantity: row.product.quantity,
-      enabled: row.product.status,
-      approved: row.is_approved,
-      featured: row.is_featured > 0,
-      categoryFeatured: row.is_category_featured > 0,
-      image: row.product.image || null,
-    })),
-    total,
-  };
+  // A carried-over row can point at a product that no longer exists (238 of them in this
+  // data). The old list joins on the product, so such a row is not a product there either.
+  const items = rows.flatMap((row) => {
+    if (!row.product) return [];
+    return [
+      {
+        productId: row.product_id,
+        name: row.product.productDescriptions[0]?.name ?? "",
+        model: row.product.model || null,
+        price: toNumber(row.product.price),
+        quantity: row.product.quantity,
+        enabled: row.product.status,
+        approved: row.is_approved,
+        featured: row.is_featured > 0,
+        categoryFeatured: row.is_category_featured > 0,
+        image: row.product.image || null,
+      },
+    ];
+  });
+
+  return { items, total };
 }
 
 export type SellerOrderRow = {
@@ -1388,16 +1394,23 @@ export async function getSellerSummary(sellerId: number, languageId: number): Pr
     paymentsReceived: received,
     pendingPayments: pending,
     totalCommission: toNumber(commission._sum.commission ?? 0),
-    latestOrders: orders.map((row) => ({
-      orderId: row.order_id,
-      customer: `${row.order.firstname} ${row.order.lastname}`.trim(),
-      statusName: statusName.get(row.order_status_id) ?? "",
-      adminStatusName: statusName.get(row.order.order_status_id) ?? "",
-      commission: commissionByOrder.get(row.order_id) ?? 0,
-      total: toNumber(row.total_price),
-      dateAdded: row.created_at.toISOString(),
-      dateModified: row.updated_at.toISOString(),
-    })),
+    // A carried-over row can point at an order that no longer exists (41 of them); the old
+    // summary joins on the order, so such a row is not one of the seller's latest orders.
+    latestOrders: orders.flatMap((row) => {
+      if (!row.order) return [];
+      return [
+        {
+          orderId: row.order_id,
+          customer: `${row.order.firstname} ${row.order.lastname}`.trim(),
+          statusName: statusName.get(row.order_status_id) ?? "",
+          adminStatusName: statusName.get(row.order.order_status_id) ?? "",
+          commission: commissionByOrder.get(row.order_id) ?? 0,
+          total: toNumber(row.total_price),
+          dateAdded: row.created_at.toISOString(),
+          dateModified: row.updated_at.toISOString(),
+        },
+      ];
+    }),
     latestCommissions: commissions.map((row) => ({
       orderId: row.order_id,
       productName: row.product.productDescriptions[0]?.name ?? "",
@@ -3238,13 +3251,18 @@ export async function exportSellerProducts(sellerId: number, languageId: number)
       },
     },
   });
-  return rows.map((row) => ({
-    productId: row.product_id,
-    name: row.product.productDescriptions[0]?.name ?? "",
-    model: row.product.model ?? "",
-    sku: row.product.sku ?? "",
-    price: toNumber(row.product.price),
-    quantity: row.product.quantity,
-    status: row.product.status,
-  }));
+  return rows.flatMap((row) => {
+    if (!row.product) return [];
+    return [
+      {
+        productId: row.product_id,
+        name: row.product.productDescriptions[0]?.name ?? "",
+        model: row.product.model ?? "",
+        sku: row.product.sku ?? "",
+        price: toNumber(row.product.price),
+        quantity: row.product.quantity,
+        status: row.product.status,
+      },
+    ];
+  });
 }

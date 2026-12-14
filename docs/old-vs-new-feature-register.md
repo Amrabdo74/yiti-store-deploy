@@ -686,3 +686,25 @@ Prisma, so any of the 731 zero-date products would have taken the whole seller e
 `oldDateSql` now and an empty date stays empty on the form. The checker reports 73 latent sites and no live ones after
 that. The coupon screens were tested too — coupon 12 carries a zero `date_end` and its editor renders, so nothing there
 reads the column through Prisma.
+
+### The seller product form was not the zero dates: it was orphan rows (found 2026-12-14 18:33)
+
+The seller product editor answered «تعذّر قراءة المنتج الآن» for every product, and the API log named it:
+
+```
+[api:unhandled] PrismaClientUnknownRequestError: Error in batch request 0:
+Inconsistent query result: Field product is required to return data, got `null` instead.
+```
+
+The carried-over multi-vendor tables hold rows pointing at records that no longer exist — `oc_purpletree_vendor_products`
+238 rows with no product, `oc_purpletree_vendor_orders` 359 with no product and 41 with no order,
+`oc_purpletree_vendor_commissions` 41 with no order. The Prisma schema declared those relations **required**, so reading
+any batch that touched one threw and took the whole request with it: the page makes six calls, the seller's product list
+among them, and one orphan row failed them all. That is why a clean product failed too, and why the admin product screen
+(which reads a single product by id) still worked.
+
+The relations are optional now (`product Product?` on the vendor products and orders, `order Order?` on the vendor orders
+and commissions), and the three mappings that assumed a product or an order exists drop the orphan rows instead of
+throwing — which is what the old screens do, since their lists join on the product or the order. The cause is the
+relation type, not the data: the orphans are history and cleaning them is a data decision for Amr, not something a
+screen should require.
