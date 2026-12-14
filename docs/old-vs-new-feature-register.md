@@ -298,7 +298,7 @@ The seller's own product form, tab by tab:
 | خصومات | built (babc7b8, 309b232, 41457a2): same shape, quantity + price + window |
 | روابط (related products) | built (e013db7): a multi-select of the seller's own catalogue, so the set it replaces is the whole set |
 | صور إضافية | built (c8ea152): path rows with add and حذف, saved by id, non-destructive |
-| متاجر | built (a62ee5a): a checkbox per store, the form shows every store so replacing the set is safe |
+| متاجر | built (a62ee5a, fixed 8d44d2f): a checkbox per store, the form shows every store so replacing the set is safe. The old write side validated posted ids against the stores table, which has no row for the default store (store id 0), so saving the checked box silently deleted the product's store link. The write side now accepts the same store list the form shows. Verified on 8d44d2f: save, then the database shows exactly one oc_product_to_store row (store 0) for product 5542, the form reloads checked, and a second unchanged save leaves one row. |
 | خيارات | built (811e478): option + required + its values, add and حذف, each option rewritten as a whole, only removed options deleted |
 
 Saving is non-destructive by rule now: a tab writes the rows it shows, updates a row by its own id when it sends one,
@@ -397,3 +397,12 @@ products, seller blog) · the 404 page · the search, cart and checkout AJAX end
 
 The whole area is one workstream rather than thirty small ones: it shares layout, header, footer, filters,
 product cards and checkout, so it should be built as a single piece rather than page by page in isolation.
+
+## Verification note: which build is actually running
+
+A deploy log saying "Build completed" is not the moment the new code answers requests: the running version flips a couple of minutes
+later, and `hbuilds/current` is the authoritative pointer. Read both, plus the version directory the app process actually runs out of
+(`/proc/<pid>/cwd`), before concluding a fix did not work. Saves made in that window run against the old build and look like the fix failed.
+
+Seller product form tabs verified live on 8d44d2f: خصائص (empty state only for the QA seller), عروض خاصة, خصومات, روابط (empty state only),
+صور إضافية, متاجر, خيارات (empty state only). The empty ones need a seller with attributes, options and a second product before they can be called verified.
