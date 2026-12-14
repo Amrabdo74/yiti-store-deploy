@@ -908,6 +908,12 @@ then one `oc_address` row with `oc_customer.address_id` set when the box is tick
 confirmation, address line 3–128, city 2–128, and a postcode of 2–10 when the country requires one. No mail and no
 notification.
 
+**A search bug this pass found:** filtering البائعون by name failed with «تعذّر قراءة قائمة البائعين الآن» while the plain
+list worked. The API's `where` clause filtered through a relation called `customer`, but the relation on
+`oc_purpletree_vendor_stores` is `seller`; Prisma rejected the argument and the route returned 500. Fixed in `6938c24` —
+the search now filters through `seller`. (The commit body lost the two field names to shell quoting; the code and this note
+carry what it was.)
+
 ### The orphan relations, grouped by what a missing row means (2026-12-14 21:43)
 
 `node tools/check-old-relations.mjs --count` measures 180 required relations; 53 hold orphan rows. Grouped by what the
