@@ -493,6 +493,8 @@ export type AdminProductDetail = {
   image: string | null;
   images: { id: number; url: string }[];
   categoryIds: number[];
+  manufacturerId: number;
+  taxClassId: number;
   dateAdded: string;
 };
 
@@ -508,6 +510,8 @@ export async function getProduct(productId: number, languageId: number): Promise
       quantity: true,
       status: true,
       image: true,
+      manufacturer_id: true,
+      tax_class_id: true,
       date_added: true,
       productDescriptions: { where: { language_id: languageId }, select: { name: true, description: true }, take: 1 },
       productToCategories: { select: { category_id: true } },
@@ -532,6 +536,8 @@ export async function getProduct(productId: number, languageId: number): Promise
       .filter((entry) => entry.image !== null)
       .map((entry) => ({ id: entry.product_image_id, url: entry.image as string })),
     categoryIds: row.productToCategories.map((entry) => entry.category_id),
+    manufacturerId: row.manufacturer_id,
+    taxClassId: row.tax_class_id,
     dateAdded: row.date_added?.toISOString() ?? "",
   };
 }
@@ -837,6 +843,8 @@ export type ProductInput = {
   quantity: number;
   status: boolean;
   categoryIds: number[];
+  manufacturerId: number;
+  taxClassId: number;
 };
 
 /** The store's own "in stock" status, rather than a guessed id. */
@@ -870,12 +878,12 @@ export async function createProduct(input: ProductInput, languageId: number): Pr
         quantity: input.quantity,
         stock_status_id: stockStatusId,
         image: null,
-        manufacturer_id: 0,
+        manufacturer_id: input.manufacturerId,
+        tax_class_id: input.taxClassId,
         shipping: true,
         price: input.price,
         auto_generate_seo: "",
         cost: "",
-        tax_class_id: 0,
         maximum: "",
         date_added: now,
         date_modified: now,
@@ -925,6 +933,8 @@ export async function updateProduct(
         price: input.price,
         quantity: input.quantity,
         status: input.status,
+        manufacturer_id: input.manufacturerId,
+        tax_class_id: input.taxClassId,
         date_modified: now,
       },
     });

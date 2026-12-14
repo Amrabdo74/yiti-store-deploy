@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { adminCategories, adminCreateProduct, adminState } from "@/lib/api/admin";
+import { adminCategories, adminCreateProduct, adminManufacturers, adminState, adminTaxes } from "@/lib/api/admin";
 import { ProductForm } from "../product-form";
 import { PageHeader, btnSecondary } from "../../ui";
 
@@ -16,6 +16,8 @@ export default async function NewProductPage() {
   if (!state.signedIn) redirect("/admin/login");
 
   const categories = await adminCategories().catch(() => []);
+  const brands = (await adminManufacturers().catch(() => ({ rows: [] }))).rows.map((row) => ({ id: row.id, name: row.name }));
+  const taxClasses = (await adminTaxes().catch(() => ({ classes: [] }))).classes.map((entry) => ({ id: entry.id, name: entry.title }));
 
   async function create(formData: FormData) {
     "use server";
@@ -30,6 +32,8 @@ export default async function NewProductPage() {
         quantity: Number(formData.get("quantity") ?? "0"),
         status: formData.get("status") === "on",
         categoryIds,
+        manufacturerId: Number(formData.get("manufacturerId") ?? "0") || 0,
+        taxClassId: Number(formData.get("taxClassId") ?? "0") || 0,
       });
       redirect(`/admin/products/${productId}?saved=1`);
     } catch (failure) {
@@ -54,7 +58,20 @@ export default async function NewProductPage() {
         categories={categories}
         submitLabel="حفظ المنتج"
         cancelHref="/admin/products"
-        defaults={{ name: "", description: "", model: "", sku: "", price: "0.000", quantity: "0", status: true, categoryIds: [] }}
+        brands={brands}
+        taxClasses={taxClasses}
+        defaults={{
+          name: "",
+          description: "",
+          model: "",
+          sku: "",
+          price: "0.000",
+          quantity: "0",
+          status: true,
+          categoryIds: [],
+          manufacturerId: 0,
+          taxClassId: 0,
+        }}
       />
     </div>
   );

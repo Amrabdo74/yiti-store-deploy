@@ -301,11 +301,15 @@ export type AdminProductDetail = {
   image: string | null;
   images: { id: number; url: string }[];
   categoryIds: number[];
+  manufacturerId: number;
+  taxClassId: number;
   dateAdded: string;
 };
 
 export type ProductInput = {
   name: string;
+  manufacturerId?: number;
+  taxClassId?: number;
   description: string;
   model: string;
   sku: string;

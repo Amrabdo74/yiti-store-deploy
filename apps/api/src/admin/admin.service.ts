@@ -74,6 +74,10 @@ const productSchema = z.object({
   quantity: z.number().int().min(0).max(1000000),
   status: z.boolean().default(true),
   categoryIds: z.array(z.number().int().positive()).max(20).default([]),
+  /** 0 is the store's own «no brand» value, which is what the old form saves. */
+  manufacturerId: z.number().int().min(0).max(999999999).default(0),
+  /** 0 is «no tax class», as the old form's empty picker saves. */
+  taxClassId: z.number().int().min(0).max(999999999).default(0),
 });
 
 const reviewSchema = z.object({

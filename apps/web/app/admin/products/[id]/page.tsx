@@ -5,6 +5,8 @@ import { ApiError } from "@/lib/api/client";
 import { decodeEntities } from "@/lib/html-entities";
 import {
   adminCategories,
+  adminManufacturers,
+  adminTaxes,
   adminDeleteImage,
   adminProduct,
   adminReorderImages,
@@ -39,8 +41,19 @@ export default async function EditProductPage({ params, searchParams }: Props) {
 
   let product: Awaited<ReturnType<typeof adminProduct>> | null = null;
   let categories: { id: number; name: string; parentId: number }[] = [];
+  let brands: { id: number; name: string }[] = [];
+  let taxClasses: { id: number; name: string }[] = [];
   try {
-    [product, categories] = await Promise.all([adminProduct(productId), adminCategories()]);
+    const [loadedProduct, loadedCategories, loadedBrands, loadedTaxes] = await Promise.all([
+      adminProduct(productId),
+      adminCategories(),
+      adminManufacturers(),
+      adminTaxes(),
+    ]);
+    product = loadedProduct;
+    categories = loadedCategories;
+    brands = loadedBrands.rows.map((row) => ({ id: row.id, name: row.name }));
+    taxClasses = loadedTaxes.classes.map((entry) => ({ id: entry.id, name: entry.title }));
   } catch (failure) {
     if (failure instanceof ApiError && failure.status === 404) notFound();
     if (failure instanceof ApiError && failure.status === 401) redirect("/admin/login");
@@ -60,6 +73,8 @@ export default async function EditProductPage({ params, searchParams }: Props) {
         quantity: Number(formData.get("quantity") ?? "0"),
         status: formData.get("status") === "on",
         categoryIds,
+        manufacturerId: Number(formData.get("manufacturerId") ?? "0") || 0,
+        taxClassId: Number(formData.get("taxClassId") ?? "0") || 0,
       });
     } catch (failure) {
       if (failure instanceof ApiError) redirect(`/admin/products/${productId}?error=1`);
@@ -180,6 +195,8 @@ export default async function EditProductPage({ params, searchParams }: Props) {
       <ProductForm
         action={save}
         categories={categories}
+        brands={brands}
+        taxClasses={taxClasses}
         submitLabel="حفظ التعديل"
         cancelHref="/admin/products"
         defaults={{
@@ -191,6 +208,8 @@ export default async function EditProductPage({ params, searchParams }: Props) {
           quantity: String(product.quantity),
           status: product.status,
           categoryIds: product.categoryIds,
+          manufacturerId: product.manufacturerId ?? 0,
+          taxClassId: product.taxClassId ?? 0,
         }}
       />
     </div>

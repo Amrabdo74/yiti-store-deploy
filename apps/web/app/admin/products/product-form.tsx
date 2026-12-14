@@ -13,6 +13,8 @@ export type ProductFormDefaults = {
   quantity: string;
   status: boolean;
   categoryIds: number[];
+  manufacturerId: number;
+  taxClassId: number;
 };
 
 /** One card in the form: a titled group of fields. */
@@ -36,6 +38,8 @@ export function ProductForm({
   action,
   defaults,
   categories,
+  brands,
+  taxClasses,
   submitLabel,
   cancelHref,
   children,
@@ -43,6 +47,8 @@ export function ProductForm({
   action: (formData: FormData) => Promise<void>;
   defaults: ProductFormDefaults;
   categories: { id: number; name: string; parentId: number }[];
+  brands: { id: number; name: string }[];
+  taxClasses: { id: number; name: string }[];
   submitLabel: string;
   cancelHref: string;
   children?: ReactNode;
@@ -76,6 +82,29 @@ export function ProductForm({
         <label className="block text-sm">
           <span className={fieldLabel}>SKU</span>
           <input name="sku" defaultValue={defaults.sku} maxLength={64} dir="ltr" className={`mt-1 ${input}`} />
+        </label>
+        {/* The old product form carries a brand and a tax class; 0 is its «none». */}
+        <label className="block text-sm">
+          <span className={fieldLabel}>الماركة</span>
+          <select name="manufacturerId" defaultValue={String(defaults.manufacturerId)} className={`mt-1 ${input}`}>
+            <option value="0">بدون ماركة</option>
+            {brands.map((brand) => (
+              <option key={brand.id} value={brand.id}>
+                {brand.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm">
+          <span className={fieldLabel}>نوع الضريبة</span>
+          <select name="taxClassId" defaultValue={String(defaults.taxClassId)} className={`mt-1 ${input}`}>
+            <option value="0">بدون ضريبة</option>
+            {taxClasses.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.name}
+              </option>
+            ))}
+          </select>
         </label>
       </Group>
 
