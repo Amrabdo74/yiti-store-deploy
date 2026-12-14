@@ -1036,6 +1036,34 @@ export class AdminService {
     return sendSellerMessage(sellerId, String(body.message ?? ""));
   }
 
+  /** حذف: who the confirm screen is about, and how many products the box would take with it. */
+  async sellerDeleteInfo(token: string | undefined, sellerId: number) {
+    await this.requireAdmin(token);
+    const { sellerDeleteCounts } = await import("../queries/seller-delete");
+    const counts = await sellerDeleteCounts(sellerId);
+    if (!counts) throw apiError(404, "seller_not_found", "البائع مش موجود.");
+    return { sellerId: counts.sellerId, seller: counts.seller, store: counts.store, products: counts.products };
+  }
+
+  /**
+   * حذف: run the old cascade. Only a POST with the confirm flag set reaches it, and it refuses the
+   * store's own admin customer ids so a stray call cannot delete the account this screen runs under.
+   */
+  async deleteSeller(token: string | undefined, sellerId: number, body: { deleteProducts?: boolean; confirm?: boolean }) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "الحذف مقفول مؤقتًا في البيئة دي.");
+    if (body.confirm !== true) throw apiError(400, "confirm_required", "الحذف محتاج تأكيد صريح.");
+    const { deleteSellerCascade } = await import("../queries/seller-delete");
+    try {
+      return await deleteSellerCascade(sellerId, body.deleteProducts === true);
+    } catch (failure) {
+      if (failure instanceof Error && failure.message === "seller_not_found") {
+        throw apiError(404, "seller_not_found", "البائع مش موجود.");
+      }
+      throw failure;
+    }
+  }
+
   /** رسائل البائع: one seller's whole thread, as the old eye opens it. */
   async sellerEnquiryThread(token: string | undefined, sellerId: number) {
     await this.requireAdmin(token);

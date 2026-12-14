@@ -2717,6 +2717,25 @@ export class AdminController {
   }
 
   /** Seller enquiries, as the old «رسائل البائع» lists them. */
+  /** حذف: the confirm screen's facts. Reading only. */
+  @Get("sellers/:id/delete")
+  sellerDeleteInfo(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+  ) {
+    return this.admin.sellerDeleteInfo(this.token(authorization), Number(id));
+  }
+
+  /** حذف: the old cascade, POST only, and only with an explicit confirm flag. */
+  @Post("sellers/:id/delete")
+  deleteSeller(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: { deleteProducts?: boolean; confirm?: boolean },
+  ) {
+    return this.admin.deleteSeller(this.token(authorization), Number(id), body ?? {});
+  }
+
   /** رسائل البائع: one seller's thread, the old list's eye. */
   @Get("seller-enquiries/:sellerId")
   async sellerEnquiryThread(

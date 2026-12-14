@@ -2606,6 +2606,30 @@ export async function adminSellerEnquiries() {
   return apiFetch<{ rows: AdminSellerEnquiryRow[] }>("/api/admin/seller-enquiries", { token: await adminToken() });
 }
 
+/** حذف: who the confirm screen is about. */
+export type AdminSellerDeleteInfo = { sellerId: number; seller: string; store: string; products: number };
+
+export async function adminSellerDeleteInfo(sellerId: number) {
+  return apiFetch<AdminSellerDeleteInfo>(`/api/admin/sellers/${sellerId}/delete`, { token: await adminToken() });
+}
+
+/**
+ * حذف: the old cascade. `confirm` is the explicit step; the API refuses the call without it, and
+ * `deleteProducts` is the old «حذف المنتجات» box.
+ */
+export async function adminDeleteSeller(sellerId: number, input: { deleteProducts: boolean; confirm: boolean }) {
+  return apiFetch<{
+    sellerId: number;
+    productsDeleted: number;
+    deleted: { table: string; rows: number }[];
+    indirect: { label: string; rows: number }[];
+  }>(`/api/admin/sellers/${sellerId}/delete`, {
+    token: await adminToken(),
+    method: "POST",
+    body: input,
+  });
+}
+
 export type AdminSellerEnquiryMessage = {
   id: number;
   from: "store" | "seller";

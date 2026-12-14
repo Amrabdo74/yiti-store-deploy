@@ -842,6 +842,28 @@ store keeps trading until then.
 One more note for the closeout: the screenshot of the plan screen sent at 19:19 is **the deleted run** — it shows
 invoice 13, which was removed. Anything forwarded as evidence of live state has to be captured fresh.
 
+### حذف: the confirm screen and the old cascade (built 2026-12-14 20:33)
+
+`/admin/sellers/[id]/delete`, reached from حذف on the seller's row. The old screen
+(`extension/purpletree_multivendor/vendor/confirmdeleteSeller`, template `seller_delete`) is a panel with a nine-line
+list of what goes, a «حذف المنتجات» box, and one red confirm. Ours keeps that order and those nine lines: subscription
+plans, products, orders, commissions and invoices, blog, downloads, reviews, customer messages, shipping rates.
+
+Two deliberate differences, both because the screen is destructive, both recorded as such:
+- the old Arabic admin renders this page with empty labels: the Arabic language file (`admin/language/ar/.../vendor.php`,
+  73 keys) has none of `text_heading`, `text_delete_product`, `text_delete_confirm` or the nine list strings, so the panel
+  title, the list, the box label and the button all come out blank. Ours shows the real Arabic words.
+- the old page never says which seller it is about. Ours puts the seller and store in the header.
+
+The old confirm is a browser `confirm()`. Ours needs the confirmation box ticked, and the API refuses the call unless
+`confirm: true` arrives in a POST body, so loading a URL cannot delete anything.
+
+The cascade is the old model's, statement for statement (`deleteAllinfoSeller`, plus the controller's product loop when the
+box is ticked, whose twenty deletes come from the old `admin/model/catalog/product.php::deleteProduct`, read over the
+read-only SSH path). What it leaves is kept: the plan-invoice rows themselves and the customer row both survive, so a
+seller's account outlives their store. The old model runs the blog-comment delete twice, a copy-paste; it runs once here,
+same effect. Everything happens in one transaction.
+
 ## Cutover checklist (started 2026-12-14 19:23)
 
 Each line is one action with the reason. Nothing is ticked until it is checked against what is actually serving, not
@@ -867,6 +889,13 @@ against a push or a build log.
       `01a275af-0e1f-7343-b8e1-3d6f28eada28`), because the API host refuses HTTPS connections from the build box. The web
       route `/admin/seller-enquiries/message-all` was confirmed by an HTTP 200; the API half was not, so it stays unticked
       until a route answers over HTTP.
+- [ ] **Re-check the old store for traces of that one admin login at cutover — delete nothing there.** Checked
+      2026-12-14 20:29 over the read-only SSH path, line left unticked until it is repeated at cutover. What it showed
+      then: `oc_session` had no row carrying that session's token (signing out removed it); `oc_user` has no last-login
+      column at all (columns end `…, code, ip, status, date_added`); the single `oc_api_session` row added that day was
+      from 02:53, hours before the login and an API session, not an admin one; `oc_customer_login` and
+      `oc_customer_activity` held 0 rows for the day. The 782 `oc_session` rows expiring between 20:00 and 23:59 are the
+      store's ordinary customer traffic and are not attributable to that login. Nothing was written or cleaned there.
 - [ ] **Check the old store for traces of that one admin login and report them — delete nothing there.** Why: on
       2026-12-14 about 20:17–20:25 an admin session existed on the old live store (vault entry «yitistore old admin
       (amrqa)»), and an admin login can write to `oc_session`, `oc_api_session`, `oc_user`'s last-login columns, and any
