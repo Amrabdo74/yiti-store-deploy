@@ -2241,7 +2241,11 @@ export async function listSellerStores(productId: number): Promise<{ storeId: nu
     db.productToStore.findMany({ where: { product_id: productId }, select: { store_id: true } }),
   ]);
   const linked = new Set(links.map((row) => row.store_id));
-  return stores.map((store) => ({ storeId: store.store_id, name: store.name, checked: linked.has(store.store_id) }));
+  const list = stores.map((store) => ({ storeId: store.store_id, name: store.name, checked: linked.has(store.store_id) }));
+  // OpenCart keeps the default store as store_id 0 with no row in oc_store, so a store
+  // list read straight from that table would be empty for a single-store shop.
+  if (list.length === 0) list.push({ storeId: 0, name: "الافتراضي", checked: linked.has(0) });
+  return list;
 }
 
 /**
