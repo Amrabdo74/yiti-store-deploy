@@ -76,6 +76,15 @@ export default async function LocaleLayout({ children, params }: Props) {
   const locale = normalizeLocale((await params).locale);
   return (
     <html lang={locale} dir={dirFor(locale)} className="h-full antialiased">
+      <head>
+        {/* The dark-mode pick from the header, applied before the first paint. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{if(localStorage.getItem("yiti-theme")==="dark"){document.documentElement.classList.add("dark")}}catch(e){}',
+          }}
+        />
+      </head>
       <body className="flex min-h-dvh flex-col bg-white text-zinc-900">
         <StructuredData
           data={{

@@ -50,6 +50,32 @@
   --radius-control: 0.625rem;
 }
 
+/*
+ * The old header's «الوضع الليلي» switch flips the same tokens instead of a
+ * second set of components, so every screen keeps its shape and only the paper
+ * changes. The class lands on <html> from localStorage before first paint.
+ */
+html.dark {
+  --color-canvas: #12100e;
+  --color-surface: #1b1815;
+  --color-line: #2e2a25;
+  --color-line-strong: #453f37;
+  --color-ink: #f4efe7;
+  --color-ink-soft: #d8d1c6;
+  --color-muted: #a49b8e;
+  --color-brand-50: #16241f;
+  --color-brand-100: #1d3129;
+  --color-brand-200: #2a463b;
+  --color-brand-300: #3a5f50;
+  --color-brand-800: #d7ece2;
+  --color-accent-100: #3a2419;
+}
+
+html.dark body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+}
+
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;

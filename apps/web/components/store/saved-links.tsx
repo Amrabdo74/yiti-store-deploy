@@ -19,7 +19,7 @@ function Count({ value }: { value: number }) {
  * The narrow bar shows the wishlist and the compare list on either side of the
  * logo, so each is its own link rather than the pair this file used to draw.
  */
-export function SavedLink({ kind }: { kind: "wishlist" | "compare" }) {
+export function SavedLink({ kind, withLabel = false }: { kind: "wishlist" | "compare"; withLabel?: boolean }) {
   const t = useT();
   const { wishlist, compare, ready } = useSaved();
   const value = kind === "wishlist" ? wishlist.length : compare.length;
@@ -28,7 +28,11 @@ export function SavedLink({ kind }: { kind: "wishlist" | "compare" }) {
   return (
     <LocaleLink
       href={kind === "wishlist" ? "/wishlist" : "/compare"}
-      className="relative flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+      className={
+        withLabel
+          ? "relative flex h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+          : "relative flex h-11 w-11 items-center justify-center rounded-[var(--radius-control)] text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+      }
       aria-label={ready ? `${label}، ${value}` : label}
       title={label}
     >

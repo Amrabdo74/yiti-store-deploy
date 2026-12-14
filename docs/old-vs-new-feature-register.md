@@ -496,3 +496,10 @@ The old seller header always prints a rating beside the shop name, and a shop no
 default, «(0.0)». Ours prints the same value in the same place on purpose: it is the old page's default, not a rating
 anyone gave this shop. There is no seller-review table in either database, so the number stays at that default until
 one exists; if the old page shows a different default for a reviewed shop, copy that instead.
+
+## Header: the words beside the two saved lists, and «الوضع الليلي»
+
+The old header prints «مقارنة المنتجات» and «المفضلة» as words next to their icons, not icons alone, and it keeps a
+«الوضع الليلي» switch in the same strip. Ours now shows both words and the switch. The switch flips the design tokens
+themselves, so every screen keeps its shape and only the paper changes, and the choice is remembered: it is written to
+localStorage and applied before the first paint, so a reload keeps the dark palette with no white flash.
