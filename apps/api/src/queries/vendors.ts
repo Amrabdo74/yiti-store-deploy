@@ -2223,8 +2223,12 @@ export async function setSellerProductStores(
 ): Promise<{ saved: number }> {
   const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
   if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
+  // The form offers the same list the read side builds: the rows in oc_store, or the
+  // default store (store_id 0, which has no row there) on a single-store shop.
   const known = await db.store.findMany({ where: { store_id: { in: storeIds } }, select: { store_id: true } });
-  const clean = [...new Set(known.map((row) => row.store_id))];
+  const offerable = new Set(known.map((row) => row.store_id));
+  if (offerable.size === 0 && (await db.store.count()) === 0) offerable.add(0);
+  const clean = [...new Set(storeIds.filter((storeId) => offerable.has(storeId)))];
   await db.$transaction(async (tx) => {
     await tx.productToStore.deleteMany({ where: { product_id: productId } });
     if (clean.length > 0) {
