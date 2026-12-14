@@ -64,7 +64,7 @@ const GROUPS: Group[] = [
       { label: "طلبات المبيعات", href: "/seller/orders", icon: "sales" },
       { label: "المدفوعات", href: "/seller/payments", icon: "invoice" },
       { label: "العمولات", href: "/seller/commissions", icon: "summary" },
-      { label: "فواتير العمولات", href: null, icon: "invoice" },
+      { label: "فواتير العمولات", href: "/seller/commission-invoices", icon: "invoice" },
       { label: "منتجات مرجعة", href: "/seller/returns", icon: "sales" },
       { label: "كوبونات البائع", href: "/seller/coupons", icon: "summary" },
     ],

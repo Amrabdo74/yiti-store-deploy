@@ -403,3 +403,21 @@ export type SellerProfileInput = { firstname: string; lastname: string; email: s
 export async function sellerProfileSaveRequest(token: string, input: SellerProfileInput): Promise<VendorProfile> {
   return apiFetch<VendorProfile>("/api/seller/profile", { method: "POST", token, body: input });
 }
+
+export type SellerCommissionInvoice = {
+  id: number;
+  createdAt: string;
+  totalCommission: number;
+  totalPayAmount: number;
+};
+
+export async function sellerCommissionInvoicesRequest(token: string, params: { from?: string; to?: string } = {}) {
+  return apiFetch<{ items: SellerCommissionInvoice[] }>("/api/seller/commission-invoices", { token, query: { ...params } });
+}
+
+export async function sellerCommissionInvoiceRequest(token: string, id: string | number) {
+  return apiFetch<{
+    invoice: SellerCommissionInvoice;
+    lines: { orderId: number; product: string; commission: number }[];
+  }>(`/api/seller/commission-invoices/${id}`, { token });
+}

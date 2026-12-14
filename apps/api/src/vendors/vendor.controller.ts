@@ -346,6 +346,29 @@ export class VendorController {
     return { items, statuses };
   }
 
+  /** The commission invoices cut against this shop. */
+  @Get("commission-invoices")
+  @UseGuards(VendorGuard)
+  async commissionInvoices(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const { listSellerCommissionInvoices } = await import("../queries/seller-panel");
+    return { items: await listSellerCommissionInvoices(sellerId, { from: str(query.from), to: str(query.to) }) };
+  }
+
+  /** One commission invoice, with the sales it covers. */
+  @Get("commission-invoices/:id")
+  @UseGuards(VendorGuard)
+  async commissionInvoice(
+    @CurrentSeller() sellerId: number,
+    @Param("id") id: string,
+    @Query() query: Record<string, string>,
+  ) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { getSellerCommissionInvoice } = await import("../queries/seller-panel");
+    const detail = await getSellerCommissionInvoice(sellerId, num(id) ?? 0, resolved.id);
+    if (!detail) throw apiError(404, "not_found", "الفاتورة مش موجودة على متجرك.");
+    return detail;
+  }
+
   /** What customers wrote about the shop. */
   @Get("reviews")
   @UseGuards(VendorGuard)

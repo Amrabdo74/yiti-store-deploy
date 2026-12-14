@@ -759,3 +759,95 @@ export async function bulkImportSellerProducts(
   }
   return { created, skipped, failed };
 }
+
+export type SellerCommissionInvoiceRow = {
+  id: number;
+  createdAt: string;
+  totalCommission: number;
+  totalPayAmount: number;
+};
+
+const cleanDate = (value: string | null) => (value && !value.startsWith("0000") ? value : "");
+
+/**
+ * The commission invoices cut against this shop.
+ *
+ * The invoice row carries no seller of its own; a seller is on the invoice
+ * through its item lines, so an invoice belongs to the shop when one of its
+ * lines does. The old seller screen filters on the two dates only.
+ */
+export async function listSellerCommissionInvoices(
+  sellerId: number,
+  filters: { from?: string; to?: string },
+): Promise<SellerCommissionInvoiceRow[]> {
+  const rows = await db.$queryRaw<
+    { id: number; created_at: string | null; total_commission: unknown; total_pay_amount: unknown }[]
+  >`
+    SELECT ci.id, CAST(ci.created_at AS CHAR) AS created_at, ci.total_commission, ci.total_pay_amount
+    FROM oc_purpletree_vendor_commission_invoice ci
+    WHERE EXISTS (
+      SELECT 1 FROM oc_purpletree_vendor_commission_invoice_items i
+      WHERE i.commission_id = ci.id AND i.seller_id = ${sellerId}
+    )
+      AND (${filters.from ?? null} IS NULL OR DATE(ci.created_at) >= ${filters.from ?? null})
+      AND (${filters.to ?? null} IS NULL OR DATE(ci.created_at) <= ${filters.to ?? null})
+    ORDER BY ci.id DESC
+    LIMIT 200
+  `;
+  return rows.map((row) => ({
+    id: row.id,
+    createdAt: cleanDate(row.created_at),
+    totalCommission: toNumber(row.total_commission as never) ?? 0,
+    totalPayAmount: toNumber(row.total_pay_amount as never) ?? 0,
+  }));
+}
+
+export type SellerCommissionInvoiceDetail = {
+  invoice: SellerCommissionInvoiceRow;
+  lines: { orderId: number; product: string; commission: number }[];
+};
+
+/** One invoice, with the sales it was cut from, as the seller's own copy of it. */
+export async function getSellerCommissionInvoice(
+  sellerId: number,
+  invoiceId: number,
+  languageId: number,
+): Promise<SellerCommissionInvoiceDetail | null> {
+  const invoices = await db.$queryRaw<
+    { id: number; created_at: string | null; total_commission: unknown; total_pay_amount: unknown }[]
+  >`
+    SELECT ci.id, CAST(ci.created_at AS CHAR) AS created_at, ci.total_commission, ci.total_pay_amount
+    FROM oc_purpletree_vendor_commission_invoice ci
+    WHERE ci.id = ${invoiceId}
+      AND EXISTS (
+        SELECT 1 FROM oc_purpletree_vendor_commission_invoice_items i
+        WHERE i.commission_id = ci.id AND i.seller_id = ${sellerId}
+      )
+    LIMIT 1
+  `;
+  const invoice = invoices[0];
+  if (!invoice) return null;
+  const lines = await db.$queryRaw<
+    { order_id: number; product: string | null; total_commission: unknown }[]
+  >`
+    SELECT i.order_id, pd.name AS product, i.total_commission
+    FROM oc_purpletree_vendor_commission_invoice_items i
+    LEFT JOIN oc_product_description pd ON pd.product_id = i.product_id AND pd.language_id = ${languageId}
+    WHERE i.commission_id = ${invoiceId} AND i.seller_id = ${sellerId}
+    ORDER BY i.order_id DESC
+    LIMIT 500
+  `;
+  return {
+    invoice: {
+      id: invoice.id,
+      createdAt: cleanDate(invoice.created_at),
+      totalCommission: toNumber(invoice.total_commission as never) ?? 0,
+      totalPayAmount: toNumber(invoice.total_pay_amount as never) ?? 0,
+    },
+    lines: lines.map((line) => ({
+      orderId: line.order_id,
+      product: line.product ?? `منتج ${line.order_id}`,
+      commission: toNumber(line.total_commission as never) ?? 0,
+    })),
+  };
+}
