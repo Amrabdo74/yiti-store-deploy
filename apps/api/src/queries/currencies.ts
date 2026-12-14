@@ -90,3 +90,44 @@ export async function deleteCurrency(id: number): Promise<void> {
   if (used > 0) throw new Error("currency-in-use");
   await db.currency.delete({ where: { currency_id: id } });
 }
+
+/** What the storefront needs: the enabled currencies and their rates. */
+export type StoreCurrency = {
+  code: string;
+  title: string;
+  symbolLeft: string;
+  symbolRight: string;
+  decimalPlace: number;
+  value: number;
+};
+
+/**
+ * The storefront's currencies, in the old store's own order.
+ *
+ * The rates are the old `oc_currency` values carried over unchanged: OMR is the
+ * base (value 1) with three decimals and its code after the number, while USD and
+ * SAR multiply it and print their symbol first. Disabled rows (the old Euro) stay
+ * off the storefront.
+ */
+export async function listStoreCurrencies(): Promise<StoreCurrency[]> {
+  const rows = await db.currency.findMany({
+    where: { status: true },
+    orderBy: { currency_id: "asc" },
+    select: {
+      code: true,
+      title: true,
+      symbol_left: true,
+      symbol_right: true,
+      decimal_place: true,
+      value: true,
+    },
+  });
+  return rows.map((row) => ({
+    code: row.code,
+    title: row.title.trim(),
+    symbolLeft: row.symbol_left,
+    symbolRight: row.symbol_right,
+    decimalPlace: Number(row.decimal_place) || 2,
+    value: row.value,
+  }));
+}

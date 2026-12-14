@@ -10,6 +10,7 @@ import { SavedLink } from "./saved-links";
 import { SearchBox } from "./search-box";
 import { SiteMenu } from "./site-menu";
 import { ThemeToggle } from "./theme-toggle";
+import { CurrencySwitcher } from "./currency-switcher";
 import { siteConfig } from "@/lib/site";
 
 /**
@@ -47,6 +48,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-3 py-1">
           <AccountMenu compact />
           <div className="flex items-center gap-1">
+            <CurrencySwitcher />
             <ThemeToggle />
             <Suspense fallback={null}>
               <LanguageSwitcher tone="dark" className="shrink-0" />
@@ -101,6 +103,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
             </Suspense>
             {/* The old header prints the words beside these two icons, and keeps
                 the dark-mode switch next to them. */}
+            <CurrencySwitcher />
             <SavedLink kind="compare" withLabel />
             <SavedLink kind="wishlist" withLabel />
             <ThemeToggle withLabel />

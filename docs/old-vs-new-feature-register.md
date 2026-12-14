@@ -521,3 +521,12 @@ The same rule reaches the home page's row of categories and the category page's 
 so the #2a2a2a box and brightness(0.85) land on the thumbnails in both places, which is what the old dark home page
 does. Nothing else on the old dark page changes — its whole dark stylesheet is those five rules, so the side banners,
 the promo strips and the icon blocks stay exactly as they are in light mode there and here.
+
+## Currency: the old store's own rates, and a remembered choice
+
+The header's currency picker reads the old `oc_currency` table carried over unchanged, so the numbers are the store's
+own rather than anything derived here: OMR at 1.00000000 with three decimals and « OMR» after the number, US Dollar at
+2.58925000 with two decimals and «$» in front, الريال السعودي at 9.82134000 with two decimals and «S.R » in front. Euro
+is disabled in that table and stays off the storefront. A price is multiplied by the chosen currency's rate and printed
+with that currency's own decimals and symbol side, which is what the old store does, and the choice is remembered in
+localStorage under yiti-currency so a reload and a new page keep it.

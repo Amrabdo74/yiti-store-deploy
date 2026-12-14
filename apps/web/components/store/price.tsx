@@ -2,6 +2,7 @@
 
 import { useLocale } from "@/lib/i18n/context";
 import { formatPrice } from "@/lib/format";
+import { useCurrency } from "./currency-provider";
 
 /**
  * One money value, printed in the currency label of the storefront's current
@@ -19,5 +20,9 @@ import { formatPrice } from "@/lib/format";
  */
 export function Price({ value, locale: explicit }: { value: number; locale?: string }) {
   const fromProvider = useLocale();
-  return <>{formatPrice(value, explicit ?? fromProvider)}</>;
+  const currency = useCurrency();
+  const lang = explicit ?? fromProvider;
+  // With the currency table in hand the price is converted and printed in the
+  // chosen currency; without it, the store keeps its base label.
+  return <>{currency.currencies.length > 0 ? currency.format(value, lang) : formatPrice(value, lang)}</>;
 }

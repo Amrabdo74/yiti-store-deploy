@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { LocaleLink } from "@/lib/i18n/link";
 import { useLocale, useT } from "@/lib/i18n/context";
 import { formatPrice } from "@/lib/format";
+import { useCurrency } from "./currency-provider";
 import { useCart } from "./cart-provider";
 
 /**
@@ -16,6 +17,7 @@ import { useCart } from "./cart-provider";
 export function CartMenu() {
   const t = useT();
   const locale = useLocale();
+  const currency = useCurrency();
   const { totals, ready } = useCart();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -77,7 +79,7 @@ export function CartMenu() {
             {ready
               ? count === 0
                 ? t("السلة فاضية.")
-                : `${count} ${t("قطعة")} · ${formatPrice(totals.subtotal, locale)}`
+                : `${count} ${t("قطعة")} · ${currency.format(totals.subtotal, locale)}`
               : t("بيتحمّل…")}
           </p>
           <div className="mt-3 flex flex-col gap-2">

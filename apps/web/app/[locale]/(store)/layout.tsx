@@ -1,4 +1,6 @@
 import { CartProvider } from "@/components/store/cart-provider";
+import { CurrencyProvider } from "@/components/store/currency-provider";
+import { listCurrencies } from "@/lib/api/currencies";
 import { SavedProvider } from "@/components/store/saved-provider";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { SiteFooter } from "@/components/store/site-footer";
@@ -12,7 +14,11 @@ export default async function StoreLayout({
   params: Promise<{ locale: string }>;
 }) {
   const locale = normalizeLocale((await params).locale);
+  // The store's currencies come from the old store's own table, so the header's
+  // picker and every price read the same rates.
+  const currencies = await listCurrencies();
   return (
+    <CurrencyProvider currencies={currencies}>
     <CartProvider>
       <SavedProvider>
       <div className="flex flex-1 flex-col">
@@ -22,5 +28,6 @@ export default async function StoreLayout({
       </div>
       </SavedProvider>
     </CartProvider>
+    </CurrencyProvider>
   );
 }
