@@ -1466,3 +1466,93 @@ export async function listAdminSellers(params: {
     total,
   };
 }
+
+export type AdminCommissionRow = {
+  id: number;
+  orderId: number;
+  productName: string;
+  productPrice: number;
+  storeName: string;
+  percent: number;
+  fixed: number;
+  shipping: number;
+  commission: number;
+  createdAt: string;
+};
+
+/**
+ * العمولات: what the store earns on each seller order line.
+ *
+ * PurpleTree keeps one row per order line in oc_purpletree_vendor_commissions,
+ * with the percentage, the fixed part and the shipping commission beside the
+ * final figure. The old screen filters by shop and by a date range.
+ */
+export async function listAdminCommissions(params: {
+  storeId?: number;
+  from?: string;
+  to?: string;
+  languageId: number;
+}): Promise<AdminCommissionRow[]> {
+  const rows = await db.purpletreeVendorCommissions.findMany({
+    where: {
+      ...(params.storeId === undefined ? {} : { seller_id: params.storeId }),
+      ...(params.from || params.to
+        ? {
+            created_at: {
+              ...(params.from ? { gte: new Date(params.from + "T00:00:00") } : {}),
+              ...(params.to ? { lte: new Date(params.to + "T23:59:59") } : {}),
+            },
+          }
+        : {}),
+    },
+    orderBy: { id: "desc" },
+    take: 200,
+    select: {
+      id: true,
+      order_id: true,
+      product_id: true,
+      seller_id: true,
+      commission_fixed: true,
+      commission_percent: true,
+      commission_shipping: true,
+      commission: true,
+      created_at: true,
+    },
+  });
+
+  const productIds = [...new Set(rows.map((row) => row.product_id))];
+  const sellerIds = [...new Set(rows.map((row) => row.seller_id))];
+  const [names, stores, prices] = await Promise.all([
+    productIds.length
+      ? db.productDescription.findMany({
+          where: { product_id: { in: productIds }, language_id: params.languageId },
+          select: { product_id: true, name: true },
+        })
+      : [],
+    sellerIds.length
+      ? db.purpletreeVendorStores.findMany({
+          where: { seller_id: { in: sellerIds } },
+          select: { seller_id: true, store_name: true },
+        })
+      : [],
+    productIds.length
+      ? db.product.findMany({ where: { product_id: { in: productIds } }, select: { product_id: true, price: true } })
+      : [],
+  ]);
+  const nameById = new Map(names.map((row) => [row.product_id, row.name]));
+  const storeById = new Map(stores.map((row) => [row.seller_id, row.store_name]));
+  const priceById = new Map(prices.map((row) => [row.product_id, Number(row.price)]));
+
+  return rows.map((row) => ({
+    id: row.id,
+    orderId: row.order_id,
+    productName: nameById.get(row.product_id) ?? "منتج " + row.product_id,
+    productPrice: priceById.get(row.product_id) ?? 0,
+    storeName: storeById.get(row.seller_id) ?? "",
+    percent: Number(row.commission_percent),
+    fixed: row.commission_fixed,
+    shipping: row.commission_shipping,
+    commission: Number(row.commission),
+    createdAt: row.created_at.toISOString(),
+  }));
+}

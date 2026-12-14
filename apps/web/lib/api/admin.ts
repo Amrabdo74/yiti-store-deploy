@@ -1234,6 +1234,27 @@ export type AdminSellerRow = {
 };
 
 /** The old «البائع» list: every seller as a customer, with the shop's name. */
+export type AdminCommissionRow = {
+  id: number;
+  orderId: number;
+  productName: string;
+  productPrice: number;
+  storeName: string;
+  percent: number;
+  fixed: number;
+  shipping: number;
+  commission: number;
+  createdAt: string;
+};
+
+/** العمولات: the store's cut on every seller order line. */
+export async function adminCommissions(query: { storeId?: string; from?: string; to?: string } = {}) {
+  return apiFetch<{ items: AdminCommissionRow[] }>("/api/admin/commissions", {
+    token: await adminToken(),
+    query: { ...query },
+  });
+}
+
 export async function adminSellers(query: { q?: string; status?: string; page?: number } = {}) {
   return apiFetch<{ items: AdminSellerRow[]; total: number }>("/api/admin/sellers", {
     token: await adminToken(),

@@ -603,6 +603,25 @@ export class AdminService {
     });
   }
 
+  /** العمولات: the store's cut on every seller order line. */
+  async commissions(
+    token: string | undefined,
+    query: { storeId?: string; from?: string; to?: string; languageId?: string },
+  ) {
+    await this.requireAdmin(token);
+    const { listAdminCommissions } = await import("../queries/vendors");
+    const storeId = query.storeId ? Number(query.storeId) : undefined;
+    const languageId = query.languageId ? Number(query.languageId) : 1;
+    return {
+      items: await listAdminCommissions({
+        storeId: Number.isFinite(storeId) ? storeId : undefined,
+        from: query.from,
+        to: query.to,
+        languageId: Number.isFinite(languageId) ? languageId : 1,
+      }),
+    };
+  }
+
   async sellers(token: string | undefined, query: { q?: string; status?: string; page?: string }) {
     await this.requireAdmin(token);
     const page = Number(query.page ?? "1");

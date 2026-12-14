@@ -263,6 +263,19 @@ export class AdminController {
     });
   }
 
+  @Get("commissions")
+  commissions(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.commissions(this.token(authorization), {
+      storeId: query.storeId,
+      from: query.from,
+      to: query.to,
+      languageId: query.languageId,
+    });
+  }
+
   @Get("sellers")
   sellers(
     @Headers("authorization") authorization: string | undefined,
