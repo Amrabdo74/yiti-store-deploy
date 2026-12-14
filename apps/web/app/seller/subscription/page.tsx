@@ -44,6 +44,7 @@ export default async function SellerSubscriptionPage() {
                 <th className={th}>سعر الاشتراك</th>
                 <th className={th}>المدة (يوم)</th>
                 <th className={th}>الحالة</th>
+                <th className={th}>اشتراكك</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -64,6 +65,17 @@ export default async function SellerSubscriptionPage() {
                   <td className={td} data-label="المدة" dir="ltr">{row.validity}</td>
                   <td className={td} data-label="الحالة">
                     <StatusPill tone={row.status ? "ok" : "warn"}>{row.status ? "متاحة" : "مقفولة"}</StatusPill>
+                  </td>
+                  <td className={td} data-label="اشتراكك">
+                    {row.isCurrent ? (
+                      row.subscribed ? (
+                        <StatusPill tone="ok">مشترك حتى {row.endsOn ? row.endsOn.slice(0, 10) : "—"}</StatusPill>
+                      ) : (
+                        <StatusPill tone="warn">منتهي{row.endsOn ? ` في ${row.endsOn.slice(0, 10)}` : ""}</StatusPill>
+                      )
+                    ) : (
+                      <span className="text-xs text-muted">—</span>
+                    )}
                   </td>
                 </tr>
               ))}

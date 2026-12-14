@@ -2,6 +2,7 @@ import { BadRequestException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { db } from "../common/db";
 import { toNumber } from "./money";
+import { oldDateSql, oldDateIso } from "../common/old-dates";
 
 /**
  * The seller panel's smaller lists.
@@ -247,21 +248,35 @@ export type SellerPlanRow = {
   price: number;
   validity: number;
   status: boolean;
+  /** The plan this shop's newest seller_plan row points at. */
   isCurrent: boolean;
+  /** That row's end date, normalised; null when the old store wrote a zero date or none. */
   endsOn: string | null;
+  /** True when the shop is on this plan and its end date has not passed. */
+  subscribed: boolean;
 };
 
 /** The subscription plans on offer, and which one this shop is on. */
 export async function listSellerPlans(sellerId: number, languageId: number): Promise<SellerPlanRow[]> {
-  const [plans, descriptions, current] = await Promise.all([
+  const [plans, descriptions, currentRows] = await Promise.all([
     db.purpletreeVendorPlan.findMany({ orderBy: { plan_id: "asc" } }),
     db.purpletreeVendorPlanDescription.findMany({ where: { language_id: languageId }, select: { plan_id: true, plan_name: true } }),
-    db.purpletreeVendorSellerPlan.findFirst({
-      where: { seller_id: sellerId },
-      orderBy: { id: "desc" },
-      select: { plan_id: true, end_date: true },
-    }),
+    // The shop's own newest plan row. end_date goes through the zero-date normaliser: the carried-over
+    // rows include 0000-00-00, which Prisma cannot read as a DateTime and which would take the whole
+    // screen down for exactly the sellers who have a subscription.
+    db.$queryRaw<{ plan_id: number; end_date: string | null; status: number | null }[]>`
+      SELECT plan_id, ${Prisma.raw(oldDateSql("end_date"))} AS end_date, status
+      FROM oc_purpletree_vendor_seller_plan
+      WHERE seller_id = ${sellerId}
+      ORDER BY id DESC
+      LIMIT 1
+    `,
   ]);
+  const current = currentRows[0]
+    ? { plan_id: Number(currentRows[0].plan_id), end_date: oldDateIso(currentRows[0].end_date) }
+    : null;
+  const endsOn = current?.end_date ?? null;
+  const subscribed = Boolean(endsOn) && new Date(endsOn as string).getTime() > Date.now();
   const names = new Map(descriptions.map((row) => [row.plan_id, row.plan_name]));
   return plans.map((plan) => ({
     planId: plan.plan_id,
@@ -273,7 +288,8 @@ export async function listSellerPlans(sellerId: number, languageId: number): Pro
     validity: plan.validity,
     status: plan.status === 1,
     isCurrent: current?.plan_id === plan.plan_id,
-    endsOn: current?.plan_id === plan.plan_id ? current.end_date.toISOString() : null,
+    endsOn: current?.plan_id === plan.plan_id ? endsOn : null,
+    subscribed: current?.plan_id === plan.plan_id && subscribed,
   }));
 }
 

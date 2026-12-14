@@ -391,6 +391,7 @@ export type SellerPlanRow = {
   status: boolean;
   isCurrent: boolean;
   endsOn: string | null;
+  subscribed: boolean;
 };
 export type SellerPlanInvoiceRow = { invoiceId: number; plan: string; paymentMode: string; status: string; total: number; createdAt: string };
 
