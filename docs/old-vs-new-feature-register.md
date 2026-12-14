@@ -906,6 +906,28 @@ then one `oc_address` row with `oc_customer.address_id` set when the box is tick
 confirmation, address line 3–128, city 2–128, and a postcode of 2–10 when the country requires one. No mail and no
 notification.
 
+### The seller pass: what the three screens already had, and what was missing (2026-12-14 21:20)
+
+The three seller-side screens exist and are wired: `/seller/shipping`, `/seller/downloads`, `/seller/subscription`, with
+the old labels in the seller menu.
+
+**اسعار الشحن needs no migration.** The old list has eight columns — بلد الشحن, الرمز من, الرمز إلى, الوزن من, الوزن إلى,
+السعر, اليوم الأقصى, إجراء — which is one zip *range* (from and to), not two, and `oc_purpletree_vendor_shipping` in the new
+database has exactly the old store's nine columns. The earlier note that it needed two zip ranges and a migration was
+wrong; there is nothing to migrate, and the page already renders all eight.
+
+**خطة الاشتراك was reading the plan catalogue and stopping there.** It marked the shop's current plan but never said whether
+the shop is still subscribed, and it read the newest `oc_purpletree_vendor_seller_plan` row's `end_date` straight through
+Prisma. In the copy, 12 of the 12 seller_plan rows exist and **10 of them hold `end_date = '0000-00-00'`** — so that read
+throws for exactly the shops that have a subscription, and the screen dies for them alone. The row is read with
+`oldDateSql` now, and each plan carries `endsOn` and `subscribed`, so the list says «مشترك حتى …» or «منتهي» in a new
+«اشتراكك» column. Verified live as the QA synthetic seller (no plan row, so every plan shows «—», which is right for that
+account) and checked against the real rows read-only: seller 3648's newest row holds a zero date while an older row holds
+2026-11-18, so «منتهي» is what the newest row means, and nothing crashes on the way.
+
+**إدارة التنزيلات** lists the shop's download files with their dates and an action column; it is a list only, matching the
+old list screen. Its add/edit/upload forms are not built yet.
+
 ### حذف: the confirm screen and the old cascade (built 2026-12-14 20:33)
 
 `/admin/sellers/[id]/delete`, reached from حذف on the seller's row. The old screen
