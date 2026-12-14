@@ -362,7 +362,7 @@ installed extensions of every type. Grouped by what they are:
 | delaccount | customer deletes their own account | missing (storefront) |
 | login_one | a custom admin login page behind an on/off module (`module_login_one`), not social or one-click login: the old live page is a centred card with the Yiti logo, «Welcome Back !», «الرجاء ادخل بيانات تسجيل الدخول.», the two fields, a «هل نسيت كلمة المرور؟» link and «© 2026 يتي \| Yiti»; no providers, no OTP, no CAPTCHA, no registration | branding only — our form is the same two fields, so the gap is the logo, the two lines and the footer |
 | admin_forgotten | the «هل نسيت كلمة المرور؟» flow behind the old admin login (`admin/controller/common/forgotten.php`): it mails a reset link to the admin's address and the link opens a reset form | missing — no page and no endpoint in our admin. It cannot work without mail, so it waits on the same off-by-default mail flag the seller and account-deletion mails do; not branding |
-| page404 | custom 404 page | partial — our store has a 404 page, not the old one's content |
+| page404 | custom 404 page | built (0284323, 94b7924) — the old page's own words and order: breadcrumb, «الصفحة المطلوبة لا يمكن العثور عليها !» as heading and again as the sentence, the shop's categories as a square list, «متابعة →», and the picture column read from `module_page404_image` (nothing drawn when it is empty). Live proof waits on the web build |
 | order_status_color | colours order statuses in admin lists | missing (small) |
 | d_export_import | data export/import screen | missing |
 | psa_pushassist, webpush | web push notifications | missing |
