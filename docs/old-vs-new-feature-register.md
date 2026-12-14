@@ -431,3 +431,12 @@ product still uses is refused.
 copies of the same value. Value rows now carry their id, an edit updates the row in place, and only a row the seller
 dropped by hand is deleted — never one a product still points at. After the fix the duplicate was removed through the
 form and the option is back to one value while the product still points at it.
+
+## Storefront footer: two old-store quirks kept deliberately
+
+The old footer's خدمة العملاء column ends with «مروج الصاروج للتجارة (1280009)» and that line has an empty href in
+the old DOM — it is text there, not a link, and no seller with that id exists in either database. It is kept as plain
+text in our footer on purpose, so nobody later turns it into a link to a store that does not exist and calls the 404 a bug.
+
+The newsletter block in the old footer carries a checkbox line reading «سياسية الخصوصية» — the store's own spelling,
+not a typo to fix. Ours carries the same line with the same spelling, pointing at /privacy.
