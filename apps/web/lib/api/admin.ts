@@ -2006,3 +2006,43 @@ export type AdminSellerEnquiryRow = {
 export async function adminSellerEnquiries() {
   return apiFetch<{ rows: AdminSellerEnquiryRow[] }>("/api/admin/seller-enquiries", { token: await adminToken() });
 }
+
+/** Seller order shares, for طلبات المبيعات. */
+export type AdminSellerOrderRow = {
+  id: number;
+  orderId: number;
+  customer: string;
+  store: string;
+  orderStatus: string;
+  adminStatus: string;
+  commission: number;
+  total: number;
+  dateAdded: string;
+  dateModified: string;
+};
+
+export async function adminSellerOrders() {
+  return apiFetch<{ rows: AdminSellerOrderRow[] }>("/api/admin/seller-orders", { token: await adminToken() });
+}
+
+/** Reviews of seller stores, for تقييمات البائع. */
+export type AdminSellerReviewRow = {
+  id: number;
+  customer: string;
+  store: string;
+  title: string;
+  rating: number;
+  status: boolean;
+  dateAdded: string;
+};
+
+export async function adminSellerReviews() {
+  return apiFetch<{ rows: AdminSellerReviewRow[] }>("/api/admin/seller-reviews", { token: await adminToken() });
+}
+
+/** Seller plan subscriptions, for اشتراكات البائع. */
+export type AdminSellerSubscriptionRow = { id: number; seller: string; state: string; activePlans: number };
+
+export async function adminSellerSubscriptions() {
+  return apiFetch<{ rows: AdminSellerSubscriptionRow[] }>("/api/admin/seller-subscriptions", { token: await adminToken() });
+}

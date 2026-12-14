@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ApiError } from "@/lib/api/client";
+import { adminSellerOrders, adminState } from "@/lib/api/admin";
+import { EmptyState, ErrorNote, PageHeader, StatusPill, tableHead, tableWrap, td, th, when } from "../ui";
+
+export const metadata: Metadata = { title: "طلبات المبيعات" };
+export const instant = false;
+
+/** A seller's share of each order, in the old admin's own columns. */
+export default async function SellerOrdersPage() {
+  const state = await adminState();
+  if (!state) redirect("/admin/login");
+  if (state.setupRequired) redirect("/admin/setup");
+  if (!state.signedIn) redirect("/admin/login");
+
+  let rows: Awaited<ReturnType<typeof adminSellerOrders>>["rows"] = [];
+  let failed = false;
+  try {
+    ({ rows } = await adminSellerOrders());
+  } catch (failure) {
+    if (failure instanceof ApiError && failure.status === 401) redirect("/admin/login");
+    failed = true;
+  }
+
+  return (
+    <div className="space-y-4">
+      <PageHeader title="طلبات المبيعات" meta={`${rows.length} طلب`} />
+
+      {failed ? <ErrorNote>تعذّر قراءة طلبات البائعين.</ErrorNote> : null}
+      {rows.length === 0 && !failed ? <EmptyState>مفيش طلبات بائعين.</EmptyState> : null}
+
+      {rows.length > 0 ? (
+        <div className={tableWrap}>
+          <table className="w-full text-sm">
+            <thead className={tableHead}>
+              <tr>
+                <th className={th}>رقم الطلبية</th>
+                <th className={th}>عميل</th>
+                <th className={th}>اسم متجر البائع</th>
+                <th className={th}>الحالة</th>
+                <th className={th}>حالة المسؤول</th>
+                <th className={th}>العمولات</th>
+                <th className={th}>مجموع</th>
+                <th className={th}>تاريخ الإضافة</th>
+                <th className={th}>تاريخ التعديل</th>
+                <th className={th}>إجراء</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td className={`${td} text-ink-soft`} data-label="رقم الطلبية">
+                    <Link href={`/admin/orders/${row.orderId}`} className="text-brand-700 hover:underline" dir="ltr">
+                      {row.orderId}
+                    </Link>
+                  </td>
+                  <td className={`${td} text-ink`} dir="auto" data-label="عميل">{row.customer || "—"}</td>
+                  <td className={`${td} text-ink-soft`} dir="auto" data-label="اسم متجر البائع">{row.store || "—"}</td>
+                  <td className={`${td} text-ink-soft`} data-label="الحالة">{row.orderStatus || "—"}</td>
+                  <td className={td} data-label="حالة المسؤول">
+                    <StatusPill tone={row.adminStatus === "جديد" ? "warn" : "neutral"}>{row.adminStatus}</StatusPill>
+                  </td>
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="العمولات">{row.commission}</td>
+                  <td className={`${td} text-ink`} dir="ltr" data-label="مجموع">{row.total}</td>
+                  <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ الإضافة">
+                    {when(row.dateAdded)}
+                  </td>
+                  <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ التعديل">
+                    {when(row.dateModified)}
+                  </td>
+                  <td className={td} data-label="إجراء">
+                    <Link href={`/admin/orders/${row.orderId}`} className="text-brand-700 hover:underline">
+                      تحرير
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+    </div>
+  );
+}

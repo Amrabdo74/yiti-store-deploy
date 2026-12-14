@@ -2339,6 +2339,30 @@ export class AdminController {
     return { rows: await sellerEnquiryRows() };
   }
 
+  /** Seller order shares, as the old «طلبات المبيعات» lists them. */
+  @Get("seller-orders")
+  async sellerOrders(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { sellerOrderRows } = await import("../admin/multivendor");
+    return { rows: await sellerOrderRows() };
+  }
+
+  /** Reviews of seller stores, as the old «تقييمات البائع» lists them. */
+  @Get("seller-reviews")
+  async sellerReviews(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { sellerReviewRows } = await import("../admin/multivendor");
+    return { rows: await sellerReviewRows() };
+  }
+
+  /** Seller plan subscriptions, as the old «اشتراكات البائع» lists them. */
+  @Get("seller-subscriptions")
+  async sellerSubscriptions(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { sellerSubscriptionRows } = await import("../admin/multivendor");
+    return { rows: await sellerSubscriptionRows() };
+  }
+
   /** Every brand, with how many products each one holds. */
   @Get("manufacturers")
   async manufacturers(@Headers("authorization") authorization?: string) {

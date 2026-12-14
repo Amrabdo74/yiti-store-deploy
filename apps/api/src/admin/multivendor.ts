@@ -140,3 +140,159 @@ export async function sellerEnquiryRows(): Promise<SellerEnquiryRow[]> {
     };
   });
 }
+
+/** A seller's share of an order, as the old «طلبات المبيعات» lists it. */
+export type SellerOrderRow = {
+  id: number;
+  orderId: number;
+  customer: string;
+  store: string;
+  orderStatus: string;
+  adminStatus: string;
+  commission: number;
+  total: number;
+  dateAdded: string;
+  dateModified: string;
+};
+
+export async function sellerOrderRows(): Promise<SellerOrderRow[]> {
+  const languageId = await defaultLanguage();
+  const rows = await db.purpletreeVendorOrders.findMany({
+    select: {
+      id: true,
+      order_id: true,
+      seller_id: true,
+      total_price: true,
+      shipping: true,
+      order_status_id: true,
+      seen: true,
+      created_at: true,
+      updated_at: true,
+    },
+    orderBy: { id: "desc" },
+    take: 200,
+  });
+
+  const orderIds = [...new Set(rows.map((row) => row.order_id))];
+  const sellerIds = [...new Set(rows.map((row) => row.seller_id))];
+  const [orders, stores, statuses] = await Promise.all([
+    orderIds.length
+      ? db.order.findMany({
+          where: { order_id: { in: orderIds } },
+          select: { order_id: true, firstname: true, lastname: true, customer_id: true },
+        })
+      : [],
+    sellerIds.length
+      ? db.kaVendorDescription.findMany({
+          where: { customer_id: { in: sellerIds } },
+          select: { customer_id: true, name: true, language_id: true },
+        })
+      : [],
+    db.orderStatus.findMany({ where: { language_id: languageId }, select: { order_status_id: true, name: true } }),
+  ]);
+
+  const orderById = new Map(orders.map((row) => [row.order_id, row]));
+  const storeById = new Map<number, string>();
+  for (const row of stores) {
+    if (!storeById.has(row.customer_id) || row.language_id === languageId) storeById.set(row.customer_id, row.name);
+  }
+  const statusById = new Map(statuses.map((row) => [row.order_status_id, row.name]));
+
+  return rows.map((row) => {
+    const order = orderById.get(row.order_id);
+    return {
+      id: row.id,
+      orderId: row.order_id,
+      customer: order ? `${order.firstname} ${order.lastname}`.trim() : "",
+      store: storeById.get(row.seller_id) ?? "",
+      orderStatus: statusById.get(row.order_status_id) ?? "",
+      adminStatus: row.seen !== 0 ? "مقروء" : "جديد",
+      commission: Number(row.shipping),
+      total: Number(row.total_price),
+      dateAdded: row.created_at.toISOString(),
+      dateModified: row.updated_at.toISOString(),
+    };
+  });
+}
+
+/** A customer's review of a seller's store. */
+export type SellerReviewRow = {
+  id: number;
+  customer: string;
+  store: string;
+  title: string;
+  rating: number;
+  status: boolean;
+  dateAdded: string;
+};
+
+export async function sellerReviewRows(): Promise<SellerReviewRow[]> {
+  const rows = await db.purpletreeVendorReviews.findMany({
+    select: { id: true, seller_id: true, customer_id: true, review_title: true, rating: true, status: true, created_at: true },
+    orderBy: { id: "desc" },
+    take: 200,
+  });
+  const ids = [...new Set([...rows.map((row) => row.seller_id), ...rows.map((row) => row.customer_id)])];
+  const [people, stores] = await Promise.all([
+    ids.length
+      ? db.customer.findMany({
+          where: { customer_id: { in: ids } },
+          select: { customer_id: true, firstname: true, lastname: true },
+        })
+      : [],
+    ids.length
+      ? db.kaVendorDescription.findMany({ where: { customer_id: { in: ids } }, select: { customer_id: true, name: true } })
+      : [],
+  ]);
+  const nameById = new Map(people.map((row) => [row.customer_id, `${row.firstname} ${row.lastname}`.trim()]));
+  const storeById = new Map(stores.map((row) => [row.customer_id, row.name]));
+
+  return rows.map((row) => ({
+    id: row.id,
+    customer: nameById.get(row.customer_id) ?? "",
+    store: storeById.get(row.seller_id) ?? "",
+    title: row.review_title,
+    rating: row.rating,
+    status: row.status,
+    dateAdded: row.created_at.toISOString(),
+  }));
+}
+
+/** A seller's plan subscription state. */
+export type SellerSubscriptionRow = {
+  id: number;
+  seller: string;
+  state: string;
+  activePlans: number;
+};
+
+export async function sellerSubscriptionRows(): Promise<SellerSubscriptionRow[]> {
+  const rows = await db.purpletreeVendorPlanSubscription.findMany({
+    select: { id: true, seller_id: true, status_id: true },
+    orderBy: { id: "desc" },
+    take: 200,
+  });
+  const sellerIds = [...new Set(rows.map((row) => row.seller_id))];
+  const [people, statuses, plans] = await Promise.all([
+    sellerIds.length
+      ? db.customer.findMany({
+          where: { customer_id: { in: sellerIds } },
+          select: { customer_id: true, firstname: true, lastname: true },
+        })
+      : [],
+    db.purpletreeVendorPlanInvoiceStatusL.findMany({ select: { status_id: true, status: true } }),
+    sellerIds.length
+      ? db.purpletreeVendorSellerPlan.groupBy({ by: ["seller_id"], _count: { id: true } })
+      : [],
+  ]);
+  const nameById = new Map(people.map((row) => [row.customer_id, `${row.firstname} ${row.lastname}`.trim()]));
+  const statusById = new Map(statuses.map((row) => [row.status_id, row.status]));
+  const plansBySeller = new Map(plans.map((row) => [row.seller_id, row._count.id]));
+
+  return rows.map((row) => ({
+    id: row.id,
+    seller: nameById.get(row.seller_id) ?? "",
+    state: statusById.get(row.status_id) ?? "",
+    activePlans: plansBySeller.get(row.seller_id) ?? 0,
+  }));
+}
