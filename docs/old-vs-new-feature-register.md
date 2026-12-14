@@ -516,3 +516,8 @@ Ours follows that: the dark palette uses the old colours (#121212 page, #1e1e1e 
 thumbnails carry `category-thumb-image` so the same #2a2a2a box and brightness(0.85) apply, and product pictures are
 left untouched exactly as the old store leaves them. So a white-background product photo reading light on a dark page
 is the old store's behaviour too, not a miss here.
+
+The same rule reaches the home page's row of categories and the category page's circles: both carry `category-thumb-image`,
+so the #2a2a2a box and brightness(0.85) land on the thumbnails in both places, which is what the old dark home page
+does. Nothing else on the old dark page changes — its whole dark stylesheet is those five rules, so the side banners,
+the promo strips and the icon blocks stay exactly as they are in light mode there and here.

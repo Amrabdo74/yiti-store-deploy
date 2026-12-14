@@ -26,7 +26,7 @@ export function HomeCategoryStrip({ locale }: { locale: "ar" | "en" }) {
           >
             {/* On a phone the tile is half the screen, so the picture is capped:
                 a full-width square would be three times the old store's size. */}
-            <span className="block aspect-square w-[84px] overflow-hidden bg-canvas sm:w-full">
+            <span className="category-thumb-image block aspect-square w-[84px] overflow-hidden bg-canvas sm:w-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/categories/${category.file}`}
