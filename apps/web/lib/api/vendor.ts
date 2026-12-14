@@ -69,16 +69,16 @@ export async function sellerProductsRequest(
 }
 
 export type SellerOrderRow = {
+  vendorOrderId: number;
   orderId: number;
-  productId: number;
-  productName: string;
-  quantity: number;
-  unitPrice: number;
+  customer: string;
+  statusName: string;
+  adminStatus: string;
+  commission: number;
   total: number;
   shipping: number;
-  statusId: number;
-  statusName: string;
   createdAt: string;
+  updatedAt: string;
 };
 
 export async function sellerOrdersRequest(

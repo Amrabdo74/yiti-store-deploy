@@ -647,16 +647,16 @@ export async function listSellerProducts(
 }
 
 export type SellerOrderRow = {
+  vendorOrderId: number;
   orderId: number;
-  productId: number;
-  productName: string;
-  quantity: number;
-  unitPrice: number;
+  customer: string;
+  statusName: string;
+  adminStatus: string;
+  commission: number;
   total: number;
   shipping: number;
-  statusId: number;
-  statusName: string;
   createdAt: string;
+  updatedAt: string;
 };
 
 /**
@@ -684,23 +684,14 @@ export async function listSellerOrders(
       skip: (page - 1) * perPage,
       take: perPage,
       select: {
+        id: true,
         order_id: true,
-        product_id: true,
-        quantity: true,
-        unit_price: true,
         total_price: true,
         shipping: true,
         order_status_id: true,
+        seen: true,
         created_at: true,
-        product: {
-          select: {
-            productDescriptions: {
-              where: { language_id: params.languageId },
-              select: { name: true },
-              take: 1,
-            },
-          },
-        },
+        updated_at: true,
       },
     }),
     db.purpletreeVendorOrders.count({ where }),
@@ -711,19 +702,43 @@ export async function listSellerOrders(
   ]);
 
   const names = new Map(statuses.map((status) => [status.order_status_id, status.name]));
+  const orderIds = [...new Set(rows.map((row) => row.order_id))];
+  const vendorOrderIds = rows.map((row) => row.id);
+  const [orders, commissionRows] = await Promise.all([
+    orderIds.length
+      ? db.order.findMany({
+          where: { order_id: { in: orderIds } },
+          select: { order_id: true, firstname: true, lastname: true },
+        })
+      : [],
+    vendorOrderIds.length
+      ? db.purpletreeVendorCommissions.findMany({
+          where: { vendor_order_table_id: { in: vendorOrderIds } },
+          select: { vendor_order_table_id: true, commission: true },
+        })
+      : [],
+  ]);
+  const customerByOrder = new Map(orders.map((row) => [row.order_id, `${row.firstname} ${row.lastname}`.trim()]));
+  const commissionByVendorOrder = new Map<number, number>();
+  for (const row of commissionRows) {
+    commissionByVendorOrder.set(
+      row.vendor_order_table_id,
+      (commissionByVendorOrder.get(row.vendor_order_table_id) ?? 0) + Number(row.commission),
+    );
+  }
 
   return {
     items: rows.map((row) => ({
+      vendorOrderId: row.id,
       orderId: row.order_id,
-      productId: row.product_id,
-      productName: row.product.productDescriptions[0]?.name ?? "",
-      quantity: row.quantity,
-      unitPrice: toNumber(row.unit_price),
+      customer: customerByOrder.get(row.order_id) ?? "",
+      statusName: names.get(row.order_status_id) ?? "",
+      adminStatus: row.seen !== 0 ? "مقروء" : "جديد",
+      commission: commissionByVendorOrder.get(row.id) ?? 0,
       total: toNumber(row.total_price),
       shipping: toNumber(row.shipping),
-      statusId: row.order_status_id,
-      statusName: names.get(row.order_status_id) ?? "",
       createdAt: row.created_at.toISOString(),
+      updatedAt: row.updated_at.toISOString(),
     })),
     total,
   };

@@ -60,27 +60,33 @@ export default async function SellerOrdersPage({ searchParams }: Props) {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>الأوردر</th>
-                <th className={th}>المنتج</th>
-                <th className={th}>الكمية</th>
-                <th className={th}>الإجمالي</th>
+                <th className={th}>معرف الطلب</th>
+                <th className={th}>العميل</th>
                 <th className={th}>الحالة</th>
-                <th className={th}>التاريخ</th>
+                <th className={th}>حالة المسؤول</th>
+                <th className={th}>العمولات</th>
+                <th className={th}>مجموع</th>
+                <th className={th}>تاريخ الإضافة</th>
+                <th className={th}>تاريخ التعديل</th>
+                <th className={th}>الإجراء</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={`${row.orderId}-${row.productId}`} className={trHover}>
-                  <td className={td}>#{row.orderId}</td>
+                <tr key={row.vendorOrderId} className={trHover}>
+                  <td className={td} dir="ltr">#{row.orderId}</td>
+                  <td className={td}>{row.customer || "—"}</td>
+                  <td className={td}>{row.statusName || "—"}</td>
+                  <td className={td}>{row.adminStatus}</td>
+                  <td className={td}>{money(row.commission)}</td>
+                  <td className={td}>{money(row.total)}</td>
+                  <td className={td} dir="ltr">{when(row.createdAt)}</td>
+                  <td className={td} dir="ltr">{when(row.updatedAt)}</td>
                   <td className={td}>
-                    <Link href={`/product/${row.productId}`} className="text-brand-800 hover:underline">
-                      {row.productName || `منتج #${row.productId}`}
+                    <Link href={`/seller/orders/${row.orderId}`} className="text-brand-800 hover:underline">
+                      عرض
                     </Link>
                   </td>
-                  <td className={td}>{row.quantity}</td>
-                  <td className={td}>{money(row.total)}</td>
-                  <td className={td}>{row.statusName || `#${row.statusId}`}</td>
-                  <td className={td}>{when(row.createdAt)}</td>
                 </tr>
               ))}
             </tbody>
