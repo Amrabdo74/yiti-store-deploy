@@ -410,21 +410,47 @@ The old seller rail, route by route, at `index.php?route=extension/account/purpl
 
 ## Part 3 — واجهة المتجر
 
-Mostly missing, plainly: the storefront has not been started. The old store's catalog routes, all of them
-needing to be built in the new style:
+**Walked route by route on the serving build 2026-12-14 22:02** (web build `01a27618-0e49`, commit `c286058`),
+with an HTTP response per route, not a reading of the code. The earlier line here said the storefront had not been
+started; that was wrong, and this table replaces it.
 
-home (`common/home`) · category (`product/category`) · product (`product/product`) · search
-(`product/search`) · special offers (`product/special`) · manufacturer (`product/manufacturer`) ·
-information pages (`information/information`) · contact (`information/contact`) · blog and blog post
-(`journal3/blog`) · cart (`checkout/cart`) · checkout (`checkout/checkout`) · checkout success ·
-compare · wishlist · account dashboard · account edit · password · address book · order history ·
-order details · returns list · return form · newsletter · reward points · downloads · logout ·
-seller store page (`purpletree_multivendor/sellerstore`) · seller list · seller registration
-(`بيع في يتي`) · seller login · the multi-vendor blocks (featured store, seller price, latest seller
-products, seller blog) · the 404 page · the search, cart and checkout AJAX endpoints.
+| old route | new route | state (22:02) | the response |
+| --- | --- | --- | --- |
+| `common/home` | `/` | **built** | 200, «يتي \| Yiti», 372 KB of markup with categories, products, offers |
+| `product/category` | `/category/347` | **built** | 200, «الات القهوة» |
+| `product/product` | `/product/4710` | **built** | 200, the product's own name in the title |
+| `product/search` | `/search?q=test` | **built** | 200, «بحث - test»; an empty query also 200 |
+| `product/search` (listing) | `/products`, `/products?sort=newest` | **built** | 200, «جميع المنتجات» |
+| `product/special` | `/offers` | **built** | 200, «العروض» |
+| `product/manufacturer` (list) | `/brands` | **built** | 200, «العلامات التجارية» |
+| `product/manufacturer/info` (one brand) | — | **missing** | `/brand/1`, `/brands/1`, `/brand/apple`, `/manufacturer/1` all 404; a product page links only to the list. `/products?brand=1` answers 200 but that is the unfiltered list |
+| `information/information` | `/about` `/delivery` `/privacy` `/terms` `/returns` | **built** | 200 each with its own title; the old numbered `information/1` form is not a route here, each page has its own |
+| `information/contact` | `/contact` | **built** | 200, «اتصل بنا» |
+| `journal3/blog` and a post | `/blog`, `/blog/12` | **built** | 200, the post carries its own title |
+| `checkout/cart` | `/cart` | **built** | 200 |
+| `checkout/checkout` | `/checkout` | **built** | 200 |
+| checkout success | `/checkout/success` | **built** | 200, «تم استلام طلبك» |
+| compare | `/compare` | **built** | 200 |
+| wishlist | `/wishlist` | **built** | 200 (`/account/wishlist`, the old route, is 404 — ours is the top-level one) |
+| account dashboard | `/account` | **built** | 200, «حسابي» |
+| `account/login` · `account/register` | `/account/login` · `/account/register` | **built** | 200 each |
+| `account/edit` | `/account/edit` | **built** | 200, «تعديل بيانات الحساب» |
+| `account/order` (history) | `/account/orders` | **built** | 200, «طلباتي» |
+| order details | `/order/1` | **built** | 200 (`/account/order/1` is 404; the order page lives at `/order/<id>`) |
+| `account/address` | `/account/addresses` | **built** | 200, «دفتر العناوين» |
+| `account/returns` · return form | `/account/returns` · `/returns/request` | **built** | 200 each |
+| `account/download` | `/account/downloads` | **built** | 200, «التنزيلات» |
+| `purpletree_multivendor/sellerstore` | `/store/103` | **built** | 200, the shop's own name «Perfume Boutique» in the title |
+| seller list | `/stores` | **built** | 200, «البائعون», with the shop links |
+| `بيع في يتي` · seller login | `/seller/register` · `/seller/login` | **built** | 200 each |
+| the 404 page | any unknown path | **built**, not the old content | 404 with Next's default wording |
+| multi-vendor storefront blocks (featured store, seller price, latest seller products, seller blog) | — | **not built** | nothing on the home page renders them |
+| password page, newsletter, reward points | — | **not built** | no route answers |
+| the search, cart and checkout AJAX endpoints | the API's own routes | **built** | the screens call the API, which answers |
 
-The whole area is one workstream rather than thirty small ones: it shares layout, header, footer, filters,
-product cards and checkout, so it should be built as a single piece rather than page by page in isolation.
+So the path to an order exists end to end on the storefront: a category or a product, the cart, checkout and the
+success page all answer on the serving build, and the customer's account pages behind them do too. What is missing
+is one page (a single brand's own page) and the multi-vendor storefront blocks, not the storefront itself.
 
 ## Verification note: which build is actually running
 
