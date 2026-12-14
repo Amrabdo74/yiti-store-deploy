@@ -548,6 +548,7 @@ export type SellerProductEdit = {
   discounts?: { id: number; quantity: number; price: number; dateStart: string; dateEnd: string }[];
   relatedIds?: number[];
   images?: { id: number; image: string }[];
+  options?: { optionId: number; required: boolean; valueIds: number[] }[];
 };
 
 export async function sellerProductRequest(token: string, id: string | number) {
@@ -558,6 +559,25 @@ export async function sellerProductRequest(token: string, id: string | number) {
 /** تبويب خصومات: replace this product's quantity discounts. */
 /** تبويب روابط: replace the products this one is related to. */
 /** تبويب صور إضافية: replace the product's extra images. */
+export type SellerOptionNode = { optionId: number; name: string; values: { id: number; name: string }[] };
+
+export async function sellerOptionTreeRequest(token: string) {
+  return apiFetch<{ options: SellerOptionNode[] }>("/api/seller/option-tree", { token });
+}
+
+export async function sellerSaveProductOptions(
+  token: string,
+  productId: string,
+  options: { optionId: number; required: boolean; valueIds: number[] }[],
+  removedIds: number[] = [],
+) {
+  return apiFetch<{ saved: number }>(`/api/seller/products/${productId}/options`, {
+    method: "POST",
+    token,
+    body: { options, removedIds },
+  });
+}
+
 export async function sellerProductStoresRequest(token: string, productId: string) {
   return apiFetch<{ rows: { storeId: number; name: string; checked: boolean }[] }>(
     `/api/seller/products/${productId}/stores`,

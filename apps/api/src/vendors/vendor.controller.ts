@@ -13,7 +13,9 @@ import {
   setSellerProductAttributes,
   setSellerProductDiscounts,
   setSellerProductImages,
+  setSellerProductOptions,
   setSellerProductStores,
+  listSellerOptionTree,
   listSellerStores,
   setSellerProductRelated,
   setSellerProductSpecials,
@@ -148,6 +150,39 @@ export class VendorController {
       input.attributes,
       input.removedAttributeIds,
     );
+  }
+
+  @Get("option-tree")
+  @UseGuards(VendorGuard)
+  async optionTree(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    return { options: await listSellerOptionTree(sellerId, resolved.id) };
+  }
+
+  @Post("products/:id/options")
+  @UseGuards(VendorGuard)
+  async saveOptions(
+    @CurrentSeller() sellerId: number,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const input = parseWith(
+      z.object({
+        options: z
+          .array(
+            z.object({
+              optionId: z.coerce.number().int().positive(),
+              required: z.boolean().default(false),
+              valueIds: z.array(z.coerce.number().int().positive()).max(100).default([]),
+            }),
+          )
+          .max(30)
+          .default([]),
+        removedIds: z.array(z.coerce.number().int().positive()).max(30).default([]),
+      }),
+      body,
+    );
+    return setSellerProductOptions(sellerId, num(id) ?? 0, input.options, input.removedIds);
   }
 
   @Get("products/:id/stores")

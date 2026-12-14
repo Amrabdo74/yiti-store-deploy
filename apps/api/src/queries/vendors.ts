@@ -1981,6 +1981,8 @@ export type SellerProductEdit = {
   relatedIds?: number[];
   /** تبويب صور إضافية: the extra images. */
   images?: { id: number; image: string }[];
+  /** تبويب خيارات: the options this product offers. */
+  options?: { optionId: number; required: boolean; valueIds: number[] }[];
 };
 
 /** One product of this shop, as the edit form needs it. */
@@ -2021,6 +2023,7 @@ export async function getSellerProduct(
       productDiscounts: { select: { quantity: true, price: true, date_start: true, date_end: true }, orderBy: { quantity: "asc" } },
       productRelatedLinks: { select: { related_id: true } },
       productImages: { select: { product_image_id: true, image: true }, orderBy: { sort_order: "asc" } },
+      productOptions: { select: { option_id: true, value: true, required: true } },
       productAttributes: {
         where: { language_id: languageId },
         select: { attribute_id: true, text: true, attribute: { select: { attributeDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 } } } },
@@ -2056,6 +2059,18 @@ export async function getSellerProduct(
     manufacturerId: product.manufacturer_id,
     relatedIds: product.productRelatedLinks.map((row: { related_id: number }) => row.related_id),
     images: product.productImages.map((row) => ({ id: row.product_image_id, image: row.image ?? "" })),
+    options: product.productOptions.map((row) => ({
+      optionId: row.option_id,
+      required: row.required,
+      valueIds: (() => {
+        try {
+          const parsed = JSON.parse(row.value || "[]");
+          return Array.isArray(parsed) ? parsed.map((value) => Number(value)).filter((value) => Number.isInteger(value)) : [];
+        } catch {
+          return [];
+        }
+      })(),
+    })),
     discounts: product.productDiscounts.map((row) => ({
       quantity: row.quantity,
       price: toNumber(row.price),
@@ -2073,6 +2088,118 @@ export async function getSellerProduct(
       text: row.text,
     })),
   };
+}
+
+/**
+ * تبويب خيارات: the seller's own options with their values, and the product's chosen ones.
+ *
+ * The whole option tree is small and is sent with the page, so the form can filter values
+ * as the seller picks an option without a second round trip.
+ */
+export async function listSellerOptionTree(
+  sellerId: number,
+  languageId: number,
+): Promise<{ optionId: number; name: string; values: { id: number; name: string }[] }[]> {
+  const links = await db.purpletreeVendorOption.findMany({ where: { seller_id: sellerId }, select: { option_id: true } });
+  if (links.length === 0) return [];
+  const ids = links.map((row) => row.option_id);
+  const [names, values, valueNames] = await Promise.all([
+    db.optionDescription.findMany({ where: { option_id: { in: ids }, language_id: languageId }, select: { option_id: true, name: true } }),
+    db.optionValue.findMany({ where: { option_id: { in: ids } }, select: { option_value_id: true, option_id: true }, orderBy: { sort_order: "asc" } }),
+    db.optionValueDescription.findMany({
+      where: { option_id: { in: ids }, language_id: languageId },
+      select: { option_value_id: true, name: true },
+    }),
+  ]);
+  const optionName = new Map(names.map((row) => [row.option_id, row.name]));
+  const valueName = new Map(valueNames.map((row) => [row.option_value_id, row.name]));
+  return ids.map((id) => ({
+    optionId: id,
+    name: optionName.get(id) ?? `#${id}`,
+    values: values
+      .filter((value) => value.option_id === id)
+      .map((value) => ({ id: value.option_value_id, name: valueName.get(value.option_value_id) ?? `#${value.option_value_id}` })),
+  }));
+}
+
+/**
+ * تبويب خيارات: write the product's options.
+ *
+ * An option the form sends is rewritten as a whole (its value set is what the form shows),
+ * an option it does not send is left alone, and only an option the seller removed is
+ * deleted along with its values.
+ */
+export async function setSellerProductOptions(
+  sellerId: number,
+  productId: number,
+  entries: { optionId: number; required: boolean; valueIds: number[] }[],
+  removed: number[] = [],
+): Promise<{ saved: number }> {
+  const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
+  if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
+  const product = await db.product.findUnique({ where: { product_id: productId }, select: { price: true, quantity: true } });
+  const clean = entries
+    .filter((entry) => Number.isInteger(entry.optionId) && entry.optionId > 0 && entry.valueIds.length > 0)
+    .map((entry) => ({ ...entry, valueIds: [...new Set(entry.valueIds.filter((id) => Number.isInteger(id) && id > 0))] }))
+    .filter((entry) => entry.valueIds.length > 0);
+
+  await db.$transaction(async (tx) => {
+    for (const entry of clean) {
+      const existing = await tx.productOption.findFirst({
+        where: { product_id: productId, option_id: entry.optionId },
+        select: { product_option_id: true },
+      });
+      const value = JSON.stringify(entry.valueIds.map(String));
+      let productOptionId: number;
+      if (existing) {
+        await tx.productOption.update({
+          where: { product_option_id: existing.product_option_id },
+          data: { value, required: entry.required },
+        });
+        productOptionId = existing.product_option_id;
+        // The form shows this option's whole value set, so rewriting it is not a loss.
+        await tx.productOptionValue.deleteMany({ where: { product_option_id: productOptionId } });
+      } else {
+        const created = await tx.productOption.create({
+          data: { product_id: productId, option_id: entry.optionId, value, required: entry.required },
+        });
+        productOptionId = created.product_option_id;
+      }
+      for (const optionValueId of entry.valueIds) {
+        await tx.productOptionValue.create({
+          data: {
+            product_option_id: productOptionId,
+            product_id: productId,
+            option_id: entry.optionId,
+            option_value_id: optionValueId,
+            upc: "",
+            sku: "",
+            option_barcode: "",
+            quantity: product?.quantity ?? 0,
+            subtract: true,
+            price: 0,
+            price_prefix: "+",
+            points: 0,
+            points_prefix: "+",
+            weight: 0,
+            weight_prefix: "+",
+          },
+        });
+      }
+    }
+    if (removed.length > 0) {
+      const doomed = await tx.productOption.findMany({
+        where: { product_id: productId, option_id: { in: removed } },
+        select: { product_option_id: true },
+      });
+      const ids = doomed.map((row) => row.product_option_id);
+      if (ids.length > 0) {
+        await tx.productOptionValue.deleteMany({ where: { product_option_id: { in: ids } } });
+        await tx.productOption.deleteMany({ where: { product_option_id: { in: ids } } });
+      }
+    }
+  });
+  return { saved: clean.length };
 }
 
 /**

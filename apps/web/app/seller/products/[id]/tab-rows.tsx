@@ -204,3 +204,96 @@ export function ImageRows({ initial }: { initial: { id: number; image: string }[
     </div>
   );
 }
+
+type OptionRow = { optionId: number; required: boolean; valueIds: number[] };
+
+/** تبويب خيارات: an option, whether it is required, and the values this product offers. */
+export function OptionRows({
+  options,
+  initial,
+}: {
+  options: { optionId: number; name: string; values: { id: number; name: string }[] }[];
+  initial: { optionId: number; required: boolean; valueIds: number[] }[];
+}) {
+  const [rows, setRows] = useState<OptionRow[]>(
+    initial.length > 0 ? initial : [{ optionId: 0, required: false, valueIds: [] }],
+  );
+  const [removed, setRemoved] = useState<number[]>([]);
+  return (
+    <div className="space-y-3">
+      {rows.map((row, index) => {
+        const values = options.find((option) => option.optionId === row.optionId)?.values ?? [];
+        return (
+          <div key={index} className="grid gap-3 sm:grid-cols-[240px_1fr_auto_auto]">
+            <label className="block">
+              <span className={fieldLabel}>الخيار</span>
+              <select
+                value={row.optionId ? String(row.optionId) : ""}
+                onChange={(event) => {
+                  const optionId = Number(event.target.value);
+                  setRows(rows.map((at, position) => (position === index ? { ...at, optionId, valueIds: [] } : at)));
+                }}
+                className={input}
+              >
+                <option value="">—</option>
+                {options.map((option) => (
+                  <option key={option.optionId} value={option.optionId}>{option.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className={fieldLabel}>القيم</span>
+              <select
+                multiple
+                value={row.valueIds.map(String)}
+                onChange={(event) => {
+                  const valueIds = [...event.target.selectedOptions].map((choice) => Number(choice.value));
+                  setRows(rows.map((at, position) => (position === index ? { ...at, valueIds } : at)));
+                }}
+                className={`${input} h-28`}
+              >
+                {values.map((value) => (
+                  <option key={value.id} value={value.id}>{value.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-end gap-2 pb-2 text-xs text-ink-soft">
+              <input
+                type="checkbox"
+                checked={row.required}
+                onChange={(event) => {
+                  const required = event.target.checked;
+                  setRows(rows.map((at, position) => (position === index ? { ...at, required } : at)));
+                }}
+                className="size-4"
+              />
+              مطلوب
+            </label>
+            <button
+              type="button"
+              className={removeButton}
+              onClick={() => {
+                if (row.optionId > 0) setRemoved([...removed, row.optionId]);
+                setRows(rows.filter((_, at) => at !== index));
+              }}
+            >
+              حذف
+            </button>
+            {/* One field per row: a multi-select would otherwise lose which values belong to which option. */}
+            <input type="hidden" name="optionRow" value={JSON.stringify(row)} />
+          </div>
+        );
+      })}
+      {removed.map((id) => (
+        <input key={id} type="hidden" name="removedIds" value={id} />
+      ))}
+      <button
+        type="button"
+        className={addButton}
+        onClick={() => setRows([...rows, { optionId: 0, required: false, valueIds: [] }])}
+      >
+        إضافة خيار
+      </button>
+    </div>
+  );
+}

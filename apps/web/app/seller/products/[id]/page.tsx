@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { AttributeRows, DiscountRows, ImageRows, SpecialRows } from "./tab-rows";
+import { AttributeRows, DiscountRows, ImageRows, OptionRows, SpecialRows } from "./tab-rows";
 import {
   sellerAttributesRequest,
   sellerCategoriesRequest,
@@ -10,6 +10,8 @@ import {
   sellerSaveProductAttributes,
   sellerSaveProductDiscounts,
   sellerSaveProductImages,
+  sellerSaveProductOptions,
+  sellerOptionTreeRequest,
   sellerProductStoresRequest,
   sellerSaveProductRelated,
   sellerSaveProductStores,
@@ -43,6 +45,7 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
   let attributes: { id: number; name: string }[] = [];
   let myProducts: { productId: number; name: string }[] = [];
   let stores: { storeId: number; name: string; checked: boolean }[] = [];
+  let optionTree: { optionId: number; name: string; values: { id: number; name: string }[] }[] = [];
   let failed = false;
   try {
     product = await sellerProductRequest(token, id);
@@ -50,6 +53,7 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
     attributes = (await sellerAttributesRequest(token)).items;
     myProducts = (await sellerProductsRequest(token, { perPage: 100 })).items.map((row) => ({ productId: row.productId, name: row.name }));
     stores = (await sellerProductStoresRequest(token, id)).rows;
+    optionTree = (await sellerOptionTreeRequest(token)).options;
   } catch (failure) {
     if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
     failed = true;
@@ -96,6 +100,33 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
       redirect(`/seller/products/${id}?error=${encodeURIComponent(message)}`);
     }
     redirect("/seller/products");
+  }
+
+  async function saveOptions(formData: FormData) {
+    "use server";
+    const current = await vendorToken();
+    if (!current) redirect("/seller/login");
+    const rows = formData.getAll("optionRow").map((value) => {
+      try {
+        const parsed = JSON.parse(String(value)) as { optionId?: number; required?: boolean; valueIds?: number[] };
+        return {
+          optionId: Number(parsed.optionId ?? 0),
+          required: Boolean(parsed.required),
+          valueIds: Array.isArray(parsed.valueIds) ? parsed.valueIds.map((id) => Number(id)) : [],
+        };
+      } catch {
+        return { optionId: 0, required: false, valueIds: [] as number[] };
+      }
+    });
+    const entries = rows.filter((row) => row.optionId > 0 && row.valueIds.length > 0);
+    const removedIds = formData.getAll("removedIds").map((value) => Number(value)).filter((value) => Number.isInteger(value) && value > 0);
+    try {
+      await sellerSaveProductOptions(current, id, entries, removedIds);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
+      redirect(`/seller/products/${id}?error=options`);
+    }
+    redirect(`/seller/products/${id}?saved=options`);
   }
 
   async function saveStores(formData: FormData) {
@@ -432,6 +463,19 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
           ))}
         </div>
         <button type="submit" className={btnSecondary}>حفظ المتاجر</button>
+      </form>
+
+      {/* تبويب خيارات */}
+      <form action={saveOptions} className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="text-sm font-semibold text-ink">خيارات</h2>
+        {saved === "options" ? <p className="text-xs text-brand-700">تم حفظ الخيارات.</p> : null}
+        {error === "options" ? <p className="text-xs text-accent-600">تعذّر حفظ الخيارات.</p> : null}
+        {optionTree.length === 0 ? (
+          <p className="text-xs text-muted">مفيش خيارات مربوطة بمتجرك. الإدارة هي اللي بتضيف الخيارات.</p>
+        ) : (
+          <OptionRows options={optionTree} initial={product?.options ?? []} />
+        )}
+        <button type="submit" className={btnSecondary}>حفظ الخيارات</button>
       </form>
     </div>
   );
