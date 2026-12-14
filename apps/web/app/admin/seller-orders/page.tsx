@@ -35,13 +35,13 @@ export default async function SellerOrdersPage() {
         <div className={tableWrap}>
           {/* The name column keeps its width and the table scrolls sideways on a narrow screen. */}
           <div className="overflow-x-auto">
-          <table className="w-full min-w-[1180px] text-sm">
+          <table className="w-full min-w-[1280px] text-sm">
             <thead className={tableHead}>
               <tr>
                 <th className={th}>رقم الطلبية</th>
                 <th className={th}>عميل</th>
                 <th className={`${th} min-w-[560px]`}>
-                  <span className="grid grid-cols-[minmax(240px,1fr)_130px_110px_60px] gap-x-3 text-xs font-semibold">
+                  <span className="grid grid-cols-[minmax(330px,1fr)_130px_110px_60px] gap-x-3 text-xs font-semibold">
                     <span>اسم</span>
                     <span>متجر البائع</span>
                     <span>الحالة</span>
@@ -71,7 +71,7 @@ export default async function SellerOrdersPage() {
                       When the store and the status are both empty the pair prints one dash, not two,
                       so an empty pair does not read as a value.
                     */}
-                    <div className="grid grid-cols-[minmax(240px,1fr)_130px_110px_60px] items-center gap-x-3 text-xs leading-5">
+                    <div className="grid grid-cols-[minmax(330px,1fr)_130px_110px_60px] items-center gap-x-3 text-xs leading-5">
                       <span className="text-ink" dir="auto" title={row.products || undefined}>
                         {row.products || "—"}
                       </span>
