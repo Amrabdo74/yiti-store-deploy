@@ -1,4 +1,6 @@
+import { Prisma } from "@prisma/client";
 import { db } from "../common/db";
+import { oldDateSql, oldDateIso } from "../common/old-dates";
 
 /**
  * The multi-vendor lists the old admin shows on its own screens.
@@ -20,14 +22,34 @@ export type SellerProductRow = {
   approved: boolean;
 };
 
+/**
+ * One row per seller, as the old «رسائل البائع» list shows them: the store, the seller, the address,
+ * and that seller's latest message with its date. The old query inner-joins the store table and keeps
+ * only store_status = 1, so a seller with no live store never appears even if they have messages.
+ */
 export type SellerEnquiryRow = {
-  id: number;
+  sellerId: number;
   seller: string;
   store: string;
   email: string;
   message: string;
   dateAdded: string;
-  seen: boolean;
+};
+
+/** One message in a seller's thread. contact_from = 1 means the store wrote it, anything else the seller. */
+export type SellerEnquiryMessage = {
+  id: number;
+  from: "store" | "seller";
+  message: string;
+  dateAdded: string;
+};
+
+export type SellerEnquiryThread = {
+  sellerId: number;
+  seller: string;
+  store: string;
+  email: string;
+  messages: SellerEnquiryMessage[];
 };
 
 async function defaultLanguage(): Promise<number> {
@@ -104,44 +126,92 @@ export async function sellerProductRows(): Promise<SellerProductRow[]> {
 }
 
 export async function sellerEnquiryRows(): Promise<SellerEnquiryRow[]> {
-  const rows = await db.purpletreeVendorEnquiries.findMany({
-    select: { id: true, seller_id: true, message: true, created_at: true, seen: true },
-    orderBy: { id: "desc" },
-    take: 200,
-  });
-  const sellerIds = [...new Set(rows.map((row) => row.seller_id))];
+  // The old list groups by seller and takes the newest message for each, so the newest id per seller
+  // is the row to read. The join on the store table with store_status = 1 is the old filter.
+  const latest = await db.$queryRaw<{ seller_id: number; message: string; created_at: string | null }[]>`
+    SELECT e.seller_id, e.message, ${Prisma.raw(oldDateSql("created_at"))} AS created_at
+    FROM oc_purpletree_vendor_enquiries e
+    JOIN oc_purpletree_vendor_stores s ON s.seller_id = e.seller_id AND s.store_status = 1
+    JOIN (
+      SELECT seller_id, MAX(id) AS latest_id
+      FROM oc_purpletree_vendor_enquiries
+      GROUP BY seller_id
+    ) m ON m.seller_id = e.seller_id AND m.latest_id = e.id
+    ORDER BY e.created_at DESC, e.id DESC
+    LIMIT 200
+  `;
+  const sellerIds = [...new Set(latest.map((row) => Number(row.seller_id)))];
+  if (sellerIds.length === 0) return [];
   const [sellers, stores] = await Promise.all([
-    sellerIds.length
-      ? db.customer.findMany({
-          where: { customer_id: { in: sellerIds } },
-          select: { customer_id: true, firstname: true, lastname: true, email: true },
-        })
-      : [],
-    // The old list's المتجر column is oc_purpletree_vendor_stores.store_name; the ka_vendor
-    // description is a different add-on's name and is empty for most stores, which is why the
-    // column showed «—».
-    sellerIds.length
-      ? db.purpletreeVendorStores.findMany({
-          where: { seller_id: { in: sellerIds } },
-          select: { seller_id: true, store_name: true },
-        })
-      : [],
+    db.customer.findMany({
+      where: { customer_id: { in: sellerIds } },
+      select: { customer_id: true, firstname: true, lastname: true, email: true },
+    }),
+    db.purpletreeVendorStores.findMany({
+      where: { seller_id: { in: sellerIds }, store_status: true },
+      select: { seller_id: true, store_name: true },
+    }),
   ]);
   const sellerById = new Map(sellers.map((row) => [row.customer_id, row]));
   const storeById = new Map(stores.map((row) => [row.seller_id, row.store_name]));
 
-  return rows.map((row) => {
-    const seller = sellerById.get(row.seller_id);
-    return {
-      id: row.id,
-      seller: seller ? `${seller.firstname} ${seller.lastname}`.trim() : "",
-      store: storeById.get(row.seller_id) ?? "",
-      email: seller?.email ?? "",
-      message: row.message,
-      dateAdded: row.created_at.toISOString(),
-      seen: row.seen !== 0,
-    };
+  return latest.flatMap((row) => {
+    const sellerId = Number(row.seller_id);
+    const seller = sellerById.get(sellerId);
+    const store = storeById.get(sellerId);
+    // A message whose seller row is gone has nothing to show in the old list either.
+    if (!seller || !store) return [];
+    return [
+      {
+        sellerId,
+        seller: `${seller.firstname} ${seller.lastname}`.trim(),
+        store,
+        email: seller.email,
+        message: row.message,
+        dateAdded: oldDateIso(row.created_at) ?? "",
+      },
+    ];
   });
+}
+
+/**
+ * One seller's whole thread, newest first, as the old form page lists it under the message box
+ * (getSellerMessage: every row for that seller, ordered by created_at desc). Nothing is clamped
+ * here: the list shortens the latest message, and this is where the whole of it can be read.
+ */
+export async function sellerEnquiryThread(sellerId: number): Promise<SellerEnquiryThread | null> {
+  const seller = await db.customer.findUnique({
+    where: { customer_id: sellerId },
+    select: { customer_id: true, firstname: true, lastname: true, email: true },
+  });
+  if (!seller) return null;
+  const [store, rows] = await Promise.all([
+    db.purpletreeVendorStores.findFirst({
+      where: { seller_id: sellerId },
+      select: { store_name: true },
+    }),
+    // created_at goes through the zero-date normaliser: a carried-over row can hold
+    // 0000-00-00, which Prisma cannot read as a DateTime.
+    db.$queryRaw<{ id: number; contact_from: number; message: string; created_at: string | null }[]>`
+      SELECT id, contact_from, message, ${Prisma.raw(oldDateSql("created_at"))} AS created_at
+      FROM oc_purpletree_vendor_enquiries
+      WHERE seller_id = ${sellerId}
+      ORDER BY created_at DESC, id DESC
+      LIMIT 200
+    `,
+  ]);
+  return {
+    sellerId,
+    seller: `${seller.firstname} ${seller.lastname}`.trim(),
+    store: store?.store_name ?? "",
+    email: seller.email,
+    messages: rows.map((row) => ({
+      id: row.id,
+      from: row.contact_from === 1 ? "store" : "seller",
+      message: row.message,
+      dateAdded: oldDateIso(row.created_at) ?? "",
+    })),
+  };
 }
 
 /** A seller's share of an order, as the old «طلبات المبيعات» lists it. */

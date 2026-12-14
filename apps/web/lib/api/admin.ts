@@ -2589,19 +2589,41 @@ export async function adminSellerProducts() {
   return apiFetch<{ rows: AdminSellerProductRow[] }>("/api/admin/seller-products", { token: await adminToken() });
 }
 
-/** Seller enquiries, for رسائل البائع. */
+/**
+ * رسائل البائع: one row per seller, the seller's latest message and its date, as the old list shows
+ * them. Only sellers with a live store (store_status = 1) appear.
+ */
 export type AdminSellerEnquiryRow = {
-  id: number;
+  sellerId: number;
   seller: string;
   store: string;
   email: string;
   message: string;
   dateAdded: string;
-  seen: boolean;
 };
 
 export async function adminSellerEnquiries() {
   return apiFetch<{ rows: AdminSellerEnquiryRow[] }>("/api/admin/seller-enquiries", { token: await adminToken() });
+}
+
+export type AdminSellerEnquiryMessage = {
+  id: number;
+  from: "store" | "seller";
+  message: string;
+  dateAdded: string;
+};
+
+/** One seller's whole thread, the page the old list's eye opens. */
+export type AdminSellerEnquiryThread = {
+  sellerId: number;
+  seller: string;
+  store: string;
+  email: string;
+  messages: AdminSellerEnquiryMessage[];
+};
+
+export async function adminSellerEnquiryThread(sellerId: number) {
+  return apiFetch<AdminSellerEnquiryThread>(`/api/admin/seller-enquiries/${sellerId}`, { token: await adminToken() });
 }
 
 /** Seller order shares, for طلبات المبيعات. */

@@ -1036,6 +1036,15 @@ export class AdminService {
     return sendSellerMessage(sellerId, String(body.message ?? ""));
   }
 
+  /** رسائل البائع: one seller's whole thread, as the old eye opens it. */
+  async sellerEnquiryThread(token: string | undefined, sellerId: number) {
+    await this.requireAdmin(token);
+    const { sellerEnquiryThread } = await import("./multivendor");
+    const thread = await sellerEnquiryThread(sellerId);
+    if (!thread) throw apiError(404, "seller_not_found", "البائع مش موجود.");
+    return thread;
+  }
+
   /** إرسال رسالة إلى كل البائع: the old green button. No enquiry row, mail behind the flag. */
   async sendSellerMessageToAll(token: string | undefined, body: { message?: string }) {
     await this.requireAdmin(token);

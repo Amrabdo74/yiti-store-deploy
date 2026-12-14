@@ -3,12 +3,19 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminSellerEnquiries, adminState } from "@/lib/api/admin";
-import { EmptyState, ErrorNote, PageHeader, StatusPill, btnPrimary, tableHead, tableWrap, td, th, when } from "../ui";
+import { EmptyState, ErrorNote, PageHeader, btnPrimary, btnSmall, tableHead, tableWrap, td, th, when } from "../ui";
 
 export const metadata: Metadata = { title: "رسائل البائع" };
 export const instant = false;
 
-/** Messages customers sent to a seller's store. */
+/**
+ * رسائل البائع, as the old admin list shows it: one row per seller — store, seller, address, that
+ * seller's latest message with its date, and an eye that opens the whole thread.
+ *
+ * The old query inner-joins oc_purpletree_vendor_stores and keeps only store_status = 1, so a seller
+ * with no live store never appears here even when they have messages. The message column is clamped
+ * to three lines because a carried-over message can run long; the thread page shows all of it.
+ */
 export default async function SellerEnquiriesPage() {
   const state = await adminState();
   if (!state) redirect("/admin/login");
@@ -28,7 +35,7 @@ export default async function SellerEnquiriesPage() {
     <div className="space-y-4">
       <PageHeader
         title="رسائل البائع"
-        meta={`${rows.length} رسالة`}
+        meta={`${rows.length} بائع`}
         action={
           <Link href="/admin/seller-enquiries/message-all" className={btnPrimary}>
             إرسال رسالة إلى كل البائع
@@ -54,16 +61,33 @@ export default async function SellerEnquiriesPage() {
             </thead>
             <tbody className="divide-y divide-line">
               {rows.map((row) => (
-                <tr key={row.id}>
-                  <td className={`${td} text-ink`} dir="auto" data-label="اسم البائع">{row.seller || "—"}</td>
-                  <td className={`${td} text-ink-soft`} dir="auto" data-label="المتجر">{row.store || "—"}</td>
-                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="بريد البائع">{row.email || "—"}</td>
-                  <td className={`${td} text-ink-soft`} dir="auto" data-label="رسالة">{row.message}</td>
+                <tr key={row.sellerId}>
+                  <td className={`${td} text-ink`} dir="auto" data-label="اسم البائع">
+                    {row.seller || "—"}
+                  </td>
+                  <td className={`${td} text-ink-soft`} dir="auto" data-label="المتجر">
+                    {row.store || "—"}
+                  </td>
+                  <td className={`${td} text-ink-soft`} dir="ltr" data-label="بريد البائع">
+                    {row.email || "—"}
+                  </td>
+                  <td className={`${td} h-auto py-2 text-ink-soft`} dir="auto" data-label="رسالة">
+                    <span className="line-clamp-3 block whitespace-pre-wrap break-words leading-6">
+                      {row.message}
+                    </span>
+                  </td>
                   <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ الإضافة">
                     {when(row.dateAdded)}
                   </td>
                   <td className={td} data-label="الإجراء">
-                    <StatusPill tone={row.seen ? "ok" : "warn"}>{row.seen ? "مقروءة" : "جديدة"}</StatusPill>
+                    <Link
+                      href={`/admin/seller-enquiries/${row.sellerId}`}
+                      className={btnSmall}
+                      title="عرض الرسائل"
+                      aria-label={`عرض رسائل ${row.seller || row.store}`}
+                    >
+                      عرض
+                    </Link>
                   </td>
                 </tr>
               ))}

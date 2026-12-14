@@ -913,10 +913,18 @@ plainly when nothing was mailed.
 `store_status` filter. Both are what the old store does, so both stay; a reader who expects a stored message or an active-store
 filter will otherwise read this as something we got wrong.
 
-**Still different from the old list, and next in line:** the old «رسائل البائع» list is one row **per seller** — store
-name, seller name, email, the latest message and its date, plus an eye that opens that seller's whole thread — and ours
-is one row per message. The old list also filters to `store_status = 1`. Fixing that means a per-seller query and a view
-screen; recorded here so the difference is not mistaken for a decision.
+**The list now has the old shape** (built 2026-12-14 20:00). One row per seller: store, seller, address, that
+seller's latest message and its date, and an eye that opens the thread. The query inner-joins
+`oc_purpletree_vendor_stores` with `store_status = 1` and takes `MAX(id)` per seller, which is what the old
+`getsellerenquiries` does with its `GROUP BY pves.seller_id`; a seller with no live store drops out, as before, and so
+does a message whose customer row is gone. The old «جديدة/مقروءة» pill we had invented is gone: the old action column
+holds only the eye.
+
+The eye opens `/admin/seller-enquiries/[sellerId]`, which is the old `sendsellermessage` form page: the message box on
+top and the whole thread under it, newest first, each message labelled من المتجر or من البائع from `contact_from`. The
+thread is not clamped; only the list's latest-message column is, to three lines, because a carried-over message can run
+long and on a 390px screen it used to overflow its card into the next one. The thread read goes through `oldDateSql`, so
+a `0000-00-00` `created_at` shows as a blank date instead of breaking the row.
 
 **The «—» in المتجر was a wrong table.** The list read the store name from `oc_ka_vendor_description.name`, which is a
 different add-on's name and empty for most stores. The old list reads `oc_purpletree_vendor_stores.store_name`; the query

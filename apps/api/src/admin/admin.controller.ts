@@ -2717,6 +2717,15 @@ export class AdminController {
   }
 
   /** Seller enquiries, as the old «رسائل البائع» lists them. */
+  /** رسائل البائع: one seller's thread, the old list's eye. */
+  @Get("seller-enquiries/:sellerId")
+  async sellerEnquiryThread(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("sellerId") sellerId: string,
+  ) {
+    return this.admin.sellerEnquiryThread(this.token(authorization), Number(sellerId));
+  }
+
   @Get("seller-enquiries")
   async sellerEnquiries(@Headers("authorization") authorization?: string) {
     await this.admin.state(this.token(authorization));
