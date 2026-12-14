@@ -136,3 +136,39 @@ extension/module/waclient/contact («إرسال رسالة واتساب», a sen
 
 Still to capture: the editor fields behind each تحرير and عمل, and the seller panel's own screens (blocked
 on an approved seller login for the old store).
+
+## Seller panel — captured from the old store (2026-12-14, with a working seller login)
+
+The old seller area is at `index.php?route=extension/account/purpletree_multivendor/...`. Its rail, in order:
+لوحة التحكم · ملخص · معلومات المتجر · طلبات المبيعات · المدفوعات · العمولات · فواتير العمولات · منتجات مرجعة ·
+كوبونات البائع · إدارة المنتجات · صفات المنتج · أنواع مواصفات · خيارات المنتج · إدارة التنزيلات · اسعار الشحن ·
+تحميل المنتج بالجملة · استفسارات العملاء · رسائل الإدارة · التقيمات · المدونة · تعليقات المدونة · خطة الاشتراك ·
+فاتورة الاشتراك · قم بإزالة البائع · عرض المتجر.
+
+### كوبونات البائع (`sellercoupons`)
+
+List columns: اسم القسيمة · Code · خصم · تاريخ البدء · تاريخ الانتهاء · الحالة · الإجراء.
+Add form (`sellercoupons/add`), in this order: اسم القسيمة · الكود · النوع · خصم · إجمالي المبلغ ·
+تسجيل دخول العميل (نعم/لا) · شحن مجاني (نعم/لا) · المنتجات · الفئة · تاريخ البدء · تاريخ الانتهاء ·
+الاستخدامات لكل كوبون · الاستخدامات لكل عميل · الحالة, with a single متابعة button.
+The row behind it is an ordinary `oc_coupon` row linked to the seller through `oc_purpletree_vendor_coupons`
+(coupon_id, seller_id).
+
+### منتجات مرجعة (`product_returns`)
+
+Columns: معرف الإرجاع · معرف الطلب · العميل · المنتج · نموذج · الحالة · تاريخ الإضافة · تاريخ التعديل · الإجراء.
+Filters, in order: `filter_return_id` · `filter_order_id` · `filter_product` · `filter_return_status_id` (select) ·
+`filter_date_added` · `filter_date_modified`, with one بحث محسن button.
+
+### تحميل المنتج بالجملة (`bulkproductupload`)
+
+Three panels: تحميل المنتج بالجملة · تصدير · حالة استيراد / تحديث المنتج بالجملة.
+Labels: الوقت الأقصى المسموح به للتحميل (4.8 seconds) · الحد الأقصى لالسجلم الملف المسموح بتحميله (3072M) ·
+تحميل النموذج · اختار اللغة (`select language`) · تحقق من المنتجات الموجودة (`import_existing_products`) ·
+عمود المطابقة (`import_product_column`). Buttons: تصدير · استيراد · تحديث, and the update panel adds
+`update_product_column`.
+
+### قم بإزالة البائع (`sellerstore/removeseller`)
+
+Not captured yet: the route answers with the account page when fetched directly, so it needs a real click
+through the seller rail to see its text and confirmation.
