@@ -23,15 +23,41 @@ export async function generateMetadata(): Promise<Metadata> {
 // Personalised page: it reads the session cookie and must render per request.
 export const instant = false;
 
-export default async function AccountPage() {
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ deletion?: string; error?: string }>;
+}) {
   const customerId = await getSessionCustomerId();
   if (customerId === null) redirect("/account/login");
+  const { deletion, error } = await searchParams;
 
   return (
     <div className="w-full">
+      {deletion === "requested" ? <DeletionRequested /> : null}
+      {error === "1" ? <DeletionFailed /> : null}
       <Suspense fallback={<Skeleton className="h-24 w-full rounded-[var(--radius-card)]" />}>
         <AccountSection />
       </Suspense>
+    </div>
+  );
+}
+
+/** The old module's word after the form is sent: the confirmation link is on its way to the mailbox. */
+async function DeletionRequested() {
+  const t = await getT();
+  return (
+    <div className="mb-4 rounded-[var(--radius-card)] border border-brand-200 bg-brand-50 p-4 text-sm text-ink">
+      {t("بعتنا رابط تأكيد على بريدك الإلكتروني. افتح الرابط عشان تأكد حذف الحساب.")}
+    </div>
+  );
+}
+
+async function DeletionFailed() {
+  const t = await getT();
+  return (
+    <div className="mb-4 rounded-[var(--radius-card)] border border-danger-100 bg-danger-100 p-4 text-sm text-danger-700">
+      {t("مقدرناش نطلب حذف الحساب دلوقتي. جرّب تاني بعد شوية.")}
     </div>
   );
 }

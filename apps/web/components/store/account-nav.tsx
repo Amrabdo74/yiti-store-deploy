@@ -24,6 +24,7 @@ export async function AccountNav() {
     { href: "/account/transactions", label: t("المعاملات") },
     { href: "/account/newsletter", label: t("إعدادات النشرة") },
     { href: "/account/returns", label: t("المرتجعات") },
+    { href: "/account/delete", label: t("حذف الحساب") },
   ];
 
   return (
