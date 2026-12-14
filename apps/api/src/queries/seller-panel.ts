@@ -248,36 +248,69 @@ export type SellerPlanRow = {
   price: number;
   validity: number;
   status: boolean;
-  /** The plan this shop's newest seller_plan row points at. */
+  /** The plan this shop's `seller_plan` row with status = 1 points at — the old `sellerPlanId()`. */
   isCurrent: boolean;
-  /** That row's end date, normalised; null when the old store wrote a zero date or none. */
+  /** The end the old screen prints: new_end_date, else end_date, else start_date + the plan's validity. */
   endsOn: string | null;
-  /** True when the shop is on this plan and its end date has not passed. */
+  /** The old `getSubscriptionStauts()` result: true when the shop's plan_subscription status matches the plan's. */
   subscribed: boolean;
 };
 
-/** The subscription plans on offer, and which one this shop is on. */
+/**
+ * The subscription plans on offer, and this shop's own state on each, as the old seller screen reads it.
+ *
+ * Three rules come straight from the old store (read over the read-only SSH path on 2026-12-14):
+ *
+ *   - the current plan is the `oc_purpletree_vendor_seller_plan` row with `status = 1`
+ *     (`subscriptionplan.php` model `sellerPlanId()`), not simply the newest row;
+ *   - a zero date is not an expiry: `new_end_date` is used when it is set, else `end_date`, and when both are
+ *     `0000-00-00` the end is **start_date + the plan's validity days** (controller lines 100/103 and 1560);
+ *   - the subscription counts as enabled only when `oc_purpletree_vendor_plan_subscription.status_id` equals the
+ *     plan's own `status` for that seller (`getSubscriptionStauts()`), and the old page prints تمكين / معاق.
+ */
 export async function listSellerPlans(sellerId: number, languageId: number): Promise<SellerPlanRow[]> {
   const [plans, descriptions, currentRows] = await Promise.all([
     db.purpletreeVendorPlan.findMany({ orderBy: { plan_id: "asc" } }),
     db.purpletreeVendorPlanDescription.findMany({ where: { language_id: languageId }, select: { plan_id: true, plan_name: true } }),
-    // The shop's own newest plan row. end_date goes through the zero-date normaliser: the carried-over
-    // rows include 0000-00-00, which Prisma cannot read as a DateTime and which would take the whole
-    // screen down for exactly the sellers who have a subscription.
-    db.$queryRaw<{ plan_id: number; end_date: string | null; status: number | null }[]>`
-      SELECT plan_id, ${Prisma.raw(oldDateSql("end_date"))} AS end_date, status
-      FROM oc_purpletree_vendor_seller_plan
-      WHERE seller_id = ${sellerId}
-      ORDER BY id DESC
+    // start_date, end_date and new_end_date all carry 0000-00-00 in the copy, which Prisma cannot read as a
+    // DateTime, so the row is read through the zero-date normaliser and the derived end is computed in SQL
+    // exactly as the old controller computes it.
+    db.$queryRaw<
+      {
+        plan_id: number;
+        status: number;
+        plan_status: number | null;
+        sub_status: number | null;
+        derived_end: string | null;
+      }[]
+    >`
+      SELECT sp.plan_id,
+             sp.status,
+             p.status AS plan_status,
+             ps.status_id AS sub_status,
+             ${Prisma.raw(oldDateSql("sp.new_end_date"))} AS new_end_date,
+             ${Prisma.raw(oldDateSql("sp.end_date"))} AS end_date,
+             ${Prisma.raw("DATE_FORMAT(DATE_ADD(sp.start_date, INTERVAL p.validity DAY), '%Y-%m-%dT%H:%i:%s')")} AS derived_end
+      FROM oc_purpletree_vendor_seller_plan sp
+      LEFT JOIN oc_purpletree_vendor_plan p ON p.plan_id = sp.plan_id
+      LEFT JOIN oc_purpletree_vendor_plan_subscription ps ON ps.seller_id = sp.seller_id
+      WHERE sp.seller_id = ${sellerId} AND sp.status = 1
+      ORDER BY sp.id DESC
       LIMIT 1
-    `,
+    `.then((rows) =>
+      rows.map((row) => ({
+        plan_id: Number(row.plan_id),
+        status: Number(row.status),
+        plan_status: row.plan_status === null ? null : Number(row.plan_status),
+        sub_status: row.sub_status === null ? null : Number(row.sub_status),
+        derived_end: row.derived_end ?? null,
+      })),
+    ),
   ]);
-  const current = currentRows[0]
-    ? { plan_id: Number(currentRows[0].plan_id), end_date: oldDateIso(currentRows[0].end_date) }
-    : null;
-  const endsOn = current?.end_date ?? null;
-  const subscribed = Boolean(endsOn) && new Date(endsOn as string).getTime() > Date.now();
   const names = new Map(descriptions.map((row) => [row.plan_id, row.plan_name]));
+  const current = currentRows[0] ?? null;
+  const subscribed = Boolean(current) && current.sub_status !== null && current.sub_status === current.plan_status;
+
   return plans.map((plan) => ({
     planId: plan.plan_id,
     name: names.get(plan.plan_id) ?? `#${plan.plan_id}`,
@@ -288,7 +321,7 @@ export async function listSellerPlans(sellerId: number, languageId: number): Pro
     validity: plan.validity,
     status: plan.status === 1,
     isCurrent: current?.plan_id === plan.plan_id,
-    endsOn: current?.plan_id === plan.plan_id ? endsOn : null,
+    endsOn: current?.plan_id === plan.plan_id ? current.derived_end : null,
     subscribed: current?.plan_id === plan.plan_id && subscribed,
   }));
 }
