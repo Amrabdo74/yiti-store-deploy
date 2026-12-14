@@ -1122,6 +1122,7 @@ export type AdminCouponRow = {
   dateStart: string | null;
   dateEnd: string | null;
   usesTotal: number;
+  usesCustomer: string;
   usedCount: number;
   storeName: string;
 };

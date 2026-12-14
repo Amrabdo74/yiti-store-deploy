@@ -61,39 +61,44 @@ export default async function EditCouponPage({ params, searchParams }: Props) {
       <section className="rounded-[var(--radius-card)] border border-line bg-surface">
         <form action={save} className="grid gap-4 p-3.5 sm:grid-cols-2 lg:grid-cols-3">
           <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>الاسم</span>
+            <p className="mb-3 text-xs text-muted sm:col-span-2 lg:col-span-3">Store Name: {coupon.storeName || "—"}</p>
+            <span className={`mb-1 block ${fieldLabel}`}>اسم القسيمة</span>
             <input name="name" defaultValue={coupon.name} required maxLength={128} className={input} />
           </label>
           <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>الكود</span>
+            <span className={`mb-1 block ${fieldLabel}`}>الرمز</span>
             <input name="code" defaultValue={coupon.code} required maxLength={20} dir="ltr" className={`${input} uppercase`} />
           </label>
           <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>نوع الخصم</span>
+            <span className={`mb-1 block ${fieldLabel}`}>النوع</span>
             <select name="type" defaultValue={coupon.type} className={input}>
               <option value="P">نسبة %</option>
               <option value="F">مبلغ ثابت</option>
             </select>
           </label>
           <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>القيمة</span>
+            <span className={`mb-1 block ${fieldLabel}`}>الخصم</span>
             <input name="discount" type="number" step="0.001" min="0" defaultValue={coupon.discount} required dir="ltr" className={input} />
           </label>
           <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>أقل مبلغ للطلب</span>
+            <span className={`mb-1 block ${fieldLabel}`}>المبلغ الاجمالي</span>
             <input name="total" type="number" step="0.001" min="0" defaultValue={coupon.total} dir="ltr" className={input} />
           </label>
           <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>عدد الاستخدامات</span>
+            <span className={`mb-1 block ${fieldLabel}`}>عدد مرات الاستخدام للكوبون</span>
             <input name="usesTotal" type="number" min="0" defaultValue={coupon.usesTotal} dir="ltr" className={input} />
           </label>
           <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>من تاريخ</span>
-            <DateField name="dateStart" label="من تاريخ" defaultValue={coupon.dateStart} />
+            <span className={`mb-1 block ${fieldLabel}`}>عدد مرات الاستخدام للعميل</span>
+            <input name="usesCustomer" defaultValue={coupon.usesCustomer} maxLength={11} dir="ltr" className={input} />
           </label>
           <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>إلى تاريخ</span>
-            <DateField name="dateEnd" label="إلى تاريخ" defaultValue={coupon.dateEnd} />
+            <span className={`mb-1 block ${fieldLabel}`}>تاريخ البداية</span>
+            <DateField name="dateStart" label="تاريخ البداية" defaultValue={coupon.dateStart} />
+          </label>
+          <label className="block">
+            <span className={`mb-1 block ${fieldLabel}`}>تاريخ النهاية</span>
+            <DateField name="dateEnd" label="تاريخ النهاية" defaultValue={coupon.dateEnd} />
           </label>
           <div className="flex flex-wrap items-center gap-4 border-t border-line pt-3 sm:col-span-2 lg:col-span-3">
             <label className="flex items-center gap-2 text-sm text-ink-soft">

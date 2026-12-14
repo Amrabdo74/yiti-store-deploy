@@ -73,5 +73,6 @@ function input(body: unknown): CouponInput {
     dateStart: raw.dateStart === null || raw.dateStart === undefined ? null : String(raw.dateStart),
     dateEnd: raw.dateEnd === null || raw.dateEnd === undefined ? null : String(raw.dateEnd),
     usesTotal: Number(raw.usesTotal ?? 0),
+    usesCustomer: raw.usesCustomer === null || raw.usesCustomer === undefined ? "" : String(raw.usesCustomer),
   };
 }

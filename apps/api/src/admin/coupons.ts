@@ -40,6 +40,7 @@ export type CouponInput = {
   dateStart: string | null;
   dateEnd: string | null;
   usesTotal: number;
+  usesCustomer: string;
 };
 
 const ZERO_DATE = "0000-00-00";
@@ -66,10 +67,12 @@ export async function couponRows(): Promise<CouponRow[]> {
       date_start: string | null;
       date_end: string | null;
       uses_total: number;
+      uses_customer: string | null;
       used: bigint | number;
     }[]
   >`SELECT c.coupon_id, c.name, c.code, c.type, c.discount, c.total, c.shipping, c.logged, c.status,
            CAST(c.date_start AS CHAR) AS date_start, CAST(c.date_end AS CHAR) AS date_end, c.uses_total,
+           c.uses_customer,
            (SELECT COUNT(*) FROM oc_coupon_history h WHERE h.coupon_id = c.coupon_id) AS used
       FROM oc_coupon c
       ORDER BY c.coupon_id DESC`;
@@ -103,6 +106,7 @@ export async function couponRows(): Promise<CouponRow[]> {
     dateStart: row.date_start && !row.date_start.startsWith("0000") ? row.date_start.slice(0, 10) : null,
     dateEnd: row.date_end && !row.date_end.startsWith("0000") ? row.date_end.slice(0, 10) : null,
     usesTotal: Number(row.uses_total),
+    usesCustomer: row.uses_customer ?? "",
     usedCount: Number(row.used),
     storeName: storeByCoupon.get(row.coupon_id) ?? "",
   }));
@@ -126,6 +130,10 @@ function clean(input: CouponInput) {
   const usesTotal = Number(input.usesTotal);
   if (!Number.isInteger(usesTotal) || usesTotal < 0) throw apiError(400, "invalid_uses", "عدد الاستخدامات غير صحيح.");
 
+  const usesCustomer = String(input.usesCustomer ?? "").trim();
+  if (usesCustomer !== "" && !/^\d{1,11}$/.test(usesCustomer)) {
+    throw apiError(400, "invalid_uses_customer", "عدد مرات الاستخدام للعميل لازم يكون رقمًا.");
+  }
   const dateStart = cleanDate(input.dateStart);
   const dateEnd = cleanDate(input.dateEnd);
   if (dateStart !== ZERO_DATE && dateEnd !== ZERO_DATE && dateEnd < dateStart) {
@@ -143,6 +151,7 @@ function clean(input: CouponInput) {
     status: input.status ? 1 : 0,
     dateStart,
     dateEnd,
+    usesCustomer,
     usesTotal,
   };
 }
@@ -178,7 +187,7 @@ export async function updateCoupon(id: number, input: CouponInput): Promise<void
        SET name = ${value.name}, code = ${value.code}, type = ${value.type}, discount = ${value.discount},
            logged = ${value.logged}, shipping = ${value.shipping}, total = ${value.total},
            date_start = ${value.dateStart}, date_end = ${value.dateEnd}, uses_total = ${value.usesTotal},
-           status = ${value.status}
+           uses_customer = ${value.usesCustomer}, status = ${value.status}
      WHERE coupon_id = ${id}`;
 }
 

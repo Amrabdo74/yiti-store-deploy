@@ -22,6 +22,7 @@ function read(formData: FormData): CouponInput {
     dateStart: date("dateStart"),
     dateEnd: date("dateEnd"),
     usesTotal: Number(formData.get("usesTotal") ?? "0"),
+    usesCustomer: String(formData.get("usesCustomer") ?? "").trim(),
   };
 }
 
