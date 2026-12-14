@@ -459,6 +459,25 @@ So the path to an order exists end to end on the storefront: a category or a pro
 success page all answer on the serving build, and the customer's account pages behind them do too. What is missing
 is one page (a single brand's own page) and the multi-vendor storefront blocks, not the storefront itself.
 
+### Soft 200s: a missing product, store or brand answers 200 (found 2026-12-14 22:44)
+
+Walking the brand page turned this up, and it is older than the brand page. A path the store does not have answers
+`404` — but a path the store *knows the shape of* with an id that is not there answers **200 with the 404 page's
+body**:
+
+| request | status |
+| --- | --- |
+| `/no-such-page-xyz` | 404 |
+| `/category/999999` | 404 |
+| `/product/999999` | 200 (soft) |
+| `/store/999999` | 200 (soft) |
+| `/brands/999999` | 200 (soft) |
+
+The cause is the same everywhere: `notFound()` runs after the storefront shell has already been flushed, so the
+status line is sent before the not-found decision and the browser gets a 200 with the not-found page inside it. The
+category route already avoids it, so the pattern to copy exists in this codebase. Worth fixing before launch:
+search engines index a soft 200, and anything watching status codes will call a missing product healthy.
+
 ## Verification note: which build is actually running
 
 A deploy log saying "Build completed" is not the moment the new code answers requests: the running version flips a couple of minutes
