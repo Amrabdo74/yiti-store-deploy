@@ -1342,10 +1342,18 @@ export async function adminDeletePlanInvoiceStatus(id: number) {
   });
 }
 
-export async function adminSellers(query: { q?: string; status?: string; page?: number } = {}) {
+/** العمولات: create the commission invoices for the selected rows. */
+export async function adminGenerateCommissionInvoices(ids: number[]) {
+  return apiFetch<{ invoices: { invoiceId: number; sellerId: number; rows: number }[] }>(
+    "/api/admin/commissions/invoice",
+    { method: "POST", token: await adminToken(), body: { ids } },
+  );
+}
+
+export async function adminSellers(query: { q?: string; status?: string; subscribed?: string; page?: number } = {}) {
   return apiFetch<{ items: AdminSellerRow[]; total: number }>("/api/admin/sellers", {
     token: await adminToken(),
-    query: { q: query.q, status: query.status, page: query.page },
+    query: { q: query.q, status: query.status, subscribed: query.subscribed, page: query.page },
   });
 }
 

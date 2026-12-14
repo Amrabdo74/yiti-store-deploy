@@ -630,6 +630,14 @@ export class AdminService {
     return { items: await listAdminPlans(Number.isFinite(languageId) ? languageId : 1) };
   }
 
+  /** العمولات: turn the selected commission rows into commission invoices. */
+  async generateCommissionInvoices(token: string | undefined, ids: number[]) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إنشاء الفاتورة مقفول مؤقتًا في البيئة دي.");
+    const { generateCommissionInvoices } = await import("../queries/vendors");
+    return generateCommissionInvoices(ids);
+  }
+
   /** حالات فواتير الخطط: the plan invoice statuses, listed and named. */
   async planInvoiceStatuses(token: string | undefined, query: { languageId?: string }) {
     await this.requireAdmin(token);
@@ -710,12 +718,13 @@ export class AdminService {
     };
   }
 
-  async sellers(token: string | undefined, query: { q?: string; status?: string; page?: string }) {
+  async sellers(token: string | undefined, query: { q?: string; status?: string; page?: string; subscribed?: string }) {
     await this.requireAdmin(token);
     const page = Number(query.page ?? "1");
     return listAdminSellers({
       q: query.q,
       status: query.status === "1" ? true : query.status === "0" ? false : undefined,
+      subscribed: query.subscribed === "1" ? true : query.subscribed === "0" ? false : undefined,
       page: Number.isFinite(page) ? page : 1,
     });
   }

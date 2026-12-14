@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { adminCommissions, adminSellers, adminState } from "@/lib/api/admin";
-import { EmptyState, PageHeader, btnSecondary, input, tableHead, tableWrap, td, th, when } from "../ui";
+import { adminCommissions, adminGenerateCommissionInvoices, adminSellers, adminState } from "@/lib/api/admin";
+import { EmptyState, ErrorNote, PageHeader, btnPrimary, btnSecondary, input, tableHead, tableWrap, td, th, when } from "../ui";
 
 export const metadata: Metadata = { title: "العمولات" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ storeId?: string; from?: string; to?: string }> };
+type Props = { searchParams: Promise<{ storeId?: string; from?: string; to?: string; error?: string }> };
 
 /**
  * العمولات, in the old screen's own columns: the order line, the shop, the
@@ -20,7 +20,7 @@ export default async function AdminCommissionsPage({ searchParams }: Props) {
   if (state.setupRequired) redirect("/admin/setup");
   if (!state.signedIn) redirect("/admin/login");
 
-  const { storeId, from, to } = await searchParams;
+  const { storeId, from, to, error } = await searchParams;
 
   let items: Awaited<ReturnType<typeof adminCommissions>>["items"] = [];
   let stores: Awaited<ReturnType<typeof adminSellers>>["items"] = [];
@@ -39,9 +39,30 @@ export default async function AdminCommissionsPage({ searchParams }: Props) {
 
   const total = items.reduce((sum, row) => sum + row.commission, 0);
 
+  // The old screen's button beside منقي: the selected commission rows become commission invoices.
+  async function generate(formData: FormData) {
+    "use server";
+    const ids = formData
+      .getAll("selected")
+      .map((value) => Number(value))
+      .filter((value) => Number.isInteger(value) && value > 0);
+    if (ids.length === 0) {
+      redirect(`/admin/commissions?error=${encodeURIComponent("اختار سطر عمولة واحد على الأقل.")}`);
+    }
+    try {
+      await adminGenerateCommissionInvoices(ids);
+    } catch (failure) {
+      const message = failure instanceof ApiError ? failure.message : "تعذّر إنشاء الفاتورة.";
+      redirect(`/admin/commissions?error=${encodeURIComponent(message)}`);
+    }
+    redirect("/admin/commission-invoices");
+  }
+
   return (
     <div className="space-y-4">
       <PageHeader title="العمولات" meta={`${items.length} سطر — إجمالي العمولات ${total.toFixed(3)} ر.ع.`} />
+
+      {error ? <ErrorNote>{error}</ErrorNote> : null}
 
       <form className="flex flex-wrap items-end gap-2" action="/admin/commissions">
         <label className="block">
@@ -73,10 +94,15 @@ export default async function AdminCommissionsPage({ searchParams }: Props) {
       ) : items.length === 0 ? (
         <EmptyState>مفيش عمولات في الفترة دي.</EmptyState>
       ) : (
+        <form action={generate} className="space-y-2">
+        <button type="submit" className={btnPrimary}>
+          إنشاء فاتورة
+        </button>
         <div className={tableWrap}>
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
+                <th className={th}></th>
                 <th className={th}>معرف الطلب</th>
                 <th className={th}>اسم المنتج</th>
                 <th className={th}>سعر المنتج</th>
@@ -91,6 +117,9 @@ export default async function AdminCommissionsPage({ searchParams }: Props) {
             <tbody className="divide-y divide-line">
               {items.map((row) => (
                 <tr key={row.id}>
+                  <td className={td}>
+                    <input type="checkbox" name="selected" value={row.id} />
+                  </td>
                   <td className={td} data-label="معرف الطلب" dir="ltr">{row.orderId}</td>
                   <td className={td} data-label="اسم المنتج">{row.productName}</td>
                   <td className={td} data-label="سعر المنتج" dir="ltr">{row.productPrice.toFixed(3)}</td>
@@ -105,6 +134,7 @@ export default async function AdminCommissionsPage({ searchParams }: Props) {
             </tbody>
           </table>
         </div>
+        </form>
       )}
     </div>
   );

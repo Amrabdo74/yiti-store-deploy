@@ -1430,6 +1430,7 @@ export type AdminSellerRow = {
 export async function listAdminSellers(params: {
   q?: string;
   status?: boolean;
+  subscribed?: boolean;
   page?: number;
   perPage?: number;
 }): Promise<{ items: AdminSellerRow[]; total: number }> {
@@ -1437,8 +1438,20 @@ export async function listAdminSellers(params: {
   const page = Math.max(1, Math.trunc(params.page ?? 1));
   const search = params.q?.trim();
 
+  // حالة الاشتراك: the old list filters on whether the shop has a live subscription at all, which lives on
+  // oc_purpletree_vendor_seller_plan, so the filter is a set of seller ids rather than a column on the store.
+  let subscribedIds: number[] | null = null;
+  if (params.subscribed !== undefined) {
+    const plans = await db.purpletreeVendorSellerPlan.findMany({
+      where: params.subscribed ? { status: 1 } : { status: { not: 1 } },
+      select: { seller_id: true },
+    });
+    subscribedIds = [...new Set(plans.map((row) => row.seller_id))];
+  }
+
   const where = {
     ...(params.status === undefined ? {} : { store_status: params.status }),
+    ...(subscribedIds === null ? {} : { seller_id: params.subscribed ? { in: subscribedIds } : { notIn: subscribedIds } }),
     ...(search
       ? {
           OR: [
@@ -1830,4 +1843,93 @@ export async function renamePlanInvoiceStatus(statusId: number, name: string, la
     VALUES (${statusId}, ${languageId}, ${name})
   `;
   return true;
+}
+
+/**
+ * Turning selected commission rows into commission invoices, the way the old button does it.
+ *
+ * One invoice per seller for the whole selection: its total is the sum of the order lines, its commission is
+ * what the store keeps, and what the seller is paid is the difference. Every selected commission row gets an
+ * item line pointing at that invoice, and its invoice_status is set so it cannot be invoiced twice.
+ */
+export async function generateCommissionInvoices(
+  ids: number[],
+): Promise<{ invoices: { invoiceId: number; sellerId: number; rows: number }[] }> {
+  const clean = [...new Set(ids.filter((id) => Number.isInteger(id) && id > 0))];
+  if (clean.length === 0) throw new BadRequestException("اختار سطر عمولة واحد على الأقل.");
+  const rows = await db.purpletreeVendorCommissions.findMany({
+    where: { id: { in: clean } },
+    select: {
+      id: true,
+      seller_id: true,
+      order_id: true,
+      product_id: true,
+      commission: true,
+      commission_fixed: true,
+      commission_percent: true,
+      commission_shipping: true,
+      invoice_status: true,
+    },
+  });
+  const open = rows.filter((row) => row.invoice_status === 0);
+  if (open.length === 0) throw new BadRequestException("السطور المختارة مفوترة بالفعل.");
+
+  const bySeller = new Map<number, typeof open>();
+  for (const row of open) {
+    const list = bySeller.get(row.seller_id) ?? [];
+    list.push(row);
+    bySeller.set(row.seller_id, list);
+  }
+
+  const created: { invoiceId: number; sellerId: number; rows: number }[] = [];
+  await db.$transaction(async (tx) => {
+    for (const [sellerId, list] of bySeller) {
+      const orderIds = [...new Set(list.map((row) => row.order_id))];
+      const sold = await tx.orderProduct.findMany({
+        where: { order_id: { in: orderIds } },
+        select: { order_id: true, total: true },
+      });
+      const totalByOrder = new Map<number, number>();
+      for (const line of sold) {
+        totalByOrder.set(line.order_id, (totalByOrder.get(line.order_id) ?? 0) + Number(line.total));
+      }
+      let totalAmount = 0;
+      let totalCommission = 0;
+      for (const row of list) {
+        totalAmount += totalByOrder.get(row.order_id) ?? 0;
+        totalCommission += Number(row.commission);
+      }
+      const invoice = await tx.purpletreeVendorCommissionInvoice.create({
+        data: {
+          total_amount: totalAmount,
+          total_commission: totalCommission,
+          total_pay_amount: totalAmount - totalCommission,
+          seller_coupon_amount: 0,
+          created_at: new Date(),
+        },
+        select: { id: true },
+      });
+      for (const row of list) {
+        await tx.purpletreeVendorCommissionInvoiceItems.create({
+          data: {
+            commission_id: row.id,
+            link_id: invoice.id,
+            order_id: row.order_id,
+            product_id: row.product_id,
+            seller_id: sellerId,
+            commission_fixed: row.commission_fixed,
+            commission_percent: row.commission_percent,
+            commission_shipping: row.commission_shipping,
+            total_commission: Number(row.commission),
+          },
+        });
+        await tx.purpletreeVendorCommissions.update({
+          where: { id: row.id },
+          data: { invoice_status: 1 },
+        });
+      }
+      created.push({ invoiceId: invoice.id, sellerId, rows: list.length });
+    }
+  });
+  return { invoices: created };
 }

@@ -8,7 +8,7 @@ import { EmptyState, PageHeader, StatusPill, btnSecondary, input, tableHead, tab
 export const metadata: Metadata = { title: "البائعون" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ q?: string; status?: string; page?: string }> };
+type Props = { searchParams: Promise<{ q?: string; status?: string; subscribed?: string; page?: string }> };
 
 /** The old البائع screen: every seller with their shop, in its own columns. */
 export default async function AdminSellersPage({ searchParams }: Props) {
@@ -17,13 +17,13 @@ export default async function AdminSellersPage({ searchParams }: Props) {
   if (state.setupRequired) redirect("/admin/setup");
   if (!state.signedIn) redirect("/admin/login");
 
-  const { q, status, page } = await searchParams;
+  const { q, status, subscribed, page } = await searchParams;
   const current = Math.max(1, Number(page ?? "1") || 1);
 
   let data: Awaited<ReturnType<typeof adminSellers>> | null = null;
   let failed = false;
   try {
-    data = await adminSellers({ q, status, page: current });
+    data = await adminSellers({ q, status, subscribed, page: current });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) redirect("/admin/login");
     failed = true;
@@ -36,6 +36,7 @@ export default async function AdminSellersPage({ searchParams }: Props) {
     `/admin/sellers?${new URLSearchParams({
       ...(q ? { q } : {}),
       ...(status ? { status } : {}),
+      ...(subscribed ? { subscribed } : {}),
       page: String(nextPage),
     }).toString()}`;
 
@@ -58,6 +59,14 @@ export default async function AdminSellersPage({ searchParams }: Props) {
             <option value="">الكل</option>
             <option value="1">تمكين</option>
             <option value="0">معاق</option>
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-xs text-muted">حالة الاشتراك</span>
+          <select name="subscribed" defaultValue={subscribed ?? ""} className={input}>
+            <option value="">الكل</option>
+            <option value="1">المشترك</option>
+            <option value="0">غير مشترك</option>
           </select>
         </label>
         <button type="submit" className={btnSecondary}>منقي</button>
