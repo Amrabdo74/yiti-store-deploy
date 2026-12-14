@@ -89,6 +89,7 @@ const GROUPS: Group[] = [
       { href: "/admin/plan-invoice-statuses", route: "extension/purpletree_multivendor/vendor", label: "حالات فواتير الخطط", icon: "settings" },
       { href: "/admin/pending-plan-invoices", route: "extension/purpletree_multivendor/vendor", label: "الفواتير المعلقة", icon: "settings" },
       { href: "/admin/seller-areas", route: "extension/purpletree_multivendor/vendor", label: "مناطق البائع", icon: "settings" },
+      { href: "/admin/seller-contacts", route: "extension/purpletree_multivendor/vendor", label: "رسائل العملاء", icon: "settings" },
       { href: "/admin/reports", route: "extension/report/sale_order", label: "التقارير", icon: "orders" },
       { href: "/admin/tax-classes", route: "localisation/tax_class", label: "نوع الضريبة", icon: "settings" },
       { href: "/admin/tax-rates", route: "localisation/tax_rate", label: "سعر الضريبة", icon: "settings" },

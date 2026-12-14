@@ -2226,3 +2226,62 @@ export async function deleteAdminSellerArea(id: number): Promise<void> {
     await tx.purpletreeVendorArea.delete({ where: { area_id: id } });
   });
 }
+
+export type AdminSellerContactRow = {
+  id: number;
+  sellerName: string;
+  customerName: string;
+  customerEmail: string;
+  message: string;
+  dateAdded: string;
+};
+
+/** رسائل العملاء: what customers wrote to the shops, with the old screen's four filters. */
+export async function listAdminSellerContacts(filters: {
+  customer?: string;
+  seller?: string;
+  email?: string;
+  dateAdded?: string;
+}): Promise<AdminSellerContactRow[]> {
+  const rows = await db.purpletreeVendorContact.findMany({
+    orderBy: { id: "desc" },
+    take: 200,
+    select: {
+      id: true,
+      seller_id: true,
+      customer_name: true,
+      customer_email: true,
+      customer_message: true,
+      created_at: true,
+      seller: { select: { firstname: true, lastname: true } },
+    },
+    where: {
+      ...(filters.customer ? { customer_name: { contains: filters.customer } } : {}),
+      ...(filters.email ? { customer_email: { contains: filters.email } } : {}),
+      ...(filters.dateAdded ? { created_at: { gte: new Date(`${filters.dateAdded}T00:00:00Z`) } } : {}),
+      ...(filters.seller
+        ? {
+            seller: {
+              OR: [
+                { firstname: { contains: filters.seller } },
+                { lastname: { contains: filters.seller } },
+              ],
+            },
+          }
+        : {}),
+    },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    sellerName: `${row.seller.firstname} ${row.seller.lastname}`.trim(),
+    customerName: row.customer_name,
+    customerEmail: row.customer_email,
+    message: row.customer_message,
+    dateAdded: row.created_at.toISOString(),
+  }));
+}
+
+/** Removing a message, which the old list's حذف does. */
+export async function deleteAdminSellerContact(id: number): Promise<void> {
+  await db.purpletreeVendorContact.delete({ where: { id } });
+}

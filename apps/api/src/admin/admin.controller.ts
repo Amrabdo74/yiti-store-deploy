@@ -276,6 +276,27 @@ export class AdminController {
     return this.admin.generateCommissionInvoices(this.token(authorization), (body?.ids ?? []).map(Number));
   }
 
+  @Get("seller-contacts")
+  sellerContacts(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.sellerContacts(this.token(authorization), {
+      customer: query.customer,
+      seller: query.seller,
+      email: query.email,
+      dateAdded: query.dateAdded,
+    });
+  }
+
+  @Post("seller-contacts/delete")
+  deleteSellerContact(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { id?: number },
+  ) {
+    return this.admin.deleteSellerContact(this.token(authorization), Number(body?.id ?? 0));
+  }
+
   @Get("seller-areas")
   sellerAreas(
     @Headers("authorization") authorization: string | undefined,

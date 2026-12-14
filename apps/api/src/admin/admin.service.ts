@@ -638,6 +638,24 @@ export class AdminService {
     return generateCommissionInvoices(ids);
   }
 
+  /** رسائل العملاء: the messages customers left for the shops. */
+  async sellerContacts(
+    token: string | undefined,
+    query: { customer?: string; seller?: string; email?: string; dateAdded?: string },
+  ) {
+    await this.requireAdmin(token);
+    const { listAdminSellerContacts } = await import("../queries/vendors");
+    return { items: await listAdminSellerContacts(query) };
+  }
+
+  async deleteSellerContact(token: string | undefined, id: number) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حذف الرسالة مقفول مؤقتًا في البيئة دي.");
+    const { deleteAdminSellerContact } = await import("../queries/vendors");
+    await deleteAdminSellerContact(id);
+    return { ok: true };
+  }
+
   /** مناطق البائع: list, save and delete the areas a seller can be listed under. */
   async sellerAreas(token: string | undefined, query: { languageId?: string }) {
     await this.requireAdmin(token);
