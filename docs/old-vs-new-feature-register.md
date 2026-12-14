@@ -779,3 +779,24 @@ on, the plan select, «ابدأ الآن» or «ابدأ في نهاية الخ�
 the module settings, the previous balance carried on the last invoice, then the four inserts in one transaction. The old
 confirmation page is folded into the form; the invoice it produces is on the plan screen afterwards. The email the old
 flow sends to the seller is not sent.
+
+### The QA seller login: what it touched, when it ends, and how it is cleaned (recorded 2026-12-14 19:19)
+
+**What the reset touched.** One row in our own copy of the database: `oc_customer` customer 1797
+(`ahmed@yitistore.com`, store «z store») — its `password` hash and `salt` were replaced with a vault-generated
+password, so the account could be signed into at `/seller` to prove the seller product form. Nothing else:
+`oc_customer_login` has no row for that address, `oc_customer_online` has none for that customer, `oc_session` has no
+row mentioning the customer, and this store keeps the seller session in a signed cookie rather than a database session.
+The old store (`yitistore.com`, database `u278707806_test`) was never written to; its row for customer 1797 still holds
+the original hash, so the original credential is recoverable by copying `password` + `salt` back from it.
+
+**When the login stops being needed.** The moment the seller screens are signed off, and in every case before cutover.
+No temporary login of any kind survives cutover — the same standard as the read-only SSH key.
+
+**The cleanup, to run only on main's word.** Copy `password` and `salt` for customer 1797 from the old store's row into
+our copy (a read of the old database, a write to the new one), then delete the vault entry «Yiti new-store seller test
+(z store, seller 1797)». It touches no other row: customer 1797 is not deleted — it stays as carried-over test data —
+and the old store is read, never written.
+
+**From here on, write testing uses a synthetic QA seller created on the new database**, not a copied real identity.
+If a screen cannot be proved that way, stop and ask before using a real one.
