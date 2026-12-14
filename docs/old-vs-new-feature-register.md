@@ -260,93 +260,26 @@ columns, labels and field order, the controller gives validation and what each b
 
 ### Core menu routes
 
-| old route | screen | status | where / what is missing |
+| old route | screen | status | where |
 | --- | --- | --- | --- |
-| catalog/category | الأقسام | partial | `/admin/categories`; missing الفلاتر · المتاجر · رابط المنتج (`oc_category_filter`, `oc_category.link_product`) |
-| catalog/product | المنتجات | built | `/admin/products` |
-| catalog/recurring | المدفوعات المتكررة | built | `/admin/recurring` |
-| catalog/filter | الفلاتر | built | `/admin/filters` |
-| catalog/attribute | مواصفات المنتجات | built | `/admin/attributes` |
-| catalog/attribute_group | أنواع المواصفات | built | `/admin/attribute-groups` |
-| catalog/option | خيارات | built | `/admin/options` |
-| catalog/manufacturer | الشركة | built | `/admin/manufacturers` |
-| catalog/download | ملفات التنزيل | built | `/admin/downloads` |
-| catalog/review | التقييم | built | `/admin/reviews` |
-| catalog/information | معلومات | partial | `/admin/pages`; missing the المتاجر block (`oc_information_to_store`) |
-| extension/extension | الاضافات | built | `/admin/extensions` |
-| extension/modification | ادارة التعديلات | built | `/admin/modifications` |
-| extension/event | الاحداث | built | `/admin/events` |
-| extension/installer | مثبت الموديولات | not needed | installs OpenCart `.ocmod` packages; this store is not OpenCart |
-| extension/marketplace | شراء الإضافات | not needed | OpenCart's own extension shop |
-| design/layout | صفحات | built | `/admin/layouts` |
-| design/banner | البنرات | built | `/admin/banners` |
-| design/theme | القالب | not needed | edits Journal3 theme settings; our storefront is code |
-| design/translation | محرر اللغات | built | `/admin/translation` |
-| design/seo_url | روابط السيو | built | `/admin/seo-urls` |
-| sale/order | الطلبات | built | `/admin/orders` |
-| sale/return | إرجاع الطلب | built | `/admin/returns` |
-| sale/recurring | طلبات المدفوعات المتكررة | built | `/admin/order-recurring` |
-| sale/voucher | قسائم الهدايا | built | `/admin/vouchers` |
-| sale/voucher_theme | قالب القسيمة | built | `/admin/voucher-themes` |
-| customer/customer | العملاء | partial | `/admin/customers`; missing the affiliate block (`oc_customer_affiliate`) |
-| customer/customer_group | مجموعة العميل | built | `/admin/customer-groups` |
-| customer/customer_approval | موافقات العملاء | built | `/admin/approvals` |
-| customer/custom_field | حقول مخصصة | built | `/admin/custom-fields` |
-| marketing/coupon | قسيمة التخفيض | partial | `/admin/coupons`; missing the المنتجات and الأقسام pickers |
-| marketing/marketing | تتبع التسويق | built | `/admin/marketing` |
-| marketing/contact | الرسائل | built | `/admin/messages` |
-| localisation/country | الدول | built | `/admin/countries` |
-| localisation/zone | المناطق | built | `/admin/zones` |
-| localisation/geo_zone | المناطق الجغرافية | built | `/admin/geo-zones` |
-| localisation/currency | العملات | built | `/admin/currencies` |
-| localisation/language | اللغات | built | `/admin/languages` |
-| localisation/order_status | حالة الطلبات | built | `/admin/order-statuses` |
-| localisation/return_status | أسباب الإرجاع | built | `/admin/return-statuses` |
-| localisation/return_reason | حالة الإرجاع | built | `/admin/return-reasons` |
-| localisation/return_action | تحرير إرجاع المنتج | built | `/admin/return-actions` |
-| localisation/stock_status | وضع حالة التوفر | built | `/admin/stock-statuses` |
-| localisation/length_class · weight_class | نوع الطول · نوع الوزن | built | `/admin/units` |
-| localisation/tax_class · tax_rate | الضرائب | built | `/admin/taxes` |
-| localisation/location | عنوان متجرنا | built | `/admin/locations` |
-| setting/store | المتاجر | built | `/admin/store-settings` |
-| setting/setting | الإعدادات | built | `/admin/settings` |
-| tool/log | تقرير الأخطاء | built | `/admin/error-log` |
-| tool/backup | النسخ الاحتياطي | not needed | Hostinger takes the backups; a screen writing SQL into the web root is a liability |
-| tool/upload | تحميل ملف | not needed | only feeds the extension installer |
-| user/user | المدراء | built | `/admin/users` |
-| user/user_permission | مجموعات المدراء | built | `/admin/user-groups` |
-| user/api | واجهة برمجة - APIs | built | `/admin/api-users` |
-| report/report | التقارير | built | `/admin/reports` |
-| report/statistics | الإحصائيات | missing | sales, orders and customers over time |
-| report/online | المتواجدون الآن | missing | who is on the store right now |
-| report/abandoned_carts | السلات المتروكة | built | `/admin/cart-history` |
+| purpletree/sellercommission | العمولات | built | `/admin/commissions` |
+| purpletree/commissioninvoice | فواتير العمولات | built | `/admin/commission-invoices` |
+| purpletree/categoriescommission | عمولة الأقسام | built | `/admin/category-commissions` |
+| purpletree/subscriptionplan | خطط الاشتراك | built | `/admin/plans` |
+| purpletree/planinvoicestatus | حالات فواتير الخطط | built | `/admin/plan-invoice-statuses` |
+| purpletree/subscriptionplan_pendinginvoice | الفواتير المعلقة | built | `/admin/pending-plan-invoices` |
+| purpletree/geozone | مناطق البائع | built | `/admin/seller-areas` |
+| purpletree/sellerarea | مناطق البائع (الإدارة) | built | `/admin/vendor-zones` |
+| purpletree/sellercontacts | رسائل العملاء | built | `/admin/seller-contacts` |
+| purpletree/sellerblogpost | المدونة | built | `/admin/seller-enquiries` |
+| purpletree/sellerblogcomment | تعليقات المدونة | built | `/admin/seller-reviews` |
+| purpletree/sellercustomfield | الحقول المخصصة للبائع | built | `/admin/vendor-custom-fields` |
+| purpletree/selleremail | بريد البائع | built | `/admin/vendor-emails` |
+| purpletree/bulkproductupload | تحميل المنتج بالجملة (admin) | built | `/admin/bulk-upload` |
+| purpletree (seller side) | طلبات المبيعات، منتجات البائع، اشتراكات البائع، إشعارات البائع | built | `/admin/seller-orders`, `/admin/seller-products`, `/admin/seller-subscriptions`, `/admin/seller-areas` |
 
-### التجار المتعددين (PurpleTree)
-
-| old route | screen | status | where / what is missing |
-| --- | --- | --- | --- |
-| purpletree/vendor | البائع | built | `/admin/sellers` |
-| purpletree/stores | المتاجر | built | `/admin/vendors`, with وافق/تعطيل |
-| purpletree/sellerproducts | منتجات البائع | built | `/admin/seller-products` |
-| purpletree/sellerorders | طلبات المبيعات | built | `/admin/seller-orders` |
-| purpletree/sellerreviews | تقييمات البائع | built | `/admin/seller-reviews` |
-| purpletree/sellerenquiries | رسائل البائع | built | `/admin/seller-enquiries` |
-| purpletree/managesubscriptionplan | اشتراكات البائع | built | `/admin/seller-subscriptions` |
-| purpletree/sellercommission | العمولات | missing | commission per seller |
-| purpletree/commissioninvoice | فواتير العمولات | missing | invoices generated from those commissions |
-| purpletree/categoriescommission | عمولة الأقسام | missing | per-category commission rates |
-| purpletree/subscriptionplan | خطط الاشتراك | missing | the plan list and its editor |
-| purpletree/planinvoicestatus | حالات فواتير الخطط | missing | plan invoice statuses |
-| purpletree/subscriptionplan_pendinginvoice | الفواتير المعلقة | missing | pending plan invoices |
-| purpletree/geozone | مناطق البائع | missing | the seller's own shipping zones |
-| purpletree/sellercontacts | رسائل العملاء | missing | customer messages to sellers, admin side |
-| purpletree/sellerblogpost | المدونة | missing | moderating seller blog posts |
-| purpletree/sellerblogcomment | تعليقات المدونة | missing | moderating blog comments |
-| purpletree/sellercustomfield | الحقول المخصصة للبائع | missing | extra registration fields |
-| purpletree/selleremail | بريد البائع | missing | mailing the sellers |
-| purpletree/sellerarea | مناطق البائع الإدارية | missing | regions a seller may serve |
-| purpletree/bulkproductupload | تحميل المنتج بالجملة (admin) | missing | the admin copy of the importer |
-| purpletree/upgradedatabase | تحديث قاعدة البيانات | not needed | a one-off PurpleTree migration tool |
+The multi-vendor block is complete on the admin side. What is still open from it is the seller's own product form, whose
+tabs beyond البيانات العامة / البيانات / الروابط are not built yet: خصائص، خيارات، خصومات، عروض خاصة، صور إضافية، أقسام، متاجر.
 
 ### WA Client
 
