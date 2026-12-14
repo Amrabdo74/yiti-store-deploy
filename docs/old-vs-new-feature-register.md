@@ -459,6 +459,26 @@ So the path to an order exists end to end on the storefront: a category or a pro
 success page all answer on the serving build, and the customer's account pages behind them do too. What is missing
 is one page (a single brand's own page) and the multi-vendor storefront blocks, not the storefront itself.
 
+### The two gaps that entry turned up: both built (2026-12-14 23:09, 6e0542d)
+
+**1. A product's options now print under its line, on the order screen and on the printed invoice.**
+The old `admin/view/template/sale/order_info.twig:178-184` prints each option beneath its product («- الاسم:
+القيمة», a link for file options). The API's order detail now reads `oc_order_option` for the order and attaches each
+row to its own line (`queries/admin.ts`, `getOrder`), and both screens print them the old way. The options are read
+straight from the table rather than through the model's relations, because those relations to the option and value
+rows are required and a carried-over option whose definition is gone would hide the whole line.
+
+**2. The product form has الماركة and نوع الضريبة, read and written.**
+The old form's brand field is `catalog/product_form.twig:379` (`name="manufacturer"` with the id beside it) and it
+carries a tax class; ours had neither. The form now has both pickers on the create and the edit screen, «بدون
+ماركة» and «بدون ضريبة» are the 0 values the old form saves, and the API writes `manufacturer_id` and
+`tax_class_id` on create and update and returns them with the product.
+
+Not yet proved live: the write needs one synthetic product (set a brand and a tax class through the form, read
+`oc_product` back, delete it). That proof adds `oc_product_description`, `oc_product_to_category` and
+`oc_product_to_store` to the sequence list in the same push — the earlier product fixtures bumped `oc_product`
+alone, which is why those three are not on it yet.
+
 ### The optional relations, on the screens that read them (2026-12-14 23:04)
 
 Opened on the serving build with real carried-over rows:
