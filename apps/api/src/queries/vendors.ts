@@ -1483,8 +1483,11 @@ export async function listAdminSellers(params: {
           OR: [
             { store_name: { contains: search } },
             { store_email: { contains: search } },
+            // The relation on this model is `seller`, not `customer`: a seller is a customer record, but the
+            // field is named after what it is on this table. Prisma refused the wrong name, so every search on
+            // البائعون failed while the unfiltered list worked.
             {
-              customer: {
+              seller: {
                 OR: [
                   { firstname: { contains: search } },
                   { lastname: { contains: search } },
