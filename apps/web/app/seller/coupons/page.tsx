@@ -121,7 +121,7 @@ export default async function SellerCouponsPage({ searchParams }: Props) {
             <thead className={tableHead}>
               <tr>
                 <th className={th}>اسم القسيمة</th>
-                <th className={th}>Code</th>
+                <th className={th}>الكود</th>
                 <th className={th}>خصم</th>
                 <th className={th}>تاريخ البدء</th>
                 <th className={th}>تاريخ الانتهاء</th>
@@ -133,7 +133,7 @@ export default async function SellerCouponsPage({ searchParams }: Props) {
               {items.map((row) => (
                 <tr key={row.couponId}>
                   <td className={td} data-label="اسم القسيمة">{row.name || "—"}</td>
-                  <td className={td} data-label="Code" dir="ltr">{row.code}</td>
+                  <td className={td} data-label="الكود" dir="ltr">{row.code}</td>
                   <td className={td} data-label="خصم" dir="ltr">{row.discount}</td>
                   <td className={td} data-label="تاريخ البدء" dir="ltr">{day(row.dateStart)}</td>
                   <td className={td} data-label="تاريخ الانتهاء" dir="ltr">{day(row.dateEnd)}</td>

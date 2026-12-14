@@ -77,6 +77,33 @@ So each template reading is checked against the live screen's own row before it 
 | طلبات المبيعات `/admin/seller-orders` | the old row cell carries the store, the order status **and الشحن**; ours shows the store and status but has no shipping |
 | البائعون `/admin/sellers` | the old screen filters by حالة الاشتراك (المشترك / غير مشترك) and has إضافة, إرسال رسالة and حذف; ours has the name and status filters only |
 
+### The seller panel, read against its own templates
+
+The seller screens live in the **default** theme (`catalog/view/theme/default/template/account/purpletree_multivendor/`,
+68 templates), whatever theme the storefront uses, with their Arabic in
+`catalog/language/ar-ar/purpletree_multivendor/`. Read with the same extractor, most of the seller panel does **not**
+match: the pages exist and work, but they are simplified lists, not the old screens.
+
+| seller screen | the old columns | ours today |
+| --- | --- | --- |
+| عمولتي `commission_list` | رقم التعريف الخاص بالطلب · اسم المنتج · سعر المنتج · العمولات · تاريخ الإنشاء | الأوردر · المنتج · النسبة · العمولة · الحالة · التاريخ |
+| أوردراتي `seller_order_list` | معرف الطلب · العميل · الحالة · حالة المسؤول · العمولات · مجموع · تاريخ الإضافة · تاريخ التعديل · الإجراء | الأوردر · المنتج · الكمية · الإجمالي · الحالة · التاريخ |
+| منتجاتي `product_list` | الصورة · اسم المنتج · نموذج · السعر · الكمية · الحالة · تمت الموافقة · المنتج المميز للكاروسيل · المنتج المميز لصفحة الفئة · الإجراء | المنتج · السعر · المخزون · الحالة |
+| المدفوعات `payment_list` | معرف المعاملة · كمية · طريقة الدفع · الحالة · تاريخ الإنشاء | رقم العملية · المبلغ · طريقة الدفع · الحالة · التاريخ |
+| خطة الاشتراك `subscriptions_list` | اسم الخطة · الحالة · نشيط · تاريخ البدء · تاريخ الانتهاء · تاريخ الإنشاء · عمل | a plan-catalogue list (المنتجات · رسوم الانضمام · سعر الاشتراك …) |
+| صفات المنتج `attribute_list` | اسم السمة · مجموعة السمات · ترتيب الفرز · الإجراء | الصفة · المعرّف |
+| خيارات المنتج `options_list` | اسم الخيار · ترتيب الفرز · إجراء | الخيار · المعرّف |
+| إدارة التنزيلات `downloads_list` | اسم الزبون · تاريخ الإضافة · إجراء | الاسم · الملف |
+| المدونة `sellerblogpost_list` | عنوان · ترتيب الفرز · الحالة · إجراء | العنوان · الكاتب · التعليقات · الحالة · التاريخ |
+| تعليقات المدونة `sellerblogcomment_list` | اسم المشاركة · اسم الزبون · عنوان الايميل · الحالة · تاريخ الإضافة · إجراء | المقال · الاسم · التعليق · الحالة · التاريخ |
+| اسعار الشحن `shipping_list` | بلد الشحن · الرمز من · الرمز إلى · الوزن من · الوزن إلى · السعر · اليوم الأقصى · الإجراء | المنطقة · الوزن من · الوزن إلى · السعر |
+
+Already matching on the seller side: إرجاع المنتج (nine columns), فواتير العمولات (three), and كوبونات البائع once its
+«Code» heading was put back to الكود.
+
+So the seller panel needs the same rebuild pass the admin got: the columns above, the filters each template carries,
+and the buttons (إضافة · حذف · تحرير · عرض · منقي · طباعة).
+
 ### Checked and already matching
 
 خطط الاشتراك (five columns), فواتير العمولات (هوية صوتية · متجر البائع · تاريخ الإنشاء · عمل), العمولات (nine columns),
