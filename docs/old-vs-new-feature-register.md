@@ -459,6 +459,26 @@ So the path to an order exists end to end on the storefront: a category or a pro
 success page all answer on the serving build, and the customer's account pages behind them do too. What is missing
 is one page (a single brand's own page) and the multi-vendor storefront blocks, not the storefront itself.
 
+### The two seller screens' filter bar and totals (2026-12-14 23:19, 96b52e0)
+
+**built** — both screens now carry the bar the old ones have.
+
+- العمولات `/seller/commissions`: تاريخ من · تاريخ إلى and a فلترة button, narrowing by creation date
+  (`commission_list.twig`, `filter_date_from` / `filter_date_to`). The API's seller-commissions query takes the two
+  days and applies them to the list, the count and the commission total together.
+- أوردراتي `/seller/orders`: حالة الطلب · حالة المسؤول · من تاريخ · إلى تاريخ and the button, plus the three figures
+  the old screen prints above the table — مجموع البيع · مجموع العمولات · مجموع المبلغ المستلم — and the row the
+  seller has not opened yet is tinted, the old `pts-neworder`.
+
+The totals follow the old controller (`sellerorder.php:130-170`) rather than a sum of the page: مجموع البيع is the
+seller's own total per order from `oc_purpletree_order_total` (code `total`); مجموع العمولات and مجموع المبلغ
+المستلم only count orders where the store order's status and the seller's own status both equal the setting
+`module_purpletree_multivendor_commission_status`, which is why they are usually smaller than the sale.
+
+One correction that came with it: حالة المسؤول used to print «مقروء/جديد» from the vendor order's `seen` flag. The
+old screen's admin status is the store order's own status name (`order_info`'s `admin_order_status`), so the column
+now shows that, and `seen` only tints the row.
+
 ### The two gaps that entry turned up: both built (2026-12-14 23:09, 6e0542d)
 
 **1. A product's options now print under its line, on the order screen and on the printed invoice.**
