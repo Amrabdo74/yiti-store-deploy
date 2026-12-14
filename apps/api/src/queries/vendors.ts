@@ -2150,3 +2150,79 @@ export async function listAdminPendingPlanInvoices(languageId: number): Promise<
     invoiceId: row.invoice_id,
   }));
 }
+
+export type AdminSellerAreaRow = {
+  id: number;
+  name: string;
+  sortOrder: number;
+  status: boolean;
+};
+
+/** مناطق البائع: the areas a seller can be listed under, name per language. */
+export async function listAdminSellerAreas(languageId: number): Promise<AdminSellerAreaRow[]> {
+  const rows = await db.purpletreeVendorArea.findMany({
+    orderBy: { sort_order: "asc" },
+    select: { area_id: true, sort_order: true, status: true },
+  });
+  const names = rows.length
+    ? await db.purpletreeVendorAreaDiscaription.findMany({
+        where: { area_id: { in: rows.map((row) => row.area_id) }, language_id: languageId },
+        select: { area_id: true, area_name: true },
+      })
+    : [];
+  const nameById = new Map(names.map((row) => [row.area_id, row.area_name]));
+  return rows.map((row) => ({
+    id: row.area_id,
+    name: nameById.get(row.area_id) ?? "",
+    sortOrder: row.sort_order,
+    status: row.status,
+  }));
+}
+
+/** A new area, or a renamed one, in this language. */
+export async function saveAdminSellerArea(input: {
+  id?: number;
+  name: string;
+  sortOrder: number;
+  status: boolean;
+  languageId: number;
+}): Promise<number> {
+  return db.$transaction(async (tx) => {
+    let areaId = Number(input.id ?? 0);
+    if (areaId > 0) {
+      await tx.purpletreeVendorArea.update({
+        where: { area_id: areaId },
+        data: { sort_order: input.sortOrder, status: input.status },
+      });
+    } else {
+      const created = await tx.purpletreeVendorArea.create({
+        data: { language_id: input.languageId, area_name: input.name, sort_order: input.sortOrder, status: input.status },
+        select: { area_id: true },
+      });
+      areaId = created.area_id;
+    }
+    const existing = await tx.purpletreeVendorAreaDiscaription.findFirst({
+      where: { area_id: areaId, language_id: input.languageId },
+      select: { id: true },
+    });
+    if (existing) {
+      await tx.purpletreeVendorAreaDiscaription.update({
+        where: { id: existing.id },
+        data: { area_name: input.name },
+      });
+    } else {
+      await tx.purpletreeVendorAreaDiscaription.create({
+        data: { area_id: areaId, language_id: input.languageId, area_name: input.name },
+      });
+    }
+    return areaId;
+  });
+}
+
+/** Removing an area, which the old list's حذف does. */
+export async function deleteAdminSellerArea(id: number): Promise<void> {
+  await db.$transaction(async (tx) => {
+    await tx.purpletreeVendorAreaDiscaription.deleteMany({ where: { area_id: id } });
+    await tx.purpletreeVendorArea.delete({ where: { area_id: id } });
+  });
+}

@@ -638,6 +638,41 @@ export class AdminService {
     return generateCommissionInvoices(ids);
   }
 
+  /** مناطق البائع: list, save and delete the areas a seller can be listed under. */
+  async sellerAreas(token: string | undefined, query: { languageId?: string }) {
+    await this.requireAdmin(token);
+    const { listAdminSellerAreas } = await import("../queries/vendors");
+    const languageId = query.languageId ? Number(query.languageId) : 1;
+    return { items: await listAdminSellerAreas(Number.isFinite(languageId) ? languageId : 1) };
+  }
+
+  async saveSellerArea(
+    token: string | undefined,
+    body: { id?: number; name?: string; sortOrder?: number; status?: boolean; languageId?: number },
+  ) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حفظ المنطقة مقفول مؤقتًا في البيئة دي.");
+    const name = String(body?.name ?? "").trim();
+    if (!name) throw apiError(400, "bad_request", "اكتب اسم المنطقة.");
+    const { saveAdminSellerArea } = await import("../queries/vendors");
+    const id = await saveAdminSellerArea({
+      id: body?.id,
+      name,
+      sortOrder: Number(body?.sortOrder ?? 0) || 0,
+      status: body?.status !== false,
+      languageId: Number(body?.languageId ?? 1) || 1,
+    });
+    return { ok: true, id };
+  }
+
+  async deleteSellerArea(token: string | undefined, id: number) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حذف المنطقة مقفول مؤقتًا في البيئة دي.");
+    const { deleteAdminSellerArea } = await import("../queries/vendors");
+    await deleteAdminSellerArea(id);
+    return { ok: true };
+  }
+
   /** الفواتير المعلقة: the seller plans whose invoice is not settled. */
   async pendingPlanInvoices(token: string | undefined, query: { languageId?: string }) {
     await this.requireAdmin(token);

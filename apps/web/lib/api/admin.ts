@@ -1307,6 +1307,28 @@ export async function adminPlans() {
   return apiFetch<{ items: AdminPlanRow[] }>("/api/admin/plans", { token: await adminToken() });
 }
 
+export type AdminSellerAreaRow = { id: number; name: string; sortOrder: number; status: boolean };
+
+export async function adminSellerAreas() {
+  return apiFetch<{ items: AdminSellerAreaRow[] }>("/api/admin/seller-areas", { token: await adminToken() });
+}
+
+export async function adminSaveSellerArea(body: { id?: number; name: string; sortOrder: number; status: boolean }) {
+  return apiFetch<{ ok: boolean; id: number }>("/api/admin/seller-areas", {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
+}
+
+export async function adminDeleteSellerArea(id: number) {
+  return apiFetch<{ ok: boolean }>("/api/admin/seller-areas/delete", {
+    method: "POST",
+    token: await adminToken(),
+    body: { id },
+  });
+}
+
 export type AdminPendingPlanInvoiceRow = {
   id: number;
   planName: string;
