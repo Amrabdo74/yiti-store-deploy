@@ -638,6 +638,39 @@ export async function listSellerDownloads(sellerId: number, languageId: number):
   }));
 }
 
+/**
+ * إدارة التنزيلات, the old seller downloads add: the file goes into the store's download directory, then
+ * `oc_download`, one `oc_download_description` per language, and the `oc_purpletree_vendor_downloads` link
+ * that makes it this shop's file — the old `addDownload()` writes exactly those three.
+ */
+export async function createSellerDownload(
+  sellerId: number,
+  input: { file?: { originalname?: string; mimetype: string; size: number; buffer: Buffer }; nameAr: string; nameEn: string; mask: string },
+): Promise<{ downloadId: number }> {
+  const { createDownload } = await import("../admin/downloads");
+  const downloadId = await createDownload(input);
+  await db.purpletreeVendorDownloads.create({ data: { download_id: downloadId, seller_id: sellerId } });
+  return { downloadId };
+}
+
+/**
+ * The old seller delete removes the shop's link and the download row with its descriptions, and the file it
+ * wrote. It only ever touches a download this shop is linked to.
+ */
+export async function deleteSellerDownload(sellerId: number, downloadId: number): Promise<{ deleted: boolean }> {
+  const link = await db.purpletreeVendorDownloads.findFirst({
+    where: { seller_id: sellerId, download_id: downloadId },
+    select: { download_id: true },
+  });
+  if (!link) throw new BadRequestException("الملف مش على متجرك.");
+  await db.$transaction(async (tx) => {
+    await tx.purpletreeVendorDownloads.deleteMany({ where: { seller_id: sellerId, download_id: downloadId } });
+    await tx.downloadDescription.deleteMany({ where: { download_id: downloadId } });
+    await tx.download.delete({ where: { download_id: downloadId } });
+  });
+  return { deleted: true };
+}
+
 export type SellerProfileInput = { firstname: string; lastname: string; email: string; telephone: string };
 
 /** The four account fields the old panel lets a seller edit. */

@@ -538,6 +538,35 @@ export class VendorController {
     return { items: await listSellerDownloads(sellerId, resolved.id) };
   }
 
+  /** إدارة التنزيلات: add a file to this shop, the old downloads/add. */
+  @Post("downloads")
+  @UseGuards(VendorGuard)
+  @UseInterceptors(FileInterceptor("file", { limits: { fileSize: 20 * 1024 * 1024 } }))
+  async createDownload(
+    @CurrentSeller() sellerId: number,
+    @Body() body: Record<string, string | undefined>,
+    @UploadedFile() file: { originalname?: string; mimetype: string; size: number; buffer: Buffer } | undefined,
+  ) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إضافة ملف مقفولة مؤقتًا في البيئة دي.");
+    const { createSellerDownload } = await import("../queries/seller-panel");
+    const mask = String(body.mask ?? "").trim() || String(file?.originalname ?? "");
+    return createSellerDownload(sellerId, {
+      file,
+      nameAr: String(body.nameAr ?? ""),
+      nameEn: String(body.nameEn ?? ""),
+      mask,
+    });
+  }
+
+  /** إدارة التنزيلات: remove one of this shop's files. */
+  @Post("downloads/:id/delete")
+  @UseGuards(VendorGuard)
+  async deleteDownload(@CurrentSeller() sellerId: number, @Param("id") id: string) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حذف ملف مقفول مؤقتًا في البيئة دي.");
+    const { deleteSellerDownload } = await import("../queries/seller-panel");
+    return deleteSellerDownload(sellerId, num(id) ?? 0);
+  }
+
   /** The shop's blog posts. */
   @Get("blog")
   @UseGuards(VendorGuard)

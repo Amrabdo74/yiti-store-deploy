@@ -1,4 +1,4 @@
-import { apiFetch } from "./client";
+import { ApiError, apiBase, apiFetch } from "./client";
 
 /** What the API returns for a seller; ids and paths, never prices we compute. */
 export type VendorStore = {
@@ -401,6 +401,25 @@ export async function sellerBlogRequest(token: string) {
 export async function sellerBlogCommentsRequest(token: string) {
   return apiFetch<{ items: SellerBlogCommentRow[] }>("/api/seller/blog-comments", { token });
 }
+/** إدارة التنزيلات: add a file to the shop, the old downloads/add (multipart). */
+export async function sellerCreateDownloadRequest(token: string, form: FormData) {
+  const response = await fetch(`${apiBase()}/api/seller/downloads`, {
+    method: "POST",
+    body: form,
+    headers: { authorization: `Bearer ${token}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(60_000),
+  });
+  const body = (await response.json().catch(() => ({}))) as { downloadId?: number; message?: string; code?: string };
+  if (!response.ok) throw new ApiError(response.status, body.code ?? "save_failed", body.message ?? "تعذّر حفظ الملف.");
+  return body as { downloadId: number };
+}
+
+/** إدارة التنزيلات: remove one of the shop's files. */
+export async function sellerDeleteDownloadRequest(token: string, downloadId: number) {
+  return apiFetch<{ deleted: boolean }>(`/api/seller/downloads/${downloadId}/delete`, { token, method: "POST" });
+}
+
 export async function sellerPlansRequest(token: string) {
   return apiFetch<{ items: SellerPlanRow[] }>("/api/seller/plans", { token });
 }
