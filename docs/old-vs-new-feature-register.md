@@ -43,6 +43,20 @@ here with what building them honestly means:
 | إرسال رسالة واتساب | the send form with its fields | it records the message and marks it not sent until a gateway exists; it never claims delivery |
 | إعلانات جوجل | the module's settings screen | stored settings; nothing is sent to Google without an account |
 
+## What the live site actually serves (checked 2026-12-14 06:57 and 07:00)
+
+The web app and the API deploy separately from the same repo, and the **web build runs about thirty-five minutes
+behind the API**. At 06:57 the API already answered for `seller/orders`, `seller/products`, `seller/shipping` and
+`admin/plan-invoice-statuses`, while the web app still served a build from about 06:22.
+
+Verified on screen with a real admin session at 06:57: العمولات (nine columns, 200 rows, its three filters),
+فواتير العمولات (four columns, five rows), البائعون (six columns, twenty rows), نوع الضريبة (renders, five rows,
+but both section URLs still show the combined page), القسائم (still the extra Store Name column), حالة الإرجاع
+(still the pre-fix words), طلبات المبيعات (still the pre-fix ten columns). At 07:00 خطط الاشتراك had just gone live;
+حالات فواتير الخطط still 404s and عمولة الأقسام still renders its empty state without the new column.
+
+Lesson for verification: check the screen, not the push, and say which build the screen came from.
+
 ## Re-review against the old source (started 2026-12-14 06:39)
 
 Amr: «راجع كل حاجة بعد ما الكود بقا معاك». Method: the old store's own templates and language files, pulled
