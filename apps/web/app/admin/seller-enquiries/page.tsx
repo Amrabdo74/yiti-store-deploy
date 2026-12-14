@@ -72,7 +72,7 @@ export default async function SellerEnquiriesPage() {
                     {row.email || "—"}
                   </td>
                   <td className={`${td} h-auto py-2 text-ink-soft`} dir="auto" data-label="رسالة">
-                    <span className="line-clamp-3 block whitespace-pre-wrap break-words leading-6">
+                    <span className="line-clamp-3 whitespace-pre-wrap break-words leading-6">
                       {row.message}
                     </span>
                   </td>
