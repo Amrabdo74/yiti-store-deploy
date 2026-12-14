@@ -293,7 +293,7 @@ async function NewProductsSection({ t, locale }: { t: Translate; locale: string 
   }
   return (
     <ProductCarousel
-      title={t("وصل حديثًا")}
+      title={t("جديد")}
       href="/products?sort=newest"
       products={state.data}
       locale={locale}
