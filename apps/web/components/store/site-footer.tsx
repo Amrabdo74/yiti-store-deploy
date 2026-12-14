@@ -71,6 +71,16 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <p className="max-w-xs text-xs leading-6 text-white/60">
             {t("تابع آخر الأخبار والعروض الترويجية عن طريق الاشتراك في نشرتنا الإخبارية")}
           </p>
+          {/* The old newsletter block carries this line, with the store's own spelling. */}
+          <label className="flex items-center gap-2 text-[11px] text-white/60">
+            <input type="checkbox" defaultChecked className="size-3 accent-white" />
+            <span>
+              {t("لقد قرأت ووافقت على")}{" "}
+              <LocaleLink href="/privacy" className="underline">
+                سياسية الخصوصية
+              </LocaleLink>
+            </span>
+          </label>
           <NewsletterForm
             labels={{
               placeholder: t("بريدك الإلكتروني"),
@@ -110,7 +120,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           <ul className="space-y-2 text-xs">
             {[
               { label: "تواصل معنا", href: "/contact" },
-              { label: "مرتجعات", href: "/account/returns" },
+              { label: "مرتجعات", href: "/returns/request" },
               { label: "خريطة الموقع", href: "/sitemap" },
               { label: "العلامات التجارية", href: "/brands" },
             ].map((link) => (
@@ -120,6 +130,9 @@ export function SiteFooter({ locale }: { locale: Locale }) {
                 </LocaleLink>
               </li>
             ))}
+            {/* Kept as the old footer has it: this line is plain text there, with no
+                address behind it, so it stays text here rather than becoming a dead link. */}
+            <li className="text-white/70">مروج الصاروج للتجارة (1280009)</li>
           </ul>
         </div>
 

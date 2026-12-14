@@ -2572,3 +2572,58 @@ export async function adminUpdateCustomerDetails(
     body,
   });
 }
+
+export type AdminBlogRow = {
+  id: number;
+  title: string;
+  slug: string;
+  image: string;
+  status: boolean;
+  comments: boolean;
+  sortOrder: number;
+  views: number;
+  dateCreated: string | null;
+  categories: { id: number; name: string }[];
+};
+
+export type AdminBlogDetail = AdminBlogRow & {
+  names: { languageId: number; name: string }[];
+  bodies: { languageId: number; description: string }[];
+  metas: { languageId: number; metaTitle: string; metaKeywords: string; metaDescription: string; keyword: string; tags: string }[];
+};
+
+export type AdminBlogInput = {
+  image: string;
+  status: boolean;
+  comments: boolean;
+  sortOrder: number;
+  names: { languageId: number; name: string }[];
+  bodies: { languageId: number; description: string }[];
+  metas: { languageId: number; metaTitle: string; metaKeywords: string; metaDescription: string; keyword: string; tags: string }[];
+  categoryIds: number[];
+};
+
+/** المدونة في لوحة الأدمن: the post list and its categories, as the old admin shows them. */
+export async function adminBlogRows(): Promise<{ rows: AdminBlogRow[]; categories: { id: number; name: string }[] }> {
+  return apiFetch<{ rows: AdminBlogRow[]; categories: { id: number; name: string }[] }>("/api/admin/blog", {
+    token: await adminToken(),
+  });
+}
+
+export async function adminBlogPost(id: number) {
+  return apiFetch<{ post: AdminBlogDetail; categories: { id: number; name: string }[] }>(`/api/admin/blog/${id}`, {
+    token: await adminToken(),
+  });
+}
+
+export async function adminBlogCreate(body: AdminBlogInput) {
+  return apiFetch<{ ok: boolean; id: number }>("/api/admin/blog", { method: "POST", body, token: await adminToken() });
+}
+
+export async function adminBlogUpdate(id: number, body: AdminBlogInput) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/blog/${id}`, { method: "POST", body, token: await adminToken() });
+}
+
+export async function adminBlogDelete(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/blog/${id}`, { method: "DELETE", token: await adminToken() });
+}

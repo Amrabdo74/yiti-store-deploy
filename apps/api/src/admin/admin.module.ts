@@ -8,6 +8,7 @@ import { CategoriesController } from "./categories.controller";
 import { CouponsController } from "./coupons.controller";
 import { InformationController } from "./information.controller";
 import { DownloadsController } from "./downloads.controller";
+import { AdminBlogController } from "./blog.controller";
 
 @Module({
   imports: [CatalogModule],
@@ -18,6 +19,7 @@ import { DownloadsController } from "./downloads.controller";
     CouponsController,
     InformationController,
     DownloadsController,
+    AdminBlogController,
   ],
   providers: [AdminService, AdminPermissionGuard],
 })

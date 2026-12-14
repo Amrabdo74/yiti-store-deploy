@@ -75,6 +75,7 @@ const GROUPS: Group[] = [
       { href: "/admin/downloads", route: "catalog/download", label: "ملفات التحميل", icon: "content" },
       { href: "/admin/newsletter", route: "marketing/marketing", label: "النشرة البريدية", icon: "content" },
       { href: "/admin/reviews", route: "catalog/review", label: "التقييمات", icon: "reviews" },
+      { href: "/admin/blog", route: "journal3/blog_post", label: "المدونة", icon: "reviews" },
     ],
   },
   {
