@@ -132,7 +132,7 @@ export default async function AdminReportsPage({ searchParams }: Props) {
         <button type="submit" className={btnPrimary}>تصفية</button>
       </form>
 
-      {chosen && !["sale_order", "sale_tax", "sale_shipping", "sale_return", "sale_coupon", "customer_search", "marketing", "customer_reward", "customer_transaction", "customer_activity", "customer_order", "product_purchased", "product_viewed"].includes(chosen.code) ? (
+      {chosen && !["sale_order", "sale_tax", "sale_shipping", "sale_return", "sale_coupon", "customer_search", "marketing", "customer_reward", "customer_transaction", "customer_activity", "customer_order", "product_purchased", "product_viewed", "abandoned_carts"].includes(chosen.code) ? (
         <Notice>
           {chosen.name} لسه مش مبني في المتجر الجديد. الشاشة القديمة كانت بتفتحه من نفس القائمة، وهو في قايمة
           الشغل.
@@ -165,6 +165,16 @@ export default async function AdminReportsPage({ searchParams }: Props) {
       </form>
 
       {failed ? <ErrorNote>تعذّر تحميل التقارير الآن.</ErrorNote> : null}
+
+      {type === "abandoned_carts" ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-ink">سلة المشتريات المتروكة</h2>
+          <p className="text-sm text-ink-soft">
+            السلات المتروكة ليها شاشتها:{" "}
+            <a className="text-brand-700 hover:underline" href="/admin/cart-history">السلات المتروكة</a>.
+          </p>
+        </section>
+      ) : null}
 
       {rewards ? (
         <section className="space-y-3">
