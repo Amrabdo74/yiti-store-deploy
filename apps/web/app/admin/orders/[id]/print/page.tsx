@@ -89,7 +89,14 @@ export default async function AdminOrderPrintPage({ params }: Props) {
         <tbody>
           {order.lines.map((line) => (
             <tr key={line.id} className="border-b border-line">
-              <td className="py-2 text-ink">{line.name}</td>
+              <td className="py-2 text-ink">
+                {line.name}
+                {(line.options ?? []).map((option) => (
+                  <small key={option.id} className="block text-[11px] text-muted">
+                    - {option.name}: {option.value}
+                  </small>
+                ))}
+              </td>
               <td className="py-2 text-ink-soft">{line.model}</td>
               <td className="py-2 text-ink-soft">{line.quantity}</td>
               <td className="py-2 text-ink-soft">{money(line.price)}</td>

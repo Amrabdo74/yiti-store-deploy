@@ -33,7 +33,16 @@ export type AdminOrderDetail = AdminOrderRow & {
   city: string;
   zone: string;
   country: string;
-  lines: { id: number; productId: number; name: string; model: string; quantity: number; price: number; total: number }[];
+  lines: {
+    id: number;
+    productId: number;
+    name: string;
+    model: string;
+    quantity: number;
+    price: number;
+    total: number;
+    options?: { id: number; name: string; value: string; type: string }[];
+  }[];
   totals: { title: string; value: number }[];
   history: { id: number; statusId: number; statusName: string; dateAdded: string; comment: string; notify: boolean }[];
 };

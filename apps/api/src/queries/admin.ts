@@ -250,7 +250,16 @@ export type AdminOrderDetail = AdminOrderRow & {
   city: string;
   zone: string;
   country: string;
-  lines: { id: number; productId: number; name: string; model: string; quantity: number; price: number; total: number }[];
+  lines: {
+    id: number;
+    productId: number;
+    name: string;
+    model: string;
+    quantity: number;
+    price: number;
+    total: number;
+    options: { id: number; name: string; value: string; type: string }[];
+  }[];
   totals: { title: string; value: number }[];
   history: { id: number; statusId: number; statusName: string; dateAdded: string; comment: string; notify: boolean }[];
 };
@@ -307,6 +316,15 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
   if (!row) return null;
 
   const statuses = await adminStatusNames(languageId);
+  // The old order screen prints each product's options under its name
+  // (admin/view/template/sale/order_info.twig:178-184). Read straight from
+  // oc_order_option: its relations to the option and value rows are required, and
+  // a carried-over option whose definition is gone would otherwise hide the line.
+  const options = await db.orderOption.findMany({
+    where: { order_id: orderId },
+    select: { order_option_id: true, order_product_id: true, name: true, value: true, type: true },
+    orderBy: { order_option_id: "asc" },
+  });
 
   return {
     id: row.order_id,
@@ -337,6 +355,9 @@ export async function getOrder(orderId: number, languageId: number): Promise<Adm
       quantity: line.quantity,
       price: Number(line.price),
       total: Number(line.total),
+      options: options
+        .filter((option) => option.order_product_id === line.order_product_id)
+        .map((option) => ({ id: option.order_option_id, name: option.name, value: option.value, type: option.type })),
     })),
     totals: row.orderTotals.map((total) => ({ title: total.title, value: Number(total.value) })),
     history: row.orderHistories.map((entry) => ({

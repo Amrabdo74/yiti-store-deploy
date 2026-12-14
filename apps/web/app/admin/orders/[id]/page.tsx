@@ -126,7 +126,15 @@ export default async function AdminOrderPage({ params }: Props) {
           <tbody className="divide-y divide-line">
             {order.lines.map((line) => (
               <tr key={line.id}>
-                <td className="px-4 py-2.5 text-ink">{line.name}</td>
+                <td className="px-4 py-2.5 text-ink">
+                  {line.name}
+                  {/* The old order screen prints each option under its product. */}
+                  {(line.options ?? []).map((option) => (
+                    <small key={option.id} className="block text-xs text-muted">
+                      - {option.name}: {option.value}
+                    </small>
+                  ))}
+                </td>
                 <td className="px-4 py-2.5 text-ink-soft">{line.model}</td>
                 <td className="px-4 py-2.5 text-ink-soft">{line.quantity}</td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-ink-soft">{money(line.price)}</td>
