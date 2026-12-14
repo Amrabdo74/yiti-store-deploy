@@ -2138,11 +2138,34 @@ export async function assignSellerPlan(
   // date it cannot read as absent.
   const usable = (value: Date | null | undefined): Date | null =>
     value && Number.isFinite(value.getTime()) ? value : null;
-  const current = await db.purpletreeVendorSellerPlan.findFirst({
-    where: { seller_id: sellerId },
-    orderBy: { id: "desc" },
-    select: { plan_id: true, start_date: true, end_date: true, new_end_date: true },
-  });
+  // Read through the zero-date lens: a zero in these columns makes Prisma throw P2020 on the
+  // read itself, which is what this flow hit first.
+  const currentRows = await db.$queryRaw<
+    { plan_id: number; start_date: string | null; end_date: string | null; new_end_date: string | null }[]
+  >`
+    SELECT plan_id,
+           ${Prisma.raw(oldDateSql("start_date"))} AS start_date,
+           ${Prisma.raw(oldDateSql("end_date"))} AS end_date,
+           ${Prisma.raw(oldDateSql("new_end_date"))} AS new_end_date
+    FROM oc_purpletree_vendor_seller_plan
+    WHERE seller_id = ${sellerId}
+    ORDER BY id DESC
+    LIMIT 1
+  `;
+  const asDate = (value: string | null): Date | null => {
+    if (!value) return null;
+    const parsed = new Date(value.includes("T") ? value : value.replace(" ", "T"));
+    return Number.isFinite(parsed.getTime()) ? parsed : null;
+  };
+  const currentRow = currentRows[0];
+  const current = currentRow
+    ? {
+        plan_id: currentRow.plan_id,
+        start_date: asDate(currentRow.start_date),
+        end_date: asDate(currentRow.end_date),
+        new_end_date: asDate(currentRow.new_end_date),
+      }
+    : null;
   const currentPlan = current
     ? await db.purpletreeVendorPlan.findUnique({ where: { plan_id: current.plan_id } })
     : null;
