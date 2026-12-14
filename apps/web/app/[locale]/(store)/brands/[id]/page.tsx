@@ -47,6 +47,10 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
     data: await loadBrand(id, lang),
   }));
   const brand = state.status === "ready" ? state.data : null;
+  // A brand the store does not have is a 404, decided here so the status is set
+  // before the body streams: a not-found thrown while the page renders arrives
+  // after the shell has flushed, and the response then says 200.
+  if (state.status === "ready" && brand === null) notFound();
   return {
     title: brand ? brand.name : translator(locale)("العلامات التجارية"),
     alternates: { canonical: canonicalFor(locale, `/brands/${id}`) },
