@@ -2202,11 +2202,13 @@ export async function assignSellerPlan(
   const taxName = setting.get("module_purpletree_multivendor_tax_name") ?? "";
   const taxPercent = Number(setting.get("module_purpletree_multivendor_tax_value") ?? 0) || 0;
 
+  // The old flow credits the unused part of the current plan against the new plan's price and
+  // prints that net figure as the plan line, with the joining fee added to it.
   const planPrice = Number(plan.subscription_price) - credit;
-  const planLine = Number(plan.subscription_price) + Number(plan.joining_fee);
+  const planLine = planPrice + Number(plan.joining_fee);
   const taxable = planLine + previousBalance;
   const taxAmount = (taxable * taxPercent) / 100;
-  const total = planPrice + Number(plan.joining_fee) + taxAmount + previousBalance;
+  const total = planLine + taxAmount + previousBalance;
 
   const startDate = input.startNow
     ? now
