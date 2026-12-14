@@ -191,7 +191,7 @@ nothing is dropped for being inconvenient. As built:
 
 | screen | what is real in it | what it says plainly |
 | --- | --- | --- |
-| نسخة احتياطية / استعادة | export: a real dump (`DROP` / `CREATE` / `INSERT`) of the ticked tables, downloaded as `.sql`; each table stops at 5,000 rows and the dump says so; a table the driver cannot read is named in the dump instead of passing for whole | restore is off: the database changes through the app, and uploading SQL onto it is not allowed |
+| نسخة احتياطية / استعادة | export: a complete dump (`DROP` / `CREATE` / `INSERT`) of the ticked tables, streamed table by table and page by page from the API straight to the browser — no row cap and nothing held whole in memory. A table that cannot be read fails the export before a byte is written and names the table; a failure part-way aborts the download instead of leaving a file that looks complete | restore is off: the database changes through the app, and uploading SQL onto it is not allowed |
 | تحديث قاعدة البيانات | the real `_prisma_migrations` list with state, start, finish and step count | updates run at deploy, not from a button in the browser |
 | محرر القوالب | the storefront's real pages, listed from the app (`apps/web/app/[locale]/(store)`) | the templates are React pages that ship with the code, so حفظ is disabled and the history stays empty |
 | مثبت الموديولات | the old upload field and button | this store does not install OpenCart packages; extensions are part of the app |

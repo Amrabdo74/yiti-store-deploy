@@ -8,7 +8,11 @@ import { db } from "../common/db";
  * table larger than the row cap says so in the dump itself instead of passing for
  * complete.
  */
-const ROW_CAP = 5000;
+/**
+ * Nothing is capped. A dump that stops early looks complete to whoever restores it,
+ * so a table is read to its last row or the export fails and names the table.
+ */
+const PAGE = 500;
 
 export async function listBackupTables(): Promise<{ name: string; rows: number }[]> {
   const rows = await db.$queryRawUnsafe<Record<string, unknown>[]>("SHOW TABLES");
@@ -44,58 +48,57 @@ function sqlValue(value: unknown): string {
   return `'${String(value).replace(/\\/g, "\\\\").replace(/'/g, "''")}'`;
 }
 
-export async function dumpTables(
-  tables: string[],
-): Promise<{ sql: string; truncated: string[]; failed: string[] }> {
+/** Throws, naming the table, when a table cannot be read — before anything is streamed. */
+export async function checkTablesReadable(tables: string[]): Promise<string[]> {
   const known = new Set((await listBackupTables()).map((row) => row.name));
   const wanted = tables.filter((name) => known.has(name));
-  if (wanted.length === 0) return { sql: "", truncated: [], failed: [] };
+  for (const table of wanted) {
+    try {
+      await db.$queryRawUnsafe<Record<string, unknown>[]>(`SELECT * FROM \`${table}\` LIMIT 1`);
+    } catch (failure) {
+      const reason = failure instanceof Error ? failure.message : String(failure);
+      throw new Error(`\`${table}\`: ${reason}`);
+    }
+  }
+  return wanted;
+}
 
-  const lines: string[] = [
+/**
+ * The dump, written table by table and page by page so a large catalogue never has to
+ * sit in memory at once. A failure part-way throws; the caller aborts the download
+ * instead of handing over a file that looks finished.
+ */
+export async function* dumpStream(tables: string[]): AsyncGenerator<string> {
+  yield [
     "-- نسخة احتياطية من قاعدة بيانات المتجر",
     `-- ${new Date().toISOString()}`,
     "SET NAMES utf8mb4;",
     "SET FOREIGN_KEY_CHECKS=0;",
     "",
-  ];
-  const truncated: string[] = [];
-  const failed: string[] = [];
+    "",
+  ].join("\n");
 
-  for (const table of wanted) {
-    try {
+  for (const table of tables) {
     const [created] = await db.$queryRawUnsafe<Record<string, unknown>[]>(`SHOW CREATE TABLE \`${table}\``);
     const create = String(created?.["Create Table"] ?? "");
-    if (!create) continue;
-    lines.push(`DROP TABLE IF EXISTS \`${table}\`;`, `${create};`, "");
+    if (!create) throw new Error(`\`${table}\`: SHOW CREATE TABLE returned nothing`);
+    yield `DROP TABLE IF EXISTS \`${table}\`;\n${create};\n\n`;
 
     let offset = 0;
-    let written = 0;
     for (;;) {
       const rows = await db.$queryRawUnsafe<Record<string, unknown>[]>(
-        `SELECT * FROM \`${table}\` LIMIT 500 OFFSET ${offset}`,
+        `SELECT * FROM \`${table}\` LIMIT ${PAGE} OFFSET ${offset}`,
       );
       if (rows.length === 0) break;
-      for (const row of rows) {
-        if (written >= ROW_CAP) break;
-        lines.push(`INSERT INTO \`${table}\` VALUES (${Object.values(row).map(sqlValue).join(",")});`);
-        written += 1;
-      }
+      const chunk = rows
+        .map((row) => `INSERT INTO \`${table}\` VALUES (${Object.values(row).map(sqlValue).join(",")});`)
+        .join("\n");
+      yield `${chunk}\n`;
       offset += rows.length;
-      if (written >= ROW_CAP || rows.length < 500) break;
+      if (rows.length < PAGE) break;
     }
-    if (written >= ROW_CAP) {
-      truncated.push(table);
-      lines.push(`-- \`${table}\`: stopped at ${ROW_CAP} rows, the table holds more`);
-    }
-    lines.push("");
-    } catch {
-      // A table the driver cannot read (a zero date, a column type it refuses) is named in
-      // the dump instead of passing for a table that came out whole.
-      failed.push(table);
-      lines.push(`-- \`${table}\`: not readable, this table is missing from the dump`, "");
-    }
+    yield "\n";
   }
 
-  lines.push("SET FOREIGN_KEY_CHECKS=1;", "");
-  return { sql: lines.join("\n"), truncated, failed };
+  yield "SET FOREIGN_KEY_CHECKS=1;\n";
 }

@@ -760,17 +760,32 @@ export class AdminService {
     return { tables: await listBackupTables() };
   }
 
-  /** نسخة احتياطية: a dump of the ticked tables. */
-  async backupExport(token: string | undefined, body: { tables?: string[] }) {
+  /**
+   * نسخة احتياطية: a complete dump of the ticked tables, streamed.
+   *
+   * A table that cannot be read fails the export before anything is written, so a
+   * download that finishes is a download that is whole.
+   */
+  async backupDownload(token: string | undefined, rawTables: string) {
     await this.requireAdmin(token);
-    const { dumpTables } = await import("../queries/backup");
-    const { sql, truncated, failed } = await dumpTables(body.tables ?? []);
-    if (!sql) throw apiError(400, "no_tables", "اختر جدول واحد على الأقل");
+    const { checkTablesReadable, dumpStream } = await import("../queries/backup");
+    const tables = rawTables
+      .split(",")
+      .map((name) => name.trim())
+      .filter(Boolean);
+    if (tables.length === 0) throw apiError(400, "no_tables", "اختر جدول واحد على الأقل");
+    let readable: string[];
+    try {
+      readable = await checkTablesReadable(tables);
+    } catch (failure) {
+      const reason = failure instanceof Error ? failure.message : String(failure);
+      throw apiError(409, "table_unreadable", `مش قادر أقرا الجدول ${reason}. النسخة مش هتتنزل ناقصة.`);
+    }
+    if (readable.length === 0) throw apiError(400, "no_tables", "اختر جدول واحد على الأقل");
     return {
+      tables: readable,
+      stream: dumpStream(readable),
       filename: `backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.sql`,
-      sql,
-      truncated,
-      failed,
     };
   }
 

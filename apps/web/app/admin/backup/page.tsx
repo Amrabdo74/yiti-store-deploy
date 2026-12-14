@@ -39,7 +39,8 @@ export default async function BackupPage() {
       <div className="rounded-[var(--radius-card)] border border-line bg-white p-4">
         <SectionTitle>تصدير</SectionTitle>
         <p className="mt-1 text-xs text-muted">
-          النسخة بتنزل ملف SQL فيه DROP و CREATE و INSERT لكل جدول تختاره، وينفع يترجع لقاعدة MySQL زي ما هو.
+          النسخة بتنزل ملف SQL كامل: DROP و CREATE و INSERT لكل جدول تختاره، مفيش سقف لعدد الصفوف، وينفع يترجع
+          لقاعدة MySQL زي ما هو. لو جدول مش مقروء التصدير بيفشل ويقول اسمه، مش بينزل ملف ناقص.
         </p>
         <div className="mt-3">
           <TablePicker tables={tables} />

@@ -1325,12 +1325,10 @@ export async function adminBackupTables() {
   });
 }
 
-export async function adminBackupExport(tables: string[]) {
-  return apiFetch<{ filename: string; sql: string; truncated: string[] }>("/api/admin/backup/export", {
-    method: "POST",
-    token: await adminToken(),
-    body: { tables },
-  });
+/** The backup download URL the browser is sent to; the route streams the dump through. */
+export function adminBackupDownloadUrl(tables: string[]): string {
+  const query = tables.map((name) => `t=${encodeURIComponent(name)}`).join("&");
+  return `/admin/backup/download?${query}`;
 }
 
 export type AdminWaclientSettings = {

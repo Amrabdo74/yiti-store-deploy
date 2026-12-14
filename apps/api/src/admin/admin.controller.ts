@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Headers, Param, Post, Query, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Param, Post, Query, Res, UseGuards } from "@nestjs/common";
+import type { Response } from "express";
 import { AdminPermissionGuard } from "./admin.guard";
 import { apiError } from "../common/errors";
 import { parseWith } from "../common/zod";
@@ -286,12 +287,26 @@ export class AdminController {
     return this.admin.backupTables(this.token(authorization));
   }
 
-  @Post("backup/export")
-  backupExport(
+  @Get("backup/download")
+  async backupDownload(
     @Headers("authorization") authorization: string | undefined,
-    @Body() body: { tables?: string[] },
+    @Query("tables") tables: string,
+    @Res() response: Response,
   ) {
-    return this.admin.backupExport(this.token(authorization), body);
+    const plan = await this.admin.backupDownload(this.token(authorization), String(tables ?? ""));
+    response.setHeader("content-type", "application/sql; charset=utf-8");
+    response.setHeader("content-disposition", `attachment; filename="${plan.filename}"`);
+    try {
+      for await (const chunk of plan.stream) {
+        if (!response.write(chunk)) {
+          await new Promise<void>((resolve) => response.once("drain", () => resolve()));
+        }
+      }
+      response.end();
+    } catch (failure) {
+      // The download is aborted, not finished: a file that stops early must not look complete.
+      response.destroy(failure instanceof Error ? failure : new Error(String(failure)));
+    }
   }
 
   @Get("waclient-settings")
