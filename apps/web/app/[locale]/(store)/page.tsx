@@ -8,6 +8,7 @@ import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { HomeCategoryStrip } from "@/components/store/home-category-strip";
 import { HomeBlog } from "@/components/store/home-blog";
+import { Testimonials } from "@/components/store/testimonials";
 import { HomeHero } from "@/components/store/home-hero";
 import { ProductCarousel } from "@/components/store/product-carousel";
 import { OffersTabs, type OfferTab } from "@/components/store/offers-tabs";
@@ -87,7 +88,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <HomeBlog t={t} />
       </Suspense>
 
-      {/* The carousel prints its own «وصل حديثًا» heading; a wrapper heading above
+      {/* The old home prints the customer reviews after the blog row. */}
+      <Testimonials t={t} />
+
+      {/* The carousel prints its own «جديد» heading; a wrapper heading above
           it printed the same words twice. */}
       <section id="new-products" className={`${SECTION} scroll-mt-20 pt-12`}>
         <Suspense fallback={<ProductGridSkeleton count={8} />}>

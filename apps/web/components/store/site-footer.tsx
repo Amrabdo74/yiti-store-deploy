@@ -21,7 +21,7 @@ const SOCIALS: { key: string; label: string; href: string; path: string }[] = [
 import { NewsletterForm } from "./newsletter-form";
 import { translator } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/config";
-import { footerLinks, siteConfig } from "@/lib/site";
+import { siteConfig } from "@/lib/site";
 import { SOCIAL_LINKS, SocialIcon } from "@/lib/social";
 
 /**
@@ -81,10 +81,21 @@ export function SiteFooter({ locale }: { locale: Locale }) {
           />
         </div>
 
+        {/* The old footer's two link columns, in its own words and its own order:
+            معلومات then خدمة العملاء, each pointing at the page that carries the
+            same content here. */}
         <div className="space-y-3">
-          <p className="text-sm font-semibold text-white">{t("روابط")}</p>
+          <p className="text-sm font-semibold text-white">{t("معلومات")}</p>
           <ul className="space-y-2 text-xs">
-            {footerLinks.slice(0, 4).map((link) => (
+            {[
+              { label: "من نحن", href: "/about" },
+              { label: "التوصيل", href: "/delivery" },
+              { label: "سياسة الخصوصية", href: "/privacy" },
+              { label: "الأحكام والشروط", href: "/terms" },
+              { label: "حسابي", href: "/account" },
+              { label: "سجل الطلبات", href: "/account/orders" },
+              { label: "الاستبدال والإرجاع", href: "/returns" },
+            ].map((link) => (
               <li key={link.href}>
                 <LocaleLink href={link.href} className="text-white/70 transition-colors hover:text-white">
                   {t(link.label)}
@@ -95,20 +106,20 @@ export function SiteFooter({ locale }: { locale: Locale }) {
         </div>
 
         <div className="space-y-3">
-          <p className="text-sm font-semibold text-white">{t("المتجر")}</p>
+          <p className="text-sm font-semibold text-white">{t("خدمة العملاء")}</p>
           <ul className="space-y-2 text-xs">
-            {footerLinks.slice(4).map((link) => (
+            {[
+              { label: "تواصل معنا", href: "/contact" },
+              { label: "مرتجعات", href: "/account/returns" },
+              { label: "خريطة الموقع", href: "/sitemap" },
+              { label: "العلامات التجارية", href: "/brands" },
+            ].map((link) => (
               <li key={link.href}>
                 <LocaleLink href={link.href} className="text-white/70 transition-colors hover:text-white">
                   {t(link.label)}
                 </LocaleLink>
               </li>
             ))}
-            <li>
-              <LocaleLink href="/products" className="text-white/70 transition-colors hover:text-white">
-                {t("جميع المنتجات")}
-              </LocaleLink>
-            </li>
           </ul>
         </div>
 

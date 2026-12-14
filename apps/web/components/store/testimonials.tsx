@@ -9,10 +9,9 @@ import type { Translate } from "@/lib/i18n/dictionaries";
  * an invented quote.
  */
 const reviews = [
-  { name: "abdula", text: "منتجات مميزة" },
-  { name: "imran", text: "منتجات رائعة" },
   { name: "osman", text: "تعامل راقي" },
-  { name: "mohmmad", text: "منتجات أصلية" },
+  { name: "imran", text: "منتجات رائعة" },
+  { name: "abdula", text: "منتجات مميزة" },
 ];
 
 export function Testimonials({ t }: { t: Translate }) {
@@ -27,13 +26,15 @@ export function Testimonials({ t }: { t: Translate }) {
         </p>
       </div>
 
-      <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-5 grid gap-4 sm:grid-cols-3">
         {reviews.map((review) => (
           <li
             key={review.name}
             className="rounded-[var(--radius-card)] border border-line bg-surface p-4"
           >
-            <p className="text-sm font-medium text-ink">{t(review.text)}</p>
+            {/* The old block leads each card with a quote mark. */}
+            <p aria-hidden className="text-3xl leading-none text-brand-300">”</p>
+            <p className="mt-1 text-sm font-medium text-ink">{t(review.text)}</p>
             <p className="mt-2 text-xs text-muted">{review.name}</p>
           </li>
         ))}
