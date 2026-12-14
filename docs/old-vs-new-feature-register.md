@@ -864,6 +864,23 @@ because the old store keeps trading until then. Where our counter is behind, the
 One more note for the closeout: the screenshot of the plan screen sent at 19:19 is **the deleted run** — it shows
 invoice 13, which was removed. Anything forwarded as evidence of live state has to be captured fresh.
 
+### إضافة on البائعون: what the old «+» actually is (read 2026-12-14 20:47)
+
+The old list's add button is a bare plus (`button_add`, no text) whose href is
+`customer/customer/add` — the **core OpenCart customer form**, not a multivendor seller form. The multivendor `add`
+link is commented out in the old controller, so creating a seller in the old store means creating a customer, and the
+store row comes later through the seller flow. That is the shape to copy: a plus at the top of البائعون that opens the
+customer add screen.
+
+The old form is tabbed: General (customer group, first name, last name, email, telephone, the store's custom fields,
+password + confirm, newsletter, status, safe from fraud), one or more Address blocks, Affiliate, History, Transaction,
+Reward and IP. On **add** only General and the first empty Address block have anything to fill; the other tabs are
+history views that fill after the customer exists.
+
+Our app has no add-customer screen at all yet (only the list and the per-customer edit), so this is the next build: the
+General tab and one address block, then the plus on the list. Field labels come from the old language file, the same way
+the other screens were done.
+
 ### حذف: the confirm screen and the old cascade (built 2026-12-14 20:33)
 
 `/admin/sellers/[id]/delete`, reached from حذف on the seller's row. The old screen
