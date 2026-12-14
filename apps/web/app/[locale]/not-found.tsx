@@ -3,6 +3,8 @@ import { buttonClasses } from "@/components/ui/button";
 import { getT } from "@/lib/i18n/server";
 import { loadStoreData } from "@/lib/catalog-load";
 import { getTopLevelCategories, type TopCategory } from "@/lib/api/categories";
+import { apiFetch } from "@/lib/api/client";
+import { logFailure } from "@/lib/log";
 
 // It reads the category list, so it is rendered per request rather than frozen at build time.
 export const instant = false;
@@ -23,6 +25,15 @@ export default async function NotFound() {
   });
   const categories = state.status === "ready" ? state.data : [];
 
+  // The old page's picture, from the same setting its 404 module used. Empty, or a value that
+  // points at nothing, draws nothing rather than a broken image.
+  let picture = "";
+  try {
+    picture = (await apiFetch<{ image: string }>("/api/store/page404-image")).image;
+  } catch (error) {
+    logFailure("notfound:picture", error);
+  }
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
       <nav aria-label={t("مسار التنقل")} className="mb-6 flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -32,7 +43,7 @@ export default async function NotFound() {
       </nav>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <div className="lg:col-span-2">
+        <div className={picture ? "" : "lg:col-span-2"}>
           <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{t("الصفحة المطلوبة لا يمكن العثور عليها !")}</h1>
           <p className="mt-4 text-sm leading-7 text-ink-soft">{t("الصفحة المطلوبة لا يمكن العثور عليها !")}</p>
           {categories.length > 0 ? (
@@ -52,6 +63,12 @@ export default async function NotFound() {
             </LocaleLink>
           </div>
         </div>
+        {picture ? (
+          <div className="hidden items-start justify-center lg:flex">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/image/${picture}`} alt="" className="h-auto w-full max-w-sm" />
+          </div>
+        ) : null}
       </div>
     </div>
   );

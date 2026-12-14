@@ -112,3 +112,14 @@ export async function listCountries(): Promise<AdminCountryRow[]> {
 export async function setCountryStatus(id: number, status: boolean): Promise<void> {
   await db.country.update({ where: { country_id: id }, data: { status } });
 }
+
+/**
+ * One row of oc_setting, as the old admin wrote it.
+ *
+ * The storefront needs a few values the old modules kept here — the 404 picture is one — and
+ * they are read by key, exactly as the old module read `module_page404_image`.
+ */
+export async function readSetting(key: string): Promise<string> {
+  const row = await db.setting.findFirst({ where: { key }, select: { value: true } });
+  return (row?.value ?? "").trim();
+}
