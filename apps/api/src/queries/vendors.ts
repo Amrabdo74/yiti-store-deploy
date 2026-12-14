@@ -1,3 +1,4 @@
+import { BadRequestException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { db } from "../common/db";
 import { toNumber } from "./money";
@@ -1714,4 +1715,73 @@ export async function listAdminPlans(languageId: number): Promise<AdminPlanRow[]
       price: Number(plan.subscription_price),
     };
   });
+}
+
+export type AdminPlanInvoiceStatusRow = {
+  id: number;
+  name: string;
+  createdAt: string;
+  modifiedAt: string;
+};
+
+const asDay = (value: string | null) => (value && !value.startsWith("0000") ? value.slice(0, 10) : "");
+
+/** حالات فواتير الخطط: the plan invoice statuses, name from their language rows. */
+export async function listAdminPlanInvoiceStatuses(languageId: number): Promise<AdminPlanInvoiceStatusRow[]> {
+  const rows = await db.$queryRaw<
+    { status_id: number; status: string | null; created_date: string | null; modified_date: string | null }[]
+  >`
+    SELECT s.status_id, l.status,
+           CAST(s.created_date AS CHAR) AS created_date,
+           CAST(s.modified_date AS CHAR) AS modified_date
+    FROM oc_purpletree_vendor_plan_invoice_status s
+    LEFT JOIN oc_purpletree_vendor_plan_invoice_status_l l
+      ON l.status_id = s.status_id AND l.language_id = ${languageId}
+    ORDER BY s.status_id ASC
+    LIMIT 500
+  `;
+  return rows.map((row) => ({
+    id: row.status_id,
+    name: row.status ?? "",
+    createdAt: asDay(row.created_date),
+    modifiedAt: asDay(row.modified_date),
+  }));
+}
+
+/** A new status: the row plus its name in this language, as the old screen writes it. */
+export async function createPlanInvoiceStatus(name: string, languageId: number): Promise<number> {
+  return db.$transaction(async (tx) => {
+    await tx.$executeRaw`
+      INSERT INTO oc_purpletree_vendor_plan_invoice_status (created_date, modified_date)
+      VALUES (NOW(), NOW())
+    `;
+    const created = await tx.$queryRaw<{ status_id: number }[]>`SELECT LAST_INSERT_ID() AS status_id`;
+    const statusId = created[0]?.status_id ?? 0;
+    if (!statusId) throw new BadRequestException("تعذّر إنشاء الحالة.");
+    await tx.$executeRaw`
+      INSERT INTO oc_purpletree_vendor_plan_invoice_status_l (status_id, language_id, status)
+      VALUES (${statusId}, ${languageId}, ${name})
+    `;
+    return statusId;
+  });
+}
+
+/** Renaming a status touches only its row in the language asked for. */
+export async function renamePlanInvoiceStatus(statusId: number, name: string, languageId: number): Promise<boolean> {
+  const updated = await db.$executeRaw`
+    UPDATE oc_purpletree_vendor_plan_invoice_status_l
+    SET status = ${name}
+    WHERE status_id = ${statusId} AND language_id = ${languageId}
+  `;
+  if (Number(updated) > 0) {
+    await db.$executeRaw`
+      UPDATE oc_purpletree_vendor_plan_invoice_status SET modified_date = NOW() WHERE status_id = ${statusId}
+    `;
+    return true;
+  }
+  await db.$executeRaw`
+    INSERT INTO oc_purpletree_vendor_plan_invoice_status_l (status_id, language_id, status)
+    VALUES (${statusId}, ${languageId}, ${name})
+  `;
+  return true;
 }

@@ -1306,6 +1306,28 @@ export async function adminPlans() {
   return apiFetch<{ items: AdminPlanRow[] }>("/api/admin/plans", { token: await adminToken() });
 }
 
+export type AdminPlanInvoiceStatusRow = {
+  id: number;
+  name: string;
+  createdAt: string;
+  modifiedAt: string;
+};
+
+export async function adminPlanInvoiceStatuses() {
+  return apiFetch<{ items: AdminPlanInvoiceStatusRow[] }>("/api/admin/plan-invoice-statuses", {
+    token: await adminToken(),
+  });
+}
+
+/** إضافة or تحرير: one status name, new or renamed. */
+export async function adminSavePlanInvoiceStatus(body: { id?: number; name: string }) {
+  return apiFetch<{ ok: boolean; id: number }>("/api/admin/plan-invoice-statuses", {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
+}
+
 export async function adminSellers(query: { q?: string; status?: string; page?: number } = {}) {
   return apiFetch<{ items: AdminSellerRow[]; total: number }>("/api/admin/sellers", {
     token: await adminToken(),

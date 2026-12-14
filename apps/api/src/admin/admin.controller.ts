@@ -268,6 +268,22 @@ export class AdminController {
     return this.admin.plans(this.token(authorization), { languageId: query.languageId });
   }
 
+  @Get("plan-invoice-statuses")
+  planInvoiceStatuses(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.planInvoiceStatuses(this.token(authorization), { languageId: query.languageId });
+  }
+
+  @Post("plan-invoice-statuses")
+  savePlanInvoiceStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { id?: number; name?: string; languageId?: number },
+  ) {
+    return this.admin.savePlanInvoiceStatus(this.token(authorization), body ?? {});
+  }
+
   @Get("category-commissions")
   categoryCommissions(
     @Headers("authorization") authorization: string | undefined,

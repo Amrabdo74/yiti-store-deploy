@@ -630,6 +630,33 @@ export class AdminService {
     return { items: await listAdminPlans(Number.isFinite(languageId) ? languageId : 1) };
   }
 
+  /** حالات فواتير الخطط: the plan invoice statuses, listed and named. */
+  async planInvoiceStatuses(token: string | undefined, query: { languageId?: string }) {
+    await this.requireAdmin(token);
+    const { listAdminPlanInvoiceStatuses } = await import("../queries/vendors");
+    const languageId = query.languageId ? Number(query.languageId) : 1;
+    return { items: await listAdminPlanInvoiceStatuses(Number.isFinite(languageId) ? languageId : 1) };
+  }
+
+  async savePlanInvoiceStatus(
+    token: string | undefined,
+    body: { id?: number; name?: string; languageId?: number },
+  ) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حفظ الحالة مقفول مؤقتًا في البيئة دي.");
+    const name = String(body?.name ?? "").trim();
+    if (!name) throw apiError(400, "bad_request", "اكتب اسم الحالة.");
+    const languageId = Number(body?.languageId ?? 1) || 1;
+    const { createPlanInvoiceStatus, renamePlanInvoiceStatus } = await import("../queries/vendors");
+    const id = Number(body?.id ?? 0);
+    if (Number.isInteger(id) && id > 0) {
+      await renamePlanInvoiceStatus(id, name, languageId);
+      return { ok: true, id };
+    }
+    const created = await createPlanInvoiceStatus(name, languageId);
+    return { ok: true, id: created };
+  }
+
   /** عمولة الأقسام: list and save one category's rate. */
   async categoryCommissions(token: string | undefined, query: { languageId?: string }) {
     await this.requireAdmin(token);
