@@ -320,6 +320,10 @@ export async function sellerReturnsRequest(
   });
 }
 
+export async function sellerRemoveStoreRequest(token: string) {
+  return apiFetch<{ ok: boolean }>("/api/seller/store/remove", { method: "POST", token });
+}
+
 export async function sellerEnquiriesRequest(token: string) {
   return apiFetch<{ items: SellerEnquiryRow[] }>("/api/seller/enquiries", { token });
 }

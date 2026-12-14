@@ -643,3 +643,21 @@ export async function sellerReturnStatuses(languageId: number) {
   });
   return rows.map((row) => ({ id: row.return_status_id, name: row.name }));
 }
+
+/**
+ * The seller closing their own shop, which is what the old «قم بإزالة البائع»
+ * link does: the store row is marked removed and switched off. The customer
+ * account stays; only the shop goes.
+ */
+export async function removeSellerStore(sellerId: number): Promise<boolean> {
+  const stores = await db.purpletreeVendorStores.findMany({
+    where: { seller_id: sellerId, is_removed: false },
+    select: { id: true },
+  });
+  if (stores.length === 0) return false;
+  await db.purpletreeVendorStores.updateMany({
+    where: { seller_id: sellerId },
+    data: { is_removed: true, store_status: false },
+  });
+  return true;
+}

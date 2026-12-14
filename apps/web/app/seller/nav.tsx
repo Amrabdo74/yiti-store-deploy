@@ -91,7 +91,7 @@ const GROUPS: Group[] = [
       { label: "تعليقات المدونة", href: "/seller/blog-comments", icon: "comments" },
       { label: "خطة الاشتراك", href: "/seller/subscription", icon: "plan" },
       { label: "فاتورة الاشتراك", href: "/seller/subscription-invoices", icon: "invoice" },
-      { label: "قم بإزالة البائع", href: null, icon: "remove" },
+      { label: "قم بإزالة البائع", href: "/seller/remove", icon: "remove" },
     ],
   },
 ];

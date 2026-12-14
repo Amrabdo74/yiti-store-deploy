@@ -272,6 +272,17 @@ export class VendorController {
     return { ok: true };
   }
 
+  /** قم بإزالة البائع: the seller closes their own shop. */
+  @Post("store/remove")
+  @UseGuards(VendorGuard)
+  async removeStore(@CurrentSeller() sellerId: number) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إزالة المتجر مقفولة مؤقتًا في البيئة دي.");
+    const { removeSellerStore } = await import("../queries/seller-panel");
+    const removed = await removeSellerStore(sellerId);
+    if (!removed) throw apiError(404, "not_found", "مفيش متجر شغّال على الحساب ده.");
+    return { ok: true };
+  }
+
   /** The shop's returns, with the old screen's six filters. */
   @Get("returns")
   @UseGuards(VendorGuard)
