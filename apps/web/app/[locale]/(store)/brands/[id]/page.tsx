@@ -18,6 +18,7 @@ import type { ManufacturerSummary, Paginated, ProductCard } from "@yiti/shared";
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
 
+
 type Props = {
   params: Promise<{ locale: string; id: string }>;
   searchParams: Promise<SearchParamsInput>;
