@@ -8,6 +8,8 @@ import {
   sellerProductRequest,
   sellerSaveProductAttributes,
   sellerSaveProductDiscounts,
+  sellerSaveProductRelated,
+  sellerProductsRequest,
   sellerSaveProductSpecials,
   sellerSaveProductRequest,
 } from "@/lib/api/vendor";
@@ -35,11 +37,13 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
   let product: Awaited<ReturnType<typeof sellerProductRequest>> | null = null;
   let categories: { id: number; name: string }[] = [];
   let attributes: { id: number; name: string }[] = [];
+  let myProducts: { productId: number; name: string }[] = [];
   let failed = false;
   try {
     product = await sellerProductRequest(token, id);
     categories = (await sellerCategoriesRequest(token)).items;
     attributes = (await sellerAttributesRequest(token)).items;
+    myProducts = (await sellerProductsRequest(token, { perPage: 100 })).items.map((row) => ({ productId: row.productId, name: row.name }));
   } catch (failure) {
     if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
     failed = true;
@@ -86,6 +90,23 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
       redirect(`/seller/products/${id}?error=${encodeURIComponent(message)}`);
     }
     redirect("/seller/products");
+  }
+
+  async function saveRelated(formData: FormData) {
+    "use server";
+    const current = await vendorToken();
+    if (!current) redirect("/seller/login");
+    const relatedIds = formData
+      .getAll("relatedIds")
+      .map((value) => Number(value))
+      .filter((value) => Number.isInteger(value) && value > 0);
+    try {
+      await sellerSaveProductRelated(current, id, relatedIds);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
+      redirect(`/seller/products/${id}?error=related`);
+    }
+    redirect(`/seller/products/${id}?saved=related`);
   }
 
   async function saveDiscounts(formData: FormData) {
@@ -378,6 +399,26 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
           );
         })}
         <button type="submit" className={btnSecondary}>حفظ الخصومات</button>
+      </form>
+
+      {/* تبويب روابط: the seller's own products this one points at. */}
+      <form action={saveRelated} className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="text-sm font-semibold text-ink">روابط</h2>
+        {saved === "related" ? <p className="text-xs text-brand-700">تم حفظ الروابط.</p> : null}
+        {error === "related" ? <p className="text-xs text-accent-600">تعذّر حفظ الروابط.</p> : null}
+        <label className="block">
+          <span className={fieldLabel}>منتجات مرتبطة</span>
+          <select name="relatedIds" multiple defaultValue={(product?.relatedIds ?? []).map(String)} className={`${input} h-40`}>
+            {myProducts
+              .filter((row) => String(row.productId) !== id)
+              .map((row) => (
+                <option key={row.productId} value={row.productId}>
+                  {row.name || `منتج ${row.productId}`}
+                </option>
+              ))}
+          </select>
+        </label>
+        <button type="submit" className={btnSecondary}>حفظ الروابط</button>
       </form>
     </div>
   );

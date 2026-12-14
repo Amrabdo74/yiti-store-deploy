@@ -12,6 +12,7 @@ import {
   createSellerProduct,
   setSellerProductAttributes,
   setSellerProductDiscounts,
+  setSellerProductRelated,
   setSellerProductSpecials,
   listSellerOrders,
   listSellerPayments,
@@ -137,6 +138,20 @@ export class VendorController {
     );
     const resolved = await this.language.resolve();
     return setSellerProductAttributes(sellerId, num(id) ?? 0, resolved.id, input.attributes);
+  }
+
+  @Post("products/:id/related")
+  @UseGuards(VendorGuard)
+  async saveRelated(
+    @CurrentSeller() sellerId: number,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const input = parseWith(
+      z.object({ relatedIds: z.array(z.coerce.number().int().positive()).max(50).default([]) }),
+      body,
+    );
+    return setSellerProductRelated(sellerId, num(id) ?? 0, input.relatedIds);
   }
 
   @Post("products/:id/discounts")

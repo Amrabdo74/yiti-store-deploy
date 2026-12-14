@@ -1977,6 +1977,8 @@ export type SellerProductEdit = {
   specials?: { price: number; dateStart: string; dateEnd: string }[];
   /** تبويب خصومات: the quantity discounts. */
   discounts?: { quantity: number; price: number; dateStart: string; dateEnd: string }[];
+  /** تبويب روابط: the products this one is related to. */
+  relatedIds?: number[];
 };
 
 /** One product of this shop, as the edit form needs it. */
@@ -2015,6 +2017,7 @@ export async function getSellerProduct(
       productToCategories: { select: { category_id: true } },
       productSpecials: { select: { price: true, date_start: true, date_end: true }, orderBy: { priority: "asc" } },
       productDiscounts: { select: { quantity: true, price: true, date_start: true, date_end: true }, orderBy: { quantity: "asc" } },
+      productRelatedLinks: { select: { related_id: true } },
       productAttributes: {
         where: { language_id: languageId },
         select: { attribute_id: true, text: true, attribute: { select: { attributeDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 } } } },
@@ -2048,6 +2051,7 @@ export async function getSellerProduct(
     dateAvailable: product.date_available ? product.date_available.toISOString().slice(0, 10) : "",
     categoryIds: product.productToCategories.map((row: { category_id: number }) => row.category_id),
     manufacturerId: product.manufacturer_id,
+    relatedIds: product.productRelatedLinks.map((row: { related_id: number }) => row.related_id),
     discounts: product.productDiscounts.map((row) => ({
       quantity: row.quantity,
       price: toNumber(row.price),
@@ -2065,6 +2069,33 @@ export async function getSellerProduct(
       text: row.text,
     })),
   };
+}
+
+/**
+ * تبويب روابط: replace the products this one is related to.
+ *
+ * Only products the seller owns can be related, so a seller cannot link a product of
+ * another shop into their own page.
+ */
+export async function setSellerProductRelated(
+  sellerId: number,
+  productId: number,
+  relatedIds: number[],
+): Promise<{ saved: number }> {
+  const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
+  if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
+  const mine = await db.purpletreeVendorProducts.findMany({
+    where: { seller_id: sellerId, product_id: { in: relatedIds } },
+    select: { product_id: true },
+  });
+  const clean = [...new Set(mine.map((row) => row.product_id))].filter((id) => id !== productId);
+  await db.$transaction(async (tx) => {
+    await tx.productRelated.deleteMany({ where: { product_id: productId } });
+    if (clean.length > 0) {
+      await tx.productRelated.createMany({ data: clean.map((id) => ({ product_id: productId, related_id: id })) });
+    }
+  });
+  return { saved: clean.length };
 }
 
 /**
