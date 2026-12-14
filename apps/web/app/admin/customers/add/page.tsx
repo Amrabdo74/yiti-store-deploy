@@ -44,6 +44,7 @@ export default async function AdminCustomerAddPage({ searchParams }: Props) {
     "use server";
     const text = (name: string) => String(formData.get(name) ?? "").trim();
     const addressLine = text("address_1");
+    let createdId = 0;
     try {
       const created = await adminCreateCustomer({
         customerGroupId: Number(formData.get("customerGroupId") ?? 0),
@@ -71,12 +72,14 @@ export default async function AdminCustomerAddPage({ searchParams }: Props) {
             }
           : null,
       });
-      redirect(`/admin/customers/${created.customerId}?saved=1`);
+      createdId = created.customerId;
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) redirect("/admin/login");
       const message = failure instanceof ApiError ? failure.message : "تعذّر إضافة العميل.";
       redirect(`/admin/customers/add?error=${encodeURIComponent(message)}`);
     }
+    // Outside the try: redirect() throws, and a caught redirect turns a successful save into an error page.
+    redirect(`/admin/customers/${createdId}?saved=1`);
   }
 
   return (
