@@ -466,3 +466,12 @@ beside «أضف للسلة» / «أشترى الأن», which ours now has too.
 Its «المنتجات الجانبية» block is a module drawn from the product's category, not from hand-picked related links, so it
 is never empty; ours falls back to the product's own category when the store has no related links set, and product
 5532 is one of those.
+
+## Search: the category picker and the two switches
+
+The old store's search box is not just a term. It carries a category, an «الأقسام الفرعية» switch that widens the
+category to its whole subtree, and an «ابحث في الوصف» switch that decides whether descriptions are searched at all —
+and descriptions are out of the search until that switch is ticked. Ours now does the same three things: the picker
+lists every category, the subcategory switch swaps a direct category match for the subtree, and the description
+switch gates the description clause in the API's search. Product name, tag, model and SKU are always searched, which
+is what the old store does too.

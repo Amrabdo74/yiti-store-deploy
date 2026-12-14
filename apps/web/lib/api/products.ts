@@ -20,6 +20,8 @@ export type ProductListParams = {
   subcategoryId?: number;
   /** Ask for the short description the list view shows. */
   view?: "grid" | "list";
+  /** The old store's «ابحث في الوصف» switch: descriptions are only searched when it is on. */
+  searchInDescription?: boolean;
 };
 
 /** Products with a discount running now, biggest saving first. */

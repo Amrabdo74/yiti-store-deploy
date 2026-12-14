@@ -51,6 +51,8 @@ export type ProductListParams = {
   categoryId?: number;
   manufacturerId?: number;
   search?: string;
+  /** The old store's «ابحث في الوصف» switch; descriptions stay out of the search unless it is on. */
+  searchInDescription?: boolean;
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;
@@ -331,7 +333,7 @@ function buildWhere(
       ? {
           OR: [
             { name: { contains: search } },
-            { description: { contains: search } },
+            ...(params.searchInDescription ? [{ description: { contains: search } }] : []),
             { tag: { contains: search } },
           ],
         }

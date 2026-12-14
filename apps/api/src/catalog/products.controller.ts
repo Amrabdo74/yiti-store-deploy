@@ -59,6 +59,7 @@ export class ProductsController {
         .map((part) => part.trim())
         .filter((part) => part !== ""),
       search: str(query.search) ?? str(query.term),
+      searchInDescription: bool(query.desc) || bool(query.searchInDescription),
       minPrice: num(query.minPrice),
       maxPrice: num(query.maxPrice),
       inStock: bool(query.inStock),
