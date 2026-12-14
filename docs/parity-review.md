@@ -173,3 +173,22 @@ What إرسال رسالة واتساب would need to be built honestly: a provi
 store's module stores its token in the store settings), a send call that records the provider's message id
 and delivery state into oc_waclient_history, a retry path for failures, and a decision on who may send and
 from which number. Until those exist, the history screen is the honest half of that feature.
+
+## Stores screen (المتاجر) — closed
+
+The old `extension/purpletree_multivendor/stores` screen carries these columns: a checkbox, اسم المتجر,
+البريد الإلكتروني للمتجر, هاتف المتجر, عنوان المحل, البائع اسم, حالة المتجر, تاريخ الإضافة, عمل, with the
+filter fields اسم المتجر and حالة المتجر (الكل · تمكين · معاق) and the two bulk buttons وافق and تعطيل.
+The store name links to the store's editor and the seller name links to the customer's editor.
+
+Our البائعون screen now matches: the same nine columns in the same order, the same two filter fields with
+تمكين/معاق instead of منشور/مش منشور, the checkbox column, and وافق/تعطيل on the selection, which write
+`store_status` on every selected store (`POST /api/admin/vendors/status`). The counts we used to show
+(products, orders) moved off the list; they still show on the store's own page.
+
+## Screens checked live and matching
+
+المدفوعات المتكررة (الاسم · ترتيب الفرز · تحرير), طلبات المدفوعات المتكررة (رقم المدفوعات المتكررة · رقم الطلب ·
+مرجع الدفع · اسم العميل · الحالة · تاريخ البداية), محرر اللغات (المتجر · اللغة · المسار · مفتاح الكود · القيمة ·
+تحرير), تقرير الأخطاء (prints the log itself), and الاضافات (83 additions grouped by type with each module's
+status). All four tables are empty in both databases, so the screens show their empty state.

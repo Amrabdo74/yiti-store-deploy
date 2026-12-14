@@ -1209,6 +1209,7 @@ export type AdminVendorRow = {
   owner: string;
   email: string;
   phone: string;
+  address: string;
   published: boolean;
   removed: boolean;
   products: number;
@@ -1227,6 +1228,15 @@ export async function adminVendors(query: { q?: string; published?: string; page
   return apiFetch<{ items: AdminVendorRow[]; total: number }>("/api/admin/vendors", {
     token: await adminToken(),
     query: { q: query.q, published: query.published, page: query.page },
+  });
+}
+
+/** وافق / تعطيل: one status for the whole selection, like the old stores list. */
+export async function adminSetVendorsStatus(ids: number[], status: boolean) {
+  return apiFetch<{ updated: number }>("/api/admin/vendors/status", {
+    method: "POST",
+    token: await adminToken(),
+    body: { ids, status },
   });
 }
 

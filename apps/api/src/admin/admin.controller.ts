@@ -263,6 +263,15 @@ export class AdminController {
     });
   }
 
+  @Post("vendors/status")
+  setVendorsStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { ids?: number[]; status?: boolean },
+  ) {
+    const ids = Array.isArray(body?.ids) ? body.ids : [];
+    return this.admin.setVendorsStatus(this.token(authorization), ids, body?.status === true);
+  }
+
   @Get("vendors/:id")
   vendor(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
     const storeId = num(id);

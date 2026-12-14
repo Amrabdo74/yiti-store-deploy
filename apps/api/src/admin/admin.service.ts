@@ -11,7 +11,7 @@ import { readSettings, saveSettings as saveSettingsRows } from "./settings";
 import { readMailSettings, saveMailSettings as saveMailSettingsRows } from "./mail-settings";
 import { adminPermissions } from "./admin-permissions";
 import { deleteOrder as deleteOrderRow, setOrderStatus } from "../queries/orders";
-import { createCommissionInvoice, getAdminVendor, listAdminVendors } from "../queries/vendors";
+import { createCommissionInvoice, getAdminVendor, listAdminVendors, setVendorsStatus } from "../queries/vendors";
 import {
   adminGroupOf,
   adminUsernameExists,
@@ -595,6 +595,16 @@ export class AdminService {
         query.published === "1" ? true : query.published === "0" ? false : undefined,
       page: Number.isFinite(page) ? page : 1,
     });
+  }
+
+  /** وافق / تعطيل on the stores list: one status for the whole selection. */
+  async setVendorsStatus(token: string | undefined, storeIds: number[], status: boolean) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(503, "writes_disabled", "تعديل حالة المتاجر مقفول مؤقتًا في البيئة دي.");
+    }
+    const updated = await setVendorsStatus(storeIds, status);
+    return { updated };
   }
 
   async vendor(token: string | undefined, storeId: number) {

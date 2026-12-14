@@ -399,6 +399,8 @@ export type AdminVendorRow = {
   owner: string;
   email: string;
   phone: string;
+  /** عنوان المحل, the old list's own column. */
+  address: string;
   published: boolean;
   removed: boolean;
   products: number;
@@ -436,6 +438,8 @@ export async function listAdminVendors(params: {
         store_name: true,
         store_email: true,
         store_phone: true,
+        store_address: true,
+        store_city: true,
         store_status: true,
         is_removed: true,
         store_created_at: true,
@@ -476,6 +480,7 @@ export async function listAdminVendors(params: {
       owner: ownerNames.get(row.seller_id) ?? "",
       email: row.store_email,
       phone: row.store_phone,
+      address: row.store_address || row.store_city || "",
       published: row.store_status,
       removed: row.is_removed,
       products: products.get(row.seller_id) ?? 0,
@@ -508,6 +513,7 @@ export async function getAdminVendor(storeId: number): Promise<AdminVendorDetail
       store_name: true,
       store_email: true,
       store_phone: true,
+      store_address: true,
       store_city: true,
       store_area: true,
       store_status: true,
@@ -546,6 +552,7 @@ export async function getAdminVendor(storeId: number): Promise<AdminVendorDetail
     owner: owner ? `${owner.firstname} ${owner.lastname}`.trim() : "",
     email: row.store_email,
     phone: row.store_phone,
+    address: row.store_address || row.store_city || "",
     published: row.store_status,
     removed: row.is_removed,
     products,
@@ -1360,4 +1367,15 @@ export async function getSellerSummary(sellerId: number, languageId: number): Pr
       createdAt: row.created_at.toISOString(),
     })),
   };
+}
+
+/** The old stores list approves or disables a whole selection in one go. */
+export async function setVendorsStatus(storeIds: number[], status: boolean): Promise<number> {
+  const ids = [...new Set(storeIds.filter((id) => Number.isInteger(id) && id > 0))];
+  if (ids.length === 0) return 0;
+  const result = await db.purpletreeVendorStores.updateMany({
+    where: { id: { in: ids } },
+    data: { store_status: status },
+  });
+  return result.count;
 }
