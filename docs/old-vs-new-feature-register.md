@@ -423,7 +423,7 @@ started; that was wrong, and this table replaces it.
 | `product/search` (listing) | `/products`, `/products?sort=newest` | **built** | 200, «جميع المنتجات» |
 | `product/special` | `/offers` | **built** | 200, «العروض» |
 | `product/manufacturer` (list) | `/brands` | **built** | 200, «العلامات التجارية» |
-| `product/manufacturer/info` (one brand) | `/products?brand=<id>` | **partial** | the filter itself works — `/api/products?manufacturerId=62` returns 65 products and `/products?brand=62` lists them (an earlier note here said the filter was broken; it was not, brand 1 simply has no products). What is missing is the brand's own page: the old screen carried the brand's name as its heading, ours keeps «جميع المنتجات» and nothing says which brand is on screen |
+| `product/manufacturer/info` (one brand) | `/brands/<id>` | **built** | the brand's own page: its name as the heading, its image when it has one, and its products with the catalogue's own filters and sorting. The brands list now links here instead of to the filtered listing. A brand the store does not list is a 404, as the old screen was. The filter itself always worked — `/api/products?manufacturerId=62` returns 65 products (an earlier note here said it was broken; it was not, brand 1 simply has no products) |
 | `information/information` | `/about` `/delivery` `/privacy` `/terms` `/returns` | **built** | 200 each with its own title; the old numbered `information/1` form is not a route here, each page has its own |
 | `information/contact` | `/contact` | **built** | 200, «اتصل بنا» |
 | `journal3/blog` and a post | `/blog`, `/blog/12` | **built** | 200, the post carries its own title |

@@ -109,7 +109,7 @@ function BrandList({ brands, t }: { brands: ManufacturerSummary[]; t: Translate 
             {groups.get(key)!.map((brand) => (
               <li key={brand.id}>
                 <LocaleLink
-                  href={`/products?brand=${brand.id}`}
+                  href={`/brands/${brand.id}`}
                   className="flex h-full items-center justify-center rounded-[var(--radius-card)] border border-line bg-surface px-4 py-6 text-center text-sm font-medium text-ink-soft transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
                 >
                   {brand.name}
