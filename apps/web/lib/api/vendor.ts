@@ -56,6 +56,8 @@ export type SellerProductRow = {
   enabled: boolean;
   approved: boolean;
   featured: boolean;
+  categoryFeatured: boolean;
+  image: string | null;
 };
 
 export async function sellerProductsRequest(

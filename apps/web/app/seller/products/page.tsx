@@ -69,31 +69,50 @@ export default async function SellerProductsPage({ searchParams }: Props) {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>المنتج</th>
+                <th className={th}>الصورة</th>
+                <th className={th}>اسم المنتج</th>
+                <th className={th}>نموذج</th>
                 <th className={th}>السعر</th>
-                <th className={th}>المخزون</th>
+                <th className={th}>الكمية</th>
                 <th className={th}>الحالة</th>
+                <th className={th}>تمت الموافقة</th>
+                <th className={th}>المنتج المميز للكاروسيل</th>
+                <th className={th}>المنتج المميز لصفحة الفئة</th>
+                <th className={th}>الإجراء</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.productId} className={trHover}>
                   <td className={td}>
+                    {row.image ? (
+                      <img src={row.image} alt="" className="h-10 w-10 rounded object-cover" />
+                    ) : (
+                      <span className="text-xs text-muted">—</span>
+                    )}
+                  </td>
+                  <td className={td}>
                     <Link href={`/product/${row.productId}`} className="font-medium text-brand-800 hover:underline">
                       {row.name || `منتج #${row.productId}`}
                     </Link>
-                    {row.model ? <span className="block text-xs text-muted" dir="ltr">{row.model}</span> : null}
                   </td>
+                  <td className={`${td} text-xs text-muted`} dir="ltr">{row.model || "—"}</td>
                   <td className={td}>{money(row.price)}</td>
                   <td className={td}>{row.quantity > 0 ? row.quantity : "نافد"}</td>
                   <td className={td}>
-                    {!row.approved ? (
-                      <StatusPill tone="warn">مستني موافقة</StatusPill>
-                    ) : row.enabled ? (
-                      <StatusPill tone="ok">معروض</StatusPill>
-                    ) : (
-                      <StatusPill tone="neutral">متوقف</StatusPill>
-                    )}
+                    {row.enabled ? <StatusPill tone="ok">معروض</StatusPill> : <StatusPill tone="neutral">متوقف</StatusPill>}
+                  </td>
+                  <td className={td}>
+                    {row.approved ? <StatusPill tone="ok">تمت الموافقة</StatusPill> : <StatusPill tone="warn">مستني موافقة</StatusPill>}
+                  </td>
+                  <td className={td}>{row.featured ? "نعم" : "لا"}</td>
+                  <td className={td}>{row.categoryFeatured ? "نعم" : "لا"}</td>
+                  <td className={td}>
+                    {/* The old screen's تحرير opens the product form; this panel has no edit route yet, so it
+                        opens the product itself rather than a link that 404s. */}
+                    <Link href={`/product/${row.productId}`} className="text-brand-800 hover:underline">
+                      عرض
+                    </Link>
                   </td>
                 </tr>
               ))}

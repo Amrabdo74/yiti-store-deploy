@@ -613,8 +613,10 @@ export async function listSellerProducts(
         product_id: true,
         is_approved: true,
         is_featured: true,
+        is_category_featured: true,
         product: {
           select: {
+            image: true,
             price: true,
             quantity: true,
             status: true,
@@ -641,6 +643,8 @@ export async function listSellerProducts(
       enabled: row.product.status,
       approved: row.is_approved,
       featured: row.is_featured > 0,
+      categoryFeatured: row.is_category_featured > 0,
+      image: row.product.image || null,
     })),
     total,
   };
