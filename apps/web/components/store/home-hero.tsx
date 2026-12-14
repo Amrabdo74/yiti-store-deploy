@@ -43,8 +43,16 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
       // moves only the strip's own scroll position, in either writing direction.
       const slide = track.children[wrapped] as HTMLElement | undefined;
       if (!slide) return;
-      const delta = slide.getBoundingClientRect().left - track.getBoundingClientRect().left;
-      track.scrollTo({ left: track.scrollLeft + delta, behavior: "smooth" });
+      // The target is the slide's own place in the strip, not a delta measured
+      // against the live scroll position: a delta taken while the strip is still
+      // gliding lands between two slides, and the reader sees an empty panel
+      // where the picture should be. In rtl the strip scrolls through negative
+      // positions, so the place is negated and clamped to the strip's own range.
+      const step = slide.getBoundingClientRect().width || track.clientWidth;
+      const max = Math.max(0, track.scrollWidth - track.clientWidth);
+      const place = Math.min(wrapped * step, max);
+      const rtl = getComputedStyle(track).direction === "rtl";
+      track.scrollTo({ left: rtl ? -place : place, behavior: "smooth" });
     },
     [slides.length],
   );
@@ -54,6 +62,10 @@ export function HomeHero({ slides, banners }: { slides: HomeSlide[]; banners: He
     const timer = window.setInterval(() => go(index + 1), AUTOPLAY_MS);
     return () => window.clearInterval(timer);
   }, [index, paused, slides.length, go]);
+
+  useEffect(() => {
+    go(0);
+  }, [go]);
 
   useEffect(() => {
     const onVisibility = () => setPaused(document.hidden);
