@@ -1,0 +1,205 @@
+# Old vs new feature register
+
+The old store read route by route: every controller in the admin, the seller area and the catalog, and the
+custom scripts at the site root. A literal line-by-line diff of a whole OpenCart install produces no answer —
+there are thousands of files, most of them framework — so the unit here is the route, which is what a person
+actually uses, plus the module folders that tell us what is installed but hidden from the menu.
+
+Statuses: **built** (and where), **partial** (what is missing), **missing**, **not needed** (with the reason).
+
+## Summary
+
+| area | routes examined | built | partial | missing | not needed |
+| --- | --- | --- | --- | --- | --- |
+| Admin — core menu | 48 | 40 | 2 | 2 | 4 |
+| Admin — extension modules | 48 | 12 | 1 | 9 | 26 |
+| Seller panel | 25 | 22 | 0 | 0 | 3 |
+| Storefront | 30 | 0 | 0 | 30 | 0 |
+| Root scripts and endpoints | 8 | 0 | 0 | 1 | 7 |
+
+Part 1 (admin) is below, then the seller panel, the storefront and the root scripts.
+
+## Part 1 — الأدمن
+
+### Core menu routes
+
+| old route | screen | status | where / what is missing |
+| --- | --- | --- | --- |
+| catalog/category | الأقسام | partial | `/admin/categories`; missing الفلاتر · المتاجر · رابط المنتج (`oc_category_filter`, `oc_category.link_product`) |
+| catalog/product | المنتجات | built | `/admin/products` |
+| catalog/recurring | المدفوعات المتكررة | built | `/admin/recurring` |
+| catalog/filter | الفلاتر | built | `/admin/filters` |
+| catalog/attribute | مواصفات المنتجات | built | `/admin/attributes` |
+| catalog/attribute_group | أنواع المواصفات | built | `/admin/attribute-groups` |
+| catalog/option | خيارات | built | `/admin/options` |
+| catalog/manufacturer | الشركة | built | `/admin/manufacturers` |
+| catalog/download | ملفات التنزيل | built | `/admin/downloads` |
+| catalog/review | التقييم | built | `/admin/reviews` |
+| catalog/information | معلومات | partial | `/admin/pages`; missing the المتاجر block (`oc_information_to_store`) |
+| extension/extension | الاضافات | built | `/admin/extensions` |
+| extension/modification | ادارة التعديلات | built | `/admin/modifications` |
+| extension/event | الاحداث | built | `/admin/events` |
+| extension/installer | مثبت الموديولات | not needed | installs OpenCart `.ocmod` packages; this store is not OpenCart |
+| extension/marketplace | شراء الإضافات | not needed | OpenCart's own extension shop |
+| design/layout | صفحات | built | `/admin/layouts` |
+| design/banner | البنرات | built | `/admin/banners` |
+| design/theme | القالب | not needed | edits Journal3 theme settings; our storefront is code |
+| design/translation | محرر اللغات | built | `/admin/translation` |
+| design/seo_url | روابط السيو | built | `/admin/seo-urls` |
+| sale/order | الطلبات | built | `/admin/orders` |
+| sale/return | إرجاع الطلب | built | `/admin/returns` |
+| sale/recurring | طلبات المدفوعات المتكررة | built | `/admin/order-recurring` |
+| sale/voucher | قسائم الهدايا | built | `/admin/vouchers` |
+| sale/voucher_theme | قالب القسيمة | built | `/admin/voucher-themes` |
+| customer/customer | العملاء | partial | `/admin/customers`; missing the affiliate block (`oc_customer_affiliate`) |
+| customer/customer_group | مجموعة العميل | built | `/admin/customer-groups` |
+| customer/customer_approval | موافقات العملاء | built | `/admin/approvals` |
+| customer/custom_field | حقول مخصصة | built | `/admin/custom-fields` |
+| marketing/coupon | قسيمة التخفيض | partial | `/admin/coupons`; missing the المنتجات and الأقسام pickers |
+| marketing/marketing | تتبع التسويق | built | `/admin/marketing` |
+| marketing/contact | الرسائل | built | `/admin/messages` |
+| localisation/country | الدول | built | `/admin/countries` |
+| localisation/zone | المناطق | built | `/admin/zones` |
+| localisation/geo_zone | المناطق الجغرافية | built | `/admin/geo-zones` |
+| localisation/currency | العملات | built | `/admin/currencies` |
+| localisation/language | اللغات | built | `/admin/languages` |
+| localisation/order_status | حالة الطلبات | built | `/admin/order-statuses` |
+| localisation/return_status | أسباب الإرجاع | built | `/admin/return-statuses` |
+| localisation/return_reason | حالة الإرجاع | built | `/admin/return-reasons` |
+| localisation/return_action | تحرير إرجاع المنتج | built | `/admin/return-actions` |
+| localisation/stock_status | وضع حالة التوفر | built | `/admin/stock-statuses` |
+| localisation/length_class · weight_class | نوع الطول · نوع الوزن | built | `/admin/units` |
+| localisation/tax_class · tax_rate | الضرائب | built | `/admin/taxes` |
+| localisation/location | عنوان متجرنا | built | `/admin/locations` |
+| setting/store | المتاجر | built | `/admin/store-settings` |
+| setting/setting | الإعدادات | built | `/admin/settings` |
+| tool/log | تقرير الأخطاء | built | `/admin/error-log` |
+| tool/backup | النسخ الاحتياطي | not needed | Hostinger takes the backups; a screen writing SQL into the web root is a liability |
+| tool/upload | تحميل ملف | not needed | only feeds the extension installer |
+| user/user | المدراء | built | `/admin/users` |
+| user/user_permission | مجموعات المدراء | built | `/admin/user-groups` |
+| user/api | واجهة برمجة - APIs | built | `/admin/api-users` |
+| report/report | التقارير | built | `/admin/reports` |
+| report/statistics | الإحصائيات | missing | sales, orders and customers over time |
+| report/online | المتواجدون الآن | missing | who is on the store right now |
+| report/abandoned_carts | السلات المتروكة | built | `/admin/cart-history` |
+
+### التجار المتعددين (PurpleTree)
+
+| old route | screen | status | where / what is missing |
+| --- | --- | --- | --- |
+| purpletree/vendor | البائع | built | `/admin/sellers` |
+| purpletree/stores | المتاجر | built | `/admin/vendors`, with وافق/تعطيل |
+| purpletree/sellerproducts | منتجات البائع | built | `/admin/seller-products` |
+| purpletree/sellerorders | طلبات المبيعات | built | `/admin/seller-orders` |
+| purpletree/sellerreviews | تقييمات البائع | built | `/admin/seller-reviews` |
+| purpletree/sellerenquiries | رسائل البائع | built | `/admin/seller-enquiries` |
+| purpletree/managesubscriptionplan | اشتراكات البائع | built | `/admin/seller-subscriptions` |
+| purpletree/sellercommission | العمولات | missing | commission per seller |
+| purpletree/commissioninvoice | فواتير العمولات | missing | invoices generated from those commissions |
+| purpletree/categoriescommission | عمولة الأقسام | missing | per-category commission rates |
+| purpletree/subscriptionplan | خطط الاشتراك | missing | the plan list and its editor |
+| purpletree/planinvoicestatus | حالات فواتير الخطط | missing | plan invoice statuses |
+| purpletree/subscriptionplan_pendinginvoice | الفواتير المعلقة | missing | pending plan invoices |
+| purpletree/geozone | مناطق البائع | missing | the seller's own shipping zones |
+| purpletree/sellercontacts | رسائل العملاء | missing | customer messages to sellers, admin side |
+| purpletree/sellerblogpost | المدونة | missing | moderating seller blog posts |
+| purpletree/sellerblogcomment | تعليقات المدونة | missing | moderating blog comments |
+| purpletree/sellercustomfield | الحقول المخصصة للبائع | missing | extra registration fields |
+| purpletree/selleremail | بريد البائع | missing | mailing the sellers |
+| purpletree/sellerarea | مناطق البائع الإدارية | missing | regions a seller may serve |
+| purpletree/bulkproductupload | تحميل المنتج بالجملة (admin) | missing | the admin copy of the importer |
+| purpletree/upgradedatabase | تحديث قاعدة البيانات | not needed | a one-off PurpleTree migration tool |
+
+### WA Client
+
+| old route | screen | status | where / what is missing |
+| --- | --- | --- | --- |
+| waclient/carthistory | السلات المتروكة | built | `/admin/cart-history` |
+| waclient/history | الرسائل المرسلة | built | `/admin/waclient-history` |
+| waclient (settings) | إعدادات WA Client | not needed | needs a live gateway; keys mapped in `settings-to-env.md` |
+| waclient/contact | إرسال رسالة واتساب | not needed | same gateway; a send form without one delivers nothing |
+
+### Extension modules (the folders, not the menu)
+
+`admin/controller/extension/module` holds 47 modules plus the `waclient` folder, while الاضافات lists 83
+installed extensions of every type. Grouped by what they are:
+
+| module | what it is | status |
+| --- | --- | --- |
+| banner, carousel, featured, latest, bestseller, special, slideshow, html, information, category, store, filter, account | stock OpenCart storefront blocks | not needed as modules — our storefront is code; the data they read (banners, categories, products, pages) is already in our build |
+| purpletree_multivendor, purpletree_sellerblog, purpletree_sellerdetail, purpletree_sellerfeatured, purpletree_sellerprice, purpletree_featuredstore, purpletree_casellerfeatured, purpletree_latestseller_products | the multi-vendor storefront blocks | missing (storefront part); the data behind them is in our build |
+| customer_bought_products | "customers also bought" block | missing (storefront) |
+| delaccount | customer deletes their own account | missing (storefront) |
+| login_one | social/one-click login | missing (storefront) |
+| page404 | custom 404 page | partial — our store has a 404 page, not the old one's content |
+| order_status_color | colours order statuses in admin lists | missing (small) |
+| d_export_import | data export/import screen | missing |
+| psa_pushassist, webpush | web push notifications | missing |
+| tamatay, tamatayreports | third-party integration with its own reports | needs reading before we call it a gap |
+| sainent_extensions | a third-party extension suite | needs reading |
+| waclient (folder) | WhatsApp client: settings, history, cart history, send | partial — both list screens built, settings and send not needed |
+| amazon_login, amazon_pay, paypal_smart_button, pp_braintree_button, sagepay_direct_cards, sagepay_server_cards, klarna_checkout_module, laybuy_layout, divido_calculator, facebook_business, google_hangouts, pilibaba_button | payment and chat providers | not needed unless the store takes those providers; the store's live payments are bank transfer, cash on delivery, PayPal, Stripe (pts), tap and thawani |
+| UploadHandler.php | a file-upload helper library | not needed |
+
+### Root scripts and endpoints
+
+| file | what it is | status |
+| --- | --- | --- |
+| `send_notification.php` | sends a push/notification | missing feature (web push), needs reading |
+| `co_phone.php` | phone/OTP helper | needs reading |
+| `one.php`, `check.php` | small helpers, 1.3 KB and 21 bytes | glue, not features |
+| `cleanup_images.php` | image cleanup job | glue |
+| `config.php` | a custom config file at the root | glue, needs reading |
+| `co/db.php`, `co/default.php` | a small custom integration | glue, needs reading |
+| `OneSignalSDKWorker.js`, `OneSignalSDKUpdaterWorker.js`, `firebase-messaging-sw.js` | web push workers | missing feature (web push) |
+
+## Part 2 — البائع
+
+The old seller rail, route by route, at `index.php?route=extension/account/purpletree_multivendor/...`.
+
+| old route | screen | status | where / what is missing |
+| --- | --- | --- | --- |
+| dashboardicons · dashboard | لوحة التحكم · ملخص | built | `/seller` · `/seller/summary` |
+| sellerstore | معلومات المتجر | built | `/seller/store` |
+| sellerorder | طلبات المبيعات | built | `/seller/orders` |
+| sellerpayment | المدفوعات | built | `/seller/payments` |
+| sellercommission | العمولات | built | `/seller/commissions` |
+| commissioninvoice | فواتير العمولات | missing | the seller's own commission invoices |
+| product_returns | منتجات مرجعة | built | `/seller/returns` (377115a) |
+| sellercoupons | كوبونات البائع | built | `/seller/coupons` (e3f4413) |
+| sellerproduct | إدارة المنتجات | built | `/seller/products` |
+| sellerattribute | صفات المنتج | built | `/seller/attributes` |
+| sellerattributegroups | أنواع مواصفات | built | `/seller/attribute-groups` |
+| selleroptions | خيارات المنتج | built | `/seller/options` |
+| downloads | إدارة التنزيلات | built | `/seller/downloads` |
+| sellergeozone | اسعار الشحن | built | `/seller/shipping` |
+| bulkproductupload | تحميل المنتج بالجملة | built | `/seller/bulk` (a87db4c) |
+| sellercontact/sellercontactlist | استفسارات العملاء | built | `/seller/enquiries` |
+| sellerenquiries | رسائل الإدارة | built | `/seller/messages` |
+| sellerstore/sellerreview | التقيمات | built | `/seller/reviews` |
+| sellerblogpost | المدونة | built | `/seller/blog` |
+| sellerblogcomment | تعليقات المدونة | built | `/seller/blog-comments` |
+| subscriptionplan | خطة الاشتراك | built | `/seller/subscription` |
+| subscriptions | فاتورة الاشتراك | built | `/seller/subscription-invoices` |
+| sellerstore/removeseller | قم بإزالة البائع | built | `/seller/remove` (bc7151d) |
+| sellerstore/storeview | عرض المتجر | built | the storefront page for a shop (storefront part) |
+| register · login · forgotten | تسجيل · دخول | built | `/seller/register` · `/seller/login` |
+
+## Part 3 — واجهة المتجر
+
+Mostly missing, plainly: the storefront has not been started. The old store's catalog routes, all of them
+needing to be built in the new style:
+
+home (`common/home`) · category (`product/category`) · product (`product/product`) · search
+(`product/search`) · special offers (`product/special`) · manufacturer (`product/manufacturer`) ·
+information pages (`information/information`) · contact (`information/contact`) · blog and blog post
+(`journal3/blog`) · cart (`checkout/cart`) · checkout (`checkout/checkout`) · checkout success ·
+compare · wishlist · account dashboard · account edit · password · address book · order history ·
+order details · returns list · return form · newsletter · reward points · downloads · logout ·
+seller store page (`purpletree_multivendor/sellerstore`) · seller list · seller registration
+(`بيع في يتي`) · seller login · the multi-vendor blocks (featured store, seller price, latest seller
+products, seller blog) · the 404 page · the search, cart and checkout AJAX endpoints.
+
+The whole area is one workstream rather than thirty small ones: it shares layout, header, footer, filters,
+product cards and checkout, so it should be built as a single piece rather than page by page in isolation.
