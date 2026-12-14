@@ -252,6 +252,52 @@ export async function sellerReviewsRequest(token: string) {
   return apiFetch<{ items: SellerReviewRow[] }>("/api/seller/reviews", { token });
 }
 
+export type SellerCouponRow = {
+  couponId: number;
+  name: string;
+  code: string;
+  discount: number;
+  dateStart: string;
+  dateEnd: string;
+  status: boolean;
+};
+
+export type SellerCouponInput = {
+  name: string;
+  code: string;
+  type: "F" | "P";
+  discount: number;
+  total: number;
+  logged: boolean;
+  shipping: boolean;
+  dateStart?: string;
+  dateEnd?: string;
+  usesTotal: number;
+  usesCustomer: number;
+  status: boolean;
+  productIds: number[];
+  categoryIds: number[];
+};
+
+export async function sellerCouponsRequest(token: string) {
+  return apiFetch<{ items: SellerCouponRow[] }>("/api/seller/coupons", { token });
+}
+
+export async function sellerCouponOptionsRequest(token: string) {
+  return apiFetch<{ products: { id: number; name: string }[]; categories: { id: number; name: string }[] }>(
+    "/api/seller/coupons/options",
+    { token },
+  );
+}
+
+export async function sellerCreateCouponRequest(token: string, input: SellerCouponInput) {
+  return apiFetch<{ couponId: number }>("/api/seller/coupons", { method: "POST", token, body: input });
+}
+
+export async function sellerDeleteCouponRequest(token: string, couponId: number) {
+  return apiFetch<{ ok: boolean }>(`/api/seller/coupons/${couponId}`, { method: "DELETE", token });
+}
+
 export async function sellerEnquiriesRequest(token: string) {
   return apiFetch<{ items: SellerEnquiryRow[] }>("/api/seller/enquiries", { token });
 }

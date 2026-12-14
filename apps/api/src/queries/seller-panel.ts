@@ -383,3 +383,175 @@ export async function saveSellerProfile(sellerId: number, input: SellerProfileIn
     },
   });
 }
+
+export type SellerCouponRow = {
+  couponId: number;
+  name: string;
+  code: string;
+  discount: number;
+  dateStart: string;
+  dateEnd: string;
+  status: boolean;
+};
+
+/**
+ * The seller's own coupons.
+ *
+ * PurpleTree links a coupon to its seller through oc_purpletree_vendor_coupons;
+ * the coupon itself is an ordinary oc_coupon row. The two dates are read as text
+ * because the store keeps '0000-00-00' in them, which Prisma refuses as a Date.
+ */
+export async function listSellerCoupons(sellerId: number): Promise<SellerCouponRow[]> {
+  const rows = await db.$queryRaw<
+    { coupon_id: number; name: string; code: string; discount: unknown; date_start: string | null; date_end: string | null; status: number }[]
+  >`
+    SELECT c.coupon_id, c.name, c.code, c.discount,
+           CAST(c.date_start AS CHAR) AS date_start,
+           CAST(c.date_end AS CHAR) AS date_end,
+           c.status
+    FROM oc_purpletree_vendor_coupons vc
+    JOIN oc_coupon c ON c.coupon_id = vc.coupon_id
+    WHERE vc.seller_id = ${sellerId}
+    ORDER BY c.coupon_id DESC
+  `;
+  return rows.map((row) => ({
+    couponId: row.coupon_id,
+    name: row.name,
+    code: row.code,
+    discount: Number(row.discount),
+    dateStart: row.date_start && !row.date_start.startsWith("0000") ? row.date_start : "",
+    dateEnd: row.date_end && !row.date_end.startsWith("0000") ? row.date_end : "",
+    status: Boolean(row.status),
+  }));
+}
+
+export type SellerCouponInput = {
+  name: string;
+  code: string;
+  type: string;
+  discount: number;
+  total: number;
+  logged: boolean;
+  shipping: boolean;
+  dateStart?: string;
+  dateEnd?: string;
+  usesTotal: number;
+  usesCustomer: number;
+  status: boolean;
+  productIds: number[];
+  categoryIds: number[];
+};
+
+/** Only the seller's own products and categories may be attached to their coupon. */
+async function ownCouponTargets(sellerId: number, input: SellerCouponInput) {
+  const [products, categories] = await Promise.all([
+    input.productIds.length
+      ? db.purpletreeVendorProducts.findMany({
+          where: { seller_id: sellerId, product_id: { in: input.productIds } },
+          select: { product_id: true },
+        })
+      : [],
+    input.categoryIds.length
+      ? db.purpletreeVendorAllowedCategory.findMany({
+          where: { seller_id: sellerId, category_id: { in: input.categoryIds.map(String) } },
+          select: { category_id: true },
+        })
+      : [],
+  ]);
+  return {
+    productIds: products.map((row) => row.product_id),
+    categoryIds: categories.map((row) => Number(row.category_id)).filter((id) => Number.isInteger(id)),
+  };
+}
+
+export async function createSellerCoupon(sellerId: number, input: SellerCouponInput): Promise<number> {
+  const targets = await ownCouponTargets(sellerId, input);
+  return db.$transaction(async (tx) => {
+    const coupon = await tx.coupon.create({
+      data: {
+        name: input.name,
+        code: input.code,
+        type: input.type,
+        discount: input.discount,
+        logged: input.logged,
+        shipping: input.shipping,
+        total: input.total,
+        exclude_product: "",
+        ...(input.dateStart ? { date_start: new Date(`${input.dateStart}T00:00:00`) } : {}),
+        ...(input.dateEnd ? { date_end: new Date(`${input.dateEnd}T00:00:00`) } : {}),
+        uses_total: input.usesTotal,
+        uses_customer: String(input.usesCustomer),
+        status: input.status,
+        is_abandoned: "",
+        date_added: new Date(),
+      },
+      select: { coupon_id: true },
+    });
+    await tx.purpletreeVendorCoupons.create({ data: { coupon_id: coupon.coupon_id, seller_id: sellerId } });
+    if (targets.productIds.length) {
+      await tx.couponProduct.createMany({
+        data: targets.productIds.map((productId) => ({ coupon_id: coupon.coupon_id, product_id: productId })),
+      });
+    }
+    if (targets.categoryIds.length) {
+      await tx.couponCategory.createMany({
+        data: targets.categoryIds.map((categoryId) => ({ coupon_id: coupon.coupon_id, category_id: categoryId })),
+      });
+    }
+    return coupon.coupon_id;
+  });
+}
+
+/** A seller may only touch a coupon that is linked to them. */
+async function ownCoupon(sellerId: number, couponId: number) {
+  const link = await db.purpletreeVendorCoupons.findFirst({
+    where: { coupon_id: couponId, seller_id: sellerId },
+    select: { coupon_id: true },
+  });
+  return link !== null;
+}
+
+export async function deleteSellerCoupon(sellerId: number, couponId: number): Promise<boolean> {
+  if (!(await ownCoupon(sellerId, couponId))) return false;
+  await db.$transaction(async (tx) => {
+    await tx.couponProduct.deleteMany({ where: { coupon_id: couponId } });
+    await tx.couponCategory.deleteMany({ where: { coupon_id: couponId } });
+    await tx.couponHistory.deleteMany({ where: { coupon_id: couponId } });
+    await tx.purpletreeVendorCoupons.deleteMany({ where: { coupon_id: couponId } });
+    await tx.coupon.delete({ where: { coupon_id: couponId } });
+  });
+  return true;
+}
+
+/** The pickers on the seller's coupon form: their own products and allowed categories. */
+export async function sellerCouponOptions(sellerId: number, languageId: number) {
+  const [products, categories] = await Promise.all([
+    db.purpletreeVendorProducts.findMany({
+      where: { seller_id: sellerId },
+      select: { product_id: true, product: { select: { productDescriptions: { select: { name: true, language_id: true } } } } },
+      take: 200,
+    }),
+    db.purpletreeVendorAllowedCategory.findMany({
+      where: { seller_id: sellerId },
+      select: { category_id: true },
+    }),
+  ]);
+  const nameOf = (list: { name: string; language_id: number }[]) =>
+    list.find((entry) => entry.language_id === languageId)?.name ?? list[0]?.name ?? "";
+  const categoryIds = categories.map((row) => Number(row.category_id)).filter((id) => Number.isInteger(id));
+  const categoryNames = categoryIds.length
+    ? await db.categoryDescription.findMany({
+        where: { category_id: { in: categoryIds }, language_id: languageId },
+        select: { category_id: true, name: true },
+      })
+    : [];
+  const categoryNameById = new Map(categoryNames.map((row) => [row.category_id, row.name]));
+  return {
+    products: products
+      .map((row) => ({ id: row.product_id, name: nameOf(row.product?.productDescriptions ?? []) }))
+      .sort((a, b) => a.name.localeCompare(b.name, "ar")),
+    categories: categoryIds
+      .map((id) => ({ id, name: categoryNameById.get(id) ?? `قسم ${id}` }))
+      .sort((a, b) => a.name.localeCompare(b.name, "ar")),
+  };
+}

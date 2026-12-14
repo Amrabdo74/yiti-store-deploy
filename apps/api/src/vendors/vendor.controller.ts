@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, Post, Query, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { z } from "zod";
 import { apiError } from "../common/errors";
@@ -212,6 +212,64 @@ export class VendorController {
     const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
     const { listSellerPlanInvoices } = await import("../queries/seller-panel");
     return { items: await listSellerPlanInvoices(sellerId, resolved.id) };
+  }
+
+  /** The seller's own coupons, in the old panel's columns. */
+  @Get("coupons")
+  @UseGuards(VendorGuard)
+  async coupons(@CurrentSeller() sellerId: number) {
+    const { listSellerCoupons } = await import("../queries/seller-panel");
+    return { items: await listSellerCoupons(sellerId) };
+  }
+
+  /** The coupon form's two pickers: the seller's products and allowed categories. */
+  @Get("coupons/options")
+  @UseGuards(VendorGuard)
+  async couponOptions(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { sellerCouponOptions } = await import("../queries/seller-panel");
+    return sellerCouponOptions(sellerId, resolved.id);
+  }
+
+  /** A new coupon for this shop. */
+  @Post("coupons")
+  @UseGuards(VendorGuard)
+  async createCoupon(@CurrentSeller() sellerId: number, @Body() body: unknown) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إضافة الكوبون مقفولة مؤقتًا في البيئة دي.");
+    const input = parseWith(
+      z.object({
+        name: z.string().trim().min(1).max(128),
+        code: z.string().trim().min(1).max(20),
+        type: z.enum(["F", "P"]),
+        discount: z.number().min(0),
+        total: z.number().min(0),
+        logged: z.boolean(),
+        shipping: z.boolean(),
+        dateStart: z.string().trim().max(10).optional(),
+        dateEnd: z.string().trim().max(10).optional(),
+        usesTotal: z.number().int().min(0),
+        usesCustomer: z.number().int().min(0),
+        status: z.boolean(),
+        productIds: z.array(z.number().int()).default([]),
+        categoryIds: z.array(z.number().int()).default([]),
+      }),
+      body,
+    );
+    const { createSellerCoupon } = await import("../queries/seller-panel");
+    return { couponId: await createSellerCoupon(sellerId, input) };
+  }
+
+  /** Delete one of the shop's own coupons. */
+  @Delete("coupons/:id")
+  @UseGuards(VendorGuard)
+  async deleteCoupon(@CurrentSeller() sellerId: number, @Param("id") id: string) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حذف الكوبون مقفول مؤقتًا في البيئة دي.");
+    const couponId = num(id);
+    if (couponId === undefined) throw apiError(404, "not_found", "الكوبون مش موجود.");
+    const { deleteSellerCoupon } = await import("../queries/seller-panel");
+    const removed = await deleteSellerCoupon(sellerId, couponId);
+    if (!removed) throw apiError(404, "not_found", "الكوبون مش موجود.");
+    return { ok: true };
   }
 
   /** What customers wrote about the shop. */
