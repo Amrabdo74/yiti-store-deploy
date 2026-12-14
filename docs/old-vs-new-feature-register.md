@@ -841,3 +841,32 @@ store keeps trading until then.
 
 One more note for the closeout: the screenshot of the plan screen sent at 19:19 is **the deleted run** — it shows
 invoice 13, which was removed. Anything forwarded as evidence of live state has to be captured fresh.
+
+## Cutover checklist (started 2026-12-14 19:23)
+
+Each line is one action with the reason. Nothing is ticked until it is checked against what is actually serving, not
+against a push or a build log.
+
+- [ ] **Final row re-sync from the old store.** Why: the copy is already behind — `oc_purpletree_vendor_plan_invoice`
+      has invoice 13 on the old store and not here, and the old store keeps trading until the switch.
+- [ ] **Reset the four bumped auto-increments from the old store's live MAX(id)** — `oc_purpletree_vendor_plan_invoice`,
+      `oc_purpletree_vendor_plan_invoice_item`, `oc_purpletree_vendor_seller_plan`,
+      `oc_purpletree_vendor_plan_subscription`. Why: my خطة test rows consumed 13/14 and their children, and invoice
+      numbers are customer-facing, so the next real invoice has to continue from the old store's own last number. Re-read
+      MAX(id) at that moment; the numbers in the table above are a snapshot, not the truth at cutover.
+- [ ] **Restore customer 1797's `password` and `salt` from the old store's own row** (database `u278707806_test`), then
+      delete the vault entry «Yiti new-store seller test (z store, seller 1797)». Why: the QA sign-in replaced a copied
+      real seller's credential; the old store's row still holds the original hash, so nothing was invented. Customer 1797
+      itself stays — it is carried-over test data, not something to delete.
+- [ ] **Delete the synthetic QA seller** — customer 3659 «QA Synthetic Store» on the new database, its
+      `oc_purpletree_vendor_stores` row, and the vault entry «Yiti synthetic QA seller (new DB only)». Why: it exists
+      only to prove write screens without touching a real seller, and nothing temporary survives cutover.
+- [ ] **Revoke the temporary read-only SSH key** (`instinct-readonly`, private half at `~/.ssh/yiti_old_ro`). Why: it
+      was granted to read the old source and the old database for this build; it must not outlive it.
+- [ ] **Confirm no temporary login or session state survives**: the two vault entries gone, no `oc_customer_login` or
+      `oc_customer_online` rows for either account, no seller session cookie still valid, and no admin session left open
+      in the saved browser.
+- [ ] **Record what web and API serve at the moment of cutover** (the running version directory on each site, not the
+      pushed commit). Why: every «verified» in this register is only true of the build that was serving when it was
+      checked.
+- [ ] **Anything still open on the register is either closed or written down as a known difference** before the switch.
