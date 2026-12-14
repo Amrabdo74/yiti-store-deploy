@@ -11,6 +11,7 @@ import {
   listSellerCommissions,
   createSellerProduct,
   setSellerProductAttributes,
+  setSellerProductDiscounts,
   setSellerProductSpecials,
   listSellerOrders,
   listSellerPayments,
@@ -136,6 +137,32 @@ export class VendorController {
     );
     const resolved = await this.language.resolve();
     return setSellerProductAttributes(sellerId, num(id) ?? 0, resolved.id, input.attributes);
+  }
+
+  @Post("products/:id/discounts")
+  @UseGuards(VendorGuard)
+  async saveDiscounts(
+    @CurrentSeller() sellerId: number,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const input = parseWith(
+      z.object({
+        discounts: z
+          .array(
+            z.object({
+              quantity: z.coerce.number().int().min(0).max(1_000_000),
+              price: z.coerce.number().min(0).max(1_000_000),
+              dateStart: z.string().max(20).default(""),
+              dateEnd: z.string().max(20).default(""),
+            }),
+          )
+          .max(20)
+          .default([]),
+      }),
+      body,
+    );
+    return setSellerProductDiscounts(sellerId, num(id) ?? 0, input.discounts);
   }
 
   @Post("products/:id/specials")

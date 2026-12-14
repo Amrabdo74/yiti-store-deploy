@@ -545,6 +545,7 @@ export type SellerProductEdit = {
   manufacturerId: number;
   attributes?: { attributeId: number; name: string; text: string }[];
   specials?: { price: number; dateStart: string; dateEnd: string }[];
+  discounts?: { quantity: number; price: number; dateStart: string; dateEnd: string }[];
 };
 
 export async function sellerProductRequest(token: string, id: string | number) {
@@ -552,6 +553,19 @@ export async function sellerProductRequest(token: string, id: string | number) {
 }
 
 /** تبويب عروض خاصة: replace this product's special prices. */
+/** تبويب خصومات: replace this product's quantity discounts. */
+export async function sellerSaveProductDiscounts(
+  token: string,
+  productId: string,
+  discounts: { quantity: number; price: number; dateStart: string; dateEnd: string }[],
+) {
+  return apiFetch<{ saved: number }>(`/api/seller/products/${productId}/discounts`, {
+    method: "POST",
+    token,
+    body: { discounts },
+  });
+}
+
 export async function sellerSaveProductSpecials(
   token: string,
   productId: string,

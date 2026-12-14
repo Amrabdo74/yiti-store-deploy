@@ -7,6 +7,7 @@ import {
   sellerCategoriesRequest,
   sellerProductRequest,
   sellerSaveProductAttributes,
+  sellerSaveProductDiscounts,
   sellerSaveProductSpecials,
   sellerSaveProductRequest,
 } from "@/lib/api/vendor";
@@ -85,6 +86,31 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
       redirect(`/seller/products/${id}?error=${encodeURIComponent(message)}`);
     }
     redirect("/seller/products");
+  }
+
+  async function saveDiscounts(formData: FormData) {
+    "use server";
+    const current = await vendorToken();
+    if (!current) redirect("/seller/login");
+    const quantities = formData.getAll("discountQuantity").map((value) => Number(value));
+    const prices = formData.getAll("discountPrice").map((value) => Number(String(value).replace(",", ".")));
+    const starts = formData.getAll("discountStart").map((value) => String(value));
+    const ends = formData.getAll("discountEnd").map((value) => String(value));
+    const entries = prices
+      .map((price, index) => ({
+        quantity: Number.isFinite(quantities[index]) ? quantities[index] : 0,
+        price: Number.isFinite(price) ? price : 0,
+        dateStart: starts[index] ?? "",
+        dateEnd: ends[index] ?? "",
+      }))
+      .filter((entry) => entry.price > 0 && entry.quantity > 0);
+    try {
+      await sellerSaveProductDiscounts(current, id, entries);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
+      redirect(`/seller/products/${id}?error=discounts`);
+    }
+    redirect(`/seller/products/${id}?saved=discounts`);
   }
 
   async function saveSpecials(formData: FormData) {
@@ -321,6 +347,37 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
           );
         })}
         <button type="submit" className={btnSecondary}>حفظ العروض</button>
+      </form>
+
+      {/* تبويب خصومات: a price that starts at a quantity. */}
+      <form action={saveDiscounts} className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="text-sm font-semibold text-ink">خصومات</h2>
+        {saved === "discounts" ? <p className="text-xs text-brand-700">تم حفظ الخصومات.</p> : null}
+        {error === "discounts" ? <p className="text-xs text-accent-600">تعذّر حفظ الخصومات.</p> : null}
+        {[0, 1, 2].map((index) => {
+          const row = product?.discounts?.[index];
+          return (
+            <div key={index} className="grid gap-3 sm:grid-cols-4">
+              <label className="block">
+                <span className={fieldLabel}>الكمية</span>
+                <input name="discountQuantity" inputMode="numeric" dir="ltr" defaultValue={row ? String(row.quantity) : ""} className={input} />
+              </label>
+              <label className="block">
+                <span className={fieldLabel}>السعر (ر.ع)</span>
+                <input name="discountPrice" inputMode="decimal" dir="ltr" defaultValue={row ? String(row.price) : ""} className={input} />
+              </label>
+              <label className="block">
+                <span className={fieldLabel}>من تاريخ</span>
+                <input type="date" name="discountStart" defaultValue={row?.dateStart ?? ""} className={input} />
+              </label>
+              <label className="block">
+                <span className={fieldLabel}>إلى تاريخ</span>
+                <input type="date" name="discountEnd" defaultValue={row?.dateEnd ?? ""} className={input} />
+              </label>
+            </div>
+          );
+        })}
+        <button type="submit" className={btnSecondary}>حفظ الخصومات</button>
       </form>
     </div>
   );

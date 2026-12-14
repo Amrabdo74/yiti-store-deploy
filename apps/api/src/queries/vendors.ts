@@ -1975,6 +1975,8 @@ export type SellerProductEdit = {
   attributes?: { attributeId: number; name: string; text: string }[];
   /** تبويب عروض خاصة: the special prices with their windows. */
   specials?: { price: number; dateStart: string; dateEnd: string }[];
+  /** تبويب خصومات: the quantity discounts. */
+  discounts?: { quantity: number; price: number; dateStart: string; dateEnd: string }[];
 };
 
 /** One product of this shop, as the edit form needs it. */
@@ -2012,6 +2014,7 @@ export async function getSellerProduct(
       },
       productToCategories: { select: { category_id: true } },
       productSpecials: { select: { price: true, date_start: true, date_end: true }, orderBy: { priority: "asc" } },
+      productDiscounts: { select: { quantity: true, price: true, date_start: true, date_end: true }, orderBy: { quantity: "asc" } },
       productAttributes: {
         where: { language_id: languageId },
         select: { attribute_id: true, text: true, attribute: { select: { attributeDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 } } } },
@@ -2045,6 +2048,12 @@ export async function getSellerProduct(
     dateAvailable: product.date_available ? product.date_available.toISOString().slice(0, 10) : "",
     categoryIds: product.productToCategories.map((row: { category_id: number }) => row.category_id),
     manufacturerId: product.manufacturer_id,
+    discounts: product.productDiscounts.map((row) => ({
+      quantity: row.quantity,
+      price: toNumber(row.price),
+      dateStart: row.date_start ? row.date_start.toISOString().slice(0, 10) : "",
+      dateEnd: row.date_end ? row.date_end.toISOString().slice(0, 10) : "",
+    })),
     specials: product.productSpecials.map((row) => ({
       price: toNumber(row.price),
       dateStart: row.date_start ? row.date_start.toISOString().slice(0, 10) : "",
@@ -2056,6 +2065,46 @@ export async function getSellerProduct(
       text: row.text,
     })),
   };
+}
+
+/**
+ * تبويب خصومات: replace the product's quantity discounts.
+ *
+ * A discount is a price that starts at a quantity; rows without a quantity or a price
+ * are not written, and the set is replaced in one transaction.
+ */
+export async function setSellerProductDiscounts(
+  sellerId: number,
+  productId: number,
+  entries: { quantity: number; price: number; dateStart: string; dateEnd: string }[],
+): Promise<{ saved: number }> {
+  const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
+  if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
+  const clean = entries
+    .filter((entry) => Number.isFinite(entry.price) && entry.price > 0 && Number.isInteger(entry.quantity) && entry.quantity > 0)
+    .map((entry) => ({
+      quantity: entry.quantity,
+      price: entry.price,
+      dateStart: entry.dateStart ? new Date(entry.dateStart) : new Date(),
+      dateEnd: entry.dateEnd ? new Date(entry.dateEnd) : null,
+    }));
+  await db.$transaction(async (tx) => {
+    await tx.productDiscount.deleteMany({ where: { product_id: productId } });
+    for (const entry of clean) {
+      await tx.productDiscount.create({
+        data: {
+          product_id: productId,
+          customer_group_id: 1,
+          quantity: entry.quantity,
+          priority: 1,
+          price: entry.price,
+          date_start: entry.dateStart,
+          date_end: entry.dateEnd,
+        },
+      });
+    }
+  });
+  return { saved: clean.length };
 }
 
 /**
