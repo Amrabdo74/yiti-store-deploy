@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { db } from "../common/db";
+import { oldDateSql } from "../common/old-dates";
 import { toNumber } from "./money";
 
 /**
@@ -2087,8 +2088,8 @@ export async function getAdminSellerPlan(sellerId: number): Promise<AdminSellerP
       { id: number; plan_id: number; status: number; new_status: number; invoice_id: number; start_date: string | null; end_date: string | null }[]
     >`
       SELECT id, plan_id, status, new_status, invoice_id,
-             CASE WHEN start_date = '0000-00-00 00:00:00' THEN NULL ELSE DATE_FORMAT(start_date, '%Y-%m-%d %H:%i:%s') END AS start_date,
-             CASE WHEN end_date = '0000-00-00 00:00:00' THEN NULL ELSE DATE_FORMAT(end_date, '%Y-%m-%d %H:%i:%s') END AS end_date
+             ${Prisma.raw(oldDateSql("start_date"))} AS start_date,
+             ${Prisma.raw(oldDateSql("end_date"))} AS end_date
       FROM oc_purpletree_vendor_seller_plan
       WHERE seller_id = ${sellerId}
       ORDER BY id DESC

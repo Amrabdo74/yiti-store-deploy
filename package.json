@@ -19,7 +19,8 @@
     "db:validate": "pnpm --filter @yiti/api db:validate",
     "db:format": "pnpm --filter @yiti/api db:format",
     "db:pull": "pnpm --filter @yiti/api db:pull",
-    "check:prerender": "node tools/check-prerender.mjs"
+    "check:prerender": "node tools/check-prerender.mjs",
+    "check:old-dates": "node tools/check-old-dates.mjs"
   },
   "devDependencies": {
     "typescript": "^5"

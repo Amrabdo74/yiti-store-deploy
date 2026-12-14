@@ -629,3 +629,25 @@ A trap found on the way: `oc_purpletree_vendor_seller_plan.end_date` holds `0000
 ended, and Prisma cannot parse a zero date into a DateTime — the query throws and the screen shows «تعذّر قراءة». Those
 dates are read as strings now (zero becomes null). Any other old table with zero dates needs the same treatment; the
 admin screens that read dates straight through Prisma should be checked for it.
+
+### The zero-date class, and the one normaliser in front of it (2026-12-14 18:05)
+
+The carried-over database writes `0000-00-00 00:00:00` for "never" — a plan that never ended, a product with no
+availability date, a coupon with no window. Prisma cannot parse a zero date into a DateTime, so a single such row makes
+the whole query throw and the screen reads «تعذّر قراءة». It is invisible until someone opens the one seller or order
+that carries one.
+
+The inventory: **119 date columns across 77 carried-over tables** (`apps/api/prisma/schema/*.prisma`, every model whose
+`@@map` starts with `oc_` and has a `DateTime` field). The heavy ones: `oc_purpletree_vendor_seller_plan` (5),
+`oc_product`, `oc_coupon`, `oc_return` (3 each), and two on each of the purpletree blog, commission, contact, enquiry,
+order and payment tables.
+
+The normaliser is `apps/api/src/common/old-dates.ts`: `oldDateSql(column)` for a `$queryRaw` select (zero → NULL,
+otherwise `YYYY-MM-DDTHH:mm:ss`), `oldDateIso()` / `oldDateDay()` for the response side. The first screen moved onto it
+is the seller plan view.
+
+`pnpm check:old-dates` (`tools/check-old-dates.mjs`) is the work queue: it lists every Prisma read that takes a
+carried-over date column straight through — a named date field in `select`, or no `select` at all. It found **74 sites**
+on the first run (blog, downloads, seller enquiries/orders/reviews, every report, order lists, products, reviews,
+returns, coupons, customer activity, WA client history). It is advisory by default; `--strict` exits 1. Work it
+top-down from the screens a client opens: orders, products, sellers, reports.
