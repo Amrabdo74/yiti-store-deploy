@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/store/breadcrumbs";
 import { DataUnavailable } from "@/components/store/data-unavailable";
 import { EmptyState } from "@/components/store/empty-state";
 import { ProductResults } from "@/components/store/product-results";
+import { StoreTabs } from "@/components/store/store-tabs";
 import { parseCatalogParams, type SearchParamsInput } from "@/lib/catalog-params";
 import { loadStoreData, parseId, type LoadState } from "@/lib/catalog-load";
 import { getStore, listStoreProducts, type StorePage } from "@/lib/api/stores";
@@ -143,61 +144,97 @@ export default async function StorePageView({ params, searchParams }: Props) {
         ) : null}
       </header>
 
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        {store.shippingPolicy ? (
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-            <h2 className="text-sm font-semibold text-ink">{t("سياسة الشحن")}</h2>
-            <p className="mt-2 text-sm leading-7 text-muted">{plainText(store.shippingPolicy, 600)}</p>
-          </section>
-        ) : null}
-        {store.returnPolicy ? (
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-            <h2 className="text-sm font-semibold text-ink">{t("سياسة الاسترجاع")}</h2>
-            <p className="mt-2 text-sm leading-7 text-muted">{plainText(store.returnPolicy, 600)}</p>
-          </section>
-        ) : null}
-        {store.timings.length > 0 ? (
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-            <h2 className="text-sm font-semibold text-ink">{t("مواعيد العمل")}</h2>
-            <ul className="mt-2 space-y-1 text-sm text-muted">
-              {store.timings.map((time) => (
-                <li key={`${time.day}-${time.open}`} className="flex items-center justify-between gap-3">
-                  <span>{time.day}</span>
-                  <span dir="ltr">
-                    {time.open} - {time.close}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-        {socials.length > 0 || store.email ? (
-          <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-            <h2 className="text-sm font-semibold text-ink">{t("تواصل مع البائع")}</h2>
-            {store.email ? (
-              <p className="mt-2 text-sm text-muted" dir="ltr">
-                {store.email}
-              </p>
-            ) : null}
-            {socials.length > 0 ? (
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {socials.map((entry) => (
-                  <li key={entry.label}>
-                    <a
-                      href={entry.href}
-                      target="_blank"
-                      rel="noopener noreferrer nofollow"
-                      className="inline-block rounded-full border border-line px-3 py-1.5 text-xs text-ink-soft hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
-                    >
-                      {entry.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
-        ) : null}
-      </div>
+      {/* The old store page keeps the shop's description, its two policies, the way
+          to reach it and its reviews in tabs under the header, not stacked cards. */}
+      <StoreTabs
+        tabs={[
+          {
+            key: "about",
+            label: `${t("حول")} ${store.name}`,
+            content: (
+              <div className="space-y-4">
+                {store.description ? (
+                  <p>{plainText(store.description, 900)}</p>
+                ) : (
+                  <p className="text-muted">{t("البائع ماضافش وصف للمتجر لسه.")}</p>
+                )}
+                {store.timings.length > 0 ? (
+                  <ul className="space-y-1">
+                    {store.timings.map((time) => (
+                      <li key={`${time.day}-${time.open}`} className="flex items-center justify-between gap-3">
+                        <span>{time.day}</span>
+                        <span dir="ltr">
+                          {time.open} - {time.close}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ),
+          },
+          {
+            key: "shipping",
+            label: t("سياسة الإرساليات"),
+            content: store.shippingPolicy ? (
+              <p>{plainText(store.shippingPolicy, 900)}</p>
+            ) : (
+              <p className="text-muted">{t("البائع ماضافش سياسة إرساليات لسه.")}</p>
+            ),
+          },
+          {
+            key: "returns",
+            label: t("سياسة الإسترجاع"),
+            content: store.returnPolicy ? (
+              <p>{plainText(store.returnPolicy, 900)}</p>
+            ) : (
+              <p className="text-muted">{t("البائع ماضافش سياسة استرجاع لسه.")}</p>
+            ),
+          },
+          {
+            key: "contact",
+            label: t("إتصل بالبائع"),
+            content: (
+              <div className="space-y-3">
+                {store.phone ? (
+                  <p dir="ltr" className="text-ink">
+                    {store.phone}
+                  </p>
+                ) : null}
+                {store.email ? (
+                  <p dir="ltr" className="text-ink">
+                    {store.email}
+                  </p>
+                ) : null}
+                {socials.length > 0 ? (
+                  <ul className="flex flex-wrap gap-2">
+                    {socials.map((entry) => (
+                      <li key={entry.label}>
+                        <a
+                          href={entry.href}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          className="inline-block rounded-full border border-line px-3 py-1.5 text-xs text-ink-soft hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800"
+                        >
+                          {entry.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {!store.phone && !store.email && socials.length === 0 ? (
+                  <p className="text-muted">{t("البائع ماضافش بيانات تواصل لسه.")}</p>
+                ) : null}
+              </div>
+            ),
+          },
+          {
+            key: "reviews",
+            label: `${t("المراجعات")} (0)`,
+            content: <p className="text-muted">{t("مفيش مراجعات للبائع ده لحد الآن.")}</p>,
+          },
+        ]}
+      />
 
       <div className="mt-8">
         <ProductResults

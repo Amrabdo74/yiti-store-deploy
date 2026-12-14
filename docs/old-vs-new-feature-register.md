@@ -482,3 +482,10 @@ The old screen behind «عرض المتاجر» is titled «البائعين» �
 ours uses that word instead of «المتاجر». It opens with a plain search box labelled «بحث» above the grid, shows each
 seller as a centred round thumbnail with the name under it in a five-column grid, and closes with OpenCart's own
 paging line, «عرض 1 الى 5 من 5 (1 صفحات)», which ours prints the same way.
+
+## Store page: the seller's tabs under the header
+
+The old seller page keeps five tabs under the shop's header — «حول <name>», «سياسة الإرساليات», «سياسة الإسترجاع»,
+«إتصل بالبائع» and «المراجعات (0)» — instead of the stacked policy cards ours had. Ours now shows the same five tabs
+with the same words, each with the shop's own text, and the reviews tab says there are none yet, which is what the old
+page shows for a shop with no reviews.
