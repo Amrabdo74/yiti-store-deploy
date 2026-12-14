@@ -279,9 +279,17 @@ export class AdminController {
   @Post("plan-invoice-statuses")
   savePlanInvoiceStatus(
     @Headers("authorization") authorization: string | undefined,
-    @Body() body: { id?: number; name?: string; languageId?: number },
+    @Body() body: { id?: number; name?: string; languageId?: number; names?: { languageId: number; name: string }[] },
   ) {
     return this.admin.savePlanInvoiceStatus(this.token(authorization), body ?? {});
+  }
+
+  @Post("plan-invoice-statuses/delete")
+  deletePlanInvoiceStatus(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { id?: number },
+  ) {
+    return this.admin.deletePlanInvoiceStatus(this.token(authorization), Number(body?.id ?? 0));
   }
 
   @Get("category-commissions")

@@ -638,9 +638,17 @@ export class AdminService {
     return { items: await listAdminPlanInvoiceStatuses(Number.isFinite(languageId) ? languageId : 1) };
   }
 
+  async deletePlanInvoiceStatus(token: string | undefined, id: number) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حذف الحالة مقفول مؤقتًا في البيئة دي.");
+    const { deletePlanInvoiceStatus } = await import("../queries/vendors");
+    await deletePlanInvoiceStatus(id);
+    return { ok: true };
+  }
+
   async savePlanInvoiceStatus(
     token: string | undefined,
-    body: { id?: number; name?: string; languageId?: number },
+    body: { id?: number; name?: string; languageId?: number; names?: { languageId: number; name: string }[] },
   ) {
     await this.requireAdmin(token);
     if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حفظ الحالة مقفول مؤقتًا في البيئة دي.");
@@ -654,6 +662,10 @@ export class AdminService {
       return { ok: true, id };
     }
     const created = await createPlanInvoiceStatus(name, languageId);
+    for (const extra of body?.names ?? []) {
+      const extraName = String(extra?.name ?? "").trim();
+      if (extraName) await renamePlanInvoiceStatus(created, extraName, Number(extra.languageId) || languageId);
+    }
     return { ok: true, id: created };
   }
 

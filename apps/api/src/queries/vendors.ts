@@ -1769,6 +1769,17 @@ export async function createPlanInvoiceStatus(name: string, languageId: number):
   });
 }
 
+/** The status row and every language row of it, as the old حذف does. */
+export async function deletePlanInvoiceStatus(statusId: number): Promise<boolean> {
+  const inUse = await db.purpletreeVendorPlanInvoice.count({ where: { status_id: statusId } });
+  if (inUse > 0) throw new BadRequestException("الحالة مستخدمة على فاتورة، مش هتتحذف.");
+  await db.$transaction(async (tx) => {
+    await tx.$executeRaw`DELETE FROM oc_purpletree_vendor_plan_invoice_status_l WHERE status_id = ${statusId}`;
+    await tx.$executeRaw`DELETE FROM oc_purpletree_vendor_plan_invoice_status WHERE status_id = ${statusId}`;
+  });
+  return true;
+}
+
 /** Renaming a status touches only its row in the language asked for. */
 export async function renamePlanInvoiceStatus(statusId: number, name: string, languageId: number): Promise<boolean> {
   const updated = await db.$executeRaw`

@@ -1320,12 +1320,25 @@ export async function adminPlanInvoiceStatuses() {
   });
 }
 
-/** إضافة or تحرير: one status name, new or renamed. */
-export async function adminSavePlanInvoiceStatus(body: { id?: number; name: string }) {
+/** إضافة or تحرير: one status name, new or renamed, per language like the old tabs. */
+export async function adminSavePlanInvoiceStatus(body: {
+  id?: number;
+  name: string;
+  languageId?: number;
+  names?: { languageId: number; name: string }[];
+}) {
   return apiFetch<{ ok: boolean; id: number }>("/api/admin/plan-invoice-statuses", {
     method: "POST",
     token: await adminToken(),
     body,
+  });
+}
+
+export async function adminDeletePlanInvoiceStatus(id: number) {
+  return apiFetch<{ ok: boolean }>("/api/admin/plan-invoice-statuses/delete", {
+    method: "POST",
+    token: await adminToken(),
+    body: { id },
   });
 }
 
