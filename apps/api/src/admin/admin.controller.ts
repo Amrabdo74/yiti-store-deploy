@@ -2741,6 +2741,16 @@ export class AdminController {
   }
 
   /** Seller plan subscriptions, as the old «اشتراكات البائع» lists them. */
+  /** خطة: assign a plan to a seller. */
+  @Post("sellers/:id/plan")
+  assignSellerPlan(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: { planId?: number; startNow?: boolean; status?: boolean },
+  ) {
+    return this.admin.assignSellerPlan(this.token(authorization), Number(id), body ?? {});
+  }
+
   /** عرض الاشتراك: one seller's plans, as the old viewAllPlan screen shows them. */
   @Get("sellers/:id/plan")
   sellerPlan(

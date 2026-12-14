@@ -771,3 +771,11 @@ The writes (one transaction):
 Start now sets start_date = NOW and end_date = start + the plan's `validity` days; starting at the end of the current
 plan sets start_date to the current plan's end (its `new_end_date`, or `end_date`, or start + validity).
 The old flow also emails the seller — that stays off here per the standing rule, screen only.
+
+The flow is built (2026-12-14 19:03): `/admin/sellers/[id]/plan/new` is the old add form — the seller, the plan they are
+on, the plan select, «ابدأ الآن» or «ابدأ في نهاية الخطة الحالية», and the subscription status — and the write is
+`assignSellerPlan` in `apps/api/src/queries/vendors.ts`: the two refusals in the old order, the credit from
+`remindPrice` (the unused part of the current plan, only when the plan starts now), the joining fee, the tax line from
+the module settings, the previous balance carried on the last invoice, then the four inserts in one transaction. The old
+confirmation page is folded into the form; the invoice it produces is on the plan screen afterwards. The email the old
+flow sends to the seller is not sent.

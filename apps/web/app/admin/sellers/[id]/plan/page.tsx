@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminSellerPlan, adminState } from "@/lib/api/admin";
-import { EmptyState, PageHeader, btnSecondary, tableHead, tableWrap, td, th } from "../../../ui";
+import { EmptyState, PageHeader, btnPrimary, btnSecondary, tableHead, tableWrap, td, th } from "../../../ui";
 
 export const metadata: Metadata = { title: "اشتراك البائع" };
 export const instant = false;
@@ -39,9 +39,14 @@ export default async function AdminSellerPlanPage({ params }: Props) {
         title="اشتراك البائع"
         meta={plan ? `${plan.sellerName}${plan.storeName ? ` · ${plan.storeName}` : ""}` : undefined}
         action={
-          <Link href="/admin/sellers" className={btnSecondary}>
-            رجوع
-          </Link>
+          <>
+            <Link href={`/admin/sellers/${sellerId}/plan/new`} className={btnPrimary}>
+              تعيين خطة
+            </Link>
+            <Link href="/admin/sellers" className={btnSecondary}>
+              رجوع
+            </Link>
+          </>
         }
       />
 

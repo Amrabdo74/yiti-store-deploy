@@ -1291,6 +1291,25 @@ export type AdminSellerPlanView = {
   }[];
 };
 
+export type AssignSellerPlanResult = {
+  invoiceId: number;
+  startDate: string;
+  endDate: string;
+  total: number;
+  lines: { code: string; title: string; price: number }[];
+};
+
+export async function adminAssignSellerPlan(
+  sellerId: number,
+  input: { planId: number; startNow: boolean; status: boolean },
+) {
+  return apiFetch<AssignSellerPlanResult>(`/api/admin/sellers/${sellerId}/plan`, {
+    token: await adminToken(),
+    method: "POST",
+    body: input,
+  });
+}
+
 export async function adminSellerPlan(sellerId: number) {
   return apiFetch<AdminSellerPlanView>(`/api/admin/sellers/${sellerId}/plan`, {
     token: await adminToken(),

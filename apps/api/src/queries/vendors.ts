@@ -2091,6 +2091,172 @@ export type AdminSellerPlanView = {
  * plan that seller is on now, how many of its allowed products are used, and every
  * subscription row the shop has had with its invoice state and its dates.
  */
+export type AssignSellerPlanInput = { planId: number; startNow: boolean; status: boolean };
+
+export type AssignSellerPlanResult = {
+  invoiceId: number;
+  startDate: string;
+  endDate: string;
+  total: number;
+  lines: { code: string; title: string; price: number }[];
+};
+
+/**
+ * خطة: assign a plan to a seller, the old managesubscriptionplan flow (add → plan_confirm →
+ * addNewPlan). The refusals are the old ones and in the old order: a plan invoice for this
+ * seller that is not settled, then a seller already holding more products than the new plan
+ * allows. The money is the new plan's subscription price minus the unused part of the current
+ * plan when the plan starts now, plus the joining fee, plus tax as its own line, plus any
+ * previous balance carried on the last invoice.
+ *
+ * The old flow also emails the seller; this writes the invoice and the plan and sends nothing.
+ */
+export async function assignSellerPlan(
+  sellerId: number,
+  input: AssignSellerPlanInput,
+): Promise<AssignSellerPlanResult> {
+  const plan = await db.purpletreeVendorPlan.findUnique({ where: { plan_id: input.planId } });
+  if (!plan) throw new BadRequestException("الخطة مش موجودة.");
+
+  const lastInvoice = await db.purpletreeVendorPlanInvoice.findFirst({
+    where: { seller_id: sellerId },
+    orderBy: { invoice_id: "desc" },
+    select: { invoice_id: true, status_id: true },
+  });
+  if (lastInvoice && lastInvoice.status_id !== 2) {
+    throw new BadRequestException("فيه فاتورة خطة لسه متسددتش للبائع ده.");
+  }
+
+  const held = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId } });
+  if (held > plan.no_of_product) {
+    throw new BadRequestException("البائع عنده منتجات أكتر من اللي الخطة الجديدة بتسمح بيه.");
+  }
+
+  const now = new Date();
+  const current = await db.purpletreeVendorSellerPlan.findFirst({
+    where: { seller_id: sellerId },
+    orderBy: { id: "desc" },
+    select: { plan_id: true, start_date: true, end_date: true, new_end_date: true },
+  });
+  const currentPlan = current
+    ? await db.purpletreeVendorPlan.findUnique({ where: { plan_id: current.plan_id } })
+    : null;
+
+  // remindPrice: the unused part of the plan the seller is on now, credited when the new plan
+  // starts immediately. Starting at the end of the current plan credits nothing.
+  let credit = 0;
+  if (input.startNow && current && currentPlan) {
+    const elapsedDays = Math.floor((now.getTime() - current.start_date.getTime()) / 86_400_000);
+    const remaining = currentPlan.validity - elapsedDays;
+    if (remaining >= 0) credit = (Number(currentPlan.subscription_price) * remaining) / currentPlan.validity;
+  }
+
+  const previousBalance = lastInvoice
+    ? Number(
+        (
+          await db.purpletreeVendorPlanInvoiceItem.findFirst({
+            where: { invoice_id: lastInvoice.invoice_id, code: "previous_balance" },
+            select: { price: true },
+          })
+        )?.price ?? 0,
+      )
+    : 0;
+
+  const settings = await db.setting.findMany({
+    where: {
+      store_id: 0,
+      key: { in: ["module_purpletree_multivendor_tax_name", "module_purpletree_multivendor_tax_value"] },
+    },
+    select: { key: true, value: true },
+  });
+  const setting = new Map(settings.map((row) => [row.key, row.value]));
+  const taxName = setting.get("module_purpletree_multivendor_tax_name") ?? "";
+  const taxPercent = Number(setting.get("module_purpletree_multivendor_tax_value") ?? 0) || 0;
+
+  const planPrice = Number(plan.subscription_price) - credit;
+  const planLine = Number(plan.subscription_price) + Number(plan.joining_fee);
+  const taxable = planLine + previousBalance;
+  const taxAmount = (taxable * taxPercent) / 100;
+  const total = planPrice + Number(plan.joining_fee) + taxAmount + previousBalance;
+
+  const startDate = input.startNow
+    ? now
+    : (() => {
+        const candidate = current
+          ? current.new_end_date.getTime() > 0
+            ? current.new_end_date
+            : current.end_date.getTime() > 0
+              ? current.end_date
+              : new Date(current.start_date.getTime() + (currentPlan?.validity ?? 0) * 86_400_000)
+          : now;
+        return candidate;
+      })();
+  const endDate = new Date(startDate.getTime() + plan.validity * 86_400_000);
+
+  const lines: { code: string; title: string; price: number; sortOrder: number }[] = [
+    { code: "plan", title: "خطة الاشتراك", price: planLine, sortOrder: 1 },
+  ];
+  if (taxAmount !== 0) {
+    lines.push({ code: "tax", title: `${taxName} (${taxPercent}%)`.trim(), price: taxAmount, sortOrder: 2 });
+  }
+  if (previousBalance !== 0) {
+    lines.push({ code: "previous_balance", title: "رصيد سابق", price: previousBalance, sortOrder: 3 });
+  }
+
+  const invoiceId = await db.$transaction(async (tx) => {
+    const invoice = await tx.purpletreeVendorPlanInvoice.create({
+      data: {
+        plan_id: plan.plan_id,
+        seller_id: sellerId,
+        payment_mode: "",
+        status_id: total <= 0 ? 2 : 1,
+        created_date: now,
+      },
+      select: { invoice_id: true },
+    });
+    for (const line of lines) {
+      await tx.purpletreeVendorPlanInvoiceItem.create({
+        data: {
+          invoice_id: invoice.invoice_id,
+          code: line.code,
+          title: line.title.slice(0, 30),
+          price: line.price,
+          sort_order: line.sortOrder,
+        },
+      });
+    }
+    await tx.purpletreeVendorSellerPlan.create({
+      data: {
+        invoice_id: invoice.invoice_id,
+        plan_id: plan.plan_id,
+        seller_id: sellerId,
+        reminder: 0,
+        reminder1: 0,
+        reminder2: 0,
+        status: input.status ? 1 : 0,
+        new_status: 0,
+        start_date: startDate,
+        end_date: endDate,
+        new_end_date: endDate,
+        created_date: now,
+        modified_date: now,
+      },
+    });
+    await tx.purpletreeVendorPlanSubscription.create({
+      data: { seller_id: sellerId, status_id: 0, created_date: now, modified_date: now },
+    });
+    return invoice.invoice_id;
+  });
+
+  return {
+    invoiceId,
+    startDate: startDate.toISOString(),
+    endDate: endDate.toISOString(),
+    total,
+    lines: lines.map((line) => ({ code: line.code, title: line.title, price: line.price })),
+  };
+}
+
 export async function getAdminSellerPlan(sellerId: number): Promise<AdminSellerPlanView> {
   const [person, store, rows, productsUsed] = await Promise.all([
     db.customer.findUnique({ where: { customer_id: sellerId }, select: { firstname: true, lastname: true } }),

@@ -1007,6 +1007,24 @@ export class AdminService {
     return getAdminCommissionInvoice(id);
   }
 
+  /** خطة: assign a plan to a seller, the old add → plan_confirm → addNewPlan flow. */
+  async assignSellerPlan(
+    token: string | undefined,
+    sellerId: number,
+    input: { planId?: number; startNow?: boolean; status?: boolean },
+  ) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "تعيين الخطة مقفول مؤقتًا في البيئة دي.");
+    const planId = Number(input.planId ?? 0);
+    if (!Number.isInteger(planId) || planId <= 0) throw apiError(400, "plan_required", "اختار الخطة.");
+    const { assignSellerPlan } = await import("../queries/vendors");
+    return assignSellerPlan(sellerId, {
+      planId,
+      startNow: input.startNow !== false,
+      status: input.status !== false,
+    });
+  }
+
   /** عرض الاشتراك, one seller's plan rows. */
   async sellerPlan(token: string | undefined, sellerId: number) {
     await this.requireAdmin(token);
