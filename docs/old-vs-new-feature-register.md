@@ -43,6 +43,44 @@ here with what building them honestly means:
 | إرسال رسالة واتساب | the send form with its fields | it records the message and marks it not sent until a gateway exists; it never claims delivery |
 | إعلانات جوجل | the module's settings screen | stored settings; nothing is sent to Google without an account |
 
+## Re-review against the old source (started 2026-12-14 06:39)
+
+Amr: «راجع كل حاجة بعد ما الكود بقا معاك». Method: the old store's own templates and language files, pulled
+read-only, are the authority — not a screenshot and not a live capture. `tools/old-parity-extract.py` prints, for
+any screen, its columns in order, its filter fields and its buttons, straight from
+`admin/view/template/...` + `admin/language/ar-ar/...`:
+
+```
+python3 tools/old-parity-extract.py --src /tmp/yiti-old-src --screen commission_list
+```
+
+A template key count is not the same as a visible column: several PurpleTree screens stack two or three values in
+one cell (`column_name`, `column_store`, `column_status`, `column_shipping` on طلبات المبيعات all live in one cell).
+So each template reading is checked against the live screen's own row before it is called a difference.
+
+### Discrepancies found and fixed
+
+| screen | what was wrong | what it is now |
+| --- | --- | --- |
+| عمولة الأقسام `/admin/category-commissions` | the old screen has five columns — الفئة · العمولات (٪) · العمولات الثابتة · **مجموعة البائع** · عمل — and the form sets the seller group; ours had four and no group field | the column and the form field are in, backed by `seller_group` on `oc_purpletree_vendor_categories_commission` (62b044e) |
+
+### Discrepancies found and still open
+
+| screen | the difference, from the old template |
+| --- | --- |
+| العمولات `/admin/commissions` | the old screen has a print button beside منقي (`button_commission_invoice_print`); ours has the filter only |
+| حالات فواتير الخطط `/admin/plan-invoice-statuses` | the old form is per-language tabs, one name per language, with save and cancel at the top, and each row's عمل carries a حذف; ours is a single name field with no delete |
+| طلبات المبيعات `/admin/seller-orders` | the old row cell carries the store, the order status **and الشحن**; ours shows the store and status but has no shipping |
+| البائعون `/admin/sellers` | the old screen filters by حالة الاشتراك (المشترك / غير مشترك) and has إضافة, إرسال رسالة and حذف; ours has the name and status filters only |
+
+### Checked and already matching
+
+خطط الاشتراك (five columns), فواتير العمولات (هوية صوتية · متجر البائع · تاريخ الإنشاء · عمل), العمولات (nine columns),
+رسائل البائع (six columns), المتاجر (eight columns), البائعون (six columns), تقييمات البائع (the template's eight keys
+stack into the seven columns the live screen shows), منتجات البائع (nine columns).
+
+The sweep continues screen by screen through the 40 admin screens, the 25 seller screens and the storefront.
+
 ## Built since the standard was set (2026-12-14, after 06:22)
 
 | screen | route | commit | live-verified |
