@@ -861,6 +861,12 @@ against a push or a build log.
 - [ ] **Delete the synthetic QA seller** — customer 3659 «QA Synthetic Store» on the new database, its
       `oc_purpletree_vendor_stores` row, and the vault entry «Yiti synthetic QA seller (new DB only)». Why: it exists
       only to prove write screens without touching a real seller, and nothing temporary survives cutover.
+- [ ] **Confirm what web and API serve over HTTP at cutover, and tick this from a response, not a log.** Why: the
+      serving build recorded in this register for commit `c50ada1` was established from the host's own build log and its
+      `current` symlink (web build `01a275af-0e81-751e-9661-eb893d6fdc1f`, API build
+      `01a275af-0e1f-7343-b8e1-3d6f28eada28`), because the API host refuses HTTPS connections from the build box. The web
+      route `/admin/seller-enquiries/message-all` was confirmed by an HTTP 200; the API half was not, so it stays unticked
+      until a route answers over HTTP.
 - [ ] **Confirm the seller-mail flag is off on the new database** — `oc_setting` key
       `module_purpletree_multivendor_seller_mail_enabled`, `store_id = 0`, must be absent or not `"1"`. Why: the mail the
       old flow sends to sellers is built and proved against a capture, and it stays off until Amr says otherwise; this is
@@ -902,6 +908,10 @@ with no `store_status` filter — and mails each one `admin_seller_contact_by_ad
 Arabic text as the single-seller one. Nothing is stored, so no seller's own رسائل list shows a send-to-all. Both of those
 are kept as they are. The mail sits behind the same flag; the screen reports how many sellers it would reach and says
 plainly when nothing was mailed.
+
+**Kept on purpose, not a bug:** the bulk variant stores no row and mails every customer that has a store row, with no
+`store_status` filter. Both are what the old store does, so both stay; a reader who expects a stored message or an active-store
+filter will otherwise read this as something we got wrong.
 
 **Still different from the old list, and next in line:** the old «رسائل البائع» list is one row **per seller** — store
 name, seller name, email, the latest message and its date, plus an eye that opens that seller's whole thread — and ours
