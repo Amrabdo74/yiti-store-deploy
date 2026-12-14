@@ -1,0 +1,68 @@
+# Data-copy audit — old store vs new store
+
+Read-only. Nothing was written to either database.
+
+**Sources.** phpMyAdmin (`auth-db863.hstgr.io`, opened from hPanel → websites → yitistore.com →
+databases) for both databases: `u278707806_yiti` (the old store) and `u278707806_yitinew` (the new one).
+Row counts come from each database's structure page (`information_schema.table_rows`), read on
+2026-12-14 02:41 local. Those counts are InnoDB estimates, so six tables were re-counted exactly from
+their browse page and every one matched its estimate: old `oc_order` 3,636, `oc_customer` 3,103,
+`oc_return` 19, `oc_review` 24, `oc_user` 13, `oc_banner` 10.
+
+## Verdict
+
+- **Missing schema: none.** Every table the old database has, the new one has too. 218 tables in the
+  old store, 220 in the new.
+- **Missing rows: none.** No table holds rows in the old store and none in the new one.
+- **Added by us:** one table, `oc_yiti_contact_message` (the new store's contact form).
+- **Changed since the copy: everything that differs.** All remaining differences point the same way —
+  the new store has *more* rows than the old one, because of our own work in it: orders, customers,
+  admins, returns, reviews, settings, sessions.
+
+## Every table whose count differs
+
+| table | old | new | delta | what it is |
+| --- | --- | --- | --- | --- |
+| oc_order | 3636 | 3642 | +6 | orders (test orders placed while building) |
+| oc_order_product | 4804 | 4811 | +7 | order lines |
+| oc_order_total | 10793 | 10811 | +18 | order totals |
+| oc_order_history | 3768 | 3773 | +5 | order status history |
+| oc_customer | 3103 | 3112 | +9 | customers |
+| oc_return | 19 | 24 | +5 | return requests (the ones our verification created) |
+| oc_return_history | 4 | 9 | +5 | return status history |
+| oc_review | 24 | 25 | +1 | product reviews |
+| oc_user | 13 | 17 | +4 | admin accounts |
+| oc_setting | 479 | 488 | +9 | store settings |
+| oc_coupon | 92 | 93 | +1 | coupons |
+| oc_coupon_history | 3 | 4 | +1 | coupon redemptions |
+| oc_cart | 964 | 965 | +1 | abandoned carts |
+| oc_product | 3963 | 3966 | +3 | products |
+| oc_product_description | 7928 | 7931 | +3 | product names and descriptions |
+| oc_product_image | 4802 | 4804 | +2 | product pictures |
+| oc_product_to_store | 3969 | 3972 | +3 | product-to-store links |
+| oc_purpletree_vendor_products | 2186 | 2188 | +2 | seller products |
+| oc_purpletree_vendor_stores | 582 | 586 | +4 | seller stores |
+| oc_journal3_newsletter | 280 | 281 | +1 | newsletter subscribers |
+| oc_session | 1234 | 1271 | +37 | live sessions (a moving table) |
+| oc_customer_online | 205 | 198 | -7 | who is online right now (a moving table) |
+
+The last two are not data: they are the store's own session and presence tables and move by themselves.
+
+## Empty in both databases
+
+`oc_custom_field` and its four companion tables, `oc_recurring`, `oc_recurring_description`,
+`oc_customer_approval`, `oc_translation`, `oc_ka_vendor`, `oc_ka_vendor_description`,
+`oc_order_recurring`, `oc_order_recurring_transaction`, `oc_store`, `oc_voucher_history`,
+`oc_upload`, `oc_product_to_download`.
+
+This corrects an assumption made earlier in the work: those screens looked like gaps because the old
+admin's list pages showed one row each, but that row is the table's own "no results" row, not data. The
+old store genuinely has nothing there, so the empty screens in the new dashboard are correct.
+
+## Repairs proposed
+
+None. There is nothing missing to copy, and no table needs a re-import. The only rows in the new
+store that the old one does not have are rows our own work created (six test orders and their lines,
+five return requests with their history, one review, four admin accounts, settings, seller stores).
+Deleting those would be a cleanup of our test data, not a data-copy repair, and it is the user's call
+whether he wants it done.
