@@ -883,7 +883,7 @@ minute. «—» means the old table is empty, so the first real row there takes 
 | table | old store's last id | our copy's next id | what bumped it |
 | --- | --- | --- | --- |
 | `oc_customer` | 3650 | 3665 | the synthetic QA seller 3659, the two حذف fixtures 3661 and 3662, and the two إضافة proofs 3663 and 3664 (all deleted) |
-| `oc_download` | 12 | 15 | the إدارة التنزيلات proofs' files (downloads 13 and 14), deleted |
+| `oc_download` | 12 | 16 | the إدارة التنزيلات proofs' files (downloads 13, 14 and the edit proof 15), all deleted. `oc_download_description` has no auto-increment (its key is download_id + language_id), so it has nothing to reset |
 | `oc_purpletree_vendor_downloads` | 5 | 17 | the proofs' link rows, deleted; the rest of the gap came with the copy |
 | `oc_address` | 1362 | 1365 | the two إضافة proofs' address rows 1363 and 1364 (both deleted) |
 | `oc_purpletree_vendor_stores` | 1738 | 1746 | QA seller's store and the two fixtures' stores, deleted |
@@ -985,6 +985,23 @@ product page `/product/4710` shows «US DOLLAR USD» and `$36.25` one second aft
 with the cookie written after a visit that started without one.
 
 ### إدارة التنزيلات: تعديل ملف (2026-12-14 21:56)
+
+### إدارة التنزيلات: تعديل — the proof (2026-12-14 23:01)
+
+Run on the serving build as the synthetic QA seller (customer 3659), one row, no mail and no notification.
+
+1. The row existed from the add proof: `oc_download` 15, filename `919ffd19-2ee7-44d9-8639-b7bb1ed58b8c.txt`, mask
+   `qa-edit-proof.txt`, `oc_download_description` language 1 «Edit proof file» and language 2 «ملف تجربة التعديل»,
+   linked to seller 3659.
+2. `/seller/downloads/15/edit` opened with all four values filled and the stored filename shown read-only.
+3. Saved with the Arabic name «ملف بعد التعديل» and the mask `qa-edited.txt`, no upload. The screen answered
+   «تم تعديل الملف.» and the list showed the new name with the same filename.
+4. Read back from the database: `oc_download` 15 mask `qa-edited.txt` with the filename unchanged,
+   `oc_download_description` language 2 «ملف بعد التعديل» with language 1 untouched, and the vendor link still on
+   seller 3659 — the edit wrote exactly the old `editDownload()` fields and nothing else.
+5. Deleted from the list: 0 rows in `oc_download`, `oc_download_description` and `oc_purpletree_vendor_downloads`
+   for id 15, the counter at 16, and the upload folder back to 0 files, so the stored file went with the row.
+
 
 **built** — `/seller/downloads/[id]/edit`, from the old seller `downloads/edit`.
 
