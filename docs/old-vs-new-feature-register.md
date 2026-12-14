@@ -831,6 +831,8 @@ minute. «—» means the old table is empty, so the first real row there takes 
 | table | old store's last id | our copy's next id | what bumped it |
 | --- | --- | --- | --- |
 | `oc_customer` | 3650 | 3665 | the synthetic QA seller 3659, the two حذف fixtures 3661 and 3662, and the two إضافة proofs 3663 and 3664 (all deleted) |
+| `oc_download` | 12 | 14 | the إدارة التنزيلات proof's file (download 13), deleted |
+| `oc_purpletree_vendor_downloads` | 5 | 16 | the proof's link row, deleted; the rest of the gap came with the copy |
 | `oc_address` | 1362 | 1365 | the two إضافة proofs' address rows 1363 and 1364 (both deleted) |
 | `oc_purpletree_vendor_stores` | 1738 | 1746 | QA seller's store and the two fixtures' stores, deleted |
 | `oc_product` | 5539 | 5547 | the fixtures' two catalog products, deleted (the box was ticked on the second run) |
@@ -905,6 +907,23 @@ then one `oc_address` row with `oc_customer.address_id` set when the box is tick
 `validateForm`: names 1–32, email at most 96 that parses and is not taken, telephone 3–32, password 4–40 matching its
 confirmation, address line 3–128, city 2–128, and a postcode of 2–10 when the country requires one. No mail and no
 notification.
+
+### إدارة التنزيلات: the add form and the delete action (built 2026-12-14 21:34)
+
+`/seller/downloads/add`, reached from إضافة on the shop's list: a name per language (3–64, as the old form validates), the
+file, and a mask (3–128; blank means the uploaded file's name, which is how the old form pre-fills it). The API writes the
+file into the store's download directory, then `oc_download`, one `oc_download_description` per language and the
+`oc_purpletree_vendor_downloads` link — the old `addDownload()` writes exactly those three.
+
+**Proved on the synthetic QA seller** (2026-12-14 21:33, web build `01a27606-8a38-78f9-8b22-0f983dfdbe26` on `4044cdf`):
+uploaded a 66 byte text file from the form and landed on `/seller/downloads?added=13`. Read back — `oc_download` 13 with the
+stored name `ae12a998-….txt`, mask `qa-download-proof`, `date_added 2026-12-14 19:33:56`; two descriptions, language 1
+«QA download proof» and language 2 «ملف تجربة التنزيل»; and the link 13 → seller 3659. Then حذف from the list removed all
+three (counts checked at 0).
+
+**A leak this proof found and fixed:** the seller delete deleted the three rows and left the uploaded file on disk, because
+it did not go through the admin path. It now removes the shop's link and then calls the admin `deleteDownload`, which
+refuses a file a product still offers and deletes the stored bytes. The orphan from the first run was removed by hand.
 
 ### The seller pass: what the three screens already had, and what was missing (2026-12-14 21:20)
 

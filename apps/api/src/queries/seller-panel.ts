@@ -663,11 +663,11 @@ export async function deleteSellerDownload(sellerId: number, downloadId: number)
     select: { download_id: true },
   });
   if (!link) throw new BadRequestException("الملف مش على متجرك.");
-  await db.$transaction(async (tx) => {
-    await tx.purpletreeVendorDownloads.deleteMany({ where: { seller_id: sellerId, download_id: downloadId } });
-    await tx.downloadDescription.deleteMany({ where: { download_id: downloadId } });
-    await tx.download.delete({ where: { download_id: downloadId } });
-  });
+  // The shop's link goes first, then the admin path does the rest: it refuses a file a product still offers and
+  // it removes the stored bytes. Deleting the rows here alone left the uploaded file behind on disk.
+  await db.purpletreeVendorDownloads.deleteMany({ where: { seller_id: sellerId, download_id: downloadId } });
+  const { deleteDownload } = await import("../admin/downloads");
+  await deleteDownload(downloadId);
   return { deleted: true };
 }
 
