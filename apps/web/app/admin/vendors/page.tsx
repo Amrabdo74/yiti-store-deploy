@@ -21,7 +21,7 @@ import {
   when,
 } from "../ui";
 
-export const metadata: Metadata = { title: "البائعون" };
+export const metadata: Metadata = { title: "المتاجر" };
 export const instant = false;
 
 type Props = { searchParams: Promise<{ q?: string; published?: string; page?: string; ok?: string; error?: string }> };
@@ -79,7 +79,7 @@ export default async function AdminVendorsPage({ searchParams }: Props) {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="البائعون"
+        title="المتاجر"
         meta={data ? `${data.total.toLocaleString("en-OM")} متجر` : undefined}
         action={<Link href="/admin" className={btnSecondary}>رجوع للوحة</Link>}
       />
