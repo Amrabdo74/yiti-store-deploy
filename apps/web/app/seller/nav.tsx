@@ -83,7 +83,7 @@ const GROUPS: Group[] = [
     label: "",
     items: [
       { label: "اسعار الشحن", href: "/seller/shipping", icon: "shipping" },
-      { label: "تحميل المنتج بالجملة", href: null, icon: "bulk" },
+      { label: "تحميل المنتج بالجملة", href: "/seller/bulk", icon: "bulk" },
       { label: "استفسارات العملاء", href: "/seller/enquiries", icon: "enquiries" },
       { label: "رسائل الإدارة", href: "/seller/messages", icon: "messages" },
       { label: "التقييمات", href: "/seller/reviews", icon: "reviews" },

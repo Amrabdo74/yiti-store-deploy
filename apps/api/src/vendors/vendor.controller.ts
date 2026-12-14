@@ -272,6 +272,45 @@ export class VendorController {
     return { ok: true };
   }
 
+  /** The shop's products, for the bulk screen's export. */
+  @Get("bulk/export")
+  @UseGuards(VendorGuard)
+  async bulkExport(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { listSellerProductsForExport } = await import("../queries/seller-panel");
+    return { rows: await listSellerProductsForExport(sellerId, resolved.id) };
+  }
+
+  /** تحميل المنتج بالجملة: the rows of an uploaded file become products. */
+  @Post("bulk/import")
+  @UseGuards(VendorGuard)
+  async bulkImport(@CurrentSeller() sellerId: number, @Body() body: unknown, @Query() query: Record<string, string>) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "الاستيراد مقفول مؤقتًا في البيئة دي.");
+    const input = parseWith(
+      z.object({
+        rows: z
+          .array(
+            z.object({
+              name: z.string().max(255),
+              model: z.string().max(64),
+              sku: z.string().max(64).optional(),
+              price: z.number(),
+              quantity: z.number().int(),
+              description: z.string().max(4000).optional(),
+            }),
+          )
+          .min(1)
+          .max(500),
+        matchBy: z.enum(["model", "sku"]).default("model"),
+        skipExisting: z.boolean().default(true),
+      }),
+      body,
+    );
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { bulkImportSellerProducts } = await import("../queries/seller-panel");
+    return bulkImportSellerProducts(sellerId, input.rows, resolved.id, input.matchBy, input.skipExisting);
+  }
+
   /** قم بإزالة البائع: the seller closes their own shop. */
   @Post("store/remove")
   @UseGuards(VendorGuard)

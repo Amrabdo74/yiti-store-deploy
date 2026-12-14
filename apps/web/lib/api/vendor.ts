@@ -320,6 +320,27 @@ export async function sellerReturnsRequest(
   });
 }
 
+export async function sellerBulkExportRequest(token: string) {
+  return apiFetch<{ rows: { name: string; model: string; sku: string; price: number; quantity: number; status: boolean }[] }>(
+    "/api/seller/bulk/export",
+    { token },
+  );
+}
+
+export async function sellerBulkImportRequest(
+  token: string,
+  body: {
+    rows: { name: string; model: string; sku?: string; price: number; quantity: number; description?: string }[];
+    matchBy: "model" | "sku";
+    skipExisting: boolean;
+  },
+) {
+  return apiFetch<{ created: number; skipped: number; failed: { row: number; reason: string }[] }>(
+    "/api/seller/bulk/import",
+    { method: "POST", token, body },
+  );
+}
+
 export async function sellerRemoveStoreRequest(token: string) {
   return apiFetch<{ ok: boolean }>("/api/seller/store/remove", { method: "POST", token });
 }

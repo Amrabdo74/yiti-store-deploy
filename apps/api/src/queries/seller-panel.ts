@@ -661,3 +661,101 @@ export async function removeSellerStore(sellerId: number): Promise<boolean> {
   });
   return true;
 }
+
+/** The shop's products as the bulk screen exports them. */
+export async function listSellerProductsForExport(sellerId: number, languageId: number) {
+  const links = await db.purpletreeVendorProducts.findMany({
+    where: { seller_id: sellerId },
+    select: { product_id: true },
+    take: 2000,
+  });
+  const ids = links.map((row) => row.product_id);
+  if (ids.length === 0) return [];
+  const [products, descriptions] = await Promise.all([
+    db.product.findMany({
+      where: { product_id: { in: ids } },
+      select: { product_id: true, model: true, sku: true, price: true, quantity: true, status: true },
+    }),
+    db.productDescription.findMany({
+      where: { product_id: { in: ids }, language_id: languageId },
+      select: { product_id: true, name: true },
+    }),
+  ]);
+  const names = new Map(descriptions.map((row) => [row.product_id, row.name]));
+  return products.map((row) => ({
+    name: names.get(row.product_id) ?? "",
+    model: row.model,
+    sku: row.sku,
+    price: Number(row.price),
+    quantity: row.quantity,
+    status: row.status,
+  }));
+}
+
+export type BulkImportRow = {
+  name: string;
+  model: string;
+  sku?: string;
+  price: number;
+  quantity: number;
+  description?: string;
+};
+
+/**
+ * تحميل المنتج بالجملة: rows from a CSV become products the seller owns.
+ * A row whose match column already exists is skipped when asked, never silently
+ * overwritten, so a second import cannot duplicate a catalogue.
+ */
+export async function bulkImportSellerProducts(
+  sellerId: number,
+  rows: BulkImportRow[],
+  languageId: number,
+  matchBy: "model" | "sku",
+  skipExisting: boolean,
+): Promise<{ created: number; skipped: number; failed: { row: number; reason: string }[] }> {
+  const { createSellerProduct } = await import("./vendors");
+  const failed: { row: number; reason: string }[] = [];
+  let created = 0;
+  let skipped = 0;
+
+  const keys = rows.map((row) => (matchBy === "sku" ? row.sku ?? "" : row.model)).filter(Boolean);
+  const existing = keys.length
+    ? await db.product.findMany({
+        where: matchBy === "sku" ? { sku: { in: keys } } : { model: { in: keys } },
+        select: { model: true, sku: true },
+      })
+    : [];
+  const taken = new Set(existing.map((row) => (matchBy === "sku" ? row.sku : row.model)));
+
+  for (const [index, row] of rows.entries()) {
+    const key = matchBy === "sku" ? row.sku ?? "" : row.model;
+    if (!row.name.trim() || !key.trim()) {
+      failed.push({ row: index + 1, reason: "الاسم وعمود المطابقة مطلوبين." });
+      continue;
+    }
+    if (skipExisting && taken.has(key)) {
+      skipped += 1;
+      continue;
+    }
+    try {
+      await createSellerProduct(
+        sellerId,
+        {
+          name: row.name.trim(),
+          description: row.description ?? "",
+          model: row.model.trim(),
+          sku: row.sku ?? "",
+          price: Number.isFinite(row.price) ? row.price : 0,
+          quantity: Number.isFinite(row.quantity) ? row.quantity : 0,
+          categoryIds: [],
+        },
+        languageId,
+      );
+      created += 1;
+      taken.add(key);
+    } catch (error) {
+      failed.push({ row: index + 1, reason: error instanceof Error ? error.message.slice(0, 120) : "تعذّر الحفظ." });
+    }
+  }
+  return { created, skipped, failed };
+}
