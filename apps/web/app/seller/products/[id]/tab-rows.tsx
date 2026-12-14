@@ -63,19 +63,21 @@ export function AttributeRows({
   );
 }
 
-type Window = { price: string; dateStart: string; dateEnd: string };
+type Window = { id: number; price: string; dateStart: string; dateEnd: string };
 
-export function SpecialRows({ initial }: { initial: { price: number; dateStart: string; dateEnd: string }[] }) {
+export function SpecialRows({ initial }: { initial: { id: number; price: number; dateStart: string; dateEnd: string }[] }) {
   const start: Window[] = initial.length > 0
-    ? initial.map((row) => ({ price: String(row.price), dateStart: row.dateStart, dateEnd: row.dateEnd }))
-    : [{ price: "", dateStart: "", dateEnd: "" }];
+    ? initial.map((row) => ({ id: row.id, price: String(row.price), dateStart: row.dateStart, dateEnd: row.dateEnd }))
+    : [{ id: 0, price: "", dateStart: "", dateEnd: "" }];
   const [rows, setRows] = useState<Window[]>(start);
+  const [removed, setRemoved] = useState<number[]>([]);
   return (
     <div className="space-y-3">
       {rows.map((row, index) => (
         <div key={index} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
           <label className="block">
             <span className={fieldLabel}>السعر (ر.ع)</span>
+            <input type="hidden" name="specialId" value={row.id || ""} />
             <input name="specialPrice" inputMode="decimal" dir="ltr" defaultValue={row.price} className={input} />
           </label>
           <label className="block">
@@ -86,35 +88,47 @@ export function SpecialRows({ initial }: { initial: { price: number; dateStart: 
             <span className={fieldLabel}>إلى تاريخ</span>
             <input type="date" name="specialEnd" defaultValue={row.dateEnd} className={input} />
           </label>
-          <button type="button" className={removeButton} onClick={() => setRows(rows.filter((_, at) => at !== index))}>
+          <button
+            type="button"
+            className={removeButton}
+            onClick={() => {
+              if (row.id > 0) setRemoved([...removed, row.id]);
+              setRows(rows.filter((_, at) => at !== index));
+            }}
+          >
             حذف
           </button>
         </div>
       ))}
-      <button type="button" className={addButton} onClick={() => setRows([...rows, { price: "", dateStart: "", dateEnd: "" }])}>
+      {removed.map((id) => (
+        <input key={id} type="hidden" name="removedIds" value={id} />
+      ))}
+      <button type="button" className={addButton} onClick={() => setRows([...rows, { id: 0, price: "", dateStart: "", dateEnd: "" }])}>
         إضافة صف
       </button>
     </div>
   );
 }
 
-type Discount = { quantity: string; price: string; dateStart: string; dateEnd: string };
+type Discount = { id: number; quantity: string; price: string; dateStart: string; dateEnd: string };
 
 export function DiscountRows({
   initial,
 }: {
-  initial: { quantity: number; price: number; dateStart: string; dateEnd: string }[];
+  initial: { id: number; quantity: number; price: number; dateStart: string; dateEnd: string }[];
 }) {
   const start: Discount[] = initial.length > 0
-    ? initial.map((row) => ({ quantity: String(row.quantity), price: String(row.price), dateStart: row.dateStart, dateEnd: row.dateEnd }))
-    : [{ quantity: "", price: "", dateStart: "", dateEnd: "" }];
+    ? initial.map((row) => ({ id: row.id, quantity: String(row.quantity), price: String(row.price), dateStart: row.dateStart, dateEnd: row.dateEnd }))
+    : [{ id: 0, quantity: "", price: "", dateStart: "", dateEnd: "" }];
   const [rows, setRows] = useState<Discount[]>(start);
+  const [removed, setRemoved] = useState<number[]>([]);
   return (
     <div className="space-y-3">
       {rows.map((row, index) => (
         <div key={index} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
           <label className="block">
             <span className={fieldLabel}>الكمية</span>
+            <input type="hidden" name="discountId" value={row.id || ""} />
             <input name="discountQuantity" inputMode="numeric" dir="ltr" defaultValue={row.quantity} className={input} />
           </label>
           <label className="block">
@@ -129,15 +143,25 @@ export function DiscountRows({
             <span className={fieldLabel}>إلى تاريخ</span>
             <input type="date" name="discountEnd" defaultValue={row.dateEnd} className={input} />
           </label>
-          <button type="button" className={removeButton} onClick={() => setRows(rows.filter((_, at) => at !== index))}>
+          <button
+            type="button"
+            className={removeButton}
+            onClick={() => {
+              if (row.id > 0) setRemoved([...removed, row.id]);
+              setRows(rows.filter((_, at) => at !== index));
+            }}
+          >
             حذف
           </button>
         </div>
       ))}
+      {removed.map((id) => (
+        <input key={id} type="hidden" name="removedIds" value={id} />
+      ))}
       <button
         type="button"
         className={addButton}
-        onClick={() => setRows([...rows, { quantity: "", price: "", dateStart: "", dateEnd: "" }])}
+        onClick={() => setRows([...rows, { id: 0, quantity: "", price: "", dateStart: "", dateEnd: "" }])}
       >
         إضافة صف
       </button>

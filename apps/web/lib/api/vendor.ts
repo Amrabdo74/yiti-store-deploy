@@ -544,8 +544,8 @@ export type SellerProductEdit = {
   categoryIds: number[];
   manufacturerId: number;
   attributes?: { attributeId: number; name: string; text: string }[];
-  specials?: { price: number; dateStart: string; dateEnd: string }[];
-  discounts?: { quantity: number; price: number; dateStart: string; dateEnd: string }[];
+  specials?: { id: number; price: number; dateStart: string; dateEnd: string }[];
+  discounts?: { id: number; quantity: number; price: number; dateStart: string; dateEnd: string }[];
   relatedIds?: number[];
 };
 
@@ -567,24 +567,26 @@ export async function sellerSaveProductRelated(token: string, productId: string,
 export async function sellerSaveProductDiscounts(
   token: string,
   productId: string,
-  discounts: { quantity: number; price: number; dateStart: string; dateEnd: string }[],
+  discounts: { id?: number; quantity: number; price: number; dateStart: string; dateEnd: string }[],
+  removedIds: number[] = [],
 ) {
   return apiFetch<{ saved: number }>(`/api/seller/products/${productId}/discounts`, {
     method: "POST",
     token,
-    body: { discounts },
+    body: { discounts, removedIds },
   });
 }
 
 export async function sellerSaveProductSpecials(
   token: string,
   productId: string,
-  specials: { price: number; dateStart: string; dateEnd: string }[],
+  specials: { id?: number; price: number; dateStart: string; dateEnd: string }[],
+  removedIds: number[] = [],
 ) {
   return apiFetch<{ saved: number }>(`/api/seller/products/${productId}/specials`, {
     method: "POST",
     token,
-    body: { specials },
+    body: { specials, removedIds },
   });
 }
 

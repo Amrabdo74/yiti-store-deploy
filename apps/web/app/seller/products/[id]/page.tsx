@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { AttributeRows } from "./tab-rows";
+import { AttributeRows, DiscountRows, SpecialRows } from "./tab-rows";
 import {
   sellerAttributesRequest,
   sellerCategoriesRequest,
@@ -118,8 +118,11 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
     const prices = formData.getAll("discountPrice").map((value) => Number(String(value).replace(",", ".")));
     const starts = formData.getAll("discountStart").map((value) => String(value));
     const ends = formData.getAll("discountEnd").map((value) => String(value));
+    const ids = formData.getAll("discountId").map((value) => Number(value));
+    const removedIds = formData.getAll("removedIds").map((value) => Number(value)).filter((value) => Number.isInteger(value) && value > 0);
     const entries = prices
       .map((price, index) => ({
+        id: Number.isInteger(ids[index]) && ids[index] > 0 ? ids[index] : undefined,
         quantity: Number.isFinite(quantities[index]) ? quantities[index] : 0,
         price: Number.isFinite(price) ? price : 0,
         dateStart: starts[index] ?? "",
@@ -127,7 +130,7 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
       }))
       .filter((entry) => entry.price > 0 && entry.quantity > 0);
     try {
-      await sellerSaveProductDiscounts(current, id, entries);
+      await sellerSaveProductDiscounts(current, id, entries, removedIds);
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
       redirect(`/seller/products/${id}?error=discounts`);
@@ -142,11 +145,18 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
     const prices = formData.getAll("specialPrice").map((value) => Number(String(value).replace(",", ".")));
     const starts = formData.getAll("specialStart").map((value) => String(value));
     const ends = formData.getAll("specialEnd").map((value) => String(value));
+    const ids = formData.getAll("specialId").map((value) => Number(value));
+    const removedIds = formData.getAll("removedIds").map((value) => Number(value)).filter((value) => Number.isInteger(value) && value > 0);
     const entries = prices
-      .map((price, index) => ({ price: Number.isFinite(price) ? price : 0, dateStart: starts[index] ?? "", dateEnd: ends[index] ?? "" }))
+      .map((price, index) => ({
+        id: Number.isInteger(ids[index]) && ids[index] > 0 ? ids[index] : undefined,
+        price: Number.isFinite(price) ? price : 0,
+        dateStart: starts[index] ?? "",
+        dateEnd: ends[index] ?? "",
+      }))
       .filter((entry) => entry.price > 0);
     try {
-      await sellerSaveProductSpecials(current, id, entries);
+      await sellerSaveProductSpecials(current, id, entries, removedIds);
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
       redirect(`/seller/products/${id}?error=specials`);
@@ -322,25 +332,7 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
         <h2 className="text-sm font-semibold text-ink">عروض خاصة</h2>
         {saved === "specials" ? <p className="text-xs text-brand-700">تم حفظ العروض.</p> : null}
         {error === "specials" ? <p className="text-xs text-accent-600">تعذّر حفظ العروض.</p> : null}
-        {[0, 1, 2].map((index) => {
-          const row = product?.specials?.[index];
-          return (
-            <div key={index} className="grid gap-3 sm:grid-cols-3">
-              <label className="block">
-                <span className={fieldLabel}>السعر (ر.ع)</span>
-                <input name="specialPrice" inputMode="decimal" dir="ltr" defaultValue={row ? String(row.price) : ""} className={input} />
-              </label>
-              <label className="block">
-                <span className={fieldLabel}>من تاريخ</span>
-                <input type="date" name="specialStart" defaultValue={row?.dateStart ?? ""} className={input} />
-              </label>
-              <label className="block">
-                <span className={fieldLabel}>إلى تاريخ</span>
-                <input type="date" name="specialEnd" defaultValue={row?.dateEnd ?? ""} className={input} />
-              </label>
-            </div>
-          );
-        })}
+        <SpecialRows initial={product?.specials ?? []} />
         <button type="submit" className={btnSecondary}>حفظ العروض</button>
       </form>
 
@@ -349,29 +341,7 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
         <h2 className="text-sm font-semibold text-ink">خصومات</h2>
         {saved === "discounts" ? <p className="text-xs text-brand-700">تم حفظ الخصومات.</p> : null}
         {error === "discounts" ? <p className="text-xs text-accent-600">تعذّر حفظ الخصومات.</p> : null}
-        {[0, 1, 2].map((index) => {
-          const row = product?.discounts?.[index];
-          return (
-            <div key={index} className="grid gap-3 sm:grid-cols-4">
-              <label className="block">
-                <span className={fieldLabel}>الكمية</span>
-                <input name="discountQuantity" inputMode="numeric" dir="ltr" defaultValue={row ? String(row.quantity) : ""} className={input} />
-              </label>
-              <label className="block">
-                <span className={fieldLabel}>السعر (ر.ع)</span>
-                <input name="discountPrice" inputMode="decimal" dir="ltr" defaultValue={row ? String(row.price) : ""} className={input} />
-              </label>
-              <label className="block">
-                <span className={fieldLabel}>من تاريخ</span>
-                <input type="date" name="discountStart" defaultValue={row?.dateStart ?? ""} className={input} />
-              </label>
-              <label className="block">
-                <span className={fieldLabel}>إلى تاريخ</span>
-                <input type="date" name="discountEnd" defaultValue={row?.dateEnd ?? ""} className={input} />
-              </label>
-            </div>
-          );
-        })}
+        <DiscountRows initial={product?.discounts ?? []} />
         <button type="submit" className={btnSecondary}>حفظ الخصومات</button>
       </form>
 
