@@ -50,12 +50,15 @@ async function run(action: () => Promise<unknown>, back: string) {
 export default async function TaxesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ok?: string; error?: string }>;
+  searchParams: Promise<{ ok?: string; error?: string; section?: string }>;
 }) {
   const state = await adminState();
   if (!state) redirect("/admin/login");
   if (!state.signedIn) redirect("/admin/login");
-  const { ok, error } = await searchParams;
+  const { ok, error, section } = await searchParams;
+  // The old store has two screens here — سعر الضريبة and نوع الضريبة — so this page serves one at a time.
+  const showRates = section !== "classes";
+  const showClasses = section !== "rates";
 
   async function createRate(formData: FormData) {
     "use server";
@@ -131,21 +134,22 @@ export default async function TaxesPage({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="الضرائب" meta="النسب الضريبية وفئاتها — كل منتج بيتسجّل على فئة، والفئة بتحدد النسب اللي بتتطبق." />
+      <PageHeader
+        title={section === "classes" ? "نوع الضريبة" : "سعر الضريبة"}
+        meta="النسب الضريبية وفئاتها — كل منتج بيتسجّل على فئة، والفئة بتحدد النسب اللي بتتطبق."
+      />
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {ok ? <Notice>تم الحفظ.</Notice> : null}
 
       <Suspense fallback={<div className="h-64 animate-pulse rounded-[var(--radius-card)] border border-line bg-surface" />}>
-        <Body
-          createRate={createRate}
+        <Body createRate={createRate}
           updateRate={updateRate}
           deleteRate={deleteRate}
           createClass={createClass}
           updateClass={updateClass}
           deleteClass={deleteClass}
           addRule={addRule}
-          deleteRule={deleteRule}
-        />
+          deleteRule={deleteRule} showRates={showRates} showClasses={showClasses} />
       </Suspense>
     </div>
   );
@@ -162,7 +166,9 @@ type Actions = {
   deleteRule: (formData: FormData) => Promise<void>;
 };
 
-async function Body(actions: Actions) {
+type BodyProps = Actions & { showRates: boolean; showClasses: boolean };
+
+async function Body({ showRates, showClasses, ...actions }: BodyProps) {
   let data;
   try {
     data = await adminTaxes();
@@ -174,6 +180,7 @@ async function Body(actions: Actions) {
 
   return (
     <div className="space-y-8">
+      {showRates ? (
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-ink">النسب الضريبية</h2>
 
@@ -282,6 +289,8 @@ async function Body(actions: Actions) {
         </div>
       </section>
 
+      ) : null}
+      {showClasses ? (
       <section className="space-y-3">
         <h2 className="text-sm font-semibold text-ink">نوع الضريبة</h2>
 
@@ -408,6 +417,7 @@ async function Body(actions: Actions) {
           </table>
         </div>
       </section>
+      ) : null}
     </div>
   );
 }
