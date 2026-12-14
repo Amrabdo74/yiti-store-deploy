@@ -37,9 +37,16 @@ export default async function AdminLoginPage({ searchParams }: Props) {
 
   return (
     <div className="mx-auto flex min-h-[70vh] w-full max-w-sm flex-col justify-center">
+      {/* The old admin login page's own branding, as it stands today on the store: the logo above
+          the card, its English welcome, the Arabic line under it, and the shop's copyright below.
+          The form, the fields and the button stay ours. */}
+      <div className="mb-6 flex justify-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/yiti-logo.png" alt="يتي | Yiti" className="h-10 w-auto" />
+      </div>
       <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-        <h1 className="text-lg font-semibold text-ink">دخول لوحة التحكم</h1>
-        <p className="mt-1 text-sm text-muted">بنفس حساب الأدمن الخاص بالمتجر.</p>
+        <h1 className="text-lg font-semibold text-ink" dir="ltr">Welcome Back !</h1>
+        <p className="mt-1 text-sm text-muted">الرجاء ادخل بيانات تسجيل الدخول.</p>
 
         {error ? (
           <div className="mt-4">
@@ -73,6 +80,7 @@ export default async function AdminLoginPage({ searchParams }: Props) {
           </button>
         </form>
       </div>
+      <p className="mt-6 text-center text-xs text-muted">© {new Date().getFullYear()} يتي | Yiti</p>
     </div>
   );
 }

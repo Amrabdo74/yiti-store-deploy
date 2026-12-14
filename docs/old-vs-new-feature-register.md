@@ -360,7 +360,7 @@ installed extensions of every type. Grouped by what they are:
 | purpletree_multivendor, purpletree_sellerblog, purpletree_sellerdetail, purpletree_sellerfeatured, purpletree_sellerprice, purpletree_featuredstore, purpletree_casellerfeatured, purpletree_latestseller_products | the multi-vendor storefront blocks | missing (storefront part); the data behind them is in our build |
 | customer_bought_products | "customers also bought" block | missing (storefront) |
 | delaccount | customer deletes their own account | missing (storefront) |
-| login_one | social/one-click login | missing (storefront) |
+| login_one | a custom admin login page behind an on/off module (`module_login_one`), not social or one-click login: the old live page is a centred card with the Yiti logo, «Welcome Back !», «الرجاء ادخل بيانات تسجيل الدخول.», the two fields, a «هل نسيت كلمة المرور؟» link and «© 2026 يتي \| Yiti»; no providers, no OTP, no CAPTCHA, no registration | branding only — our form is the same two fields, so the gap is the logo, the two lines and the footer |
 | page404 | custom 404 page | partial — our store has a 404 page, not the old one's content |
 | order_status_color | colours order statuses in admin lists | missing (small) |
 | d_export_import | data export/import screen | missing |
