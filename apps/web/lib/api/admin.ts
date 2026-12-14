@@ -1255,6 +1255,22 @@ export async function adminCommissions(query: { storeId?: string; from?: string;
   });
 }
 
+export type AdminCommissionInvoiceRow = {
+  id: number;
+  storeName: string;
+  totalAmount: number;
+  totalCommission: number;
+  totalPayAmount: number;
+  createdAt: string;
+};
+
+export async function adminCommissionInvoices(query: { storeId?: string; from?: string; to?: string } = {}) {
+  return apiFetch<{ items: AdminCommissionInvoiceRow[] }>("/api/admin/commission-invoices", {
+    token: await adminToken(),
+    query: { ...query },
+  });
+}
+
 export async function adminSellers(query: { q?: string; status?: string; page?: number } = {}) {
   return apiFetch<{ items: AdminSellerRow[]; total: number }>("/api/admin/sellers", {
     token: await adminToken(),

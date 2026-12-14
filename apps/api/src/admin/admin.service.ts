@@ -622,6 +622,20 @@ export class AdminService {
     };
   }
 
+  /** فواتير العمولات, one row per invoice. */
+  async commissionInvoices(token: string | undefined, query: { storeId?: string; from?: string; to?: string }) {
+    await this.requireAdmin(token);
+    const { listAdminCommissionInvoices } = await import("../queries/vendors");
+    const storeId = query.storeId ? Number(query.storeId) : undefined;
+    return {
+      items: await listAdminCommissionInvoices({
+        storeId: Number.isFinite(storeId) ? storeId : undefined,
+        from: query.from,
+        to: query.to,
+      }),
+    };
+  }
+
   async sellers(token: string | undefined, query: { q?: string; status?: string; page?: string }) {
     await this.requireAdmin(token);
     const page = Number(query.page ?? "1");

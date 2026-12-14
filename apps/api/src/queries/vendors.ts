@@ -1556,3 +1556,72 @@ export async function listAdminCommissions(params: {
     createdAt: row.created_at.toISOString(),
   }));
 }
+
+export type AdminCommissionInvoiceRow = {
+  id: number;
+  storeName: string;
+  totalAmount: number;
+  totalCommission: number;
+  totalPayAmount: number;
+  createdAt: string;
+};
+
+/**
+ * فواتير العمولات: one invoice per seller, with the seller read back from the
+ * invoice's own line items because the invoice header does not carry it.
+ */
+export async function listAdminCommissionInvoices(params: {
+  storeId?: number;
+  from?: string;
+  to?: string;
+}): Promise<AdminCommissionInvoiceRow[]> {
+  const invoices = await db.purpletreeVendorCommissionInvoice.findMany({
+    where:
+      params.from || params.to
+        ? {
+            created_at: {
+              ...(params.from ? { gte: new Date(params.from + "T00:00:00") } : {}),
+              ...(params.to ? { lte: new Date(params.to + "T23:59:59") } : {}),
+            },
+          }
+        : {},
+    orderBy: { id: "desc" },
+    take: 200,
+    select: { id: true, total_amount: true, total_commission: true, total_pay_amount: true, created_at: true },
+  });
+  if (invoices.length === 0) return [];
+
+  const ids = invoices.map((row) => row.id);
+  const items = await db.purpletreeVendorCommissionInvoiceItems.findMany({
+    where: { commission_id: { in: ids } },
+    select: { commission_id: true, seller_id: true },
+  });
+  const sellerByInvoice = new Map<number, number>();
+  for (const item of items) {
+    if (!sellerByInvoice.has(item.commission_id)) sellerByInvoice.set(item.commission_id, item.seller_id);
+  }
+  const sellerIds = [...new Set([...sellerByInvoice.values()])];
+  const stores = sellerIds.length
+    ? await db.purpletreeVendorStores.findMany({
+        where: { seller_id: { in: sellerIds } },
+        select: { seller_id: true, store_name: true },
+      })
+    : [];
+  const storeById = new Map(stores.map((row) => [row.seller_id, row.store_name]));
+
+  return invoices
+    .map((row) => {
+      const sellerId = sellerByInvoice.get(row.id);
+      return {
+        id: row.id,
+        sellerId,
+        storeName: sellerId === undefined ? "" : storeById.get(sellerId) ?? "",
+        totalAmount: Number(row.total_amount),
+        totalCommission: Number(row.total_commission),
+        totalPayAmount: Number(row.total_pay_amount),
+        createdAt: row.created_at.toISOString(),
+      };
+    })
+    .filter((row) => params.storeId === undefined || row.sellerId === params.storeId)
+    .map(({ sellerId: _sellerId, ...rest }) => rest);
+}
