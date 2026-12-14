@@ -2363,6 +2363,14 @@ export class AdminController {
     return { rows: await sellerSubscriptionRows() };
   }
 
+  /** Installed extensions by type, as the old «الاضافات» lists them. */
+  @Get("extensions")
+  async extensions(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { extensionGroups } = await import("../admin/system-lists");
+    return { groups: await extensionGroups() };
+  }
+
   /** Every brand, with how many products each one holds. */
   @Get("manufacturers")
   async manufacturers(@Headers("authorization") authorization?: string) {

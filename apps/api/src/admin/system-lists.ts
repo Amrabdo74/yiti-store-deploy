@@ -192,3 +192,50 @@ export async function waclientHistoryRows(): Promise<WaclientHistoryRow[]> {
     dateAdded: row.date_added.toISOString(),
   }));
 }
+
+/** An extension type with the extensions the store has of it, as الاضافات lists them. */
+export type ExtensionGroup = { type: string; label: string; items: { code: string; enabled: boolean }[] };
+
+/** The type names the old admin prints, keyed by the value in oc_extension. */
+const EXTENSION_TYPES = new Map<string, string>([
+  ["analytics", "التحليلات"],
+  ["captcha", "كلمة التحقق"],
+  ["fraud", "مكافحة الاحتيال"],
+  ["feed", "التغذية"],
+  ["module", "موديول"],
+  ["payment", "الدفع"],
+  ["shipping", "الشحن"],
+  ["theme", "القالب"],
+  ["total", "الإجمالي"],
+  ["other", "أخرى"],
+]);
+
+export async function extensionGroups(): Promise<ExtensionGroup[]> {
+  const [rows, settings] = await Promise.all([
+    db.extension.findMany({ select: { type: true, code: true }, orderBy: [{ type: "asc" }, { code: "asc" }] }),
+    db.setting.findMany({
+      where: { key: { endsWith: "_status" } },
+      select: { code: true, key: true, value: true },
+    }),
+  ]);
+
+  // An extension is on when its own "<type>_<code>_status" setting says 1.
+  const enabled = new Set<string>();
+  for (const row of settings) {
+    if (row.value === "1") {
+      const prefix = row.key.replace(/_status$/, "");
+      enabled.add(`${row.code}:${prefix}`);
+    }
+  }
+
+  const byType = new Map<string, { code: string; enabled: boolean }[]>();
+  for (const row of rows) {
+    const list = byType.get(row.type) ?? [];
+    list.push({ code: row.code, enabled: enabled.has(`${row.type}:${row.type}_${row.code}`) || enabled.has(`${row.type}:${row.code}`) });
+    byType.set(row.type, list);
+  }
+
+  return [...byType.entries()]
+    .map(([type, items]) => ({ type, label: EXTENSION_TYPES.get(type) ?? type, items }))
+    .sort((a, b) => a.label.localeCompare(b.label, "ar"));
+}

@@ -2046,3 +2046,10 @@ export type AdminSellerSubscriptionRow = { id: number; seller: string; state: st
 export async function adminSellerSubscriptions() {
   return apiFetch<{ rows: AdminSellerSubscriptionRow[] }>("/api/admin/seller-subscriptions", { token: await adminToken() });
 }
+
+/** Installed extensions by type, for الاضافات. */
+export type AdminExtensionGroup = { type: string; label: string; items: { code: string; enabled: boolean }[] };
+
+export async function adminExtensions() {
+  return apiFetch<{ groups: AdminExtensionGroup[] }>("/api/admin/extensions", { token: await adminToken() });
+}
