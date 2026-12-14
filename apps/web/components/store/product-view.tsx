@@ -9,6 +9,7 @@ import { ProductSaveActions } from "./save-buttons";
 import { Breadcrumbs, type Crumb } from "./breadcrumbs";
 import { ProductGallery } from "./product-gallery";
 import { ProductGrid } from "./product-grid";
+import { ProductTabs } from "./product-tabs";
 import { ProductShare } from "./product-share";
 import { ReviewForm } from "./review-form";
 import { RatingStars } from "./rating-stars";
@@ -181,64 +182,69 @@ export async function ProductView({
         </div>
       </div>
 
-      {product.description ? (
-        <section className="mt-12 border-t border-line pt-8">
-          <h2 className="text-lg font-semibold text-ink">{t("الوصف")}</h2>
-          <div
-            className="rich-text mt-4 max-w-3xl text-sm leading-7 text-ink-soft"
-            // Seller-authored HTML, sanitised in lib/sanitize.ts before it gets here.
-            dangerouslySetInnerHTML={{ __html: sanitizeDescription(product.description) }}
-          />
-        </section>
-      ) : null}
-
-      {product.attributes.length > 0 ? (
-        <section className="mt-12 border-t border-line pt-8">
-          <h2 className="text-lg font-semibold text-ink">{t("المواصفات")}</h2>
-          <div className="mt-4 grid gap-6 sm:grid-cols-2">
-            {product.attributes.map((group) => (
-              <div key={group.groupId} className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
-                {group.groupName ? (
-                  <p className="border-b border-line bg-canvas px-4 py-2.5 text-xs font-semibold text-ink-soft">
-                    {group.groupName}
-                  </p>
-                ) : null}
-                <dl className="divide-y divide-line text-sm">
-                  {group.attributes.map((attribute) => (
-                    <div key={attribute.name} className="flex gap-3 px-4 py-2.5">
-                      <dt className="w-1/2 shrink-0 text-muted">{attribute.name}</dt>
-                      <dd className="text-ink-soft">{attribute.value}</dd>
-                    </div>
-                  ))}
-                </dl>
+      {/* The old product page puts the description, the specification table and
+          the reviews in two tabs under the buy box: «وصف المنتج» and «التعليقات». */}
+      <ProductTabs
+        descriptionLabel={t("وصف المنتج")}
+        reviewsLabel={t("التعليقات")}
+        reviewsCount={reviews.total}
+        description={
+          <div className="space-y-8">
+            {product.description ? (
+              <div
+                className="rich-text max-w-3xl text-sm leading-7 text-ink-soft"
+                // Seller-authored HTML, sanitised in lib/sanitize.ts before it gets here.
+                dangerouslySetInnerHTML={{ __html: sanitizeDescription(product.description) }}
+              />
+            ) : null}
+            {product.attributes.length > 0 ? (
+              <div className="grid gap-6 sm:grid-cols-2">
+                {product.attributes.map((group) => (
+                  <div key={group.groupId} className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
+                    {group.groupName ? (
+                      <p className="border-b border-line bg-canvas px-4 py-2.5 text-xs font-semibold text-ink-soft">
+                        {group.groupName}
+                      </p>
+                    ) : null}
+                    <dl className="divide-y divide-line text-sm">
+                      {group.attributes.map((attribute) => (
+                        <div key={attribute.name} className="flex gap-3 px-4 py-2.5">
+                          <dt className="w-1/2 shrink-0 text-muted">{attribute.name}</dt>
+                          <dd className="text-ink-soft">{attribute.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ))}
               </div>
-            ))}
+            ) : null}
+            {!product.description && product.attributes.length === 0 ? (
+              <p className="text-sm text-muted">{t("مفيش وصف للمنتج ده لحد الآن.")}</p>
+            ) : null}
           </div>
-        </section>
-      ) : null}
-
-      <section id="reviews" className="mt-12 scroll-mt-24 border-t border-line pt-8">
-        <h2 className="text-lg font-semibold text-ink">
-          {t("التقييمات")} {reviews.total > 0 ? <span className="text-sm font-normal text-muted">({reviews.total})</span> : null}
-        </h2>
-        {reviews.items.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">{t("مفيش تقييمات معتمدة على المنتج ده لحد الآن.")}</p>
-        ) : (
-          <ul className="mt-4 space-y-4">
-            {reviews.items.map((review) => (
-              <li key={review.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-sm font-medium text-ink">{review.author}</span>
-                  <RatingStars rating={review.rating} />
-                  <span className="text-xs text-muted">{formatDate(review.createdAt)}</span>
-                </div>
-                <p className="mt-2 text-sm leading-6 text-ink-soft">{plainText(review.text, 600)}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-        <ReviewForm productId={product.id} locale={locale} />
-      </section>
+        }
+        reviews={
+          <div id="reviews" className="scroll-mt-24">
+            {reviews.items.length === 0 ? (
+              <p className="text-sm text-muted">{t("مفيش تقييمات معتمدة على المنتج ده لحد الآن.")}</p>
+            ) : (
+              <ul className="space-y-4">
+                {reviews.items.map((review) => (
+                  <li key={review.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-sm font-medium text-ink">{review.author}</span>
+                      <RatingStars rating={review.rating} />
+                      <span className="text-xs text-muted">{formatDate(review.createdAt)}</span>
+                    </div>
+                    <p className="mt-2 text-sm leading-6 text-ink-soft">{plainText(review.text, 600)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ReviewForm productId={product.id} locale={locale} />
+          </div>
+        }
+      />
 
       {related.length > 0 ? (
         <section className="mt-12 border-t border-line pt-8">

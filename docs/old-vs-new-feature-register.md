@@ -455,3 +455,14 @@ The old store opens every product listing in the list view — one product per r
 excerpt, price and add-to-cart — and the toolbar's list/grid buttons switch to the grid; ?view=grid is the only
 value the links carry now, because list is the default. Its child-category row on a category page is a row of
 circles with the name underneath, not square tiles, so ours is circles too.
+
+## Product page: two tabs, the back button, and a filled side block
+
+The old product page keeps the description, the specification table and the reviews in two tabs under the buy box —
+«وصف المنتج» and «التعليقات» — instead of stacking them down the page, and ours now does the same, with the
+specification table living inside the description tab where the old page puts it. It also carries a «رجوع» button
+beside «أضف للسلة» / «أشترى الأن», which ours now has too.
+
+Its «المنتجات الجانبية» block is a module drawn from the product's category, not from hand-picked related links, so it
+is never empty; ours falls back to the product's own category when the store has no related links set, and product
+5532 is one of those.

@@ -107,6 +107,11 @@ export function AddToCart({
         >
           {t("أشترى الأن")}
         </Button>
+
+        {/* The old product page keeps a «رجوع» button beside the buy buttons. */}
+        <Button variant="outline" size="lg" onClick={() => router.back()} className="min-w-28 flex-1 sm:flex-none">
+          {t("رجوع")}
+        </Button>
       </div>
 
       <p aria-live="polite" className="min-h-5 text-xs text-brand-700">
