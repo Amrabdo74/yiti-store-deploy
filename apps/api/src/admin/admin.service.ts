@@ -638,6 +638,13 @@ export class AdminService {
     return generateCommissionInvoices(ids);
   }
 
+  /** مناطق البائع (admin): the sellers' own shipping zones. */
+  async vendorZones(token: string | undefined) {
+    await this.requireAdmin(token);
+    const { listAdminVendorZones } = await import("../queries/vendors");
+    return { items: await listAdminVendorZones() };
+  }
+
   /** بريد البائع: the mail templates the store sends sellers. */
   async vendorEmails(token: string | undefined) {
     await this.requireAdmin(token);

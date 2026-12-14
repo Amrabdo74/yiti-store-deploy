@@ -1307,6 +1307,18 @@ export async function adminPlans() {
   return apiFetch<{ items: AdminPlanRow[] }>("/api/admin/plans", { token: await adminToken() });
 }
 
+export type AdminVendorZoneRow = {
+  id: number;
+  sellerName: string;
+  zoneName: string;
+  zoneDescription: string;
+  price: number;
+};
+
+export async function adminVendorZones() {
+  return apiFetch<{ items: AdminVendorZoneRow[] }>("/api/admin/vendor-zones", { token: await adminToken() });
+}
+
 export type AdminVendorEmailRow = {
   id: number;
   code: string;

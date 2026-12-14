@@ -2370,3 +2370,40 @@ export async function listAdminVendorEmails(): Promise<AdminVendorEmailRow[]> {
     type: row.type,
   }));
 }
+
+export type AdminVendorZoneRow = {
+  id: number;
+  sellerName: string;
+  zoneName: string;
+  zoneDescription: string;
+  price: number;
+};
+
+/** مناطق البائع (admin): each seller's own shipping zones, as the old المناطق الجغرافية screen lists them. */
+export async function listAdminVendorZones(): Promise<AdminVendorZoneRow[]> {
+  const rows = await db.purpletreeVendorGeozone.findMany({
+    orderBy: [{ seller_id: "asc" }, { geo_zone_id: "asc" }],
+    take: 300,
+    select: { id: true, seller_id: true, geo_zone_id: true, price: true },
+  });
+  if (rows.length === 0) return [];
+  const [sellers, zones] = await Promise.all([
+    db.customer.findMany({
+      where: { customer_id: { in: [...new Set(rows.map((row) => row.seller_id))] } },
+      select: { customer_id: true, firstname: true, lastname: true },
+    }),
+    db.geoZone.findMany({
+      where: { geo_zone_id: { in: [...new Set(rows.map((row) => row.geo_zone_id))] } },
+      select: { geo_zone_id: true, name: true, description: true },
+    }),
+  ]);
+  const sellerById = new Map(sellers.map((row) => [row.customer_id, `${row.firstname} ${row.lastname}`.trim()]));
+  const zoneById = new Map(zones.map((row) => [row.geo_zone_id, row]));
+  return rows.map((row) => ({
+    id: row.id,
+    sellerName: sellerById.get(row.seller_id) ?? "",
+    zoneName: zoneById.get(row.geo_zone_id)?.name ?? "",
+    zoneDescription: zoneById.get(row.geo_zone_id)?.description ?? "",
+    price: toNumber(row.price),
+  }));
+}
