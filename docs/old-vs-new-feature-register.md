@@ -1231,8 +1231,8 @@ throws for exactly the shops that have a subscription, and the screen dies for t
 account) and checked against the real rows read-only: seller 3648's newest row holds a zero date while an older row holds
 2026-11-18, so «منتهي» is what the newest row means, and nothing crashes on the way.
 
-**إدارة التنزيلات** lists the shop's download files with their dates and an action column; it is a list only, matching the
-old list screen. Its add/edit/upload forms are not built yet.
+**إدارة التنزيلات** lists the shop's download files with their dates and an action column, and its add and edit forms
+are built and proved (see the إدارة التنزيلات entries above: add, edit with no upload, delete, rows read back).
 
 ### حذف: the confirm screen and the old cascade (built 2026-12-14 20:33)
 
