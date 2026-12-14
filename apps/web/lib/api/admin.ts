@@ -337,6 +337,14 @@ export async function adminCreateProduct(body: ProductInput) {
   });
 }
 
+export async function adminDeleteProducts(ids: number[]) {
+  return apiFetch<{ removed: number }>("/api/admin/products/delete", {
+    method: "POST",
+    body: { ids },
+    token: await adminToken(),
+  });
+}
+
 export async function adminUpdateProduct(productId: number, body: ProductInput) {
   return apiFetch<{ ok: boolean; productId: number }>(`/api/admin/products/${productId}`, {
     method: "POST",

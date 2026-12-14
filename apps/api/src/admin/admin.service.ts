@@ -55,6 +55,7 @@ import {
   statusExists,
   updateOrder,
   updateProduct,
+  deleteProducts,
 } from "../queries/admin";
 
 const setupSchema = z.object({
@@ -530,6 +531,17 @@ export class AdminService {
     const language = await this.language.resolve();
     const productId = await createProductRow(input, language.id);
     return { productId };
+  }
+
+  /** Deletes products and their child rows, the old list's حذف button. */
+  async deleteProducts(token: string | undefined, body: unknown) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) {
+      throw apiError(403, "writes_disabled", "حذف المنتجات متوقف في البيئة دي.");
+    }
+    const input = parseWith(z.object({ ids: z.array(z.number().int().positive()).min(1).max(50) }), body);
+    const removed = await deleteProducts(input.ids);
+    return { removed };
   }
 
   /** Edits a product's own fields; nothing else in the catalogue is touched. */

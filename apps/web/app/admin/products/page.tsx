@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { adminProducts, adminState } from "@/lib/api/admin";
+import { adminDeleteProducts, adminProducts, adminState } from "@/lib/api/admin";
+import { DeleteSelectedButton } from "./delete-selected";
+import { SelectAllBox } from "./select-all";
 import {
   EmptyState,
   ErrorNote,
   MobileRow,
+  Notice,
   PageHeader,
   StatusPill,
   btnPrimary,
@@ -33,7 +36,7 @@ function imageUrl(path: string | null): string | null {
 }
 
 
-type Props = { searchParams: Promise<{ q?: string; page?: string }> };
+type Props = { searchParams: Promise<{ q?: string; page?: string; deleted?: string; error?: string }> };
 
 export default async function AdminProductsPage({ searchParams }: Props) {
   const state = await adminState();
@@ -41,7 +44,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
   if (state.setupRequired) redirect("/admin/setup");
   if (!state.signedIn) redirect("/admin/login");
 
-  const { q, page } = await searchParams;
+  const { q, page, deleted, error } = await searchParams;
   const current = Math.max(1, Number(page ?? "1") || 1);
 
   let data: { rows: Awaited<ReturnType<typeof adminProducts>>["rows"]; total: number } | null = null;
@@ -51,6 +54,25 @@ export default async function AdminProductsPage({ searchParams }: Props) {
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) redirect("/admin/login");
     failed = true;
+  }
+
+  async function removeSelected(formData: FormData) {
+    "use server";
+    const ids = formData
+      .getAll("selected")
+      .map((value) => Number(value))
+      .filter((value) => Number.isInteger(value) && value > 0);
+    if (ids.length === 0) redirect("/admin/products?error=empty");
+    let removed = 0;
+    try {
+      const result = await adminDeleteProducts(ids);
+      removed = result.removed;
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) redirect("/admin/login");
+      redirect("/admin/products?error=delete");
+    }
+    // Outside the try: redirect() throws, and a caught redirect hides a real delete.
+    redirect(`/admin/products?deleted=${removed}`);
   }
 
   const perPage = 25;
@@ -75,6 +97,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
                 بحث
               </button>
             </form>
+            <DeleteSelectedButton formId="products-form" />
             <Link href="/admin/products/new" className={btnPrimary}>
               منتج جديد
             </Link>
@@ -83,6 +106,9 @@ export default async function AdminProductsPage({ searchParams }: Props) {
       />
 
       {failed ? <ErrorNote>تعذّر تحميل المنتجات. جرّب تحديث الصفحة.</ErrorNote> : null}
+      {deleted ? <Notice>تم حذف {deleted} منتج.</Notice> : null}
+      {error === "empty" ? <Notice>اختار منتج واحد على الأقل.</Notice> : null}
+      {error === "delete" ? <Notice>تعذّر حذف المنتجات المختارة.</Notice> : null}
 
       {data && rows.length === 0 ? (
         <EmptyState>{q ? `مفيش منتجات مطابقة لـ«${q}».` : "مفيش منتجات لسه."}</EmptyState>
@@ -106,10 +132,14 @@ export default async function AdminProductsPage({ searchParams }: Props) {
             ))}
           </ul>
 
-          <div className={`hidden md:block ${tableWrap}`}>
+          <form id="products-form" action={removeSelected} className={`hidden md:block ${tableWrap}`}>
             <table className="w-full text-sm">
               <thead className={tableHead}>
                 <tr>
+                  {/* The old list's checkbox column and its select-all box. */}
+                  <th className={`${th} w-10`}>
+                    <SelectAllBox />
+                  </th>
                   <th className={th}>الصورة</th>
                   <th className={th}>اسم المنتج</th>
                   <th className={`${th} text-start`}>السعر</th>
@@ -122,6 +152,9 @@ export default async function AdminProductsPage({ searchParams }: Props) {
               <tbody className="divide-y divide-line">
                 {rows.map((row) => (
                   <tr key={row.id} className={trHover}>
+                    <td className={td}>
+                      <input type="checkbox" name="selected" value={row.id} aria-label={`اختيار ${row.name}`} />
+                    </td>
                     <td className={td} data-label="الصورة">
                       {row.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -152,7 +185,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </form>
         </>
       ) : null}
 

@@ -860,6 +860,48 @@ async function defaultStockStatusId(): Promise<number> {
  * The columns the old schema requires but this form does not ask for are filled
  * with the same neutral values the old admin leaves when a field is blank.
  */
+/**
+ * Removes products and everything that hangs off them, the list the store's own
+ * `deleteProduct()` writes (catalog/model/extension/purpletree_multivendor/
+ * sellerproduct.php:323-356): the product row, its descriptions, images,
+ * attributes, discounts, filters, options and their values, specials, related
+ * rows on both sides, categories, downloads, layouts, store links, recurring
+ * rows, reviews, its SEO urls, coupon links and the vendor links. Returns how
+ * many products were removed.
+ */
+export async function deleteProducts(productIds: number[]): Promise<number> {
+  const ids = [...new Set(productIds.filter((id) => Number.isInteger(id) && id > 0))];
+  if (ids.length === 0) return 0;
+  const existing = await db.product.findMany({ where: { product_id: { in: ids } }, select: { product_id: true } });
+  const found = existing.map((row) => row.product_id);
+  if (found.length === 0) return 0;
+
+  await db.$transaction(async (tx) => {
+    const where = { product_id: { in: found } };
+    await Promise.all([
+      tx.productDescription.deleteMany({ where }),
+      tx.productImage.deleteMany({ where }),
+      tx.productAttribute.deleteMany({ where }),
+      tx.productDiscount.deleteMany({ where }),
+      tx.productFilter.deleteMany({ where }),
+      tx.productOptionValue.deleteMany({ where }),
+      tx.productOption.deleteMany({ where }),
+      tx.productSpecial.deleteMany({ where }),
+      tx.productRelated.deleteMany({ where }),
+      tx.productRelated.deleteMany({ where: { related_id: { in: found } } }),
+      tx.productToCategory.deleteMany({ where }),
+      tx.productToDownload.deleteMany({ where }),
+      tx.productToLayout.deleteMany({ where }),
+      tx.productToStore.deleteMany({ where }),
+      tx.review.deleteMany({ where }),
+      tx.seoUrl.deleteMany({ where: { query: { in: found.map((id) => `product_id=${id}`) } } }),
+      tx.purpletreeVendorProducts.deleteMany({ where }),
+    ]);
+    await tx.product.deleteMany({ where: { product_id: { in: found } } });
+  });
+  return found.length;
+}
+
 export async function createProduct(input: ProductInput, languageId: number): Promise<number> {
   const stockStatusId = await defaultStockStatusId();
   const now = new Date();

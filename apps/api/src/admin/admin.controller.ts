@@ -687,6 +687,11 @@ export class AdminController {
     return this.admin.createProduct(this.token(authorization), body);
   }
 
+  @Post("products/delete")
+  deleteProducts(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    return this.admin.deleteProducts(this.token(authorization), body);
+  }
+
   @Post("products/:id")
   editProduct(
     @Headers("authorization") authorization: string | undefined,
