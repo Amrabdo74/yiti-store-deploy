@@ -276,6 +276,24 @@ export class AdminController {
     return this.admin.generateCommissionInvoices(this.token(authorization), (body?.ids ?? []).map(Number));
   }
 
+  @Get("migrations")
+  migrations(@Headers("authorization") authorization: string | undefined) {
+    return this.admin.migrations(this.token(authorization));
+  }
+
+  @Get("backup/tables")
+  backupTables(@Headers("authorization") authorization: string | undefined) {
+    return this.admin.backupTables(this.token(authorization));
+  }
+
+  @Post("backup/export")
+  backupExport(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { tables?: string[] },
+  ) {
+    return this.admin.backupExport(this.token(authorization), body);
+  }
+
   @Get("waclient-settings")
   waclientSettings(@Headers("authorization") authorization: string | undefined) {
     return this.admin.waclientSettings(this.token(authorization));

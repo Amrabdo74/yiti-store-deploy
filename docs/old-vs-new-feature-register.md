@@ -164,6 +164,16 @@ The sweep continues screen by screen through the 40 admin screens, the 25 seller
 | خطط الاشتراك | `/admin/plans` | 99e60a5 | no |
 | فواتير العمولات (seller) | `/seller/commission-invoices` + a detail page per invoice | 3b1959c | no |
 | حالات فواتير الخطط | `/admin/plan-invoice-statuses` | 94dc884 | no |
+| إحصائيات | `/admin/statistics` | 5dc85d7 | no |
+| تحميل المنتجات بالجملة | `/admin/bulk-upload` | bf933b9 | no |
+| إعدادات WA Client | `/admin/waclient-settings` | 0f8873b | no |
+| إرسال رسالة واتساب | `/admin/waclient-send` | 0f8873b | no |
+| نسخة احتياطية / استعادة | `/admin/backup` | local, not pushed | no |
+| تحديث قاعدة البيانات | `/admin/db-update` | local, not pushed | no |
+| محرر القوالب | `/admin/theme-editor` | local, not pushed | no |
+| مثبت الموديولات | `/admin/installer` | local, not pushed | no |
+| شراء الإضافات | `/admin/marketplace` | local, not pushed | no |
+| إعلانات جوجل | `/admin/google-ads` | local, not pushed | no |
 
 حالات فواتير الخطط was built from the columns captured at 06:15 (اسم الحالة · تاريخ الإنشاء · تاريخ معدل · عمل).
 Its forms were not captured from the old screen; the old admin tab hung after sign-in. Reading the source instead
@@ -172,6 +182,21 @@ controller has `index()` (which ends in `getList()`), `add()`, and the usual Pur
 old screen does have an إضافة form. The form written here follows the table's own fields (one name per language
 row) and still needs its exact fields, labels and order read from the controller and its template
 `admin/view/template/extension/purpletree_multivendor/planinvoicestatus.html.twig`, then corrected.
+
+### The reopened bucket: same screen, honest engine (rule set 2026-12-14 08:20)
+
+Main, relaying Amr's standard: every screen and button that exists in the old dashboard exists here, and each one
+is made real wherever this store has a real equivalent. Nothing may look like it did something it did not do, and
+nothing is dropped for being inconvenient. As built:
+
+| screen | what is real in it | what it says plainly |
+| --- | --- | --- |
+| نسخة احتياطية / استعادة | export: a real dump (`DROP` / `CREATE` / `INSERT`) of the ticked tables, downloaded as `.sql`; each table stops at 5,000 rows and the dump says so; a table the driver cannot read is named in the dump instead of passing for whole | restore is off: the database changes through the app, and uploading SQL onto it is not allowed |
+| تحديث قاعدة البيانات | the real `_prisma_migrations` list with state, start, finish and step count | updates run at deploy, not from a button in the browser |
+| محرر القوالب | the storefront's real pages, listed from the app (`apps/web/app/[locale]/(store)`) | the templates are React pages that ship with the code, so حفظ is disabled and the history stays empty |
+| مثبت الموديولات | the old upload field and button | this store does not install OpenCart packages; extensions are part of the app |
+| شراء الإضافات | the old search and type filter | the OpenCart marketplace is not connected |
+| إعلانات جوجل | the old columns (الصورة · اسم المنتج · الموديل · القسم · الحالة · النقرات · مرات الظهور · التكلفة · التحويلات · قيمة التحويل · المشاكل) and its buttons | the Google Ads account is not connected, so no numbers are shown and no button acts |
 
 ### How to read the old source without a session
 
@@ -299,8 +324,8 @@ columns, labels and field order, the controller gives validation and what each b
 | --- | --- | --- | --- |
 | waclient/carthistory | السلات المتروكة | built | `/admin/cart-history` |
 | waclient/history | الرسائل المرسلة | built | `/admin/waclient-history` |
-| waclient (settings) | إعدادات WA Client | not needed | needs a live gateway; keys mapped in `settings-to-env.md` |
-| waclient/contact | إرسال رسالة واتساب | not needed | same gateway; a send form without one delivers nothing |
+| waclient (settings) | إعدادات WA Client | built | `/admin/waclient-settings` — the old tabs and general fields; saved to the store's own settings; says on the screen that no gateway is connected |
+| waclient/contact | إرسال رسالة واتساب | built | `/admin/waclient-send` — the old fields (إلى · من · إرسال بالأرقام · رسالة واتساب · رابط الملف المرفق · تأخير عشوائي); sending reports that the gateway is not connected and sends nothing |
 
 ### Extension modules (the folders, not the menu)
 

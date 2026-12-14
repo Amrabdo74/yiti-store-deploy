@@ -1307,6 +1307,32 @@ export async function adminPlans() {
   return apiFetch<{ items: AdminPlanRow[] }>("/api/admin/plans", { token: await adminToken() });
 }
 
+export type AdminMigrationRow = {
+  name: string;
+  state: string;
+  startedAt: string;
+  finishedAt: string | null;
+  steps: number;
+};
+
+export async function adminMigrations() {
+  return apiFetch<{ rows: AdminMigrationRow[] }>("/api/admin/migrations", { token: await adminToken() });
+}
+
+export async function adminBackupTables() {
+  return apiFetch<{ tables: { name: string; rows: number }[] }>("/api/admin/backup/tables", {
+    token: await adminToken(),
+  });
+}
+
+export async function adminBackupExport(tables: string[]) {
+  return apiFetch<{ filename: string; sql: string; truncated: string[] }>("/api/admin/backup/export", {
+    method: "POST",
+    token: await adminToken(),
+    body: { tables },
+  });
+}
+
 export type AdminWaclientSettings = {
   status: boolean;
   token: string;

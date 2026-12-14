@@ -746,6 +746,34 @@ export class AdminService {
     return { created, failed: errors.length, errors: errors.slice(0, 20) };
   }
 
+  /** تحديث قاعدة البيانات: the migrations the database has run. */
+  async migrations(token: string | undefined) {
+    await this.requireAdmin(token);
+    const { listMigrations } = await import("../queries/db-update");
+    return { rows: await listMigrations() };
+  }
+
+  /** نسخة احتياطية: the tables the screen lists with their row counts. */
+  async backupTables(token: string | undefined) {
+    await this.requireAdmin(token);
+    const { listBackupTables } = await import("../queries/backup");
+    return { tables: await listBackupTables() };
+  }
+
+  /** نسخة احتياطية: a dump of the ticked tables. */
+  async backupExport(token: string | undefined, body: { tables?: string[] }) {
+    await this.requireAdmin(token);
+    const { dumpTables } = await import("../queries/backup");
+    const { sql, truncated, failed } = await dumpTables(body.tables ?? []);
+    if (!sql) throw apiError(400, "no_tables", "اختر جدول واحد على الأقل");
+    return {
+      filename: `backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.sql`,
+      sql,
+      truncated,
+      failed,
+    };
+  }
+
   /** إعدادات WA Client: read the module's settings. */
   async waclientSettings(token: string | undefined) {
     await this.requireAdmin(token);
