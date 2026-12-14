@@ -1973,3 +1973,36 @@ export type AdminWaclientHistoryRow = {
 export async function adminWaclientHistory() {
   return apiFetch<{ rows: AdminWaclientHistoryRow[] }>("/api/admin/waclient-history", { token: await adminToken() });
 }
+
+/** Seller products, for منتجات البائع. */
+export type AdminSellerProductRow = {
+  id: number;
+  productId: number;
+  image: string;
+  name: string;
+  seller: string;
+  model: string;
+  price: number;
+  quantity: number;
+  status: boolean;
+  approved: boolean;
+};
+
+export async function adminSellerProducts() {
+  return apiFetch<{ rows: AdminSellerProductRow[] }>("/api/admin/seller-products", { token: await adminToken() });
+}
+
+/** Seller enquiries, for رسائل البائع. */
+export type AdminSellerEnquiryRow = {
+  id: number;
+  seller: string;
+  store: string;
+  email: string;
+  message: string;
+  dateAdded: string;
+  seen: boolean;
+};
+
+export async function adminSellerEnquiries() {
+  return apiFetch<{ rows: AdminSellerEnquiryRow[] }>("/api/admin/seller-enquiries", { token: await adminToken() });
+}

@@ -2323,6 +2323,22 @@ export class AdminController {
     return { rows: await waclientHistoryRows() };
   }
 
+  /** Seller products, as the old «منتجات البائع» lists them. */
+  @Get("seller-products")
+  async sellerProducts(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { sellerProductRows } = await import("../admin/multivendor");
+    return { rows: await sellerProductRows() };
+  }
+
+  /** Seller enquiries, as the old «رسائل البائع» lists them. */
+  @Get("seller-enquiries")
+  async sellerEnquiries(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { sellerEnquiryRows } = await import("../admin/multivendor");
+    return { rows: await sellerEnquiryRows() };
+  }
+
   /** Every brand, with how many products each one holds. */
   @Get("manufacturers")
   async manufacturers(@Headers("authorization") authorization?: string) {
