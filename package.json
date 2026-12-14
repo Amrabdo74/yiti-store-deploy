@@ -18,7 +18,8 @@
     "db:generate": "pnpm --filter @yiti/api db:generate",
     "db:validate": "pnpm --filter @yiti/api db:validate",
     "db:format": "pnpm --filter @yiti/api db:format",
-    "db:pull": "pnpm --filter @yiti/api db:pull"
+    "db:pull": "pnpm --filter @yiti/api db:pull",
+    "check:prerender": "node tools/check-prerender.mjs"
   },
   "devDependencies": {
     "typescript": "^5"

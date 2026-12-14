@@ -199,6 +199,35 @@ nothing is dropped for being inconvenient. As built:
 | شراء الإضافات | the old search and type filter | the OpenCart marketplace is not connected |
 | إعلانات جوجل | the old columns (الصورة · اسم المنتج · الموديل · القسم · الحالة · النقرات · مرات الظهور · التكلفة · التحويلات · قيمة التحويل · المشاكل) and its buttons | the Google Ads account is not connected, so no numbers are shown and no button acts |
 
+### When a deployment sits in «مبنى»: read the build log first (rule set 2026-12-14 08:42)
+
+A deployment stuck in «مبنى» is a failing build until proven otherwise, not lag. hPanel's UI shows no error and no
+cancel control: the row keeps its «مبنى» badge, the details panel shows «في انتظار بدء عملية البناء» with a live
+counter, and its logs stay at 0 lines. The truth is on the server, reachable over the same SSH the old site uses
+(host `72.62.118.93`, port `65002`, user `u278707806`, key `instinct-readonly`):
+
+```
+D=/home/u278707806/domains/evident-lightpink-goldfinch-67.hostingersite.com
+ls -1t $D/hbuilds/logs | head -3            # newest build first
+tail -40 $D/hbuilds/logs/<id>/*_deploy.log  # the build's own output and its error
+basename $(readlink -f $D/hbuilds/current)  # the build the site is actually serving
+ls -1t $D/hbuilds/versions | head -3        # what has been built
+ps -u $(whoami) -o pid,etime,args | grep build:web   # is a build running now
+```
+
+The first failure found this way: the build died on `Route "/admin/tax-classes": Next.js encountered uncached or
+runtime data during prerendering`, because that page and `/admin/tax-rates` are redirects and were the only pages
+missing `export const instant = false;`. Every deployment after that commit failed the same way, so nothing
+published for hours while the site kept serving an older build.
+
+The guard: `pnpm check:prerender` (`tools/check-prerender.mjs`) fails when any `app/**/page.tsx` calls `redirect()`,
+`cookies()`, `headers()` or `connection()` without `export const instant = false;`. Run it before a push.
+`notFound()` is deliberately not flagged: a dynamic route may call it and still prerender.
+
+There is also a manual publish road on that server, `/home/u278707806/manual-build/deploy.sh`, which stages a
+version under `hbuilds/versions/` and swaps `hbuilds/current` the way hPanel does. It is not used; the platform
+route is the one that publishes.
+
 ### How to read the old source without a session
 
 hPanel file manager renders a file's text when the URL's `path` points at the file itself:
