@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
+import { AttributeRows } from "./tab-rows";
 import {
   sellerAttributesRequest,
   sellerCategoriesRequest,
@@ -312,34 +313,7 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
         <h2 className="text-sm font-semibold text-ink">الخصائص</h2>
         {saved === "attrs" ? <p className="text-xs text-brand-700">تم حفظ الخصائص.</p> : null}
         {error === "attrs" ? <p className="text-xs text-accent-600">تعذّر حفظ الخصائص.</p> : null}
-        {[0, 1, 2].map((index) => {
-          const row = product?.attributes?.[index];
-          return (
-            <div key={index} className="grid gap-3 sm:grid-cols-[240px_1fr]">
-              <label className="block">
-                <span className={fieldLabel}>الخاصية</span>
-                <select name="attributeId" defaultValue={row ? String(row.attributeId) : ""} className={input}>
-                  <option value="">—</option>
-                  {attributes.map((attribute) => (
-                    <option key={attribute.id} value={attribute.id}>
-                      {attribute.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block">
-                <span className={fieldLabel}>القيمة</span>
-                <input name="attributeText" defaultValue={row?.text ?? ""} className={input} />
-              </label>
-            </div>
-          );
-        })}
-        {(product?.attributes?.length ?? 0) > 3 ? (
-          <p className="text-xs text-muted">
-            المنتج عليه {product?.attributes?.length} خصيصة، أول ثلاث ظاهرة هنا. احفظ بعد التعديل وشوف باقي الخصائص
-            في صفحة المنتج عند الإدارة.
-          </p>
-        ) : null}
+        <AttributeRows attributes={attributes} initial={product?.attributes ?? []} />
         <button type="submit" className={btnSecondary}>حفظ الخصائص</button>
       </form>
 

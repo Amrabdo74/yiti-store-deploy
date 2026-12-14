@@ -131,13 +131,20 @@ export class VendorController {
       z.object({
         attributes: z
           .array(z.object({ attributeId: z.coerce.number().int().positive(), text: z.string().max(1000) }))
-          .max(50)
+          .max(200)
           .default([]),
+        removedAttributeIds: z.array(z.coerce.number().int().positive()).max(200).default([]),
       }),
       body,
     );
     const resolved = await this.language.resolve();
-    return setSellerProductAttributes(sellerId, num(id) ?? 0, resolved.id, input.attributes);
+    return setSellerProductAttributes(
+      sellerId,
+      num(id) ?? 0,
+      resolved.id,
+      input.attributes,
+      input.removedAttributeIds,
+    );
   }
 
   @Post("products/:id/related")
@@ -172,12 +179,13 @@ export class VendorController {
               dateEnd: z.string().max(20).default(""),
             }),
           )
-          .max(20)
+          .max(50)
           .default([]),
+        removedIds: z.array(z.coerce.number().int().positive()).max(50).default([]),
       }),
       body,
     );
-    return setSellerProductDiscounts(sellerId, num(id) ?? 0, input.discounts);
+    return setSellerProductDiscounts(sellerId, num(id) ?? 0, input.discounts, input.removedIds);
   }
 
   @Post("products/:id/specials")
@@ -197,12 +205,13 @@ export class VendorController {
               dateEnd: z.string().max(20).default(""),
             }),
           )
-          .max(20)
+          .max(50)
           .default([]),
+        removedIds: z.array(z.coerce.number().int().positive()).max(50).default([]),
       }),
       body,
     );
-    return setSellerProductSpecials(sellerId, num(id) ?? 0, input.specials);
+    return setSellerProductSpecials(sellerId, num(id) ?? 0, input.specials, input.removedIds);
   }
 
   @Get("orders")

@@ -2108,6 +2108,7 @@ export async function setSellerProductDiscounts(
   sellerId: number,
   productId: number,
   entries: { quantity: number; price: number; dateStart: string; dateEnd: string }[],
+  removed: number[] = [],
 ): Promise<{ saved: number }> {
   const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
   if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
@@ -2120,7 +2121,10 @@ export async function setSellerProductDiscounts(
       dateEnd: entry.dateEnd ? new Date(entry.dateEnd) : null,
     }));
   await db.$transaction(async (tx) => {
-    await tx.productDiscount.deleteMany({ where: { product_id: productId } });
+    // Nothing the form never showed is deleted: only what the seller removed by hand.
+    if (removed.length > 0) {
+      await tx.productDiscount.deleteMany({ where: { product_id: productId, product_discount_id: { in: removed } } });
+    }
     for (const entry of clean) {
       await tx.productDiscount.create({
         data: {
@@ -2149,6 +2153,7 @@ export async function setSellerProductSpecials(
   sellerId: number,
   productId: number,
   entries: { price: number; dateStart: string; dateEnd: string }[],
+  removed: number[] = [],
 ): Promise<{ saved: number }> {
   const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
   if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
@@ -2160,7 +2165,10 @@ export async function setSellerProductSpecials(
       dateEnd: entry.dateEnd ? new Date(entry.dateEnd) : null,
     }));
   await db.$transaction(async (tx) => {
-    await tx.productSpecial.deleteMany({ where: { product_id: productId } });
+    // Same rule as the other tabs: only the rows the seller removed by hand are deleted.
+    if (removed.length > 0) {
+      await tx.productSpecial.deleteMany({ where: { product_id: productId, product_special_id: { in: removed } } });
+    }
     if (clean.length > 0) {
       await tx.productSpecial.createMany({
         data: clean.map((entry) => ({
@@ -2205,6 +2213,7 @@ export async function setSellerProductAttributes(
   productId: number,
   languageId: number,
   entries: { attributeId: number; text: string }[],
+  removed: number[] = [],
 ): Promise<{ saved: number }> {
   const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
   if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
@@ -2213,15 +2222,24 @@ export async function setSellerProductAttributes(
     .map((entry) => ({ attributeId: entry.attributeId, text: String(entry.text ?? "").trim() }))
     .filter((entry) => entry.text !== "");
   await db.$transaction(async (tx) => {
-    await tx.productAttribute.deleteMany({ where: { product_id: productId, language_id: languageId } });
-    if (clean.length > 0) {
-      await tx.productAttribute.createMany({
-        data: clean.map((entry) => ({
-          product_id: productId,
-          attribute_id: entry.attributeId,
-          language_id: languageId,
-          text: entry.text,
-        })),
+    // An attribute has a natural key, so a value the form shows is upserted and a value it
+    // never showed is left exactly as it is.
+    for (const entry of clean) {
+      await tx.productAttribute.upsert({
+        where: {
+          product_id_attribute_id_language_id: {
+            product_id: productId,
+            attribute_id: entry.attributeId,
+            language_id: languageId,
+          },
+        },
+        create: { product_id: productId, attribute_id: entry.attributeId, language_id: languageId, text: entry.text },
+        update: { text: entry.text },
+      });
+    }
+    if (removed.length > 0) {
+      await tx.productAttribute.deleteMany({
+        where: { product_id: productId, language_id: languageId, attribute_id: { in: removed } },
       });
     }
   });
