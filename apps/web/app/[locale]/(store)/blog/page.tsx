@@ -7,6 +7,7 @@ import { normalizeLocale } from "@/lib/i18n/config";
 import { LocaleLink } from "@/lib/i18n/link";
 import { translator } from "@/lib/i18n/dictionaries";
 import { canonicalFor } from "@/lib/seo";
+import { productImageUrl } from "@/lib/images";
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";
 const CARD = "overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface";
@@ -112,7 +113,7 @@ export default async function BlogPage({
                 {post.image ? (
                   // The post's own image, served from the store's media path.
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={post.image} alt={post.title} className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                  <img src={productImageUrl(post.image) ?? ""} alt={post.title} className="aspect-[16/9] w-full object-cover" loading="lazy" />
                 ) : null}
                 <div className="space-y-2 p-4">
                   <p className="text-xs text-muted" dir="ltr">{day(post.date)}</p>

@@ -2,6 +2,7 @@ import { listBlogPosts, type BlogPostRow } from "@/lib/api/blog";
 import { loadStoreData } from "@/lib/catalog-load";
 import { LocaleLink } from "@/lib/i18n/link";
 import type { Translate } from "@/lib/i18n/dictionaries";
+import { productImageUrl } from "@/lib/images";
 
 /**
  * «أحدث التدونيات» — the latest blog posts row the old home page prints above the
@@ -29,7 +30,7 @@ export async function HomeBlog({ t }: { t: Translate }) {
             <LocaleLink href={`/blog/${post.slug}`} className="block">
               {post.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={post.image} alt={post.title} className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                <img src={productImageUrl(post.image) ?? ""} alt={post.title} className="aspect-[16/9] w-full object-cover" loading="lazy" />
               ) : null}
               <div className="space-y-2 p-4">
                 <h3 className="text-sm font-semibold text-ink">{post.title}</h3>

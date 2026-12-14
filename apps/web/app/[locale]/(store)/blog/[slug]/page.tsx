@@ -9,6 +9,7 @@ import { normalizeLocale } from "@/lib/i18n/config";
 import { LocaleLink } from "@/lib/i18n/link";
 import { translator } from "@/lib/i18n/dictionaries";
 import { canonicalFor } from "@/lib/seo";
+import { productImageUrl } from "@/lib/images";
 
 const SECTION = "mx-auto w-full max-w-3xl px-4";
 const field = "w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-sm text-ink";
@@ -115,7 +116,7 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
         ) : null}
         {post.image ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={post.image} alt={post.title} className="mt-4 w-full rounded-[var(--radius-card)] object-cover" />
+          <img src={productImageUrl(post.image) ?? ""} alt={post.title} className="mt-4 w-full rounded-[var(--radius-card)] object-cover" />
         ) : null}
         <div
           className="prose-store mt-6 space-y-4 text-sm leading-7 text-ink-soft"
