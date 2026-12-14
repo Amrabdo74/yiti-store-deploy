@@ -20,6 +20,15 @@ export type ModificationRow = {
 
 export type EventRow = { id: number; code: string; status: boolean; sortOrder: number };
 
+/** The installer stores some authors and versions with HTML in them; the list shows the words. */
+function plain(value: string): string {
+  return value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export async function modificationRows(): Promise<ModificationRow[]> {
   const rows = await db.modification.findMany({
     select: { modification_id: true, name: true, author: true, version: true, status: true, date_added: true },
@@ -28,9 +37,9 @@ export async function modificationRows(): Promise<ModificationRow[]> {
   });
   return rows.map((row) => ({
     id: row.modification_id,
-    name: row.name,
-    author: row.author,
-    version: row.version,
+    name: plain(row.name),
+    author: plain(row.author),
+    version: plain(row.version),
     status: row.status,
     dateAdded: row.date_added.toISOString(),
   }));
