@@ -157,6 +157,7 @@ export type SellerCommissionRow = {
   orderId: number;
   productId: number;
   productName: string;
+  productPrice: number;
   commission: number;
   percent: number;
   fixed: number;

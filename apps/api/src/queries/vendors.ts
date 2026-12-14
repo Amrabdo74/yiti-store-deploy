@@ -956,6 +956,7 @@ export type SellerCommissionRow = {
   orderId: number;
   productId: number;
   productName: string;
+  productPrice: number;
   commission: number;
   percent: number;
   fixed: number;
@@ -1010,12 +1011,24 @@ export async function listSellerCommissions(
     }),
   ]);
 
+  // The price the product sold for on that order, which is what the old screen prints.
+  const orderIds = [...new Set(rows.map((row) => row.order_id))];
+  const soldRows = orderIds.length
+    ? await db.orderProduct.findMany({
+        where: { order_id: { in: orderIds } },
+        select: { order_id: true, product_id: true, price: true },
+      })
+    : [];
+  const priceByPair = new Map<string, number>();
+  for (const sold of soldRows) priceByPair.set(`${sold.order_id}:${sold.product_id}`, Number(sold.price));
+
   return {
     items: rows.map((row) => ({
       id: row.id,
       orderId: row.order_id,
       productId: row.product_id,
       productName: row.product.productDescriptions[0]?.name ?? "",
+      productPrice: priceByPair.get(`${row.order_id}:${row.product_id}`) ?? 0,
       commission: toNumber(row.commission),
       percent: toNumber(row.commission_percent),
       fixed: row.commission_fixed,

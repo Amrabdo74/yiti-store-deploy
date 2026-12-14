@@ -54,27 +54,25 @@ export default async function SellerCommissionsPage({ searchParams }: Props) {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>الأوردر</th>
-                <th className={th}>المنتج</th>
-                <th className={th}>النسبة</th>
-                <th className={th}>العمولة</th>
-                <th className={th}>الحالة</th>
-                <th className={th}>التاريخ</th>
+                <th className={th}>رقم التعريف الخاص بالطلب</th>
+                <th className={th}>اسم المنتج</th>
+                <th className={th}>سعر المنتج</th>
+                <th className={th}>العمولات</th>
+                <th className={th}>تاريخ الإنشاء</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.id} className={trHover}>
-                  <td className={td}>#{row.orderId}</td>
+                  <td className={td} dir="ltr">#{row.orderId}</td>
                   <td className={td}>
                     <Link href={`/product/${row.productId}`} className="text-brand-800 hover:underline">
                       {row.productName || `منتج #${row.productId}`}
                     </Link>
                   </td>
-                  <td className={td}>{row.percent > 0 ? `${row.percent}%` : row.fixed > 0 ? money(row.fixed) : "—"}</td>
+                  <td className={td}>{money(row.productPrice)}</td>
                   <td className={td}>{money(row.commission)}</td>
-                  <td className={td}>{row.status || "—"}</td>
-                  <td className={td}>{row.createdAt.slice(0, 10)}</td>
+                  <td className={td} dir="ltr">{row.createdAt.slice(0, 10)}</td>
                 </tr>
               ))}
             </tbody>
