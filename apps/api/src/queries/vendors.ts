@@ -2133,6 +2133,11 @@ export async function assignSellerPlan(
   }
 
   const now = new Date();
+  // The old rows carry zero dates, and Prisma hands those back as an invalid Date rather than
+  // throwing on a read — an invalid Date written back is a P2020. Everything below treats a
+  // date it cannot read as absent.
+  const usable = (value: Date | null | undefined): Date | null =>
+    value && Number.isFinite(value.getTime()) ? value : null;
   const current = await db.purpletreeVendorSellerPlan.findFirst({
     where: { seller_id: sellerId },
     orderBy: { id: "desc" },
@@ -2145,8 +2150,9 @@ export async function assignSellerPlan(
   // remindPrice: the unused part of the plan the seller is on now, credited when the new plan
   // starts immediately. Starting at the end of the current plan credits nothing.
   let credit = 0;
-  if (input.startNow && current && currentPlan) {
-    const elapsedDays = Math.floor((now.getTime() - current.start_date.getTime()) / 86_400_000);
+  const currentStart = usable(current?.start_date);
+  if (input.startNow && currentStart && currentPlan) {
+    const elapsedDays = Math.floor((now.getTime() - currentStart.getTime()) / 86_400_000);
     const remaining = currentPlan.validity - elapsedDays;
     if (remaining >= 0) credit = (Number(currentPlan.subscription_price) * remaining) / currentPlan.validity;
   }
@@ -2181,16 +2187,9 @@ export async function assignSellerPlan(
 
   const startDate = input.startNow
     ? now
-    : (() => {
-        const candidate = current
-          ? current.new_end_date.getTime() > 0
-            ? current.new_end_date
-            : current.end_date.getTime() > 0
-              ? current.end_date
-              : new Date(current.start_date.getTime() + (currentPlan?.validity ?? 0) * 86_400_000)
-          : now;
-        return candidate;
-      })();
+    : usable(current?.new_end_date) ??
+      usable(current?.end_date) ??
+      (currentStart ? new Date(currentStart.getTime() + (currentPlan?.validity ?? 0) * 86_400_000) : now);
   const endDate = new Date(startDate.getTime() + plan.validity * 86_400_000);
 
   const lines: { code: string; title: string; price: number; sortOrder: number }[] = [
