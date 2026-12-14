@@ -19,6 +19,30 @@ Statuses: **built** (and where), **partial** (what is missing), **missing**, **n
 
 Part 1 (admin) is below, then the seller panel, the storefront and the root scripts.
 
+## Standard set by Amr, 2026-12-14 06:22
+
+«الداشبورد ما عادش فيه فروقات، كل حاجة في الأدمن. مش عايز أي فروقات نهائياً. فيتشر واحدة، زرار، هو عامله نعمله.
+احنا ما بنعملش حاجة إلا إننا بنغير الديزاين.»
+
+So there is no "not needed" bucket any more. Every screen with a button in the old admin gets built, behaving the
+same, in the new design. Where an outside dependency is missing — no WhatsApp gateway, no push key — the screen
+still gets built with its fields and buttons, and the UI says plainly that it needs a key before it can send.
+Nothing is faked.
+
+The rows below marked **not needed** in the first pass are therefore reopened as **to build**. They are listed
+here with what building them honestly means:
+
+| old screen | what we build | the honest limit |
+| --- | --- | --- |
+| مثبت الموديولات (`marketplace/installer`) | the upload screen with its file field and install button | it accepts the package and reports that this store does not run OpenCart extension packages, so nothing is installed; it does not pretend to install |
+| شراء الإضافات (`marketplace/marketplace`) | the listing screen | there is no OpenCart marketplace account behind it; the screen lists what the old store listed and says so |
+| النسخ الاحتياطي (`tool/backup`) | the screen with its backup and download buttons | backups are Hostinger's; the button reports where the backups live instead of writing SQL into the web root |
+| تحديث قاعدة البيانات (`purpletree/upgradedatabase`) | the screen with its run button | it reports the schema version and that there is nothing to upgrade |
+| القالب (`design/theme`) | the theme settings screen with its fields | the fields are stored and read by the new storefront's own theme settings |
+| إعدادات WA Client | the settings form with every key it has | saved as settings; the screen says no gateway is configured until keys exist |
+| إرسال رسالة واتساب | the send form with its fields | it records the message and marks it not sent until a gateway exists; it never claims delivery |
+| إعلانات جوجل | the module's settings screen | stored settings; nothing is sent to Google without an account |
+
 ## Part 1 — الأدمن
 
 ### Core menu routes
