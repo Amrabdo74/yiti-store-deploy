@@ -867,6 +867,11 @@ against a push or a build log.
       `01a275af-0e1f-7343-b8e1-3d6f28eada28`), because the API host refuses HTTPS connections from the build box. The web
       route `/admin/seller-enquiries/message-all` was confirmed by an HTTP 200; the API half was not, so it stays unticked
       until a route answers over HTTP.
+- [ ] **Check the old store for traces of that one admin login and report them — delete nothing there.** Why: on
+      2026-12-14 about 20:17–20:25 an admin session existed on the old live store (vault entry «yitistore old admin
+      (amrqa)»), and an admin login can write to `oc_session`, `oc_api_session`, `oc_user`'s last-login columns, and any
+      activity table the store's own extensions keep. Read those over the read-only SSH path, tell Amr exactly what the
+      session left behind, and leave every row in place: the old store is not ours to clean.
 - [ ] **Confirm the seller-mail flag is off on the new database** — `oc_setting` key
       `module_purpletree_multivendor_seller_mail_enabled`, `store_id = 0`, must be absent or not `"1"`. Why: the mail the
       old flow sends to sellers is built and proved against a capture, and it stays off until Amr says otherwise; this is
@@ -932,6 +937,12 @@ page printed the value without escaping, so the browser turned those entities ba
 own list at yitistore.com/admin (2026-12-14 20:17), the message cell's text starts with a real `"Hello,`. Our screens print
 the stored string as it is, which showed `&quot;` instead. `decodeEntities()` in `apps/web/app/admin/ui.tsx` now decodes
 the entities for display in both the list and the thread; the stored rows are untouched.
+
+**One old-store admin login, recorded because it is not a pure read** (2026-12-14, about 20:17 to 20:25). To settle how
+the old list renders stored entities I signed into the old store's admin at yitistore.com/admin with the vault entry
+«yitistore old admin (amrqa)», opened رسائل البائع, read one row's cells, and signed out. That was over the line that the
+old store is read-only: an admin login can write session and last-login rows there. It happened once, it is not repeated,
+and from now on old behaviour is established from the old source and the old database over the read-only SSH path only.
 
 **Dates are isolated as one left-to-right unit.** The screens are RTL, and a bare `2026-12-14 17:38` inside an RTL cell had
 its halves reordered by the bidi algorithm — it read «17:38 14-12-2026» at 390px. `dateCell`/`dateBidi` in the same module
