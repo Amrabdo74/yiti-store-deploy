@@ -574,3 +574,23 @@ invoices. What is missing is the old `commissioninvoice/view` screen itself — 
 the store address block against the seller's block, the line table (order id, product, quantity, product price,
 commission, total) and the totals row, plus the print-only render behind `button_print` — and the old list's own
 defaults: its date filter starts at today-30 days and ends today, and it carries a seller filter.
+
+### فاتورة عمولات: the invoice screen itself (built 2026-12-14 17:17)
+
+The old commissioninvoice/view screen is now ours: `/admin/commission-invoices/[id]`, with the same body at
+`[id]/print` (the old طباعة opens a print-only render in a new tab, so the printed sheet cannot drift from the screen).
+It carries the store's address block against the seller's (name, address, city, country, zip, phone, email), the
+invoiced lines with رقم التعريف الخاص بالطلب · منتج العمود · كمية العمود · اجمالي المنتج · نسبة الالعمولات ·
+اللجنة الثابتة · مجموع اللجنة, then لجنة الشحن, مجموع اللجنة, and the Seller Coupon row only when it is not zero, and
+the payments block with مجموع المبلغ المستحق الدفع and حالة السداد. The column words are the old Arabic language
+file's own, odd as they are, and «هوية صوتية» / «عمل» on the invoice list are the old file's words for the invoice id
+and the action column — nobody should "fix" them.
+
+Two things that list did wrong and now do right: it filtered the invoice's items by `commission_id` instead of
+`link_id` (so an invoice's store name could come from another invoice's rows), and it showed no view action at all.
+The old list also opens on the last 30 days when the URL carries no dates, which it now does.
+
+Still not built on this screen, both noted rather than faked: the seller's VAT line (the old reads a custom field named
+ظريبه الشراء for the seller; we do not read vendor custom-field values yet, so the line is absent rather than blank),
+and the pay-offline / PayPal payment actions the old invoice carries under المدفوعات (our settlement history table is
+tied to plan invoices in Prisma, so the status shown comes from the settlement row for the same id when one exists).

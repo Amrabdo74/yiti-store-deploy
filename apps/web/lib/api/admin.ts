@@ -1271,6 +1271,43 @@ export async function adminCommissionInvoices(query: { storeId?: string; from?: 
   });
 }
 
+export type AdminCommissionInvoiceDetail = {
+  id: number;
+  createdAt: string;
+  totalAmount: number;
+  totalCommission: number;
+  totalPayAmount: number;
+  sellerCouponAmount: number;
+  currency: { code: string; symbolLeft: string; symbolRight: string; decimals: number };
+  store: { name: string; address: string; telephone: string; email: string; url: string };
+  seller: {
+    storeName: string;
+    address: string;
+    city: string;
+    country: string;
+    zip: string;
+    phone: string;
+    email: string;
+  } | null;
+  lines: {
+    orderId: number;
+    productName: string;
+    quantity: number;
+    priceTotal: number;
+    commissionPercent: number;
+    commissionFixed: number;
+    totalCommission: number;
+  }[];
+  totals: { shippingCommission: number; commission: number; coupon: number };
+  paymentStatus: string;
+};
+
+export async function adminCommissionInvoice(id: number) {
+  return apiFetch<AdminCommissionInvoiceDetail>(`/api/admin/commission-invoices/${id}`, {
+    token: await adminToken(),
+  });
+}
+
 export type AdminCategoryCommissionRow = {
   id: number;
   categoryId: number;

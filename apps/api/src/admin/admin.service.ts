@@ -1000,6 +1000,13 @@ export class AdminService {
     return { id };
   }
 
+  /** فاتورة عمولات واحدة, the old commission invoice screen. */
+  async commissionInvoiceDetail(token: string | undefined, id: number) {
+    await this.requireAdmin(token);
+    const { getAdminCommissionInvoice } = await import("../queries/vendors");
+    return getAdminCommissionInvoice(id);
+  }
+
   /** فواتير العمولات, one row per invoice. */
   async commissionInvoices(token: string | undefined, query: { storeId?: string; from?: string; to?: string }) {
     await this.requireAdmin(token);

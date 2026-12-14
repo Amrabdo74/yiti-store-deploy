@@ -605,6 +605,14 @@ export class AdminController {
     });
   }
 
+  @Get("commission-invoices/:id")
+  commissionInvoiceDetail(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+  ) {
+    return this.admin.commissionInvoiceDetail(this.token(authorization), Number(id));
+  }
+
   @Get("commissions")
   commissions(
     @Headers("authorization") authorization: string | undefined,

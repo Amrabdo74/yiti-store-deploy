@@ -1,4 +1,4 @@
-import { BadRequestException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { db } from "../common/db";
 import { toNumber } from "./money";
@@ -1651,12 +1651,12 @@ export async function listAdminCommissionInvoices(params: {
 
   const ids = invoices.map((row) => row.id);
   const items = await db.purpletreeVendorCommissionInvoiceItems.findMany({
-    where: { commission_id: { in: ids } },
-    select: { commission_id: true, seller_id: true },
+    where: { link_id: { in: ids } },
+    select: { link_id: true, seller_id: true },
   });
   const sellerByInvoice = new Map<number, number>();
   for (const item of items) {
-    if (!sellerByInvoice.has(item.commission_id)) sellerByInvoice.set(item.commission_id, item.seller_id);
+    if (!sellerByInvoice.has(item.link_id)) sellerByInvoice.set(item.link_id, item.seller_id);
   }
   const sellerIds = [...new Set([...sellerByInvoice.values()])];
   const stores = sellerIds.length
@@ -1682,6 +1682,192 @@ export async function listAdminCommissionInvoices(params: {
     })
     .filter((row) => params.storeId === undefined || row.sellerId === params.storeId)
     .map(({ sellerId: _sellerId, ...rest }) => rest);
+}
+
+export type AdminCommissionInvoiceLine = {
+  orderId: number;
+  productName: string;
+  quantity: number;
+  priceTotal: number;
+  commissionPercent: number;
+  commissionFixed: number;
+  totalCommission: number;
+};
+
+export type AdminCommissionInvoiceDetail = {
+  id: number;
+  createdAt: string;
+  totalAmount: number;
+  totalCommission: number;
+  totalPayAmount: number;
+  sellerCouponAmount: number;
+  currency: { code: string; symbolLeft: string; symbolRight: string; decimals: number };
+  store: { name: string; address: string; telephone: string; email: string; url: string };
+  seller: {
+    storeName: string;
+    address: string;
+    city: string;
+    country: string;
+    zip: string;
+    phone: string;
+    email: string;
+  } | null;
+  lines: AdminCommissionInvoiceLine[];
+  totals: { shippingCommission: number; commission: number; coupon: number };
+  /** حالة السداد from the settlement history, blank when the invoice has no settlement row. */
+  paymentStatus: string;
+};
+
+/**
+ * فاتورة عمولات واحدة, the old commissioninvoice/view screen's data: the store's own
+ * address block against the seller's, the invoiced order lines with their product,
+ * quantity, line total and commission, and the three totals the old footer prints
+ * (shipping commission, total commission, and the seller coupon only when it is not
+ * zero).
+ */
+export async function getAdminCommissionInvoice(id: number): Promise<AdminCommissionInvoiceDetail> {
+  const invoice = await db.purpletreeVendorCommissionInvoice.findUnique({ where: { id } });
+  if (!invoice) throw new NotFoundException("الفاتورة غير موجودة.");
+
+  const items = await db.purpletreeVendorCommissionInvoiceItems.findMany({
+    where: { link_id: id },
+    orderBy: { id: "asc" },
+    select: {
+      commission_id: true,
+      order_id: true,
+      product_id: true,
+      seller_id: true,
+      commission_fixed: true,
+      commission_percent: true,
+      commission_shipping: true,
+      total_commission: true,
+    },
+  });
+
+  const sellerId = items[0]?.seller_id;
+  const orderId = items[0]?.order_id;
+
+  const commissions = items.length
+    ? await db.purpletreeVendorCommissions.findMany({
+        where: { id: { in: items.map((row) => row.commission_id) } },
+        select: { id: true, vendor_order_table_id: true },
+      })
+    : [];
+  const vendorOrderIdByCommission = new Map(commissions.map((row) => [row.id, row.vendor_order_table_id]));
+
+  const vendorOrders = vendorOrderIdByCommission.size
+    ? await db.purpletreeVendorOrders.findMany({
+        where: { id: { in: [...vendorOrderIdByCommission.values()] } },
+        select: { id: true, quantity: true, unit_price: true, total_price: true },
+      })
+    : [];
+  const vendorOrderById = new Map(vendorOrders.map((row) => [row.id, row]));
+
+  const productIds = [...new Set(items.map((row) => row.product_id))];
+  const names = productIds.length
+    ? await db.productDescription.findMany({
+        where: { product_id: { in: productIds }, language_id: 1 },
+        select: { product_id: true, name: true },
+      })
+    : [];
+  const nameByProduct = new Map(names.map((row) => [row.product_id, row.name]));
+
+  const [sellerRow, order, settings] = await Promise.all([
+    sellerId === undefined
+      ? Promise.resolve(null)
+      : db.purpletreeVendorStores.findFirst({
+          where: { seller_id: sellerId },
+          select: {
+            store_name: true,
+            store_address: true,
+            store_city: true,
+            store_country: true,
+            store_zipcode: true,
+            store_phone: true,
+            store_email: true,
+          },
+        }),
+    orderId === undefined
+      ? Promise.resolve(null)
+      : db.order.findUnique({ where: { order_id: orderId }, select: { store_name: true, store_url: true } }),
+    db.setting.findMany({
+      where: { store_id: 0, key: { in: ["config_address", "config_email", "config_telephone", "config_currency", "config_name"] } },
+      select: { key: true, value: true },
+    }),
+  ]);
+
+  const setting = new Map(settings.map((row) => [row.key, row.value]));
+  const currencyCode = setting.get("config_currency") || "OMR";
+  const currencyRow = await db.currency.findFirst({ where: { code: currencyCode } });
+
+  const settled = await db.$queryRaw<{ status: string }[]>`
+    SELECT l.status AS status
+    FROM oc_purpletree_vendor_payment_settlement_history h
+    LEFT JOIN oc_purpletree_vendor_plan_invoice_status_l l
+      ON l.status_id = h.status_id AND l.language_id = 1
+    WHERE h.invoice_id = ${id}
+    ORDER BY h.id DESC
+    LIMIT 1
+  `;
+
+  const country =
+    sellerRow && sellerRow.store_country
+      ? await db.country.findFirst({ where: { country_id: sellerRow.store_country }, select: { name: true } })
+      : null;
+
+  const lines: AdminCommissionInvoiceLine[] = items.map((item) => {
+    const vendorOrderId = vendorOrderIdByCommission.get(item.commission_id);
+    const vendorOrder = vendorOrderId === undefined ? undefined : vendorOrderById.get(vendorOrderId);
+    return {
+      orderId: item.order_id,
+      productName: nameByProduct.get(item.product_id) ?? `منتج ${item.product_id}`,
+      quantity: vendorOrder?.quantity ?? 0,
+      priceTotal: Number(vendorOrder?.total_price ?? 0),
+      commissionPercent: Number(item.commission_percent),
+      commissionFixed: Number(item.commission_fixed),
+      totalCommission: Number(item.total_commission),
+    };
+  });
+
+  return {
+    id: invoice.id,
+    createdAt: invoice.created_at.toISOString(),
+    totalAmount: Number(invoice.total_amount),
+    totalCommission: Number(invoice.total_commission),
+    totalPayAmount: Number(invoice.total_pay_amount),
+    sellerCouponAmount: Number(invoice.seller_coupon_amount),
+    currency: {
+      code: currencyCode,
+      symbolLeft: currencyRow?.symbol_left ?? "",
+      symbolRight: currencyRow?.symbol_right ?? "",
+      decimals: Number(currencyRow?.decimal_place ?? 3),
+    },
+    store: {
+      name: order?.store_name || setting.get("config_name") || "يتي",
+      address: setting.get("config_address") ?? "",
+      telephone: setting.get("config_telephone") ?? "",
+      email: setting.get("config_email") ?? "",
+      url: order?.store_url ?? "",
+    },
+    seller: sellerRow
+      ? {
+          storeName: sellerRow.store_name,
+          address: sellerRow.store_address,
+          city: sellerRow.store_city,
+          country: country?.name ?? "",
+          zip: sellerRow.store_zipcode,
+          phone: sellerRow.store_phone,
+          email: sellerRow.store_email,
+        }
+      : null,
+    lines,
+    totals: {
+      shippingCommission: items.reduce((sum, row) => sum + Number(row.commission_shipping), 0),
+      commission: Number(invoice.total_commission),
+      coupon: Number(invoice.seller_coupon_amount),
+    },
+    paymentStatus: settled[0]?.status ?? "",
+  };
 }
 
 export type AdminCategoryCommissionRow = {

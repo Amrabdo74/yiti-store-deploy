@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminCommissionInvoices, adminSellers, adminState } from "@/lib/api/admin";
@@ -16,7 +17,12 @@ export default async function AdminCommissionInvoicesPage({ searchParams }: Prop
   if (state.setupRequired) redirect("/admin/setup");
   if (!state.signedIn) redirect("/admin/login");
 
-  const { storeId, from, to } = await searchParams;
+  // The old list opens on the last 30 days when the URL carries no dates.
+  const { storeId } = await searchParams;
+  const today = new Date();
+  const isoDay = (date: Date) => date.toISOString().slice(0, 10);
+  const from = (await searchParams).from ?? isoDay(new Date(today.getTime() - 30 * 86_400_000));
+  const to = (await searchParams).to ?? isoDay(today);
 
   let items: Awaited<ReturnType<typeof adminCommissionInvoices>>["items"] = [];
   let stores: Awaited<ReturnType<typeof adminSellers>>["items"] = [];
@@ -84,9 +90,9 @@ export default async function AdminCommissionInvoicesPage({ searchParams }: Prop
                   <td className={td} data-label="متجر البائع">{row.storeName || "—"}</td>
                   <td className={td} data-label="تاريخ الإنشاء" dir="ltr">{when(row.createdAt)}</td>
                   <td className={td} data-label="عمل">
-                    <span className="text-xs text-muted" dir="ltr">
-                      {row.totalCommission.toFixed(3)} / {row.totalPayAmount.toFixed(3)}
-                    </span>
+                    <Link href={`/admin/commission-invoices/${row.id}`} className={btnSecondary}>
+                      رأي
+                    </Link>
                   </td>
                 </tr>
               ))}
