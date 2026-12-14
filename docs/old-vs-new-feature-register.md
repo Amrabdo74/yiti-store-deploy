@@ -459,6 +459,28 @@ So the path to an order exists end to end on the storefront: a category or a pro
 success page all answer on the serving build, and the customer's account pages behind them do too. What is missing
 is one page (a single brand's own page) and the multi-vendor storefront blocks, not the storefront itself.
 
+### The optional relations, on the screens that read them (2026-12-14 23:04)
+
+Opened on the serving build with real carried-over rows:
+
+| screen | row | what happened |
+| --- | --- | --- |
+| `/admin/orders/3962` | a guest order, `customer_id` 0 | **renders** — the order, its line, the address, the totals and the status log all show, and the customer block reads the order's own name and email |
+| `/admin/orders/3733` | an order whose product row is gone | **renders** — the line keeps its own name and code from `oc_order_product`, so nothing is blank |
+| `/admin/products/512` | `manufacturer_id` 0, `tax_class_id` 0 | **renders** — but only because the screen never reads either: see the two gaps below |
+| `/admin/orders/3791` | an order with `oc_order_option` rows | **renders**, but the options themselves are not printed — see below |
+
+Two real gaps this turned up, both against the old admin:
+
+1. **The product form has no الماركة and no نوع الضريبة.** The old form carries a brand field
+   (`admin/view/template/catalog/product_form.twig:379`, `name="manufacturer"` with the id beside it) and a tax
+   class. Ours has neither, so a product's brand and tax class can be read but never set from the dashboard, and
+   the zero values in the copy are untouchable. This is why the optional-relation question did not bite here: the
+   screen does not ask.
+2. **The order screen does not print a product's options.** The old `order_info.twig:178-184` prints each option
+   under its product («- الاسم: القيمة», with a link for file options). Ours shows the product line alone, so an
+   order with a size or colour chosen reads as if none was.
+
 ### Soft 200s: a missing product, store or brand answers 200 (found 2026-12-14 22:44)
 
 Walking the brand page turned this up, and it is older than the brand page. A path the store does not have answers
