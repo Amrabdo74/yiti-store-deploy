@@ -394,9 +394,10 @@ export async function sellerPlanInvoicesRequest(token: string) {
 }
 
 export type SellerNamedRow = { id: number; name: string; extra?: string };
+export type SellerAttributeRow = { id: number; name: string; group: string; sortOrder: number };
 
 export async function sellerAttributesRequest(token: string) {
-  return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/attributes", { token });
+  return apiFetch<{ items: SellerAttributeRow[] }>("/api/seller/attributes", { token });
 }
 export async function sellerAttributeGroupsRequest(token: string) {
   return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/attribute-groups", { token });

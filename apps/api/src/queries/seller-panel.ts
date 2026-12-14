@@ -312,16 +312,47 @@ export async function listSellerPlanInvoices(sellerId: number, languageId: numbe
 /** The catalog pieces this shop owns: its attributes, groups, options and files. */
 export type SellerNamedRow = { id: number; name: string; extra?: string };
 
-export async function listSellerAttributes(sellerId: number, languageId: number): Promise<SellerNamedRow[]> {
-  const links = await db.purpletreeVendorAttribute.findMany({ where: { seller_id: sellerId }, select: { attribute_id: true } });
+export type SellerAttributeRow = {
+  id: number;
+  name: string;
+  group: string;
+  sortOrder: number;
+};
+
+/** صفات المنتج: each attribute with the group it belongs to and its sort order, as the old list shows. */
+export async function listSellerAttributes(sellerId: number, languageId: number): Promise<SellerAttributeRow[]> {
+  const links = await db.purpletreeVendorAttribute.findMany({
+    where: { seller_id: sellerId },
+    select: { attribute_id: true },
+  });
   if (links.length === 0) return [];
   const ids = links.map((row) => row.attribute_id);
-  const names = await db.attributeDescription.findMany({
-    where: { attribute_id: { in: ids }, language_id: languageId },
-    select: { attribute_id: true, name: true },
+  const rows = await db.attribute.findMany({
+    where: { attribute_id: { in: ids } },
+    select: { attribute_id: true, attribute_group_id: true, sort_order: true },
   });
-  const map = new Map(names.map((row) => [row.attribute_id, row.name]));
-  return ids.map((id) => ({ id, name: map.get(id) ?? `#${id}` }));
+  const [names, groups] = await Promise.all([
+    db.attributeDescription.findMany({
+      where: { attribute_id: { in: ids }, language_id: languageId },
+      select: { attribute_id: true, name: true },
+    }),
+    db.attributeGroupDescription.findMany({
+      where: { language_id: languageId },
+      select: { attribute_group_id: true, name: true },
+    }),
+  ]);
+  const nameMap = new Map(names.map((row) => [row.attribute_id, row.name]));
+  const groupMap = new Map(groups.map((row) => [row.attribute_group_id, row.name]));
+  const byId = new Map(rows.map((row) => [row.attribute_id, row]));
+  return ids.map((id) => {
+    const row = byId.get(id);
+    return {
+      id,
+      name: nameMap.get(id) ?? `#${id}`,
+      group: row ? groupMap.get(row.attribute_group_id) ?? "" : "",
+      sortOrder: row?.sort_order ?? 0,
+    };
+  });
 }
 
 export async function listSellerAttributeGroups(sellerId: number, languageId: number): Promise<SellerNamedRow[]> {

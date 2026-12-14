@@ -33,15 +33,21 @@ export default async function SellerAttributesPage() {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>الصفة</th>
-                <th className={th}>المعرّف</th>
+                <th className={th}>اسم السمة</th>
+                <th className={th}>مجموعة السمات</th>
+                <th className={th}>ترتيب الفرز</th>
+                <th className={th}>الإجراء</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((row) => (
                 <tr key={row.id}>
-                  <td className={td} data-label="الصفة">{row.name}</td>
-                  <td className={td} data-label="المعرّف" dir="ltr">{row.id}</td>
+                  <td className={td} data-label="اسم السمة">{row.name}</td>
+                  <td className={td} data-label="مجموعة السمات">{row.group || "—"}</td>
+                  <td className={td} data-label="ترتيب الفرز" dir="ltr">{row.sortOrder}</td>
+                  <td className={td} data-label="الإجراء">
+                    <span className="text-xs text-muted" dir="ltr">#{row.id}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>
