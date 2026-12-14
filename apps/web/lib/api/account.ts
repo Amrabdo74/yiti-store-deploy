@@ -161,3 +161,21 @@ export type AccountHistory = {
 export async function getAccountHistory(): Promise<AccountHistory> {
   return apiFetch<AccountHistory>("/api/account/history");
 }
+
+
+/** حذف الحساب, step one: the customer asked from their own account page. */
+export async function requestAccountDeletion() {
+  return apiFetch<{ mailed: boolean }>("/api/account/delete-request", {
+    method: "POST",
+    token: await authToken(),
+    body: {},
+  });
+}
+
+/** حذف الحساب, step two: the link from the mail. The code is the proof, no session needed. */
+export async function confirmAccountDeletion(code: string) {
+  return apiFetch<{ deleted: boolean; email: string }>("/api/account/delete-confirm", {
+    method: "POST",
+    body: { code },
+  });
+}

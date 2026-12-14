@@ -32,6 +32,18 @@ export class AccountService {
     return listAddresses(customerId);
   }
 
+  /** Step one of حذف الحساب: write the code and, when the flag is on, mail the confirmation link. */
+  async requestDeletion(customerId: number) {
+    const { requestAccountDeletion } = await import("../queries/account-deletion");
+    return requestAccountDeletion(customerId);
+  }
+
+  /** Step two: the link from the mail. No session needed — the code is the proof. */
+  async confirmDeletion(code: string) {
+    const { confirmAccountDeletion } = await import("../queries/account-deletion");
+    return confirmAccountDeletion(code);
+  }
+
   countries() {
     return listCountries();
   }

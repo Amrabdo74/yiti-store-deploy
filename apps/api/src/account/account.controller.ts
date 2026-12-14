@@ -47,6 +47,20 @@ export class AccountController {
     return this.account.savePassword(customerId, body);
   }
 
+  /** حذف الحساب, step one: the customer asked from their own account page. */
+  @Post("account/delete-request")
+  @UseGuards(SessionGuard)
+  requestDeletion(@CurrentCustomer() customerId: number) {
+    return this.account.requestDeletion(customerId);
+  }
+
+  /** حذف الحساب, step two: the link the customer was mailed. The code is the proof, no session. */
+  @Post("account/delete-confirm")
+  confirmDeletion(@Body() body: unknown) {
+    const code = typeof (body as { code?: unknown })?.code === "string" ? String((body as { code: string }).code) : "";
+    return this.account.confirmDeletion(code);
+  }
+
   /** Downloads, reward points and transactions: read only, and only this customer's. */
   @Get("account/history")
   @UseGuards(SessionGuard)
