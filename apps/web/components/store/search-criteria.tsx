@@ -60,10 +60,10 @@ export function SearchCriteria({
           name="category"
           value={category}
           onChange={(event) => setCategory(event.target.value)}
-          aria-label={t("كل الأقسام")}
+          aria-label={t("جميع الأقسام")}
           className="h-11 border border-line bg-surface px-3 text-sm text-ink"
         >
-          <option value="">{t("كل الأقسام")}</option>
+          <option value="">{t("جميع الأقسام")}</option>
           {categories.map((option) => (
             <option key={option.id} value={option.id}>
               {option.name}
@@ -81,7 +81,7 @@ export function SearchCriteria({
             onChange={(event) => setSubcats(event.target.checked)}
             className="h-4 w-4 accent-[var(--color-brand-700)]"
           />
-          {t("ابحث في الأقسام الفرعية")}
+          {t("البحث في الأقسام الفرعية")}
         </label>
         <label className="flex items-center gap-2">
           <input
@@ -91,7 +91,7 @@ export function SearchCriteria({
             onChange={(event) => setDescriptions(event.target.checked)}
             className="h-4 w-4 accent-[var(--color-brand-700)]"
           />
-          {t("ابحث في وصف المنتجات")}
+          {t("البحث في تفاصيل المنتجات")}
         </label>
       </div>
     </form>
