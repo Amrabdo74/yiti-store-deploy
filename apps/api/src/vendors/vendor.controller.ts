@@ -105,6 +105,10 @@ export class VendorController {
         price: z.coerce.number().min(0).max(1_000_000),
         quantity: z.coerce.number().int().min(0).max(1_000_000),
         categoryIds: z.array(z.coerce.number().int().positive()).max(20).default([]),
+        metaTitle: z.string().trim().max(255).default(""),
+        metaDescription: z.string().trim().max(255).default(""),
+        metaKeyword: z.string().trim().max(255).default(""),
+        rewardPoints: z.coerce.number().int().min(0).max(100000).default(0),
       }),
       body,
     );

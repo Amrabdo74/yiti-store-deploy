@@ -49,6 +49,10 @@ export default async function NewSellerProductPage({ searchParams }: Props) {
         sku: String(formData.get("sku") ?? "").trim(),
         price,
         quantity,
+        metaTitle: String(formData.get("meta_title") ?? "").trim(),
+        metaDescription: String(formData.get("meta_description") ?? "").trim(),
+        metaKeyword: String(formData.get("meta_keyword") ?? "").trim(),
+        rewardPoints: Number(formData.get("reward_points") ?? 0) || 0,
       });
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
@@ -95,6 +99,24 @@ export default async function NewSellerProductPage({ searchParams }: Props) {
           <label className="block">
             <span className={`mb-1 block ${fieldLabel}`}>SKU</span>
             <input name="sku" dir="ltr" className={input} />
+          </label>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <label className="block sm:col-span-3">
+            <span className={`mb-1 block ${fieldLabel}`}>عنوان الميتا</span>
+            <input name="meta_title" className={input} />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className={`mb-1 block ${fieldLabel}`}>وصف الميتا</span>
+            <input name="meta_description" className={input} />
+          </label>
+          <label className="block">
+            <span className={`mb-1 block ${fieldLabel}`}>كلمات الميتا</span>
+            <input name="meta_keyword" dir="ltr" className={input} />
+          </label>
+          <label className="block">
+            <span className={`mb-1 block ${fieldLabel}`}>نقاط المكافآت</span>
+            <input name="reward_points" inputMode="numeric" dir="ltr" defaultValue="0" className={input} />
           </label>
         </div>
         <div className="flex items-center gap-2">

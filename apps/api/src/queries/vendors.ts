@@ -1166,6 +1166,12 @@ export type NewSellerProduct = {
   price: number;
   quantity: number;
   categoryIds: number[];
+  /** تبويب SEO: the meta fields the old seller form writes per language. */
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeyword?: string;
+  /** نقاط المكافآت: points the buyer earns for this product. */
+  rewardPoints?: number;
 };
 
 /**
@@ -1229,11 +1235,17 @@ export async function createSellerProduct(
         name: input.name,
         description: input.description,
         tag: "",
-        meta_title: input.name,
-        meta_description: "",
-        meta_keyword: "",
+        meta_title: input.metaTitle?.trim() || input.name,
+        meta_description: input.metaDescription?.trim() ?? "",
+        meta_keyword: input.metaKeyword?.trim() ?? "",
       },
     });
+
+    if ((input.rewardPoints ?? 0) > 0) {
+      await tx.productReward.create({
+        data: { product_id: product.product_id, customer_group_id: 1, points: Math.trunc(input.rewardPoints ?? 0) },
+      });
+    }
 
     await tx.productToStore.create({
       data: { product_id: product.product_id, store_id: 0 },

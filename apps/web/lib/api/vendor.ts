@@ -179,7 +179,18 @@ export async function sellerCommissionsRequest(
 
 export async function sellerCreateProductRequest(
   token: string,
-  payload: { name: string; description: string; model: string; sku: string; price: number; quantity: number },
+  payload: {
+    name: string;
+    description: string;
+    model: string;
+    sku: string;
+    price: number;
+    quantity: number;
+    metaTitle?: string;
+    metaDescription?: string;
+    metaKeyword?: string;
+    rewardPoints?: number;
+  },
 ): Promise<{ productId: number }> {
   return apiFetch<{ productId: number }>("/api/seller/products", {
     method: "POST",
