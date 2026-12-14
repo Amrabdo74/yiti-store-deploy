@@ -742,3 +742,32 @@ storefront and ours both decode once and render clean HTML, so a customer sees t
 difference is inside the editor — the old Summernote showed the decoded markup, our plain textarea shows the raw
 entities. Decoding for display and writing back on save would rewrite the stored HTML of every description a seller
 opens, so it stays as it is.
+
+### خطة: the exact shape of the old assign-a-plan flow (read 2026-12-14 18:49)
+
+`managesubscriptionplan/add` is a form: the seller's name (readonly), the current plan (readonly, when there is one), a
+plan select (add mode only), a start-date choice — «ابدأ الآن» (value 0) or «ابدأ في نهاية الخطة الحالية» (value 1,
+edit mode only) — and a subscription status select (مفعّل/موقوف). It posts to `plan_confirm`, which shows the invoice
+lines, and `addNewPlan` writes them.
+
+The refusals, in the order the old code makes them:
+1. a plan invoice for that seller whose status is not settled → `error_subscriptionplan_pending`;
+2. the seller already holds more products than the new plan allows → «Seller has already been assigned more products
+   than in new plan»;
+3. no plan chosen → `error_please_select_seller`.
+
+The money: `subscription_price` of the new plan, minus the unused part of the current plan when starting at the end of it
+(`remindPrice(start_date, validity, subscription_price, start_when)`), plus the plan's `joining_fee`, plus tax
+(`tax_name`/`tax_value` settings) as its own invoice line, plus the seller's `previous_balance` when there is one. When
+the grand total is ≤ 0 the invoice status is written as 2 (settled) instead of 1.
+
+The writes (one transaction):
+- `oc_purpletree_vendor_plan_invoice` — plan_id, seller_id, status_id (1, or 2 for a total ≤ 0), created_date NOW;
+- `oc_purpletree_vendor_plan_invoice_item` — one row per total line: invoice_id, code, title, price, sort_order
+  (plan, tax, previous_balance);
+- `oc_purpletree_vendor_seller_plan` — invoice_id, plan_id, seller_id, start_date, end_date, created_date;
+- `oc_purpletree_vendor_plan_subscription` — seller_id, status_id 0, created/modified NOW (the seller's subscription
+  record itself).
+Start now sets start_date = NOW and end_date = start + the plan's `validity` days; starting at the end of the current
+plan sets start_date to the current plan's end (its `new_end_date`, or `end_date`, or start + validity).
+The old flow also emails the seller — that stays off here per the standing rule, screen only.
