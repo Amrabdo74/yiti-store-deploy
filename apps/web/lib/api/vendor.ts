@@ -433,3 +433,18 @@ export async function sellerCommissionInvoiceRequest(token: string, id: string |
     lines: { orderId: number; product: string; commission: number }[];
   }>(`/api/seller/commission-invoices/${id}`, { token });
 }
+
+export type SellerSubscriptionRow = {
+  id: number;
+  planName: string;
+  statusName: string;
+  active: string;
+  startDate: string;
+  endDate: string;
+  createdDate: string;
+  invoiceId: number;
+};
+
+export async function sellerSubscriptionsRequest(token: string) {
+  return apiFetch<{ items: SellerSubscriptionRow[] }>("/api/seller/subscriptions", { token });
+}

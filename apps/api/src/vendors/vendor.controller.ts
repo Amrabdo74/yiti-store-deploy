@@ -346,6 +346,15 @@ export class VendorController {
     return { items, statuses };
   }
 
+  /** الاشتراكات: the plans this shop has subscribed to. */
+  @Get("subscriptions")
+  @UseGuards(VendorGuard)
+  async subscriptions(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { listSellerSubscriptions } = await import("../queries/seller-panel");
+    return { items: await listSellerSubscriptions(sellerId, resolved.id) };
+  }
+
   /** The commission invoices cut against this shop. */
   @Get("commission-invoices")
   @UseGuards(VendorGuard)

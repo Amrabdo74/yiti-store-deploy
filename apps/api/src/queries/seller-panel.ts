@@ -893,3 +893,86 @@ export async function getSellerCommissionInvoice(
     })),
   };
 }
+
+export type SellerSubscriptionRow = {
+  id: number;
+  planName: string;
+  statusName: string;
+  active: string;
+  startDate: string;
+  endDate: string;
+  createdDate: string;
+  invoiceId: number;
+};
+
+/**
+ * الاشتراكات: the plans this shop has subscribed to.
+ *
+ * Read the way the old controller reads it: the seller plan joined to its invoice and that invoice's status
+ * name, the plan name from the description, and نشيط from `new_status` when the store runs several plans at
+ * once and from `status` otherwise. A zero end date means "not closed yet", and the old screen shows it as the
+ * start date plus the plan's validity.
+ */
+export async function listSellerSubscriptions(sellerId: number, languageId: number): Promise<SellerSubscriptionRow[]> {
+  const rows = await db.$queryRaw<
+    {
+      id: number;
+      invoice_id: number;
+      plan_id: number;
+      status: number;
+      new_status: number;
+      start_date: string | null;
+      end_date: string | null;
+      created_date: string | null;
+      plan_name: string | null;
+      status_name: string | null;
+      validity: number | null;
+    }[]
+  >`
+    SELECT sp.id, sp.invoice_id, sp.plan_id, sp.status, sp.new_status,
+           CAST(sp.start_date AS CHAR) AS start_date,
+           CAST(sp.end_date AS CHAR) AS end_date,
+           CAST(sp.created_date AS CHAR) AS created_date,
+           pd.plan_name,
+           sl.status AS status_name,
+           p.validity
+    FROM oc_purpletree_vendor_seller_plan sp
+    LEFT JOIN oc_purpletree_vendor_plan_invoice i ON i.invoice_id = sp.invoice_id
+    LEFT JOIN oc_purpletree_vendor_plan_invoice_status_l sl
+      ON sl.status_id = i.status_id AND sl.language_id = ${languageId}
+    LEFT JOIN oc_purpletree_vendor_plan_description pd
+      ON pd.plan_id = sp.plan_id AND pd.language_id = ${languageId}
+    LEFT JOIN oc_purpletree_vendor_plan p ON p.plan_id = sp.plan_id
+    WHERE sp.seller_id = ${sellerId}
+    ORDER BY sp.id DESC
+    LIMIT 200
+  `;
+  const multiplePlans = await db.setting
+    .findFirst({
+      where: { key: "module_purpletree_multivendor_multiple_subscription_plan_active" },
+      select: { value: true },
+    })
+    .catch(() => null);
+  const useNewStatus = (multiplePlans?.value ?? "0") === "1";
+  const day = (value: string | null) => (value && !value.startsWith("0000") ? value.slice(0, 10) : "");
+  return rows.map((row) => {
+    const start = day(row.start_date);
+    let end = day(row.end_date);
+    if (!end && start && row.validity) {
+      const startAt = new Date(`${start}T00:00:00Z`);
+      startAt.setUTCDate(startAt.getUTCDate() + Number(row.validity));
+      end = startAt.toISOString().slice(0, 10);
+    }
+    const flag = useNewStatus ? row.new_status : row.status;
+    return {
+      id: row.id,
+      planName: row.plan_name ?? `خطة ${row.plan_id}`,
+      statusName: row.status_name ?? "",
+      active: flag === 1 ? "نعم" : "لا",
+      startDate: start,
+      endDate: end,
+      createdDate: day(row.created_date),
+      invoiceId: row.invoice_id,
+    };
+  });
+}
