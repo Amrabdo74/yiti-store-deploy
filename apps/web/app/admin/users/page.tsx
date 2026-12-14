@@ -120,7 +120,7 @@ export default async function UsersPage({
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {ok ? <Notice>تم الحفظ.</Notice> : null}
       <Suspense fallback={<div className="h-64 animate-pulse rounded-[var(--radius-card)] border border-line bg-surface" />}>
-        <Users />
+        <Users userGroups={groups} />
       </Suspense>
       <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4">
         <h2 className="mb-3 text-sm font-semibold text-ink">إضافة</h2>
@@ -167,13 +167,37 @@ export default async function UsersPage({
   );
 }
 
+/** The account's own details, as the old editor carries them. */
+async function saveDetails(formData: FormData) {
+  "use server";
+  const id = Number(formData.get("id"));
+  const firstname = String(formData.get("firstname") ?? "").trim();
+  const lastname = String(formData.get("lastname") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
+  const userGroupId = Number(formData.get("userGroupId"));
+  if (!Number.isInteger(id)) return;
+  try {
+    await adminUpdateUser(id, {
+      ...(firstname !== "" ? { firstname } : {}),
+      ...(lastname !== "" ? { lastname } : {}),
+      ...(email !== "" ? { email } : {}),
+      ...(Number.isInteger(userGroupId) ? { userGroupId } : {}),
+    });
+  } catch (failure) {
+    if (failure instanceof ApiError) redirect(`/admin/users?error=${encodeURIComponent(failure.message)}`);
+    throw failure;
+  }
+  revalidatePath("/admin/users");
+  redirect("/admin/users?ok=1");
+}
+
 /** The date as MySQL wrote it; a missing or zero date prints as a dash. */
 function addedOn(value: string): string {
   if (!value || value.startsWith("0000")) return "—";
   return value.slice(0, 10);
 }
 
-async function Users() {
+async function Users({ userGroups }: { userGroups: { id: number; name: string }[] }) {
   let rows;
   try {
     ({ rows } = await adminUsers());
@@ -212,8 +236,39 @@ async function Users() {
                 <details>
                   <summary className="cursor-pointer text-xs text-brand-700 hover:underline">تحرير</summary>
                   <div className="mt-2 space-y-2">
-                    <p className="text-xs text-muted" dir="ltr">{user.email}</p>
-                    <p className="text-xs text-muted">المجموعة: {user.group || "—"}</p>
+                    <form action={saveDetails} className="flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="id" value={user.id} />
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>الاسم الاول</span>
+                        <input name="firstname" defaultValue={user.name.split(" ")[0] ?? ""} maxLength={32} className={`${input} w-32`} />
+                      </label>
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>اسم العائلة</span>
+                        <input
+                          name="lastname"
+                          defaultValue={user.name.split(" ").slice(1).join(" ")}
+                          maxLength={32}
+                          className={`${input} w-32`}
+                        />
+                      </label>
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>البريد الالكتروني</span>
+                        <input name="email" type="email" defaultValue={user.email} className={`${input} w-52`} dir="ltr" />
+                      </label>
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>مجموعة المدير</span>
+                        <select name="userGroupId" defaultValue={user.groupId} className={`${input} w-40`}>
+                          {userGroups.map((group) => (
+                            <option key={group.id} value={group.id}>
+                              {group.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button type="submit" className={btnPrimary}>
+                        حفظ
+                      </button>
+                    </form>
                     <form action={toggleUser} className="flex items-center gap-2">
                       <input type="hidden" name="id" value={user.id} />
                       <input type="hidden" name="status" value={user.status ? "0" : "1"} />
