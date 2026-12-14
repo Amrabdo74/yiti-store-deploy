@@ -101,7 +101,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         languageId,
         categoryId: id,
         page: 1,
-        perPage: 9,
+        perPage: 40,
         view: "grid",
       }),
     ]);
@@ -129,11 +129,13 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   }
 
   const { category, breadcrumb, children, listing, side } = state.data;
-  const sideProducts = side.items.filter(
-    (item) => !listing.items.some((shown) => shown.id === item.id),
-  );
-  const sideLeft = sideProducts.slice(0, 3);
-  const sideRight = sideProducts.slice(3, 8);
+  // The side columns carry products from the same category. Prefer ones the grid
+  // is not already showing, but keep the columns filled when the category is
+  // small enough that everything is on the first page.
+  const offGrid = side.items.filter((item) => !listing.items.some((shown) => shown.id === item.id));
+  const pool = offGrid.length >= 4 ? offGrid : side.items;
+  const sideLeft = pool.slice(0, 3);
+  const sideRight = pool.slice(3, 8);
   const trail = [
     { label: t("الرئيسية"), href: "/" },
     ...breadcrumb
