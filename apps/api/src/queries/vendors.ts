@@ -2363,9 +2363,9 @@ export async function setSellerProductDiscounts(
 /**
  * تبويب عروض خاصة: replace the product's special prices.
  *
- * A special is a price for a window; an empty row is simply not written, and the whole
- * set is replaced in one transaction so a half-filled form cannot leave two overlapping
- * specials behind.
+ * A special is a price for a window. A row the form shows is updated by its own id, a row
+ * without one is added, and only a row the seller removed by hand is deleted — a form that
+ * cannot show everything must never delete what it cannot show.
  */
 export async function setSellerProductSpecials(
   sellerId: number,
@@ -2388,9 +2388,16 @@ export async function setSellerProductSpecials(
     if (removed.length > 0) {
       await tx.productSpecial.deleteMany({ where: { product_id: productId, product_special_id: { in: removed } } });
     }
-    if (clean.length > 0) {
-      await tx.productSpecial.createMany({
-        data: clean.map((entry) => ({
+    for (const entry of clean) {
+      if (entry.id && entry.id > 0) {
+        await tx.productSpecial.updateMany({
+          where: { product_special_id: entry.id, product_id: productId },
+          data: { price: entry.price, date_start: entry.dateStart, date_end: entry.dateEnd },
+        });
+        continue;
+      }
+      await tx.productSpecial.create({
+        data: {
           product_id: productId,
           customer_group_id: 1,
           priority: 1,
@@ -2399,7 +2406,7 @@ export async function setSellerProductSpecials(
           date_end: entry.dateEnd,
           discount_type: "",
           percentage: "",
-        })),
+        },
       });
     }
   });
