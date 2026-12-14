@@ -360,6 +360,12 @@ export type AdminCustomerAddress = {
 export type AdminCustomerDetail = {
   id: number;
   name: string;
+  firstname: string;
+  lastname: string;
+  customerGroupId: number;
+  isSeller: boolean;
+  storeName: string;
+  commission: number;
   email: string;
   telephone: string;
   status: boolean;
@@ -2082,4 +2088,26 @@ export type AdminExtensionGroup = { type: string; label: string; items: { code: 
 
 export async function adminExtensions() {
   return apiFetch<{ groups: AdminExtensionGroup[] }>("/api/admin/extensions", { token: await adminToken() });
+}
+
+/** The customer editor's save, including the seller block. */
+export async function adminUpdateCustomerDetails(
+  id: number,
+  body: {
+    firstname: string;
+    lastname: string;
+    email: string;
+    telephone: string;
+    status: boolean;
+    customerGroupId: number;
+    isSeller: boolean;
+    storeName: string;
+    commission?: number;
+  },
+) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/customers/${id}/details`, {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
 }

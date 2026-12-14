@@ -2371,6 +2371,35 @@ export class AdminController {
     return { groups: await extensionGroups() };
   }
 
+  /** The customer editor's save: the customer, and the seller block when it is on. */
+  @Post("customers/:id/details")
+  async updateCustomerDetails(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const customerId = num(id);
+    if (customerId === undefined) throw apiError(404, "not_found", "العميل مش موجود.");
+    const input = parseWith(
+      z.object({
+        firstname: z.string().trim().min(1).max(32),
+        lastname: z.string().trim().min(1).max(32),
+        email: z.string().trim().email().max(96),
+        telephone: z.string().trim().max(32),
+        status: z.boolean(),
+        customerGroupId: z.number().int().positive(),
+        isSeller: z.boolean(),
+        storeName: z.string().trim().max(255),
+        commission: z.number().min(0).max(100).optional(),
+      }),
+      body,
+    );
+    const { updateCustomerDetails } = await import("../admin/customer-edit");
+    await updateCustomerDetails(customerId, input);
+    return { ok: true };
+  }
+
   /** Every brand, with how many products each one holds. */
   @Get("manufacturers")
   async manufacturers(@Headers("authorization") authorization?: string) {

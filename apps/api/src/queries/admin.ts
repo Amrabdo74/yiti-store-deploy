@@ -1038,6 +1038,13 @@ export type AdminCustomerAddress = {
 export type AdminCustomerDetail = {
   id: number;
   name: string;
+  firstname: string;
+  lastname: string;
+  customerGroupId: number;
+  /** The seller block: whether this customer also runs a store, its name and its commission. */
+  isSeller: boolean;
+  storeName: string;
+  commission: number;
   email: string;
   telephone: string;
   status: boolean;
@@ -1061,7 +1068,9 @@ export async function getCustomer(customerId: number, languageId: number): Promi
       telephone: true,
       status: true,
       newsletter: true,
+      customer_group_id: true,
       date_added: true,
+      kaVendors: { select: { vendor_status: true, store_commission: true }, take: 1 },
       addresses: {
         select: {
           address_id: true,
@@ -1098,9 +1107,21 @@ export async function getCustomer(customerId: number, languageId: number): Promi
     adminStatusNames(languageId),
   ]);
 
+  const storeName = await db.kaVendorDescription.findFirst({
+    where: { customer_id: customerId },
+    select: { name: true },
+    orderBy: { language_id: "asc" },
+  });
+
   return {
     id: row.customer_id,
     name: `${row.firstname} ${row.lastname}`.trim(),
+    firstname: row.firstname,
+    lastname: row.lastname,
+    customerGroupId: row.customer_group_id,
+    isSeller: row.kaVendors.length > 0,
+    storeName: storeName?.name ?? "",
+    commission: Number(row.kaVendors[0]?.store_commission ?? 0),
     email: row.email,
     telephone: row.telephone,
     status: row.status,
