@@ -830,8 +830,9 @@ export async function listSellerOrders(
       vendorOrderId: row.id,
       orderId: row.order_id,
       customer: customerByOrder.get(row.order_id) ?? "",
-      statusName: names.get(row.order_status_id) ?? "",
-      adminStatus: names.get(orderStatusById.get(row.order_id) ?? 0) ?? "—",
+      // The old screen prints «أوامر مفقودة» when a status id names no row.
+      statusName: names.get(row.order_status_id) ?? (row.order_status_id === 0 ? "أوامر مفقودة" : ""),
+      adminStatus: names.get(orderStatusById.get(row.order_id) ?? 0) ?? "أوامر مفقودة",
       seen: row.seen === 0,
       commission: commissionByVendorOrder.get(row.id) ?? 0,
       total: toNumber(row.total_price),
