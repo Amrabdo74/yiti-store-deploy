@@ -33,15 +33,21 @@ export default async function SellerDownloadsPage() {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>الاسم</th>
-                <th className={th}>الملف</th>
+                <th className={th}>اسم التنزيل</th>
+                <th className={th}>تم إضافة التاريخ</th>
+                <th className={th}>إجراء</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((row) => (
                 <tr key={row.id}>
-                  <td className={td} data-label="الاسم">{row.name}</td>
-                  <td className={td} data-label="الملف" dir="ltr">{row.extra || "—"}</td>
+                  <td className={td} data-label="اسم التنزيل">{row.name}</td>
+                  <td className={`${td} tabular-nums`} data-label="تم إضافة التاريخ" dir="ltr">
+                    {row.dateAdded ? row.dateAdded.slice(0, 10) : "—"}
+                  </td>
+                  <td className={td} data-label="إجراء">
+                    <span className="text-xs text-muted" dir="ltr">{row.extra || `#${row.id}`}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -393,12 +393,18 @@ export async function listSellerDownloads(sellerId: number, languageId: number):
   if (links.length === 0) return [];
   const ids = links.map((row) => row.download_id);
   const [files, names] = await Promise.all([
-    db.download.findMany({ where: { download_id: { in: ids } }, select: { download_id: true, filename: true } }),
+    db.download.findMany({ where: { download_id: { in: ids } }, select: { download_id: true, filename: true, date_added: true } }),
     db.downloadDescription.findMany({ where: { download_id: { in: ids }, language_id: languageId }, select: { download_id: true, name: true } }),
   ]);
   const fileMap = new Map(files.map((row) => [row.download_id, row.filename]));
+  const dateMap = new Map(files.map((row) => [row.download_id, row.date_added]));
   const nameMap = new Map(names.map((row) => [row.download_id, row.name]));
-  return ids.map((id) => ({ id, name: nameMap.get(id) ?? `#${id}`, extra: fileMap.get(id) ?? "" }));
+  return ids.map((id) => ({
+    id,
+    name: nameMap.get(id) ?? `#${id}`,
+    extra: fileMap.get(id) ?? "",
+    dateAdded: dateMap.get(id) ? dateMap.get(id)!.toISOString() : "",
+  }));
 }
 
 export type SellerProfileInput = { firstname: string; lastname: string; email: string; telephone: string };

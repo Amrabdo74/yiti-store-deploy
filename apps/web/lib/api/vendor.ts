@@ -393,7 +393,7 @@ export async function sellerPlanInvoicesRequest(token: string) {
   return apiFetch<{ items: SellerPlanInvoiceRow[] }>("/api/seller/plan-invoices", { token });
 }
 
-export type SellerNamedRow = { id: number; name: string; extra?: string };
+export type SellerNamedRow = { id: number; name: string; extra?: string; dateAdded?: string };
 export type SellerAttributeRow = { id: number; name: string; group: string; sortOrder: number };
 
 export async function sellerAttributesRequest(token: string) {
