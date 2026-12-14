@@ -2407,3 +2407,41 @@ export async function listAdminVendorZones(): Promise<AdminVendorZoneRow[]> {
     price: toNumber(row.price),
   }));
 }
+
+export type AdminOnlineRow = {
+  ip: string;
+  customer: string;
+  url: string;
+  referer: string;
+  lastClick: string;
+};
+
+/** المتواجدون الآن: who is on the store right now, with the old report's filters. */
+export async function listAdminOnline(filters: { ip?: string; customer?: string }): Promise<AdminOnlineRow[]> {
+  const rows = await db.customerOnline.findMany({
+    orderBy: { date_added: "desc" },
+    take: 300,
+    select: { ip: true, customer_id: true, url: true, referer: true, date_added: true },
+    where: {
+      ...(filters.ip ? { ip: { contains: filters.ip } } : {}),
+    },
+  });
+  const ids = [...new Set(rows.map((row) => row.customer_id).filter((id) => id > 0))];
+  const people = ids.length
+    ? await db.customer.findMany({
+        where: { customer_id: { in: ids } },
+        select: { customer_id: true, firstname: true, lastname: true },
+      })
+    : [];
+  const nameById = new Map(people.map((row) => [row.customer_id, `${row.firstname} ${row.lastname}`.trim()]));
+  const wanted = filters.customer?.trim();
+  return rows
+    .map((row) => ({
+      ip: row.ip,
+      customer: nameById.get(row.customer_id) ?? "",
+      url: row.url,
+      referer: row.referer,
+      lastClick: row.date_added.toISOString(),
+    }))
+    .filter((row) => (wanted ? row.customer.includes(wanted) : true));
+}

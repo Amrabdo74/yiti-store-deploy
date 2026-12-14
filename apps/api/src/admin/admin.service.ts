@@ -638,6 +638,13 @@ export class AdminService {
     return generateCommissionInvoices(ids);
   }
 
+  /** المتواجدون الآن: who is on the store right now. */
+  async online(token: string | undefined, query: { ip?: string; customer?: string }) {
+    await this.requireAdmin(token);
+    const { listAdminOnline } = await import("../queries/vendors");
+    return { items: await listAdminOnline(query) };
+  }
+
   /** مناطق البائع (admin): the sellers' own shipping zones. */
   async vendorZones(token: string | undefined) {
     await this.requireAdmin(token);

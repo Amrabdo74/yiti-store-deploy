@@ -276,6 +276,14 @@ export class AdminController {
     return this.admin.generateCommissionInvoices(this.token(authorization), (body?.ids ?? []).map(Number));
   }
 
+  @Get("online")
+  online(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.online(this.token(authorization), { ip: query.ip, customer: query.customer });
+  }
+
   @Get("vendor-zones")
   vendorZones(@Headers("authorization") authorization: string | undefined) {
     return this.admin.vendorZones(this.token(authorization));
