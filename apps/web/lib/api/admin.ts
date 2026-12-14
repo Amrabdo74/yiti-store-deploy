@@ -1307,6 +1307,38 @@ export async function adminPlans() {
   return apiFetch<{ items: AdminPlanRow[] }>("/api/admin/plans", { token: await adminToken() });
 }
 
+export type AdminVendorCustomFieldRow = {
+  id: number;
+  name: string;
+  location: string;
+  type: string;
+  sortOrder: number;
+  customFieldId: number;
+};
+
+export async function adminVendorCustomFields() {
+  return apiFetch<{ items: AdminVendorCustomFieldRow[]; choices: { id: number; name: string; type: string }[] }>(
+    "/api/admin/vendor-custom-fields",
+    { token: await adminToken() },
+  );
+}
+
+export async function adminAddVendorCustomField(body: { customFieldId: number; location: string }) {
+  return apiFetch<{ ok: boolean; id: number }>("/api/admin/vendor-custom-fields", {
+    method: "POST",
+    token: await adminToken(),
+    body,
+  });
+}
+
+export async function adminDeleteVendorCustomField(id: number) {
+  return apiFetch<{ ok: boolean }>("/api/admin/vendor-custom-fields/delete", {
+    method: "POST",
+    token: await adminToken(),
+    body: { id },
+  });
+}
+
 export type AdminSellerContactRow = {
   id: number;
   sellerName: string;

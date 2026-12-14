@@ -91,7 +91,20 @@ So each template reading is checked against the live screen's own row before it 
 | طلبات المبيعات `/admin/seller-orders` | the old row cell carries the store, the order status **and الشحن**; ours shows the store and status but has no shipping |
 | البائعون `/admin/sellers` | the old screen filters by حالة الاشتراك (المشترك / غير مشترك) and has إضافة, إرسال رسالة and حذف; ours has the name and status filters only |
 
-### The seller panel, read against its own templates
+### Multi-vendor screens built from the templates (2026-12-14, after 07:20)
+
+| screen | route | commit | note |
+| --- | --- | --- | --- |
+| الفواتير المعلقة | `/admin/pending-plan-invoices` | 84ce219 | its eight columns, verbatim |
+| مناطق البائع | `/admin/seller-areas` | a42f3a3 | four columns, إضافة / تحرير / حذف |
+| رسائل العملاء | `/admin/seller-contacts` | 7c9e522 | six columns, its four filters, حذف |
+| الحقول المخصصة للبائع | `/admin/vendor-custom-fields` | this commit | five columns, إضافة from the store's own custom fields, حذف |
+
+On الفواتير المعلقة: the old screen is **named** "pending" but its query filters nothing — it lists every seller
+plan with the invoice status as one of its columns, and the pending ones are simply the rows whose status says so.
+Built to match the screen, not the name, per Amr's standard.
+
+
 
 The seller screens live in the **default** theme (`catalog/view/theme/default/template/account/purpletree_multivendor/`,
 68 templates), whatever theme the storefront uses, with their Arabic in

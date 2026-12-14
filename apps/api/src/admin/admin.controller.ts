@@ -276,6 +276,30 @@ export class AdminController {
     return this.admin.generateCommissionInvoices(this.token(authorization), (body?.ids ?? []).map(Number));
   }
 
+  @Get("vendor-custom-fields")
+  vendorCustomFields(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.vendorCustomFields(this.token(authorization), { languageId: query.languageId });
+  }
+
+  @Post("vendor-custom-fields")
+  addVendorCustomField(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { customFieldId?: number; location?: string },
+  ) {
+    return this.admin.addVendorCustomField(this.token(authorization), body ?? {});
+  }
+
+  @Post("vendor-custom-fields/delete")
+  deleteVendorCustomField(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { id?: number },
+  ) {
+    return this.admin.deleteVendorCustomField(this.token(authorization), Number(body?.id ?? 0));
+  }
+
   @Get("seller-contacts")
   sellerContacts(
     @Headers("authorization") authorization: string | undefined,

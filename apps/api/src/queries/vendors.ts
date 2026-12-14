@@ -2285,3 +2285,62 @@ export async function listAdminSellerContacts(filters: {
 export async function deleteAdminSellerContact(id: number): Promise<void> {
   await db.purpletreeVendorContact.delete({ where: { id } });
 }
+
+export type AdminVendorCustomFieldRow = {
+  id: number;
+  name: string;
+  location: string;
+  type: string;
+  sortOrder: number;
+  customFieldId: number;
+};
+
+/** الحقول المخصصة للبائع: the store's custom fields, with where each one sits in the seller's forms. */
+export async function listAdminVendorCustomFields(languageId: number): Promise<AdminVendorCustomFieldRow[]> {
+  const rows = await db.$queryRaw<
+    { id: number; custom_field_id: number; step_location: string | null; name: string | null; type: string | null; sort_order: number | null }[]
+  >`
+    SELECT vcf.id, vcf.custom_field_id, vcf.step_location, cfd.name, cf.type, cf.sort_order
+    FROM oc_purpletree_vendor_customfield vcf
+    LEFT JOIN oc_custom_field cf ON cf.custom_field_id = vcf.custom_field_id
+    LEFT JOIN oc_custom_field_description cfd
+      ON cfd.custom_field_id = vcf.custom_field_id AND cfd.language_id = ${languageId}
+    ORDER BY cf.sort_order ASC, vcf.id ASC
+    LIMIT 500
+  `;
+  return rows.map((row) => ({
+    id: row.id,
+    customFieldId: row.custom_field_id,
+    name: row.name ?? "",
+    location: row.step_location ?? "",
+    type: row.type ?? "",
+    sortOrder: row.sort_order ?? 0,
+  }));
+}
+
+/** The custom fields the store has, for the form's picker. */
+export async function adminCustomFieldChoices(languageId: number): Promise<{ id: number; name: string; type: string }[]> {
+  const rows = await db.$queryRaw<{ custom_field_id: number; name: string | null; type: string | null }[]>`
+    SELECT cf.custom_field_id, cfd.name, cf.type
+    FROM oc_custom_field cf
+    LEFT JOIN oc_custom_field_description cfd
+      ON cfd.custom_field_id = cf.custom_field_id AND cfd.language_id = ${languageId}
+    ORDER BY cfd.name ASC
+    LIMIT 500
+  `;
+  return rows.map((row) => ({ id: row.custom_field_id, name: row.name ?? `#${row.custom_field_id}`, type: row.type ?? "" }));
+}
+
+export async function addAdminVendorCustomField(customFieldId: number, location: string): Promise<number> {
+  const existing = await db.purpletreeVendorCustomfield.findFirst({ where: { custom_field_id: customFieldId }, select: { id: true } });
+  if (existing) throw new BadRequestException("الحقل مضاف بالفعل.");
+  const created = await db.purpletreeVendorCustomfield.create({
+    data: { custom_field_id: customFieldId, step_location: location },
+    select: { id: true },
+  });
+  return created.id;
+}
+
+export async function deleteAdminVendorCustomField(id: number): Promise<void> {
+  await db.purpletreeVendorCustomfield.delete({ where: { id } });
+}

@@ -638,6 +638,37 @@ export class AdminService {
     return generateCommissionInvoices(ids);
   }
 
+  /** الحقول المخصصة للبائع: the custom fields and where each one sits. */
+  async vendorCustomFields(token: string | undefined, query: { languageId?: string }) {
+    await this.requireAdmin(token);
+    const languageId = query.languageId ? Number(query.languageId) : 1;
+    const resolved = Number.isFinite(languageId) ? languageId : 1;
+    const { listAdminVendorCustomFields, adminCustomFieldChoices } = await import("../queries/vendors");
+    const [items, choices] = await Promise.all([
+      listAdminVendorCustomFields(resolved),
+      adminCustomFieldChoices(resolved),
+    ]);
+    return { items, choices };
+  }
+
+  async addVendorCustomField(token: string | undefined, body: { customFieldId?: number; location?: string }) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إضافة الحقل مقفولة مؤقتًا في البيئة دي.");
+    const customFieldId = Number(body?.customFieldId ?? 0);
+    if (!Number.isInteger(customFieldId) || customFieldId <= 0) throw apiError(400, "bad_request", "اختار الحقل.");
+    const { addAdminVendorCustomField } = await import("../queries/vendors");
+    const id = await addAdminVendorCustomField(customFieldId, String(body?.location ?? ""));
+    return { ok: true, id };
+  }
+
+  async deleteVendorCustomField(token: string | undefined, id: number) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حذف الحقل مقفول مؤقتًا في البيئة دي.");
+    const { deleteAdminVendorCustomField } = await import("../queries/vendors");
+    await deleteAdminVendorCustomField(id);
+    return { ok: true };
+  }
+
   /** رسائل العملاء: the messages customers left for the shops. */
   async sellerContacts(
     token: string | undefined,
