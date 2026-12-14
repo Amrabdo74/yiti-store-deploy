@@ -1387,6 +1387,48 @@ export async function adminTotalsReport(
   });
 }
 
+export type AdminRewardReport = {
+  from: string;
+  to: string;
+  rows: { customer: string; email: string; points: number; orders: number }[];
+  total: number;
+};
+
+export async function adminRewardReport(query: { from: string; to: string } = { from: "", to: "" }) {
+  return apiFetch<AdminRewardReport>("/api/admin/reports/reward", {
+    token: await adminToken(),
+    query: { from: query.from, to: query.to },
+  });
+}
+
+export type AdminTransactionReport = {
+  from: string;
+  to: string;
+  rows: { customer: string; email: string; description: string; amount: number; dateAdded: string }[];
+  total: number;
+};
+
+export async function adminTransactionReport(query: { from: string; to: string } = { from: "", to: "" }) {
+  return apiFetch<AdminTransactionReport>("/api/admin/reports/transactions", {
+    token: await adminToken(),
+    query: { from: query.from, to: query.to },
+  });
+}
+
+export type AdminActivityReport = {
+  from: string;
+  to: string;
+  rows: { customer: string; comment: string; ip: string; dateAdded: string }[];
+  total: number;
+};
+
+export async function adminActivityReport(query: { from: string; to: string } = { from: "", to: "" }) {
+  return apiFetch<AdminActivityReport>("/api/admin/reports/activity", {
+    token: await adminToken(),
+    query: { from: query.from, to: query.to },
+  });
+}
+
 export type AdminCouponReport = {
   from: string;
   to: string;

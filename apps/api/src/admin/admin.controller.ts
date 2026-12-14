@@ -7,6 +7,7 @@ import { z } from "zod";
 import { num } from "../common/query";
 import { AdminService } from "./admin.service";
 import {
+  activityReport,
   couponReport,
   customersReport,
   groupedTotalsReport,
@@ -14,7 +15,9 @@ import {
   productsReport,
   returnsReport,
   salesReport,
+  rewardReport,
   searchReport,
+  transactionReport,
 } from "./reports";
 import { readAdminToken } from "../auth/token";
 
@@ -243,6 +246,36 @@ export class AdminController {
   ) {
     await this.admin.state(this.token(authorization));
     return marketingReport(rangeOf(from, to));
+  }
+
+  @Get("reports/reward")
+  async rewardReport(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    return rewardReport(rangeOf(from, to));
+  }
+
+  @Get("reports/transactions")
+  async transactionReport(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    return transactionReport(rangeOf(from, to));
+  }
+
+  @Get("reports/activity")
+  async activityReport(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    return activityReport(rangeOf(from, to));
   }
 
   @Get("reports/products")

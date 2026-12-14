@@ -334,3 +334,109 @@ export async function marketingReport(range: Range): Promise<MarketingReport> {
     total: list.reduce((sum, row) => sum + row.orders, 0),
   };
 }
+
+/** تقرير نقاط المكافآت للعملاء: the points each customer earned in the range. */
+export type RewardReport = {
+  from: string;
+  to: string;
+  rows: { customer: string; email: string; points: number; orders: number }[];
+  total: number;
+};
+
+export async function rewardReport(range: Range): Promise<RewardReport> {
+  const rows = await db.customerReward.findMany({
+    where: { date_added: { gte: range.from, lte: range.to } },
+    select: { customer_id: true, order_id: true, points: true },
+  });
+  const customers = await db.customer.findMany({
+    where: { customer_id: { in: [...new Set(rows.map((row) => row.customer_id))] } },
+    select: { customer_id: true, firstname: true, lastname: true, email: true },
+  });
+  const named = new Map(customers.map((row) => [row.customer_id, row]));
+  const grouped = new Map<number, { points: number; orders: Set<number> }>();
+  for (const row of rows) {
+    const entry = grouped.get(row.customer_id) ?? { points: 0, orders: new Set<number>() };
+    entry.points += row.points;
+    if (row.order_id > 0) entry.orders.add(row.order_id);
+    grouped.set(row.customer_id, entry);
+  }
+  const list = [...grouped.entries()].map(([id, entry]) => ({
+    customer: `${named.get(id)?.firstname ?? ""} ${named.get(id)?.lastname ?? ""}`.trim() || "—",
+    email: named.get(id)?.email ?? "—",
+    points: entry.points,
+    orders: entry.orders.size,
+  }));
+  return {
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+    rows: list.sort((a, b) => b.points - a.points),
+    total: list.reduce((sum, row) => sum + row.points, 0),
+  };
+}
+
+/** تقرير رصيد العميل: the credit each customer moved in the range. */
+export type TransactionReport = {
+  from: string;
+  to: string;
+  rows: { customer: string; email: string; description: string; amount: number; dateAdded: string }[];
+  total: number;
+};
+
+export async function transactionReport(range: Range): Promise<TransactionReport> {
+  const rows = await db.customerTransaction.findMany({
+    where: { date_added: { gte: range.from, lte: range.to } },
+    orderBy: { date_added: "desc" },
+    take: 500,
+    select: { customer_id: true, description: true, amount: true, date_added: true },
+  });
+  const customers = await db.customer.findMany({
+    where: { customer_id: { in: [...new Set(rows.map((row) => row.customer_id))] } },
+    select: { customer_id: true, firstname: true, lastname: true, email: true },
+  });
+  const named = new Map(customers.map((row) => [row.customer_id, row]));
+  return {
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+    rows: rows.map((row) => ({
+      customer: `${named.get(row.customer_id)?.firstname ?? ""} ${named.get(row.customer_id)?.lastname ?? ""}`.trim() || "—",
+      email: named.get(row.customer_id)?.email ?? "—",
+      description: row.description,
+      amount: money(row.amount),
+      dateAdded: row.date_added.toISOString(),
+    })),
+    total: rows.length,
+  };
+}
+
+/** تقرير آخر أحداث العملاء: what customers did, newest first. */
+export type ActivityReport = {
+  from: string;
+  to: string;
+  rows: { customer: string; comment: string; ip: string; dateAdded: string }[];
+  total: number;
+};
+
+export async function activityReport(range: Range): Promise<ActivityReport> {
+  const rows = await db.customerActivity.findMany({
+    where: { date_added: { gte: range.from, lte: range.to } },
+    orderBy: { date_added: "desc" },
+    take: 500,
+    select: { customer_id: true, key: true, ip: true, date_added: true },
+  });
+  const customers = await db.customer.findMany({
+    where: { customer_id: { in: [...new Set(rows.map((row) => row.customer_id))] } },
+    select: { customer_id: true, firstname: true, lastname: true },
+  });
+  const named = new Map(customers.map((row) => [row.customer_id, row]));
+  return {
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+    rows: rows.map((row) => ({
+      customer: `${named.get(row.customer_id)?.firstname ?? ""} ${named.get(row.customer_id)?.lastname ?? ""}`.trim() || "—",
+      comment: row.key,
+      ip: row.ip,
+      dateAdded: row.date_added.toISOString(),
+    })),
+    total: rows.length,
+  };
+}

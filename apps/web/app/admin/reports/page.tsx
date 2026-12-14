@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import {
+  adminActivityReport,
   adminCouponReport,
   adminCustomersReport,
   adminMarketingReport,
+  adminRewardReport,
   adminSearchReport,
+  adminTransactionReport,
   adminProductsReport,
   adminReturnsReport,
   adminSalesReport,
   adminState,
   adminTotalsReport,
 } from "@/lib/api/admin";
-import { ErrorNote, Notice, PageHeader, tableHead, tableWrap, td, th, trHover, input, btnPrimary } from "../ui";
+import { ErrorNote, Notice, PageHeader, tableHead, tableWrap, td, th, trHover, input, btnPrimary, when } from "../ui";
 
 export const metadata: Metadata = { title: "التقارير" };
 export const instant = false;
@@ -84,6 +87,9 @@ export default async function AdminReportsPage({ searchParams }: Props) {
   let coupons: Awaited<ReturnType<typeof adminCouponReport>> | null = null;
   let searches: Awaited<ReturnType<typeof adminSearchReport>> | null = null;
   let campaigns: Awaited<ReturnType<typeof adminMarketingReport>> | null = null;
+  let rewards: Awaited<ReturnType<typeof adminRewardReport>> | null = null;
+  let transactions: Awaited<ReturnType<typeof adminTransactionReport>> | null = null;
+  let activity: Awaited<ReturnType<typeof adminActivityReport>> | null = null;
   let sales: Awaited<ReturnType<typeof adminSalesReport>> | null = null;
   let products: Awaited<ReturnType<typeof adminProductsReport>> | null = null;
   let customers: Awaited<ReturnType<typeof adminCustomersReport>> | null = null;
@@ -94,6 +100,9 @@ export default async function AdminReportsPage({ searchParams }: Props) {
     if (type === "sale_coupon") coupons = await adminCouponReport({ from: from.toISOString(), to: toEnd.toISOString() });
     if (type === "customer_search") searches = await adminSearchReport({ from: from.toISOString(), to: toEnd.toISOString() });
     if (type === "marketing") campaigns = await adminMarketingReport({ from: from.toISOString(), to: toEnd.toISOString() });
+    if (type === "customer_reward") rewards = await adminRewardReport({ from: from.toISOString(), to: toEnd.toISOString() });
+    if (type === "customer_transaction") transactions = await adminTransactionReport({ from: from.toISOString(), to: toEnd.toISOString() });
+    if (type === "customer_activity") activity = await adminActivityReport({ from: from.toISOString(), to: toEnd.toISOString() });
     [sales, products, customers] = await Promise.all([
       adminSalesReport({ from: from.toISOString(), to: toEnd.toISOString() }, includeUnconfirmed),
       adminProductsReport(),
@@ -123,7 +132,7 @@ export default async function AdminReportsPage({ searchParams }: Props) {
         <button type="submit" className={btnPrimary}>تصفية</button>
       </form>
 
-      {chosen && !["sale_order", "sale_tax", "sale_shipping", "sale_return", "sale_coupon", "customer_search", "marketing", "customer_order", "product_purchased", "product_viewed"].includes(chosen.code) ? (
+      {chosen && !["sale_order", "sale_tax", "sale_shipping", "sale_return", "sale_coupon", "customer_search", "marketing", "customer_reward", "customer_transaction", "customer_activity", "customer_order", "product_purchased", "product_viewed"].includes(chosen.code) ? (
         <Notice>
           {chosen.name} لسه مش مبني في المتجر الجديد. الشاشة القديمة كانت بتفتحه من نفس القائمة، وهو في قايمة
           الشغل.
@@ -156,6 +165,107 @@ export default async function AdminReportsPage({ searchParams }: Props) {
       </form>
 
       {failed ? <ErrorNote>تعذّر تحميل التقارير الآن.</ErrorNote> : null}
+
+      {rewards ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-ink">تقرير نقاط المكافآت للعملاء</h2>
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead className={tableHead}>
+                <tr>
+                  <th className={th}>اسم العميل</th>
+                  <th className={th}>البريد الالكتروني</th>
+                  <th className={th}>نقاط المكافآت</th>
+                  <th className={th}>رقم الطلب</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {rewards.rows.length === 0 ? (
+                  <tr><td className={td} colSpan={4}>مفيش نقاط مكافآت في الفترة دي.</td></tr>
+                ) : (
+                  rewards.rows.map((row) => (
+                    <tr key={row.email} className={trHover}>
+                      <td className={td} data-label="اسم العميل">{row.customer}</td>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">{row.email}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{row.points}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{row.orders}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted">{rewards.total} نقطة في الفترة.</p>
+        </section>
+      ) : null}
+
+      {transactions ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-ink">تقرير رصيد العميل</h2>
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead className={tableHead}>
+                <tr>
+                  <th className={th}>اسم العميل</th>
+                  <th className={th}>البريد الالكتروني</th>
+                  <th className={th}>الوصف</th>
+                  <th className={th}>الاجمالي</th>
+                  <th className={th}>تاريخ الإضافة</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {transactions.rows.length === 0 ? (
+                  <tr><td className={td} colSpan={5}>مفيش حركة رصيد في الفترة دي.</td></tr>
+                ) : (
+                  transactions.rows.map((row, index) => (
+                    <tr key={`${row.email}-${index}`} className={trHover}>
+                      <td className={td} data-label="اسم العميل">{row.customer}</td>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">{row.email}</td>
+                      <td className={`${td} text-xs text-ink-soft`}>{row.description}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{money(row.amount)}</td>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">{when(row.dateAdded)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted">{transactions.total} حركة في الفترة.</p>
+        </section>
+      ) : null}
+
+      {activity ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-ink">تقرير آخر أحداث العملاء</h2>
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead className={tableHead}>
+                <tr>
+                  <th className={th}>العميل</th>
+                  <th className={th}>ملاحظات</th>
+                  <th className={th}>آي بي</th>
+                  <th className={th}>تاريخ التسجيل</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {activity.rows.length === 0 ? (
+                  <tr><td className={td} colSpan={4}>مفيش أحداث في الفترة دي.</td></tr>
+                ) : (
+                  activity.rows.map((row, index) => (
+                    <tr key={`${row.ip}-${index}`} className={trHover}>
+                      <td className={td} data-label="العميل">{row.customer}</td>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">{row.comment}</td>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">{row.ip}</td>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">{when(row.dateAdded)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted">{activity.total} حدث في الفترة.</p>
+        </section>
+      ) : null}
 
       {coupons ? (
         <section className="space-y-3">
