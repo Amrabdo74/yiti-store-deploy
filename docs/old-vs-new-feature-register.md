@@ -116,8 +116,15 @@ match: the pages exist and work, but they are simplified lists, not the old scre
 
 | seller screen | the old columns | ours today |
 | --- | --- | --- |
-| عمولتي `commission_list` | رقم التعريف الخاص بالطلب · اسم المنتج · سعر المنتج · العمولات · تاريخ الإنشاء | الأوردر · المنتج · النسبة · العمولة · الحالة · التاريخ |
-| أوردراتي `seller_order_list` | معرف الطلب · العميل · الحالة · حالة المسؤول · العمولات · مجموع · تاريخ الإضافة · تاريخ التعديل · الإجراء | الأوردر · المنتج · الكمية · الإجمالي · الحالة · التاريخ |
+| عمولتي `commission_list` | رقم التعريف الخاص بالطلب · اسم المنتج · سعر المنتج · العمولات · تاريخ الإنشاء | **the same five, in the same order** (`/seller/commissions`). This table said otherwise until 22:40 on 2026-12-14; that was stale — the columns were fixed in the seller pass and the line was never updated |
+| أوردراتي `seller_order_list` | رقم الطلبية · عميل · الحالة · حالة المسؤول · العمولات · مجموع · تم إضافة التاريخ · التاريخ عدل · الإجراء | **the same nine, in the same order** (`/seller/orders`), with the first heading worded «معرف الطلب» instead of «رقم الطلبية» |
+
+What is genuinely missing on both is the filter bar the old screens carry, and the three totals above أوردراتي:
+
+- `commission_list` has تاريخ من · تاريخ إلى and a زر الفلترة (`name="filter_date_from"`, `filter_date_to`), which narrow the list by creation date.
+- `seller_order_list` has حالة الطلب · حالة المسؤول · التاريخ إلى and the same button, plus three figures above the table: مجموع البيع · مجموع العمولات · مجموع المبلغ المستلم.
+
+Neither filter exists on our screens and neither does the totals row; the API's seller queries take only a page number today.
 | منتجاتي `product_list` | الصورة · اسم المنتج · نموذج · السعر · الكمية · الحالة · تمت الموافقة · المنتج المميز للكاروسيل · المنتج المميز لصفحة الفئة · الإجراء | المنتج · السعر · المخزون · الحالة |
 | المدفوعات `payment_list` | معرف المعاملة · كمية · طريقة الدفع · الحالة · تاريخ الإنشاء | رقم العملية · المبلغ · طريقة الدفع · الحالة · التاريخ |
 | خطة الاشتراك `subscriptions_list` | اسم الخطة · الحالة · نشيط · تاريخ البدء · تاريخ الانتهاء · تاريخ الإنشاء · عمل | a plan-catalogue list (المنتجات · رسوم الانضمام · سعر الاشتراك …) |
