@@ -569,7 +569,7 @@ export type SellerReturnRow = {
 };
 
 /**
- * The shop's returns, from oc_purpletree_vendor_products_returns.
+ * The shop's returns, from oc_purpletree_vendor_products_return.
  *
  * The old seller screen filters on exactly these six things, so they are the
  * query's six optional filters. Dates are read as text because the store keeps
@@ -603,7 +603,7 @@ export async function listSellerReturns(
     SELECT r.return_id, r.order_id, r.firstname, r.lastname, r.product, r.model, r.return_status_id,
            CAST(r.date_added AS CHAR) AS date_added,
            CAST(r.date_modified AS CHAR) AS date_modified
-    FROM oc_purpletree_vendor_products_returns vpr
+    FROM oc_purpletree_vendor_products_return vpr
     JOIN oc_return r ON r.return_id = vpr.return_id
     WHERE vpr.seller_id = ${sellerId}
       AND (${filters.returnId ?? null} IS NULL OR r.return_id = ${filters.returnId ?? null})
