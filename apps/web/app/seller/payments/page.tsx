@@ -72,11 +72,11 @@ export default async function SellerPaymentsPage({ searchParams }: Props) {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>رقم العملية</th>
-                <th className={th}>المبلغ</th>
+                <th className={th}>معرف المعاملة</th>
+                <th className={th}>كمية</th>
                 <th className={th}>طريقة الدفع</th>
                 <th className={th}>الحالة</th>
-                <th className={th}>التاريخ</th>
+                <th className={th}>تاريخ الإنشاء</th>
               </tr>
             </thead>
             <tbody>
