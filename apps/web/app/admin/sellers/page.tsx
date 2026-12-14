@@ -104,9 +104,14 @@ export default async function AdminSellersPage({ searchParams }: Props) {
                   <td className={td} data-label="اسم المتجر">{row.store || "—"}</td>
                   <td className={td} data-label="تاريخ الإضافة">{when(row.dateAdded)}</td>
                   <td className={td} data-label="عمل">
-                    <Link href={`/admin/customers/${row.sellerId}`} className="text-xs text-brand-700 hover:underline">
-                      تحرير
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-3 text-xs">
+                      <Link href={`/admin/sellers/${row.sellerId}/plan`} className="text-brand-700 hover:underline">
+                        عرض الاشتراك
+                      </Link>
+                      <Link href={`/admin/customers/${row.sellerId}`} className="text-brand-700 hover:underline">
+                        تحرير
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -2050,6 +2050,112 @@ export async function renamePlanInvoiceStatus(statusId: number, name: string, la
  * what the store keeps, and what the seller is paid is the difference. Every selected commission row gets an
  * item line pointing at that invoice, and its invoice_status is set so it cannot be invoiced twice.
  */
+export type AdminSellerPlanRow = {
+  id: number;
+  planName: string;
+  status: number;
+  newStatus: number;
+  invoiceId: number;
+  invoiceStatus: string;
+  startDate: string;
+  endDate: string;
+};
+
+export type AdminSellerPlanView = {
+  sellerId: number;
+  sellerName: string;
+  storeName: string;
+  productsUsed: number;
+  productsAllowed: number | null;
+  currentPlanName: string;
+  currentPlanEnds: string | null;
+  rows: AdminSellerPlanRow[];
+};
+
+/**
+ * عرض الاشتراك, the old managesubscriptionplan/viewAllPlan screen for one seller: the
+ * plan that seller is on now, how many of its allowed products are used, and every
+ * subscription row the shop has had with its invoice state and its dates.
+ */
+export async function getAdminSellerPlan(sellerId: number): Promise<AdminSellerPlanView> {
+  const [person, store, rows, productsUsed] = await Promise.all([
+    db.customer.findUnique({ where: { customer_id: sellerId }, select: { firstname: true, lastname: true } }),
+    db.purpletreeVendorStores.findFirst({ where: { seller_id: sellerId }, select: { store_name: true } }),
+    db.purpletreeVendorSellerPlan.findMany({
+      where: { seller_id: sellerId },
+      orderBy: { id: "desc" },
+      select: {
+        id: true,
+        plan_id: true,
+        status: true,
+        new_status: true,
+        invoice_id: true,
+        start_date: true,
+        end_date: true,
+      },
+    }),
+    db.purpletreeVendorProducts.count({ where: { seller_id: sellerId } }),
+  ]);
+
+  const planIds = [...new Set(rows.map((row) => row.plan_id))];
+  const invoiceIds = [...new Set(rows.map((row) => row.invoice_id))];
+  const [names, plans, invoices] = await Promise.all([
+    planIds.length
+      ? db.purpletreeVendorPlanDescription.findMany({
+          where: { plan_id: { in: planIds }, language_id: 1 },
+          select: { plan_id: true, plan_name: true },
+        })
+      : [],
+    planIds.length
+      ? db.purpletreeVendorPlan.findMany({
+          where: { plan_id: { in: planIds } },
+          select: { plan_id: true, no_of_product: true },
+        })
+      : [],
+    invoiceIds.length
+      ? db.purpletreeVendorPlanInvoice.findMany({
+          where: { invoice_id: { in: invoiceIds } },
+          select: { invoice_id: true, status_id: true },
+        })
+      : [],
+  ]);
+  const nameByPlan = new Map(names.map((row) => [row.plan_id, row.plan_name]));
+  const allowedByPlan = new Map(plans.map((row) => [row.plan_id, row.no_of_product]));
+  const statusIds = [...new Set(invoices.map((row) => row.status_id))];
+  const statusNames = statusIds.length
+    ? await db.purpletreeVendorPlanInvoiceStatusL.findMany({
+        where: { status_id: { in: statusIds }, language_id: 1 },
+        select: { status_id: true, status: true },
+      })
+    : [];
+  const nameByStatus = new Map(statusNames.map((row) => [row.status_id, row.status]));
+  const statusByInvoice = new Map(
+    invoices.map((row) => [row.invoice_id, nameByStatus.get(row.status_id) ?? ""]),
+  );
+
+  const current = rows[0];
+
+  return {
+    sellerId,
+    sellerName: person ? `${person.firstname} ${person.lastname}`.trim() : `بائع ${sellerId}`,
+    storeName: store?.store_name ?? "",
+    productsUsed,
+    productsAllowed: current ? allowedByPlan.get(current.plan_id) ?? null : null,
+    currentPlanName: current ? nameByPlan.get(current.plan_id) ?? "" : "",
+    currentPlanEnds: current ? current.end_date.toISOString() : null,
+    rows: rows.map((row) => ({
+      id: row.id,
+      planName: nameByPlan.get(row.plan_id) ?? `خطة ${row.plan_id}`,
+      status: row.status,
+      newStatus: row.new_status,
+      invoiceId: row.invoice_id,
+      invoiceStatus: statusByInvoice.get(row.invoice_id) ?? "",
+      startDate: row.start_date.toISOString(),
+      endDate: row.end_date.toISOString(),
+    })),
+  };
+}
+
 export async function generateCommissionInvoices(
   ids: number[],
 ): Promise<{ invoices: { invoiceId: number; sellerId: number; rows: number }[] }> {

@@ -608,3 +608,19 @@ Still not built on this screen, both noted rather than faked: the seller's VAT l
 ظريبه الشراء for the seller; we do not read vendor custom-field values yet, so the line is absent rather than blank),
 and the pay-offline / PayPal payment actions the old invoice carries under المدفوعات (our settlement history table is
 tied to plan invoices in Prisma, so the status shown comes from the settlement row for the same id when one exists).
+
+### البائعون: the row actions (started 2026-12-14 17:48)
+
+The old list's row carries, left to right: خطة (add a subscription), عرض الاشتراك, إرسال رسالة, تحرير, حذف, and the
+screen has إضافة at the top. Ours now has عرض الاشتراك (built here) and تحرير, both wired.
+
+عرض الاشتراك is the old managesubscriptionplan/viewAllPlan screen for one seller, at `/admin/sellers/[id]/plan`: the plan
+the shop is on now with its product allowance used against allowed, then every subscription row with its plan, its
+enabled state, its invoice state, and its start and end dates.
+
+Still to build on this list, in the old screen's own behaviour: خطة (the assign-a-plan wizard: add → plan_confirm →
+addNewPlan, which refuses when the seller has a plan invoice that is not settled and when the seller already holds more
+products than the new plan allows, then writes the seller plan row plus a plan invoice and payment record), إرسال رسالة
+(sellerenquiries/sendsellermessage), حذف (vendor/deleteSeller: a confirm screen with a «delete the seller's products
+too» checkbox, then the cascade in deleteAllinfoSeller), and إضافة at the top (the old screen links straight to the
+customer form's add).

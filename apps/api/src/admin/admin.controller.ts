@@ -2741,6 +2741,15 @@ export class AdminController {
   }
 
   /** Seller plan subscriptions, as the old «اشتراكات البائع» lists them. */
+  /** عرض الاشتراك: one seller's plans, as the old viewAllPlan screen shows them. */
+  @Get("sellers/:id/plan")
+  sellerPlan(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+  ) {
+    return this.admin.sellerPlan(this.token(authorization), Number(id));
+  }
+
   @Get("seller-subscriptions")
   async sellerSubscriptions(@Headers("authorization") authorization?: string) {
     await this.admin.state(this.token(authorization));

@@ -1271,6 +1271,32 @@ export async function adminCommissionInvoices(query: { storeId?: string; from?: 
   });
 }
 
+export type AdminSellerPlanView = {
+  sellerId: number;
+  sellerName: string;
+  storeName: string;
+  productsUsed: number;
+  productsAllowed: number | null;
+  currentPlanName: string;
+  currentPlanEnds: string | null;
+  rows: {
+    id: number;
+    planName: string;
+    status: number;
+    newStatus: number;
+    invoiceId: number;
+    invoiceStatus: string;
+    startDate: string;
+    endDate: string;
+  }[];
+};
+
+export async function adminSellerPlan(sellerId: number) {
+  return apiFetch<AdminSellerPlanView>(`/api/admin/sellers/${sellerId}/plan`, {
+    token: await adminToken(),
+  });
+}
+
 export type AdminCommissionInvoiceDetail = {
   id: number;
   createdAt: string;

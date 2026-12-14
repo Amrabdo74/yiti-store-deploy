@@ -1007,6 +1007,13 @@ export class AdminService {
     return getAdminCommissionInvoice(id);
   }
 
+  /** عرض الاشتراك, one seller's plan rows. */
+  async sellerPlan(token: string | undefined, sellerId: number) {
+    await this.requireAdmin(token);
+    const { getAdminSellerPlan } = await import("../queries/vendors");
+    return getAdminSellerPlan(sellerId);
+  }
+
   /** فواتير العمولات, one row per invoice. */
   async commissionInvoices(token: string | undefined, query: { storeId?: string; from?: string; to?: string }) {
     await this.requireAdmin(token);
