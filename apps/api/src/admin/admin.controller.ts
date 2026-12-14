@@ -2223,6 +2223,90 @@ export class AdminController {
     return readErrorLog();
   }
 
+  /** Installed modifications, as the old «ادارة التعديلات» lists them. */
+  @Get("modifications")
+  async modifications(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { modificationRows } = await import("../admin/system-lists");
+    return { rows: await modificationRows() };
+  }
+
+  @Post("modifications/:id")
+  async updateModification(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const modificationId = num(id);
+    if (modificationId === undefined) throw apiError(404, "not_found", "التعديل مش موجود.");
+    const input = parseWith(z.object({ status: z.boolean() }), body);
+    const { setModificationStatus } = await import("../admin/system-lists");
+    await setModificationStatus(modificationId, input.status);
+    return { ok: true };
+  }
+
+  @Post("modifications/:id/delete")
+  async deleteModification(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const modificationId = num(id);
+    if (modificationId === undefined) throw apiError(404, "not_found", "التعديل مش موجود.");
+    const { deleteModification } = await import("../admin/system-lists");
+    await deleteModification(modificationId);
+    return { ok: true };
+  }
+
+  /** Event hooks, as the old «الاحداث» lists them. */
+  @Get("events")
+  async events(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { eventRows } = await import("../admin/system-lists");
+    return { rows: await eventRows() };
+  }
+
+  @Post("events")
+  async createEvent(@Headers("authorization") authorization: string | undefined, @Body() body: unknown) {
+    await this.admin.state(this.token(authorization));
+    const input = parseWith(
+      z.object({ code: z.string().trim().min(1).max(64), sortOrder: z.number().int().min(0).max(9999).optional() }),
+      body,
+    );
+    const { createEvent } = await import("../admin/system-lists");
+    return { id: await createEvent(input.code, input.sortOrder ?? 0) };
+  }
+
+  @Post("events/:id")
+  async updateEvent(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const eventId = num(id);
+    if (eventId === undefined) throw apiError(404, "not_found", "الحدث مش موجود.");
+    const input = parseWith(
+      z.object({
+        code: z.string().trim().min(1).max(64).optional(),
+        status: z.boolean().optional(),
+        sortOrder: z.number().int().min(0).max(9999).optional(),
+      }),
+      body,
+    );
+    const { updateEvent } = await import("../admin/system-lists");
+    await updateEvent(eventId, input);
+    return { ok: true };
+  }
+
+  @Post("events/:id/delete")
+  async deleteEvent(@Headers("authorization") authorization: string | undefined, @Param("id") id: string) {
+    await this.admin.state(this.token(authorization));
+    const eventId = num(id);
+    if (eventId === undefined) throw apiError(404, "not_found", "الحدث مش موجود.");
+    const { deleteEvent } = await import("../admin/system-lists");
+    await deleteEvent(eventId);
+    return { ok: true };
+  }
+
   /** Every brand, with how many products each one holds. */
   @Get("manufacturers")
   async manufacturers(@Headers("authorization") authorization?: string) {

@@ -76,8 +76,8 @@ export const OLD_ADMIN_NAV: OldNavItem[] = [
       { label: "شراء الاضافات", href: null },
       { label: "مثبت الموديولات", href: null },
       { label: "الاضافات", href: null },
-      { label: "ادارة التعديلات", href: null },
-      { label: "الاحداث", href: null },
+      { label: "ادارة التعديلات", href: "/admin/modifications" },
+      { label: "الاحداث", href: "/admin/events" },
     ],
   },
   {

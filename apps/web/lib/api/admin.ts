@@ -1897,3 +1897,51 @@ export async function adminErrorLog() {
     token: await adminToken(),
   });
 }
+
+/** Installed modifications, for ادارة التعديلات. */
+export type AdminModificationRow = {
+  id: number;
+  name: string;
+  author: string;
+  version: string;
+  status: boolean;
+  dateAdded: string;
+};
+
+export async function adminModifications() {
+  return apiFetch<{ rows: AdminModificationRow[] }>("/api/admin/modifications", { token: await adminToken() });
+}
+
+export async function adminSetModificationStatus(id: number, status: boolean) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/modifications/${id}`, {
+    method: "POST",
+    token: await adminToken(),
+    body: { status },
+  });
+}
+
+export async function adminDeleteModification(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/modifications/${id}/delete`, {
+    method: "POST",
+    token: await adminToken(),
+  });
+}
+
+/** Event hooks, for الاحداث. */
+export type AdminEventRow = { id: number; code: string; status: boolean; sortOrder: number };
+
+export async function adminEvents() {
+  return apiFetch<{ rows: AdminEventRow[] }>("/api/admin/events", { token: await adminToken() });
+}
+
+export async function adminCreateEvent(body: { code: string; sortOrder?: number }) {
+  return apiFetch<{ id: number }>("/api/admin/events", { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminUpdateEvent(id: number, body: { code?: string; status?: boolean; sortOrder?: number }) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/events/${id}`, { method: "POST", token: await adminToken(), body });
+}
+
+export async function adminDeleteEvent(id: number) {
+  return apiFetch<{ ok: boolean }>(`/api/admin/events/${id}/delete`, { method: "POST", token: await adminToken() });
+}
