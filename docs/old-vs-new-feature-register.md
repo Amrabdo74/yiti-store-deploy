@@ -297,7 +297,9 @@ The seller's own product form, tab by tab:
 | عروض خاصة | built (e962327, 309b232, 41457a2): add-row, each row carries its id, updates in place |
 | خصومات | built (babc7b8, 309b232, 41457a2): same shape, quantity + price + window |
 | روابط (related products) | built (e013db7): a multi-select of the seller's own catalogue, so the set it replaces is the whole set |
-| خيارات · صور إضافية · متاجر | not built |
+| صور إضافية | built (c8ea152): path rows with add and حذف, saved by id, non-destructive |
+| متاجر | built (a62ee5a): a checkbox per store, the form shows every store so replacing the set is safe |
+| خيارات | built (811e478): option + required + its values, add and حذف, each option rewritten as a whole, only removed options deleted |
 
 Saving is non-destructive by rule now: a tab writes the rows it shows, updates a row by its own id when it sends one,
 and deletes only rows the seller removed by hand. A form that cannot show everything must never delete what it cannot
