@@ -459,6 +459,25 @@ So the path to an order exists end to end on the storefront: a category or a pro
 success page all answer on the serving build, and the customer's account pages behind them do too. What is missing
 is one page (a single brand's own page) and the multi-vendor storefront blocks, not the storefront itself.
 
+### The seller screens verified against the data (2026-12-14 23:39)
+
+Both screens checked live as the z-store seller (1797), whose copy carries 324 vendor order rows over 310 distinct
+orders, and compared with the database rather than with themselves:
+
+| screen | what the screen shows | what the database says |
+| --- | --- | --- |
+| أوردراتي | مجموع البيع **18,244.800** · مجموع العمولات 0.000 · مجموع المبلغ المستلم 0.000, with the four filters above | `SUM(oc_purpletree_order_total.value)` for the seller, code `total`, **18,244.800**; no order sits at the commission status 5 on both sides, so 0.000 and 0.000 |
+| عمولتي | تاريخ من · تاريخ إلى · فلترة and the old five columns | the same 324 rows |
+
+Two things the first pass got wrong and this pass fixed (`d31e4da`, `c6b7a38`):
+
+- The sale total was summed per vendor-order row, so a shop with several rows on one order counted that order more
+  than once and the screen read 19,796.200 against a true 18,244.800. The old screen loops over orders, so the
+  total now counts each order once. The commission and the payable follow the same per-order rule.
+- A status id with no row in `oc_order_status` printed «—». The old screen prints «أوامر مفقودة» for the seller's
+  own status; ours does now for both status columns. (Most carried-over vendor rows hold status 0, which is why it
+  shows on nearly every row of that shop.)
+
 ### حذف المنتجات: the list's own delete (2026-12-14 23:30, a3cfff0)
 
 **built** — the old admin's product delete, which the new dashboard did not have at all.
