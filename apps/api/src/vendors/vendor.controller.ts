@@ -272,6 +272,30 @@ export class VendorController {
     return { ok: true };
   }
 
+  /** The shop's returns, with the old screen's six filters. */
+  @Get("returns")
+  @UseGuards(VendorGuard)
+  async returns(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { listSellerReturns, sellerReturnStatuses } = await import("../queries/seller-panel");
+    const [items, statuses] = await Promise.all([
+      listSellerReturns(
+        sellerId,
+        {
+          returnId: num(query.returnId),
+          orderId: num(query.orderId),
+          product: str(query.product),
+          statusId: num(query.statusId),
+          dateAdded: str(query.dateAdded),
+          dateModified: str(query.dateModified),
+        },
+        resolved.id,
+      ),
+      sellerReturnStatuses(resolved.id),
+    ]);
+    return { items, statuses };
+  }
+
   /** What customers wrote about the shop. */
   @Get("reviews")
   @UseGuards(VendorGuard)

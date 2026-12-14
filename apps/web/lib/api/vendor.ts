@@ -298,6 +298,28 @@ export async function sellerDeleteCouponRequest(token: string, couponId: number)
   return apiFetch<{ ok: boolean }>(`/api/seller/coupons/${couponId}`, { method: "DELETE", token });
 }
 
+export type SellerReturnRow = {
+  returnId: number;
+  orderId: number;
+  customer: string;
+  product: string;
+  model: string;
+  statusId: number;
+  statusName: string;
+  dateAdded: string;
+  dateModified: string;
+};
+
+export async function sellerReturnsRequest(
+  token: string,
+  params: { returnId?: string; orderId?: string; product?: string; statusId?: string; dateAdded?: string; dateModified?: string } = {},
+) {
+  return apiFetch<{ items: SellerReturnRow[]; statuses: { id: number; name: string }[] }>("/api/seller/returns", {
+    token,
+    query: { ...params },
+  });
+}
+
 export async function sellerEnquiriesRequest(token: string) {
   return apiFetch<{ items: SellerEnquiryRow[] }>("/api/seller/enquiries", { token });
 }

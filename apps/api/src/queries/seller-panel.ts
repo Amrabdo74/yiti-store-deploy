@@ -555,3 +555,91 @@ export async function sellerCouponOptions(sellerId: number, languageId: number) 
       .sort((a, b) => a.name.localeCompare(b.name, "ar")),
   };
 }
+
+export type SellerReturnRow = {
+  returnId: number;
+  orderId: number;
+  customer: string;
+  product: string;
+  model: string;
+  statusId: number;
+  statusName: string;
+  dateAdded: string;
+  dateModified: string;
+};
+
+/**
+ * The shop's returns, from oc_purpletree_vendor_products_returns.
+ *
+ * The old seller screen filters on exactly these six things, so they are the
+ * query's six optional filters. Dates are read as text because the store keeps
+ * '0000-00-00' in them and Prisma refuses that as a Date.
+ */
+export async function listSellerReturns(
+  sellerId: number,
+  filters: {
+    returnId?: number;
+    orderId?: number;
+    product?: string;
+    statusId?: number;
+    dateAdded?: string;
+    dateModified?: string;
+  },
+  languageId: number,
+): Promise<SellerReturnRow[]> {
+  const rows = await db.$queryRaw<
+    {
+      return_id: number;
+      order_id: number;
+      firstname: string;
+      lastname: string;
+      product: string;
+      model: string;
+      return_status_id: number;
+      date_added: string | null;
+      date_modified: string | null;
+    }[]
+  >`
+    SELECT r.return_id, r.order_id, r.firstname, r.lastname, r.product, r.model, r.return_status_id,
+           CAST(r.date_added AS CHAR) AS date_added,
+           CAST(r.date_modified AS CHAR) AS date_modified
+    FROM oc_purpletree_vendor_products_returns vpr
+    JOIN oc_return r ON r.return_id = vpr.return_id
+    WHERE vpr.seller_id = ${sellerId}
+      AND (${filters.returnId ?? null} IS NULL OR r.return_id = ${filters.returnId ?? null})
+      AND (${filters.orderId ?? null} IS NULL OR r.order_id = ${filters.orderId ?? null})
+      AND (${filters.product ?? null} IS NULL OR r.product LIKE CONCAT('%', ${filters.product ?? null}, '%'))
+      AND (${filters.statusId ?? null} IS NULL OR r.return_status_id = ${filters.statusId ?? null})
+      AND (${filters.dateAdded ?? null} IS NULL OR DATE(r.date_added) = ${filters.dateAdded ?? null})
+      AND (${filters.dateModified ?? null} IS NULL OR DATE(r.date_modified) = ${filters.dateModified ?? null})
+    ORDER BY r.return_id DESC
+    LIMIT 100
+  `;
+  const statuses = await db.returnStatus.findMany({
+    where: { language_id: languageId },
+    select: { return_status_id: true, name: true },
+  });
+  const statusNames = new Map(statuses.map((row) => [row.return_status_id, row.name]));
+  const clean = (value: string | null) => (value && !value.startsWith("0000") ? value : "");
+  return rows.map((row) => ({
+    returnId: row.return_id,
+    orderId: row.order_id,
+    customer: `${row.firstname} ${row.lastname}`.trim(),
+    product: row.product,
+    model: row.model,
+    statusId: row.return_status_id,
+    statusName: statusNames.get(row.return_status_id) ?? `حالة ${row.return_status_id}`,
+    dateAdded: clean(row.date_added),
+    dateModified: clean(row.date_modified),
+  }));
+}
+
+/** The return statuses a seller can filter by. */
+export async function sellerReturnStatuses(languageId: number) {
+  const rows = await db.returnStatus.findMany({
+    where: { language_id: languageId },
+    select: { return_status_id: true, name: true },
+    orderBy: { return_status_id: "asc" },
+  });
+  return rows.map((row) => ({ id: row.return_status_id, name: row.name }));
+}
