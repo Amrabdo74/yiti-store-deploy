@@ -818,26 +818,48 @@ The restore source for the QA login, recorded for a later reader: the **old stor
 database `u278707806_test` still holds the original password hash and salt. The cleanup copies those two values back into
 our copy; the password was never invented, and the old store is only read.
 
-### Sequences the test inserts bumped, and the reset before cutover (recorded 2026-12-14 19:22)
+### Sequences the test inserts bumped, and the reset before cutover (recorded 2026-12-14 19:22, extended 2026-12-14 20:46)
 
 Test inserts consumed numbers in auto-increment columns. Invoice and plan numbers are customer-facing, so after cutover
 the next real invoice must continue from the old store's own last number, not from where my tests left the counter.
+Every table a test wrote to is on this list; the rule from here on is that a test's tables go on it in the same push the
+test lands in.
+
+Old last id is the old store's `MAX(id)` read on 2026-12-14 20:45; our next id is the copy's `AUTO_INCREMENT` the same
+minute. «—» means the old table is empty, so the first real row there takes 1.
 
 | table | old store's last id | our copy's next id | what bumped it |
 | --- | --- | --- | --- |
-| `oc_purpletree_vendor_plan_invoice` | 13 | 15 | the two خطة test assignments (13 and 14), both deleted |
-| `oc_purpletree_vendor_plan_invoice_item` | 39 | 41 | their item lines, deleted |
-| `oc_purpletree_vendor_seller_plan` | 13 | 15 | their plan rows, deleted |
-| `oc_purpletree_vendor_plan_subscription` | 7 | 9 | their subscription rows, deleted |
-
-Nothing else was written and deleted: no commission invoice (the copy's counter sits at 6 against the old store's 5,
-which came with the copy, not from me), no order, no product.
+| `oc_customer` | 3650 | 3663 | the synthetic QA seller 3659 and the two حذف fixtures 3661, 3662 (both deleted) |
+| `oc_purpletree_vendor_stores` | 1738 | 1746 | QA seller's store and the two fixtures' stores, deleted |
+| `oc_product` | 5539 | 5547 | the fixtures' two catalog products, deleted (the box was ticked on the second run) |
+| `oc_purpletree_vendor_products` | 2916 | 2923 | QA seller's products and the fixtures' links, deleted |
+| `oc_purpletree_vendor_plan_invoice` | 13 | 18 | the خطة test assignments 13 and 14, and the fixtures' invoices 16 and 17, all deleted |
+| `oc_purpletree_vendor_plan_invoice_item` | 39 | 43 | their item lines, deleted |
+| `oc_purpletree_vendor_plan_invoice_history` | 11 | 14 | their history rows, deleted |
+| `oc_purpletree_vendor_seller_plan` | 13 | 17 | their plan rows, deleted |
+| `oc_purpletree_vendor_plan_subscription` | 7 | 11 | their subscription rows, deleted |
+| `oc_purpletree_vendor_commissions` | 10919 | 10914 | the fixtures' commission rows, deleted — and our counter is **behind** the old store, because the copy predates the old store's newest rows; the re-sync closes that, not a reset |
+| `oc_purpletree_vendor_commission_invoice_items` | 5 | 9 | the fixtures' items, deleted; the copy came with 6 |
+| `oc_purpletree_vendor_payments` | 4 | 8 | the fixtures' payment rows, deleted |
+| `oc_purpletree_vendor_downloads` | 5 | 15 | the fixtures' rows, deleted; most of the gap came with the copy |
+| `oc_purpletree_vendor_reviews` | — | 4 | the fixtures' reviews, deleted |
+| `oc_purpletree_vendor_contact` | 5 | 8 | the QA seller's message test (enquiry 21) and the fixtures' contact rows, deleted |
+| `oc_purpletree_vendor_blog_post` | — | 3 | the fixtures' posts, deleted |
+| `oc_purpletree_vendor_blog_post_comment` | — | 3 | their comments, deleted |
+| `oc_purpletree_vendor_shipping` | — | 3 | the fixtures' shipping rows, deleted |
+| `oc_purpletree_vendor_social_links` | 1714 | 1717 | the fixtures' rows, deleted |
+| `oc_purpletree_vendor_subscription_products` | 1463 | 1467 | the fixtures' rows, deleted |
+| `oc_purpletree_order_total` | 19716 | 19704 | the fixtures' rows, deleted — and our counter is **behind**, same reason as commissions |
+| `oc_purpletree_vendor_orders` | 10919 | 10915 | the fixtures' orders, deleted — and our counter is **behind**, same reason |
+| `oc_purpletree_vendor_orders_history` | 209 | 213 | the fixtures' history rows, deleted |
+| `oc_purpletree_vendor_enquiries` | 20 | 22 | the QA seller message (21) and the fixtures' contact rows, deleted |
 
 The reset belongs to the cutover sync, not to now — the rows will be re-synced first, and the counter is set after that
 so it cannot be bumped again in between:
-`ALTER TABLE <table> AUTO_INCREMENT = <old store's last id + 1>;` for the four tables above. Run it on main's word as
-part of cutover, and re-read the old store's `MAX(id)` at that moment rather than trusting this table, because the old
-store keeps trading until then.
+`ALTER TABLE <table> AUTO_INCREMENT = <old store's last id + 1>;` for every table above where our next id is ahead. Run it
+on main's word as part of cutover, and re-read the old store's `MAX(id)` at that moment rather than trusting this table,
+because the old store keeps trading until then. Where our counter is behind, the fix is the row re-sync, not a reset.
 
 One more note for the closeout: the screenshot of the plan screen sent at 19:19 is **the deleted run** — it shows
 invoice 13, which was removed. Anything forwarded as evidence of live state has to be captured fresh.
@@ -886,11 +908,15 @@ against a push or a build log.
 
 - [ ] **Final row re-sync from the old store.** Why: the copy is already behind — `oc_purpletree_vendor_plan_invoice`
       has invoice 13 on the old store and not here, and the old store keeps trading until the switch.
-- [ ] **Reset the four bumped auto-increments from the old store's live MAX(id)** — `oc_purpletree_vendor_plan_invoice`,
-      `oc_purpletree_vendor_plan_invoice_item`, `oc_purpletree_vendor_seller_plan`,
-      `oc_purpletree_vendor_plan_subscription`. Why: my خطة test rows consumed 13/14 and their children, and invoice
-      numbers are customer-facing, so the next real invoice has to continue from the old store's own last number. Re-read
-      MAX(id) at that moment; the numbers in the table above are a snapshot, not the truth at cutover.
+- [ ] **Reset every bumped auto-increment from the old store's live MAX(id)** — the full list is the table above: the
+      four plan tables, `oc_customer`, `oc_purpletree_vendor_stores`, `oc_product`, `oc_purpletree_vendor_products`, the
+      five commission/payment/contact/download/review tables, the three blog/shipping/social tables, the subscription
+      products table, the order tables and `oc_purpletree_vendor_enquiries`. Why: the خطة tests, the QA seller and the
+      two حذف fixtures all consumed numbers, and invoice numbers are customer-facing, so the next real invoice has to
+      continue from the old store's own last number. Re-read MAX(id) at that moment; the numbers above are a snapshot, not
+      the truth at cutover. Three tables (`oc_purpletree_vendor_commissions`, `oc_purpletree_order_total`,
+      `oc_purpletree_vendor_orders`) have our counter behind the old store because the copy predates its newest rows —
+      those close with the row re-sync, not with a reset.
 - [ ] **Restore customer 1797's `password` and `salt` from the old store's own row** (database `u278707806_test`), then
       delete the vault entry «Yiti new-store seller test (z store, seller 1797)». Why: the QA sign-in replaced a copied
       real seller's credential; the old store's row still holds the original hash, so nothing was invented. Customer 1797
