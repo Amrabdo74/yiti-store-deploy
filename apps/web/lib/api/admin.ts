@@ -2174,6 +2174,8 @@ export type AdminSellerOrderRow = {
   orderStatus: string;
   adminStatus: string;
   commission: number;
+  shipping: number;
+  products: string;
   total: number;
   dateAdded: string;
   dateModified: string;

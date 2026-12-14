@@ -38,8 +38,7 @@ export default async function SellerOrdersPage() {
               <tr>
                 <th className={th}>رقم الطلبية</th>
                 <th className={th}>عميل</th>
-                <th className={th}>اسم متجر البائع</th>
-                <th className={th}>الحالة</th>
+                <th className={th}>اسم · متجر البائع · الحالة · الشحن</th>
                 <th className={th}>حالة المسؤول</th>
                 <th className={th}>العمولات</th>
                 <th className={th}>مجموع</th>
@@ -57,8 +56,16 @@ export default async function SellerOrdersPage() {
                     </Link>
                   </td>
                   <td className={`${td} text-ink`} dir="auto" data-label="عميل">{row.customer || "—"}</td>
-                  <td className={`${td} text-ink-soft`} dir="auto" data-label="اسم متجر البائع">{row.store || "—"}</td>
-                  <td className={`${td} text-ink-soft`} data-label="الحالة">{row.orderStatus || "—"}</td>
+                  <td className={`${td} text-ink-soft`} data-label="اسم · متجر البائع · الحالة · الشحن">
+                    <div className="space-y-0.5 text-xs">
+                      <div className="text-ink" dir="auto">
+                        {row.products || "—"}
+                      </div>
+                      <div dir="auto">{row.store || "—"}</div>
+                      <div>{row.orderStatus || "—"}</div>
+                      <div dir="ltr">{row.shipping}</div>
+                    </div>
+                  </td>
                   <td className={td} data-label="حالة المسؤول">
                     <StatusPill tone={row.adminStatus === "جديد" ? "warn" : "neutral"}>{row.adminStatus}</StatusPill>
                   </td>

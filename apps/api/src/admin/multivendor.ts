@@ -150,6 +150,8 @@ export type SellerOrderRow = {
   orderStatus: string;
   adminStatus: string;
   commission: number;
+  shipping: number;
+  products: string;
   total: number;
   dateAdded: string;
   dateModified: string;
@@ -173,9 +175,23 @@ export async function sellerOrderRows(): Promise<SellerOrderRow[]> {
     take: 200,
   });
 
+  const vendorOrderIds = rows.map((row) => row.id);
+  const commissionRows = vendorOrderIds.length
+    ? await db.purpletreeVendorCommissions.findMany({
+        where: { vendor_order_table_id: { in: vendorOrderIds } },
+        select: { vendor_order_table_id: true, commission: true },
+      })
+    : [];
+  const commissionByVendorOrder = new Map<number, number>();
+  for (const row of commissionRows) {
+    commissionByVendorOrder.set(
+      row.vendor_order_table_id,
+      (commissionByVendorOrder.get(row.vendor_order_table_id) ?? 0) + Number(row.commission),
+    );
+  }
   const orderIds = [...new Set(rows.map((row) => row.order_id))];
   const sellerIds = [...new Set(rows.map((row) => row.seller_id))];
-  const [orders, stores, statuses] = await Promise.all([
+  const [orders, stores, statuses, productRows] = await Promise.all([
     orderIds.length
       ? db.order.findMany({
           where: { order_id: { in: orderIds } },
@@ -189,7 +205,20 @@ export async function sellerOrderRows(): Promise<SellerOrderRow[]> {
         })
       : [],
     db.orderStatus.findMany({ where: { language_id: languageId }, select: { order_status_id: true, name: true } }),
+    orderIds.length
+      ? db.orderProduct.findMany({
+          where: { order_id: { in: orderIds } },
+          select: { order_id: true, name: true },
+          orderBy: { order_product_id: "asc" },
+        })
+      : [],
   ]);
+  const productsByOrder = new Map<number, string[]>();
+  for (const row of productRows) {
+    const list = productsByOrder.get(row.order_id) ?? [];
+    list.push(row.name);
+    productsByOrder.set(row.order_id, list);
+  }
 
   const orderById = new Map(orders.map((row) => [row.order_id, row]));
   const storeById = new Map<number, string>();
@@ -207,7 +236,9 @@ export async function sellerOrderRows(): Promise<SellerOrderRow[]> {
       store: storeById.get(row.seller_id) ?? "",
       orderStatus: statusById.get(row.order_status_id) ?? "",
       adminStatus: row.seen !== 0 ? "مقروء" : "جديد",
-      commission: Number(row.shipping),
+      commission: commissionByVendorOrder.get(row.id) ?? 0,
+      shipping: Number(row.shipping),
+      products: (productsByOrder.get(row.order_id) ?? []).join("، "),
       total: Number(row.total_price),
       dateAdded: row.created_at.toISOString(),
       dateModified: row.updated_at.toISOString(),
