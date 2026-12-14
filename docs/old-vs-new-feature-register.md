@@ -830,7 +830,8 @@ minute. «—» means the old table is empty, so the first real row there takes 
 
 | table | old store's last id | our copy's next id | what bumped it |
 | --- | --- | --- | --- |
-| `oc_customer` | 3650 | 3663 | the synthetic QA seller 3659 and the two حذف fixtures 3661, 3662 (both deleted) |
+| `oc_customer` | 3650 | 3665 | the synthetic QA seller 3659, the two حذف fixtures 3661 and 3662, and the two إضافة proofs 3663 and 3664 (all deleted) |
+| `oc_address` | 1362 | 1365 | the two إضافة proofs' address rows 1363 and 1364 (both deleted) |
 | `oc_purpletree_vendor_stores` | 1738 | 1746 | QA seller's store and the two fixtures' stores, deleted |
 | `oc_product` | 5539 | 5547 | the fixtures' two catalog products, deleted (the box was ticked on the second run) |
 | `oc_purpletree_vendor_products` | 2916 | 2923 | QA seller's products and the fixtures' links, deleted |
@@ -886,6 +887,17 @@ group, first name, last name, email, telephone, password and confirm, newsletter
 address block: its own first and last name, company, two lines, city, postcode, country and zone, and a default box. The
 zone list only shows the chosen country's zones, as the old form does. Affiliate, history, transaction, reward and IP are
 not on the add form, for the same reason the old one leaves them empty until the customer exists.
+
+**Proved through the screen** (2026-12-14 21:10, web build `01a275f2-8ffa-733b-965d-1fac31aa5949` on commit `d057909`): filled and
+submitted, landed on `/admin/customers/3664?saved=1`, then read back — `oc_customer` 3664 held QA Add Proof,
+`qa-add-proof@example.invalid`, telephone `00000000`, a 40 character password hash with a 9 character salt, `custom_field`
+`[]`, newsletter 0, status 1, safe 1, `date_added 2026-12-14 19:10:10`, `address_id 1364`; `oc_address` 1364 held the
+name, `12 QA Street`, `Muscat`, postcode `100`, country 0, zone 0, `custom_field` `[]`. Both rows were then deleted and the
+counts checked at 0. No mail and no notification went anywhere.
+
+The first attempt exposed a real bug worth keeping in the register: the success `redirect()` sat inside the `try`, so the
+throw it uses was caught and a **saved** customer came back as the error page (customer 3663 had been created and was
+deleted afterwards). `d057909` moved the redirect outside the `try`.
 
 The write is the old `addCustomer`: a fresh 9 character salt, `sha1(salt + sha1(salt + sha1(password)))` — the scheme
 `apps/api/src/auth/password.ts` already verifies carried-over logins with — `custom_field = "[]"`, `date_added = NOW()`,
