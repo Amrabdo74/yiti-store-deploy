@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminSellerPlan, adminState } from "@/lib/api/admin";
-import { EmptyState, PageHeader, btnSecondary, tableHead, tableWrap, td, th, when } from "../../../ui";
+import { EmptyState, PageHeader, btnSecondary, tableHead, tableWrap, td, th } from "../../../ui";
 
 export const metadata: Metadata = { title: "اشتراك البائع" };
 export const instant = false;
@@ -59,7 +59,7 @@ export default async function AdminSellerPlanPage({ params }: Props) {
             </div>
             {plan.currentPlanEnds ? (
               <div className="text-ink-soft">
-                <b className="text-ink">تنتهي في</b>: {when(plan.currentPlanEnds)}
+                <b className="text-ink">تنتهي في</b>: <span dir="ltr">{plan.currentPlanEnds}</span>
               </div>
             ) : null}
           </div>
@@ -86,8 +86,8 @@ export default async function AdminSellerPlanPage({ params }: Props) {
                       <td className={td} data-label="الخطة">{row.planName}</td>
                       <td className={td} data-label="الحالة">{row.status === 1 ? "مفعّل" : "موقوف"}</td>
                       <td className={td} data-label="حالة الفاتورة">{row.invoiceStatus || "—"}</td>
-                      <td className={td} data-label="تاريخ البداية" dir="ltr">{when(row.startDate)}</td>
-                      <td className={td} data-label="تاريخ النهاية" dir="ltr">{when(row.endDate)}</td>
+                      <td className={td} data-label="تاريخ البداية" dir="ltr">{row.startDate ?? "—"}</td>
+                      <td className={td} data-label="تاريخ النهاية" dir="ltr">{row.endDate ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>

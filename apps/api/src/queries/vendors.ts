@@ -2057,8 +2057,8 @@ export type AdminSellerPlanRow = {
   newStatus: number;
   invoiceId: number;
   invoiceStatus: string;
-  startDate: string;
-  endDate: string;
+  startDate: string | null;
+  endDate: string | null;
 };
 
 export type AdminSellerPlanView = {
@@ -2081,19 +2081,18 @@ export async function getAdminSellerPlan(sellerId: number): Promise<AdminSellerP
   const [person, store, rows, productsUsed] = await Promise.all([
     db.customer.findUnique({ where: { customer_id: sellerId }, select: { firstname: true, lastname: true } }),
     db.purpletreeVendorStores.findFirst({ where: { seller_id: sellerId }, select: { store_name: true } }),
-    db.purpletreeVendorSellerPlan.findMany({
-      where: { seller_id: sellerId },
-      orderBy: { id: "desc" },
-      select: {
-        id: true,
-        plan_id: true,
-        status: true,
-        new_status: true,
-        invoice_id: true,
-        start_date: true,
-        end_date: true,
-      },
-    }),
+    // The old rows carry zero dates (0000-00-00) for a plan that never ended, which Prisma
+    // cannot parse as DateTime, so the dates are read as strings and the zero becomes null.
+    db.$queryRaw<
+      { id: number; plan_id: number; status: number; new_status: number; invoice_id: number; start_date: string | null; end_date: string | null }[]
+    >`
+      SELECT id, plan_id, status, new_status, invoice_id,
+             CASE WHEN start_date = '0000-00-00 00:00:00' THEN NULL ELSE DATE_FORMAT(start_date, '%Y-%m-%d %H:%i:%s') END AS start_date,
+             CASE WHEN end_date = '0000-00-00 00:00:00' THEN NULL ELSE DATE_FORMAT(end_date, '%Y-%m-%d %H:%i:%s') END AS end_date
+      FROM oc_purpletree_vendor_seller_plan
+      WHERE seller_id = ${sellerId}
+      ORDER BY id DESC
+    `,
     db.purpletreeVendorProducts.count({ where: { seller_id: sellerId } }),
   ]);
 
@@ -2142,7 +2141,7 @@ export async function getAdminSellerPlan(sellerId: number): Promise<AdminSellerP
     productsUsed,
     productsAllowed: current ? allowedByPlan.get(current.plan_id) ?? null : null,
     currentPlanName: current ? nameByPlan.get(current.plan_id) ?? "" : "",
-    currentPlanEnds: current ? current.end_date.toISOString() : null,
+    currentPlanEnds: current ? current.end_date : null,
     rows: rows.map((row) => ({
       id: row.id,
       planName: nameByPlan.get(row.plan_id) ?? `خطة ${row.plan_id}`,
@@ -2150,8 +2149,8 @@ export async function getAdminSellerPlan(sellerId: number): Promise<AdminSellerP
       newStatus: row.new_status,
       invoiceId: row.invoice_id,
       invoiceStatus: statusByInvoice.get(row.invoice_id) ?? "",
-      startDate: row.start_date.toISOString(),
-      endDate: row.end_date.toISOString(),
+      startDate: row.start_date,
+      endDate: row.end_date,
     })),
   };
 }

@@ -624,3 +624,8 @@ products than the new plan allows, then writes the seller plan row plus a plan i
 (sellerenquiries/sendsellermessage), حذف (vendor/deleteSeller: a confirm screen with a «delete the seller's products
 too» checkbox, then the cascade in deleteAllinfoSeller), and إضافة at the top (the old screen links straight to the
 customer form's add).
+
+A trap found on the way: `oc_purpletree_vendor_seller_plan.end_date` holds `0000-00-00 00:00:00` for a plan that never
+ended, and Prisma cannot parse a zero date into a DateTime — the query throws and the screen shows «تعذّر قراءة». Those
+dates are read as strings now (zero becomes null). Any other old table with zero dates needs the same treatment; the
+admin screens that read dates straight through Prisma should be checked for it.

@@ -1286,8 +1286,8 @@ export type AdminSellerPlanView = {
     newStatus: number;
     invoiceId: number;
     invoiceStatus: string;
-    startDate: string;
-    endDate: string;
+    startDate: string | null;
+    endDate: string | null;
   }[];
 };
 
