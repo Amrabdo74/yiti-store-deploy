@@ -38,7 +38,14 @@ export default async function SellerOrdersPage() {
               <tr>
                 <th className={th}>رقم الطلبية</th>
                 <th className={th}>عميل</th>
-                <th className={th}>اسم · متجر البائع · الحالة · الشحن</th>
+                <th className={`${th} min-w-[420px]`}>
+                  <span className="grid grid-cols-[38%_24%_22%_16%] gap-x-2 text-xs font-semibold">
+                    <span>اسم</span>
+                    <span>متجر البائع</span>
+                    <span>الحالة</span>
+                    <span>الشحن</span>
+                  </span>
+                </th>
                 <th className={th}>حالة المسؤول</th>
                 <th className={th}>العمولات</th>
                 <th className={th}>مجموع</th>
@@ -56,14 +63,17 @@ export default async function SellerOrdersPage() {
                     </Link>
                   </td>
                   <td className={`${td} text-ink`} dir="auto" data-label="عميل">{row.customer || "—"}</td>
-                  <td className={`${td} text-ink-soft`} data-label="اسم · متجر البائع · الحالة · الشحن">
-                    <div className="space-y-0.5 text-xs">
-                      <div className="text-ink" dir="auto">
+                  <td className={`${td} align-top text-ink-soft`} data-label="اسم · متجر البائع · الحالة · الشحن">
+                    {/* The old row sets these four as four even sub-columns inside one cell, one line each. */}
+                    <div className="grid grid-cols-[38%_24%_22%_16%] items-baseline gap-x-2 text-xs leading-5">
+                      <span className="truncate text-ink" dir="auto" title={row.products || undefined}>
                         {row.products || "—"}
-                      </div>
-                      <div dir="auto">{row.store || "—"}</div>
-                      <div>{row.orderStatus || "—"}</div>
-                      <div dir="ltr">{row.shipping}</div>
+                      </span>
+                      <span className="truncate" dir="auto" title={row.store || undefined}>
+                        {row.store || "—"}
+                      </span>
+                      <span className="truncate">{row.orderStatus || "—"}</span>
+                      <span className="tabular-nums" dir="ltr">{row.shipping}</span>
                     </div>
                   </td>
                   <td className={td} data-label="حالة المسؤول">
