@@ -20,8 +20,8 @@ import { siteConfig } from "@/lib/site";
 const NAV = [
   { href: "/", label: "الصفحة الرئيسية" },
   { href: "/stores", label: "عرض المتاجر" },
+  { href: "/blog", label: "المدونة" },
   { href: "/offers", label: "وفر 30%" },
-  { href: "/products", label: "كل المنتجات" },
 ];
 
 /**
@@ -100,14 +100,13 @@ export function SiteHeader({ locale }: { locale: Locale }) {
 
           </div>
 
-          {/* Wide: the main menu, with the category tree as its second entry. */}
+          {/* Wide: the old store's five menu entries, with no category dropdown. */}
           <nav
             aria-label={t("التنقل الرئيسي")}
             className="hidden items-center gap-1 border-t border-white/10 py-1 text-sm md:flex"
           >
-            {NAV.map((item, index) => (
+            {NAV.map((item) => (
               <span key={item.href} className="flex items-center gap-1">
-                {index === 1 ? <SiteMenu variant="plain" /> : null}
                 <LocaleLink
                   href={item.href}
                   className="whitespace-nowrap rounded-[var(--radius-control)] px-3 py-2 text-white/80 transition-colors hover:bg-white/10 hover:text-white"

@@ -5,9 +5,10 @@ import { InformationController } from "./information.controller";
 import { ShippingController } from "./shipping.controller";
 import { ProductsController } from "./products.controller";
 import { StoreController } from "./store.controller";
+import { BlogController } from "./blog.controller";
 
 @Module({
-  controllers: [ProductsController, CategoriesController, StoreController, InformationController, ShippingController],
+  controllers: [ProductsController, CategoriesController, StoreController, InformationController, ShippingController, BlogController],
   providers: [LanguageService],
   exports: [LanguageService],
 })
