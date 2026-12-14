@@ -1933,3 +1933,157 @@ export async function generateCommissionInvoices(
   });
   return { invoices: created };
 }
+
+export type SellerProductEdit = {
+  productId: number;
+  name: string;
+  description: string;
+  tag: string;
+  metaTitle: string;
+  metaDescription: string;
+  metaKeyword: string;
+  model: string;
+  sku: string;
+  location: string;
+  price: number;
+  quantity: number;
+  minimum: number;
+  points: number;
+  weight: number;
+  length: number;
+  width: number;
+  height: number;
+  status: boolean;
+  subtract: boolean;
+  image: string | null;
+  dateAvailable: string;
+  categoryIds: number[];
+  manufacturerId: number;
+};
+
+/** One product of this shop, as the edit form needs it. */
+export async function getSellerProduct(
+  sellerId: number,
+  productId: number,
+  languageId: number,
+): Promise<SellerProductEdit | null> {
+  const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
+  if (owned === 0) return null;
+  const product = await db.product.findUnique({
+    where: { product_id: productId },
+    select: {
+      product_id: true,
+      model: true,
+      sku: true,
+      location: true,
+      price: true,
+      quantity: true,
+      minimum: true,
+      points: true,
+      weight: true,
+      length: true,
+      width: true,
+      height: true,
+      status: true,
+      subtract: true,
+      image: true,
+      date_available: true,
+      manufacturer_id: true,
+      productDescriptions: {
+        where: { language_id: languageId },
+        select: { name: true, description: true, tag: true, meta_title: true, meta_description: true, meta_keyword: true },
+        take: 1,
+      },
+      productToCategories: { select: { category_id: true } },
+    },
+  });
+  if (!product) return null;
+  const text = product.productDescriptions[0];
+  return {
+    productId: product.product_id,
+    name: text?.name ?? "",
+    description: text?.description ?? "",
+    tag: text?.tag ?? "",
+    metaTitle: text?.meta_title ?? "",
+    metaDescription: text?.meta_description ?? "",
+    metaKeyword: text?.meta_keyword ?? "",
+    model: product.model,
+    sku: product.sku,
+    location: product.location,
+    price: toNumber(product.price),
+    quantity: product.quantity,
+    minimum: product.minimum,
+    points: product.points,
+    weight: toNumber(product.weight),
+    length: toNumber(product.length),
+    width: toNumber(product.width),
+    height: toNumber(product.height),
+    status: product.status,
+    subtract: product.subtract,
+    image: product.image || null,
+    dateAvailable: product.date_available ? product.date_available.toISOString().slice(0, 10) : "",
+    categoryIds: product.productToCategories.map((row: { category_id: number }) => row.category_id),
+    manufacturerId: product.manufacturer_id,
+  };
+}
+
+/** Saving the shop's own product: the row, its text in this language, and its categories. */
+export async function updateSellerProduct(
+  sellerId: number,
+  productId: number,
+  input: SellerProductEdit,
+  languageId: number,
+): Promise<void> {
+  const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
+  if (owned === 0) throw new BadRequestException("المنتج مش على متجرك.");
+  await db.$transaction(async (tx) => {
+    await tx.product.update({
+      where: { product_id: productId },
+      data: {
+        model: input.model,
+        sku: input.sku,
+        location: input.location,
+        price: input.price,
+        quantity: input.quantity,
+        minimum: input.minimum > 0 ? input.minimum : 1,
+        points: input.points,
+        weight: input.weight,
+        length: input.length,
+        width: input.width,
+        height: input.height,
+        status: input.status,
+        subtract: input.subtract,
+        image: input.image,
+        manufacturer_id: input.manufacturerId,
+        ...(input.dateAvailable ? { date_available: new Date(`${input.dateAvailable}T00:00:00Z`) } : {}),
+        date_modified: new Date(),
+      },
+    });
+    const existing = await tx.productDescription.findFirst({
+      where: { product_id: productId, language_id: languageId },
+      select: { product_id: true },
+    });
+    const text = {
+      name: input.name,
+      description: input.description,
+      tag: input.tag,
+      meta_title: input.metaTitle,
+      meta_description: input.metaDescription,
+      meta_keyword: input.metaKeyword,
+    };
+    if (existing) {
+      await tx.productDescription.update({
+        where: { product_id_language_id: { product_id: productId, language_id: languageId } },
+        data: text,
+      });
+    } else {
+      await tx.productDescription.create({ data: { product_id: productId, language_id: languageId, ...text } });
+    }
+    await tx.productToCategory.deleteMany({ where: { product_id: productId } });
+    if (input.categoryIds.length > 0) {
+      await tx.productToCategory.createMany({
+        data: input.categoryIds.map((categoryId) => ({ product_id: productId, category_id: categoryId })),
+      });
+    }
+  });
+}

@@ -108,10 +108,8 @@ export default async function SellerProductsPage({ searchParams }: Props) {
                   <td className={td}>{row.featured ? "نعم" : "لا"}</td>
                   <td className={td}>{row.categoryFeatured ? "نعم" : "لا"}</td>
                   <td className={td}>
-                    {/* The old screen's تحرير opens the product form; this panel has no edit route yet, so it
-                        opens the product itself rather than a link that 404s. */}
-                    <Link href={`/product/${row.productId}`} className="text-brand-800 hover:underline">
-                      عرض
+                    <Link href={`/seller/products/${row.productId}`} className="text-brand-800 hover:underline">
+                      تحرير
                     </Link>
                   </td>
                 </tr>

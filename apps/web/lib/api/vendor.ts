@@ -489,3 +489,42 @@ export async function sellerSaveBlogPostRequest(
 ) {
   return apiFetch<{ ok: boolean; id: number }>("/api/seller/blog", { method: "POST", token, body });
 }
+
+export async function sellerCategoriesRequest(token: string) {
+  return apiFetch<{ items: { id: number; name: string }[] }>("/api/seller/categories", { token });
+}
+
+export type SellerProductEdit = {
+  productId: number;
+  name: string;
+  description: string;
+  tag: string;
+  metaTitle: string;
+  metaDescription: string;
+  metaKeyword: string;
+  model: string;
+  sku: string;
+  location: string;
+  price: number;
+  quantity: number;
+  minimum: number;
+  points: number;
+  weight: number;
+  length: number;
+  width: number;
+  height: number;
+  status: boolean;
+  subtract: boolean;
+  image: string | null;
+  dateAvailable: string;
+  categoryIds: number[];
+  manufacturerId: number;
+};
+
+export async function sellerProductRequest(token: string, id: string | number) {
+  return apiFetch<SellerProductEdit>(`/api/seller/products/${id}`, { token });
+}
+
+export async function sellerSaveProductRequest(token: string, id: string | number, body: SellerProductEdit) {
+  return apiFetch<{ ok: boolean }>(`/api/seller/products/${id}`, { method: "POST", token, body });
+}

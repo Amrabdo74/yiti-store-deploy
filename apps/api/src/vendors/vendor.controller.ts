@@ -379,6 +379,19 @@ export class VendorController {
     return detail;
   }
 
+  /** The store's categories, for the product form's links tab. */
+  @Get("categories")
+  @UseGuards(VendorGuard)
+  async categories(@Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const rows = await db.categoryDescription.findMany({
+      where: { language_id: resolved.id },
+      select: { category_id: true, name: true },
+      orderBy: { name: "asc" },
+    });
+    return { items: rows.map((row) => ({ id: row.category_id, name: row.name })) };
+  }
+
   /** The store's languages, for the forms that carry text per language. */
   @Get("languages")
   @UseGuards(VendorGuard)
@@ -389,6 +402,67 @@ export class VendorController {
       orderBy: { sort_order: "asc" },
     });
     return { items: rows.map((row) => ({ id: row.language_id, name: row.name })) };
+  }
+
+  /** One product of this shop, and its save. */
+  @Get("products/:id")
+  @UseGuards(VendorGuard)
+  async product(@CurrentSeller() sellerId: number, @Param("id") id: string, @Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { getSellerProduct } = await import("../queries/vendors");
+    const product = await getSellerProduct(sellerId, num(id) ?? 0, resolved.id);
+    if (!product) throw apiError(404, "not_found", "المنتج مش موجود على متجرك.");
+    return product;
+  }
+
+  @Post("products/:id")
+  @UseGuards(VendorGuard)
+  async saveProduct(
+    @CurrentSeller() sellerId: number,
+    @Param("id") id: string,
+    @Query() query: Record<string, string>,
+    @Body() body: Record<string, unknown>,
+  ) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حفظ المنتج مقفول مؤقتًا في البيئة دي.");
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    const { updateSellerProduct } = await import("../queries/vendors");
+    const number = (key: string, fallback = 0) => {
+      const value = Number(body?.[key]);
+      return Number.isFinite(value) ? value : fallback;
+    };
+    const text = (key: string) => String(body?.[key] ?? "");
+    await updateSellerProduct(
+      sellerId,
+      num(id) ?? 0,
+      {
+        productId: num(id) ?? 0,
+        name: text("name"),
+        description: text("description"),
+        tag: text("tag"),
+        metaTitle: text("metaTitle"),
+        metaDescription: text("metaDescription"),
+        metaKeyword: text("metaKeyword"),
+        model: text("model"),
+        sku: text("sku"),
+        location: text("location"),
+        price: number("price"),
+        quantity: number("quantity"),
+        minimum: number("minimum", 1),
+        points: number("points"),
+        weight: number("weight"),
+        length: number("length"),
+        width: number("width"),
+        height: number("height"),
+        status: Boolean(body?.status),
+        subtract: Boolean(body?.subtract),
+        image: text("image") || null,
+        dateAvailable: text("dateAvailable"),
+        categoryIds: Array.isArray(body?.categoryIds) ? (body?.categoryIds as unknown[]).map(Number).filter((value) => Number.isInteger(value) && value > 0) : [],
+        manufacturerId: number("manufacturerId"),
+      },
+      resolved.id,
+    );
+    return { ok: true };
   }
 
   /** One blog post of this shop, and its save. */
