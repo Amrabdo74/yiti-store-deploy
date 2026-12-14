@@ -406,3 +406,20 @@ later, and `hbuilds/current` is the authoritative pointer. Read both, plus the v
 
 Seller product form tabs verified live on 8d44d2f: خصائص (empty state only for the QA seller), عروض خاصة, خصومات, روابط (empty state only),
 صور إضافية, متاجر, خيارات (empty state only). The empty ones need a seller with attributes, options and a second product before they can be called verified.
+
+## Seller panel: صفات المنتج / أنواع مواصفات / خيارات المنتج
+
+The old panel lets a seller create its own attribute groups, attributes and options (templates attribute_list +
+attribute_form, attribute_groups_list + form, options_list + options_form). A seller's product form then offers
+exactly what that seller created: `purpletree_vendor_attribute_group`, `purpletree_vendor_attribute` and
+`purpletree_vendor_option`.
+
+c8c8de7 built add / edit / delete for أنواع مواصفات and صفات المنتج: names per shop language, group, sort order,
+and the link row that scopes the row to the seller. Verified live on the QA seller: created نوع «المقاسات» and صفة
+«المقاس», the product's الخصائص tab listed it, the value "L" saved and survived a reload and a second save (one
+oc_product_attribute row), a throwaway attribute deleted cleanly, and deleting a نوع that still holds attributes is
+refused with a message instead of failing on the foreign key.
+
+Still read-only: خيارات المنتج (options), so the product's خيارات tab still tells the seller the admin adds options —
+the opposite of the old panel, where the seller adds them. Options carry a type (radio, checkbox, text, textarea,
+select, file, date, time, datetime) plus per-language value rows with image and sort order.
