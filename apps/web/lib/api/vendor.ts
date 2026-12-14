@@ -558,6 +558,21 @@ export async function sellerProductRequest(token: string, id: string | number) {
 /** تبويب خصومات: replace this product's quantity discounts. */
 /** تبويب روابط: replace the products this one is related to. */
 /** تبويب صور إضافية: replace the product's extra images. */
+export async function sellerProductStoresRequest(token: string, productId: string) {
+  return apiFetch<{ rows: { storeId: number; name: string; checked: boolean }[] }>(
+    `/api/seller/products/${productId}/stores`,
+    { token },
+  );
+}
+
+export async function sellerSaveProductStores(token: string, productId: string, storeIds: number[]) {
+  return apiFetch<{ saved: number }>(`/api/seller/products/${productId}/stores`, {
+    method: "POST",
+    token,
+    body: { storeIds },
+  });
+}
+
 export async function sellerSaveProductImages(
   token: string,
   productId: string,

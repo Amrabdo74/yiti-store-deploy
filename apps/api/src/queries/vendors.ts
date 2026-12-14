@@ -2076,6 +2076,40 @@ export async function getSellerProduct(
 }
 
 /**
+ * تبويب متاجر: which stores the product is listed in.
+ *
+ * The form shows every store, so replacing the set is safe here — there is nothing
+ * off-form to lose.
+ */
+export async function setSellerProductStores(
+  sellerId: number,
+  productId: number,
+  storeIds: number[],
+): Promise<{ saved: number }> {
+  const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
+  if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
+  const known = await db.store.findMany({ where: { store_id: { in: storeIds } }, select: { store_id: true } });
+  const clean = [...new Set(known.map((row) => row.store_id))];
+  await db.$transaction(async (tx) => {
+    await tx.productToStore.deleteMany({ where: { product_id: productId } });
+    if (clean.length > 0) {
+      await tx.productToStore.createMany({ data: clean.map((storeId) => ({ product_id: productId, store_id: storeId })) });
+    }
+  });
+  return { saved: clean.length };
+}
+
+/** The stores the product form offers, and the one this product is already listed in. */
+export async function listSellerStores(productId: number): Promise<{ storeId: number; name: string; checked: boolean }[]> {
+  const [stores, links] = await Promise.all([
+    db.store.findMany({ orderBy: { store_id: "asc" }, select: { store_id: true, name: true } }),
+    db.productToStore.findMany({ where: { product_id: productId }, select: { store_id: true } }),
+  ]);
+  const linked = new Set(links.map((row) => row.store_id));
+  return stores.map((store) => ({ storeId: store.store_id, name: store.name, checked: linked.has(store.store_id) }));
+}
+
+/**
  * تبويب صور إضافية: the product's extra images.
  *
  * Same rule as the other tabs: a row the form shows is updated by its id, a new row is

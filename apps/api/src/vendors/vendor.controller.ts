@@ -13,6 +13,8 @@ import {
   setSellerProductAttributes,
   setSellerProductDiscounts,
   setSellerProductImages,
+  setSellerProductStores,
+  listSellerStores,
   setSellerProductRelated,
   setSellerProductSpecials,
   listSellerOrders,
@@ -146,6 +148,29 @@ export class VendorController {
       input.attributes,
       input.removedAttributeIds,
     );
+  }
+
+  @Get("products/:id/stores")
+  @UseGuards(VendorGuard)
+  async productStores(@CurrentSeller() sellerId: number, @Param("id") id: string) {
+    const productId = num(id) ?? 0;
+    const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
+    if (owned === 0) throw apiError(404, "not_found", "المنتج مش موجود في متجرك.");
+    return { rows: await listSellerStores(productId) };
+  }
+
+  @Post("products/:id/stores")
+  @UseGuards(VendorGuard)
+  async saveStores(
+    @CurrentSeller() sellerId: number,
+    @Param("id") id: string,
+    @Body() body: unknown,
+  ) {
+    const input = parseWith(
+      z.object({ storeIds: z.array(z.coerce.number().int().min(0)).max(50).default([]) }),
+      body,
+    );
+    return setSellerProductStores(sellerId, num(id) ?? 0, input.storeIds);
   }
 
   @Post("products/:id/images")

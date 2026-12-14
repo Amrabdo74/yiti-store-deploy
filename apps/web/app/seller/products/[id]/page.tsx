@@ -10,7 +10,9 @@ import {
   sellerSaveProductAttributes,
   sellerSaveProductDiscounts,
   sellerSaveProductImages,
+  sellerProductStoresRequest,
   sellerSaveProductRelated,
+  sellerSaveProductStores,
   sellerProductsRequest,
   sellerSaveProductSpecials,
   sellerSaveProductRequest,
@@ -40,12 +42,14 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
   let categories: { id: number; name: string }[] = [];
   let attributes: { id: number; name: string }[] = [];
   let myProducts: { productId: number; name: string }[] = [];
+  let stores: { storeId: number; name: string; checked: boolean }[] = [];
   let failed = false;
   try {
     product = await sellerProductRequest(token, id);
     categories = (await sellerCategoriesRequest(token)).items;
     attributes = (await sellerAttributesRequest(token)).items;
     myProducts = (await sellerProductsRequest(token, { perPage: 100 })).items.map((row) => ({ productId: row.productId, name: row.name }));
+    stores = (await sellerProductStoresRequest(token, id)).rows;
   } catch (failure) {
     if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
     failed = true;
@@ -92,6 +96,23 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
       redirect(`/seller/products/${id}?error=${encodeURIComponent(message)}`);
     }
     redirect("/seller/products");
+  }
+
+  async function saveStores(formData: FormData) {
+    "use server";
+    const current = await vendorToken();
+    if (!current) redirect("/seller/login");
+    const storeIds = formData
+      .getAll("storeIds")
+      .map((value) => Number(value))
+      .filter((value) => Number.isInteger(value) && value >= 0);
+    try {
+      await sellerSaveProductStores(current, id, storeIds);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
+      redirect(`/seller/products/${id}?error=stores`);
+    }
+    redirect(`/seller/products/${id}?saved=stores`);
   }
 
   async function saveImages(formData: FormData) {
@@ -395,6 +416,22 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
         {error === "images" ? <p className="text-xs text-accent-600">تعذّر حفظ الصور.</p> : null}
         <ImageRows initial={product?.images ?? []} />
         <button type="submit" className={btnSecondary}>حفظ الصور</button>
+      </form>
+
+      {/* تبويب متاجر: which stores the product is listed in. */}
+      <form action={saveStores} className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="text-sm font-semibold text-ink">متاجر</h2>
+        {saved === "stores" ? <p className="text-xs text-brand-700">تم حفظ المتاجر.</p> : null}
+        {error === "stores" ? <p className="text-xs text-accent-600">تعذّر حفظ المتاجر.</p> : null}
+        <div className="flex flex-wrap gap-4">
+          {stores.map((store) => (
+            <label key={store.storeId} className="flex items-center gap-2 text-sm text-ink-soft">
+              <input type="checkbox" name="storeIds" value={store.storeId} defaultChecked={store.checked} className="size-4" />
+              {store.name}
+            </label>
+          ))}
+        </div>
+        <button type="submit" className={btnSecondary}>حفظ المتاجر</button>
       </form>
     </div>
   );
