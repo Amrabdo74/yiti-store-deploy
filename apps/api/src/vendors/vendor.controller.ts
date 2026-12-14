@@ -173,6 +173,7 @@ export class VendorController {
         discounts: z
           .array(
             z.object({
+              id: z.coerce.number().int().positive().optional(),
               quantity: z.coerce.number().int().min(0).max(1_000_000),
               price: z.coerce.number().min(0).max(1_000_000),
               dateStart: z.string().max(20).default(""),
@@ -200,6 +201,7 @@ export class VendorController {
         specials: z
           .array(
             z.object({
+              id: z.coerce.number().int().positive().optional(),
               price: z.coerce.number().min(0).max(1_000_000),
               dateStart: z.string().max(20).default(""),
               dateEnd: z.string().max(20).default(""),

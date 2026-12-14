@@ -2107,7 +2107,7 @@ export async function setSellerProductRelated(
 export async function setSellerProductDiscounts(
   sellerId: number,
   productId: number,
-  entries: { quantity: number; price: number; dateStart: string; dateEnd: string }[],
+  entries: { id?: number; quantity: number; price: number; dateStart: string; dateEnd: string }[],
   removed: number[] = [],
 ): Promise<{ saved: number }> {
   const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
@@ -2115,6 +2115,7 @@ export async function setSellerProductDiscounts(
   const clean = entries
     .filter((entry) => Number.isFinite(entry.price) && entry.price > 0 && Number.isInteger(entry.quantity) && entry.quantity > 0)
     .map((entry) => ({
+      id: entry.id,
       quantity: entry.quantity,
       price: entry.price,
       dateStart: entry.dateStart ? new Date(entry.dateStart) : new Date(),
@@ -2126,6 +2127,13 @@ export async function setSellerProductDiscounts(
       await tx.productDiscount.deleteMany({ where: { product_id: productId, product_discount_id: { in: removed } } });
     }
     for (const entry of clean) {
+      if (entry.id && entry.id > 0) {
+        await tx.productDiscount.updateMany({
+          where: { product_discount_id: entry.id, product_id: productId },
+          data: { quantity: entry.quantity, price: entry.price, date_start: entry.dateStart, date_end: entry.dateEnd },
+        });
+        continue;
+      }
       await tx.productDiscount.create({
         data: {
           product_id: productId,
@@ -2152,7 +2160,7 @@ export async function setSellerProductDiscounts(
 export async function setSellerProductSpecials(
   sellerId: number,
   productId: number,
-  entries: { price: number; dateStart: string; dateEnd: string }[],
+  entries: { id?: number; price: number; dateStart: string; dateEnd: string }[],
   removed: number[] = [],
 ): Promise<{ saved: number }> {
   const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
@@ -2160,6 +2168,7 @@ export async function setSellerProductSpecials(
   const clean = entries
     .filter((entry) => Number.isFinite(entry.price) && entry.price > 0)
     .map((entry) => ({
+      id: entry.id,
       price: entry.price,
       dateStart: entry.dateStart ? new Date(entry.dateStart) : null,
       dateEnd: entry.dateEnd ? new Date(entry.dateEnd) : null,
