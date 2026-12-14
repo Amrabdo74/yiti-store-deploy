@@ -108,6 +108,9 @@ export default async function AdminSellersPage({ searchParams }: Props) {
                       <Link href={`/admin/sellers/${row.sellerId}/plan`} className="text-brand-700 hover:underline">
                         عرض الاشتراك
                       </Link>
+                      <Link href={`/admin/sellers/${row.sellerId}/message`} className="text-brand-700 hover:underline">
+                        إرسال رسالة
+                      </Link>
                       <Link href={`/admin/customers/${row.sellerId}`} className="text-brand-700 hover:underline">
                         تحرير
                       </Link>

@@ -2064,6 +2064,26 @@ export async function renamePlanInvoiceStatus(statusId: number, name: string, la
  * what the store keeps, and what the seller is paid is the difference. Every selected commission row gets an
  * item line pointing at that invoice, and its invoice_status is set so it cannot be invoiced twice.
  */
+/**
+ * إرسال رسالة, the old sellerenquiries/sendsellermessage compose: the message is stored against
+ * the seller with contact_from = 1 (from the store to the seller) and shows in the seller's own
+ * رسائل البائع list. The old flow also mailed the seller through the admin_seller_contact_mail_by_admin
+ * template; that half is deliberately not built — nothing here sends mail to a real seller.
+ */
+export async function sendSellerMessage(sellerId: number, message: string): Promise<{ id: number }> {
+  const text = message.trim();
+  if (!text) throw new BadRequestException("اكتب الرسالة الأول.");
+  if (text.length > 3000) throw new BadRequestException("الرسالة أطول من ٣٠٠٠ حرف.");
+  const seller = await db.customer.findUnique({ where: { customer_id: sellerId }, select: { customer_id: true } });
+  if (!seller) throw new BadRequestException("البائع مش موجود.");
+  const now = new Date();
+  const row = await db.purpletreeVendorEnquiries.create({
+    data: { seller_id: sellerId, contact_from: 1, message: text, created_at: now, updated_at: now, seen: 0 },
+    select: { id: true },
+  });
+  return { id: row.id };
+}
+
 export type AdminSellerPlanRow = {
   id: number;
   planName: string;

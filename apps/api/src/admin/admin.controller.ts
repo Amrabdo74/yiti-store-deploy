@@ -2751,6 +2751,16 @@ export class AdminController {
     return this.admin.assignSellerPlan(this.token(authorization), Number(id), body ?? {});
   }
 
+  /** إرسال رسالة: store a message for a seller (no mail). */
+  @Post("sellers/:id/message")
+  sendSellerMessage(
+    @Headers("authorization") authorization: string | undefined,
+    @Param("id") id: string,
+    @Body() body: { message?: string },
+  ) {
+    return this.admin.sendSellerMessage(this.token(authorization), Number(id), body ?? {});
+  }
+
   /** عرض الاشتراك: one seller's plans, as the old viewAllPlan screen shows them. */
   @Get("sellers/:id/plan")
   sellerPlan(

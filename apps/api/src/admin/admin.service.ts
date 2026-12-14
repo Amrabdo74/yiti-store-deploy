@@ -1025,6 +1025,14 @@ export class AdminService {
     });
   }
 
+  /** إرسال رسالة: store a message for a seller. No mail is sent. */
+  async sendSellerMessage(token: string | undefined, sellerId: number, body: { message?: string }) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إرسال الرسالة مقفول مؤقتًا في البيئة دي.");
+    const { sendSellerMessage } = await import("../queries/vendors");
+    return sendSellerMessage(sellerId, String(body.message ?? ""));
+  }
+
   /** عرض الاشتراك, one seller's plan rows. */
   async sellerPlan(token: string | undefined, sellerId: number) {
     await this.requireAdmin(token);

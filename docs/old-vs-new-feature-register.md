@@ -870,3 +870,18 @@ against a push or a build log.
       pushed commit). Why: every «verified» in this register is only true of the build that was serving when it was
       checked.
 - [ ] **Anything still open on the register is either closed or written down as a known difference** before the switch.
+
+### إرسال رسالة: the compose screen, with the mail half off (built 2026-12-14 19:32)
+
+`/admin/sellers/[id]/message` is the old sellerenquiries/sendsellermessage form: one message box, «إرسال رسائل», and a
+cancel. The write stores the message against the seller in `oc_purpletree_vendor_enquiries` with `contact_from = 1`
+(store → seller), `created_at`/`updated_at` now, `seen = 0`, capped at the column's 3000 characters, and it then shows in
+that seller's own رسائل البائع list and in the admin's «رسائل البائع» screen.
+
+**The mail half is deliberately not built.** The old flow mails the seller through the
+`admin_seller_contact_mail_by_admin` template; ours stores the message and sends nothing, per the standing rule that
+nothing sends mail or notifications to a real seller until Amr says so. When that is wanted, the template and its
+`_POST_MESSAGE_` variable are in the old `mails` model, and it should be proved against a local mailbox first.
+
+The old screen also had an «إرسال رسالة إلى كل البائع» variant that writes one row per active store; that is not built
+either, for the same reason — it multiplies the same write across every seller at once.

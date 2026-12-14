@@ -1291,6 +1291,14 @@ export type AdminSellerPlanView = {
   }[];
 };
 
+export async function adminSendSellerMessage(sellerId: number, message: string) {
+  return apiFetch<{ id: number }>(`/api/admin/sellers/${sellerId}/message`, {
+    token: await adminToken(),
+    method: "POST",
+    body: { message },
+  });
+}
+
 export type AssignSellerPlanResult = {
   invoiceId: number;
   startDate: string;
