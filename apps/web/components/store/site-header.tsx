@@ -18,11 +18,10 @@ import { siteConfig } from "@/lib/site";
  * rather than a link; everything else is a plain destination.
  */
 const NAV = [
-  { href: "/", label: "الرئيسية" },
+  { href: "/", label: "الصفحة الرئيسية" },
   { href: "/stores", label: "عرض المتاجر" },
-  { href: "/offers", label: "العروض" },
+  { href: "/offers", label: "وفر 30%" },
   { href: "/products", label: "كل المنتجات" },
-  { href: "/#new-products", label: "وصل حديثًا" },
 ];
 
 /**
