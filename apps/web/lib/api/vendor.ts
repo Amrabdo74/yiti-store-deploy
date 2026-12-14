@@ -245,10 +245,13 @@ export type SellerEnquiryRow = {
 
 export type SellerShippingRow = {
   id: number;
-  zone: string;
+  country: string;
+  zipFrom: string;
+  zipTo: string;
   weightFrom: number;
   weightTo: number;
   price: number;
+  maxDays: number;
 };
 
 export async function sellerReviewsRequest(token: string) {

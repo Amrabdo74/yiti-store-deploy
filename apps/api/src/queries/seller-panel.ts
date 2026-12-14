@@ -111,36 +111,45 @@ export async function listSellerEnquiries(sellerId: number): Promise<SellerEnqui
 
 export type SellerShippingRow = {
   id: number;
-  zone: string;
+  country: string;
+  zipFrom: string;
+  zipTo: string;
   weightFrom: number;
   weightTo: number;
   price: number;
+  maxDays: number;
 };
 
 /** The shop's own shipping rates, per zone and weight band. */
-export async function listSellerShipping(sellerId: number, languageId: number): Promise<SellerShippingRow[]> {
-  const rows = await db.purpletreeVendorGeozone.findMany({
+export async function listSellerShipping(sellerId: number): Promise<SellerShippingRow[]> {
+  const rows = await db.purpletreeVendorShipping.findMany({
     where: { seller_id: sellerId },
-    orderBy: [{ geo_zone_id: "asc" }, { weight_from: "asc" }],
+    orderBy: [{ shipping_country: "asc" }, { weight_from: "asc" }],
     select: {
       id: true,
-      geo_zone_id: true,
+      shipping_country: true,
+      zipcode_from: true,
+      zipcode_to: true,
       weight_from: true,
       weight_to: true,
-      price: true,
+      shipping_price: true,
+      max_days: true,
     },
   });
-  const zones = await db.geoZone.findMany({
-    where: { geo_zone_id: { in: [...new Set(rows.map((row) => row.geo_zone_id))] } },
-    select: { geo_zone_id: true, name: true },
-  });
-  const names = new Map(zones.map((zone) => [zone.geo_zone_id, zone.name]));
+  const countryIds = [...new Set(rows.map((row) => row.shipping_country))];
+  const countries = countryIds.length
+    ? await db.country.findMany({ where: { country_id: { in: countryIds } }, select: { country_id: true, name: true } })
+    : [];
+  const names = new Map(countries.map((row) => [row.country_id, row.name]));
   return rows.map((row) => ({
     id: row.id,
-    zone: names.get(row.geo_zone_id) ?? `#${row.geo_zone_id}`,
+    country: names.get(row.shipping_country) ?? `#${row.shipping_country}`,
+    zipFrom: row.zipcode_from,
+    zipTo: row.zipcode_to,
     weightFrom: toNumber(row.weight_from),
     weightTo: toNumber(row.weight_to),
-    price: toNumber(row.price),
+    price: toNumber(row.shipping_price),
+    maxDays: row.max_days,
   }));
 }
 

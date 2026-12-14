@@ -37,19 +37,29 @@ export default async function SellerShippingPage() {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>المنطقة</th>
+                <th className={th}>بلد الشحن</th>
+                <th className={th}>الرمز من</th>
+                <th className={th}>الرمز إلى</th>
                 <th className={th}>الوزن من</th>
                 <th className={th}>الوزن إلى</th>
                 <th className={th}>السعر</th>
+                <th className={th}>اليوم الأقصى</th>
+                <th className={th}>الإجراء</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((row) => (
                 <tr key={row.id}>
-                  <td className={td} data-label="المنطقة">{row.zone}</td>
+                  <td className={td} data-label="بلد الشحن">{row.country}</td>
+                  <td className={td} data-label="الرمز من" dir="ltr">{row.zipFrom || "—"}</td>
+                  <td className={td} data-label="الرمز إلى" dir="ltr">{row.zipTo || "—"}</td>
                   <td className={td} data-label="الوزن من" dir="ltr">{row.weightFrom}</td>
                   <td className={td} data-label="الوزن إلى" dir="ltr">{row.weightTo}</td>
                   <td className={td} data-label="السعر" dir="ltr">{money(row.price)}</td>
+                  <td className={td} data-label="اليوم الأقصى" dir="ltr">{row.maxDays}</td>
+                  <td className={td} data-label="الإجراء">
+                    <span className="text-xs text-muted" dir="ltr">#{row.id}</span>
+                  </td>
                 </tr>
               ))}
             </tbody>

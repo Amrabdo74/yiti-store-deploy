@@ -398,9 +398,9 @@ export class VendorController {
   @Get("shipping")
   @UseGuards(VendorGuard)
   async shipping(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
-    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    void query;
     const { listSellerShipping } = await import("../queries/seller-panel");
-    return { items: await listSellerShipping(sellerId, resolved.id) };
+    return { items: await listSellerShipping(sellerId) };
   }
 
   /** The seller's summary: four totals and the last five rows of each list. */
