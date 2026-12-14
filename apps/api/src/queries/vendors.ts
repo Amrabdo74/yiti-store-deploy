@@ -2456,3 +2456,45 @@ export async function listAdminStatistics(): Promise<AdminStatisticRow[]> {
   });
   return rows.map((row) => ({ code: row.code, value: toNumber(row.value) }));
 }
+
+/** One line of the bulk export: the columns the old sheet carries for a seller's products. */
+export type SellerProductExportRow = {
+  productId: number;
+  name: string;
+  model: string;
+  sku: string;
+  price: number;
+  quantity: number;
+  status: boolean;
+};
+
+/** The seller's products for the bulk export, printed fields only. */
+export async function exportSellerProducts(sellerId: number, languageId: number): Promise<SellerProductExportRow[]> {
+  const rows = await db.purpletreeVendorProducts.findMany({
+    where: { seller_id: sellerId },
+    orderBy: { product_id: "asc" },
+    take: 5000,
+    select: {
+      product_id: true,
+      product: {
+        select: {
+          model: true,
+          sku: true,
+          price: true,
+          quantity: true,
+          status: true,
+          productDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
+        },
+      },
+    },
+  });
+  return rows.map((row) => ({
+    productId: row.product_id,
+    name: row.product.productDescriptions[0]?.name ?? "",
+    model: row.product.model ?? "",
+    sku: row.product.sku ?? "",
+    price: toNumber(row.product.price),
+    quantity: row.product.quantity,
+    status: row.product.status,
+  }));
+}

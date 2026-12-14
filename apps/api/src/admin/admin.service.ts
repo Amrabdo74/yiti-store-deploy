@@ -638,6 +638,114 @@ export class AdminService {
     return generateCommissionInvoices(ids);
   }
 
+  /**
+   * تحميل المنتجات بالجملة: the export half. The old screen prints a sheet of the
+   * chosen seller's products, which is also the shape its import reads back.
+   */
+  async bulkExport(token: string | undefined, body: { sellerId?: number; languageId?: number }) {
+    await this.requireAdmin(token);
+    const sellerId = Number(body.sellerId ?? 0);
+    if (!sellerId) throw apiError(400, "seller_required", "اختر البائع");
+    const languageId = Number(body.languageId ?? 0) || 1;
+    const { exportSellerProducts } = await import("../queries/vendors");
+    const rows = await exportSellerProducts(sellerId, languageId);
+    const header = ["product_id", "name", "model", "sku", "price", "quantity", "status"];
+    const cell = (value: string | number | boolean) => {
+      const text = typeof value === "boolean" ? (value ? "1" : "0") : String(value);
+      return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const lines = [header.join(",")];
+    for (const row of rows) {
+      lines.push([row.productId, row.name, row.model, row.sku, row.price, row.quantity, row.status].map(cell).join(","));
+    }
+    return { filename: `seller-${sellerId}-products.csv`, csv: lines.join("\n"), count: rows.length };
+  }
+
+  /**
+   * تحميل المنتجات بالجملة: the import half. Every row becomes a product owned by
+   * the chosen seller and waiting for approval, the way the old sheet writes one.
+   */
+  async bulkImport(
+    token: string | undefined,
+    body: { sellerId?: number; languageId?: number; csv?: string },
+  ) {
+    await this.requireAdmin(token);
+    const sellerId = Number(body.sellerId ?? 0);
+    if (!sellerId) throw apiError(400, "seller_required", "اختر البائع");
+    const languageId = Number(body.languageId ?? 0) || 1;
+    const csv = String(body.csv ?? "");
+    if (!csv.trim()) throw apiError(400, "file_required", "اختر ملف");
+
+    const { createSellerProduct } = await import("../queries/vendors");
+    const lines = csv.split(/\r?\n/).filter((line) => line.trim());
+    if (lines.length < 2) throw apiError(400, "file_empty", "الملف فاضي");
+
+    const split = (line: string) => {
+      const out: string[] = [];
+      let current = "";
+      let quoted = false;
+      for (let i = 0; i < line.length; i += 1) {
+        const ch = line[i];
+        if (quoted) {
+          if (ch === '"' && line[i + 1] === '"') { current += '"'; i += 1; }
+          else if (ch === '"') quoted = false;
+          else current += ch;
+        } else if (ch === '"') quoted = true;
+        else if (ch === ",") { out.push(current); current = ""; }
+        else current += ch;
+      }
+      out.push(current);
+      return out.map((value) => value.trim());
+    };
+
+    const header = split(lines[0]).map((name) => name.toLowerCase());
+    const column = (names: string[]) => {
+      for (const name of names) {
+        const at = header.indexOf(name);
+        if (at >= 0) return at;
+      }
+      return -1;
+    };
+    const at = {
+      name: column(["name", "الاسم", "اسم المنتج"]),
+      model: column(["model", "الموديل"]),
+      sku: column(["sku"]),
+      price: column(["price", "السعر"]),
+      quantity: column(["quantity", "الكمية"]),
+    };
+    if (at.name < 0) throw apiError(400, "name_column_required", "الملف لازم يكون فيه عمود name");
+
+    let created = 0;
+    const errors: string[] = [];
+    for (let index = 1; index < lines.length; index += 1) {
+      const cells = split(lines[index]);
+      const name = at.name >= 0 ? cells[at.name] ?? "" : "";
+      if (!name) {
+        errors.push(`سطر ${index + 1}: مفيش اسم`);
+        continue;
+      }
+      try {
+        await createSellerProduct(
+          sellerId,
+          {
+            name,
+            description: "",
+            model: at.model >= 0 ? cells[at.model] ?? "" : "",
+            sku: at.sku >= 0 ? cells[at.sku] ?? "" : "",
+            price: at.price >= 0 ? Number(cells[at.price] ?? 0) || 0 : 0,
+            quantity: at.quantity >= 0 ? Math.trunc(Number(cells[at.quantity] ?? 0)) || 0 : 0,
+            categoryIds: [],
+          },
+          languageId,
+        );
+        created += 1;
+      } catch {
+        errors.push(`سطر ${index + 1}: ${name}`);
+      }
+    }
+    return { created, failed: errors.length, errors: errors.slice(0, 20) };
+  }
+
   /** إحصائيات: the stored counters. */
   async statistics(token: string | undefined) {
     await this.requireAdmin(token);

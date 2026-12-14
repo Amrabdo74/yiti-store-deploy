@@ -1307,6 +1307,22 @@ export async function adminPlans() {
   return apiFetch<{ items: AdminPlanRow[] }>("/api/admin/plans", { token: await adminToken() });
 }
 
+export async function adminBulkExport(input: { sellerId: number; languageId: number }) {
+  return apiFetch<{ filename: string; csv: string; count: number }>("/api/admin/bulk/export", {
+    method: "POST",
+    token: await adminToken(),
+    body: input,
+  });
+}
+
+export async function adminBulkImport(input: { sellerId: number; languageId: number; csv: string }) {
+  return apiFetch<{ created: number; failed: number; errors: string[] }>("/api/admin/bulk/import", {
+    method: "POST",
+    token: await adminToken(),
+    body: input,
+  });
+}
+
 export type AdminStatisticRow = { code: string; value: number };
 
 export async function adminStatistics() {

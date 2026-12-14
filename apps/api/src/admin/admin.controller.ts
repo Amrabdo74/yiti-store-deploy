@@ -276,6 +276,22 @@ export class AdminController {
     return this.admin.generateCommissionInvoices(this.token(authorization), (body?.ids ?? []).map(Number));
   }
 
+  @Post("bulk/export")
+  bulkExport(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { sellerId?: number; languageId?: number },
+  ) {
+    return this.admin.bulkExport(this.token(authorization), body);
+  }
+
+  @Post("bulk/import")
+  bulkImport(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { sellerId?: number; languageId?: number; csv?: string },
+  ) {
+    return this.admin.bulkImport(this.token(authorization), body);
+  }
+
   @Get("statistics")
   statistics(@Headers("authorization") authorization: string | undefined) {
     return this.admin.statistics(this.token(authorization));
