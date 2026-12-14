@@ -125,7 +125,14 @@ export default async function StorePageView({ params, searchParams }: Props) {
             )}
           </span>
           <div className="min-w-0 flex-1">
-            <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{store.name}</h1>
+            <div className="flex flex-wrap items-baseline gap-2">
+              <h1 className="text-2xl font-semibold text-ink sm:text-3xl">{store.name}</h1>
+              {/* The old header always prints the shop's rating under its name, and a
+                  shop with no reviews shows its own default: (0.0). */}
+              <span className="text-sm text-muted" dir="ltr">
+                (0.0)
+              </span>
+            </div>
             <p className="mt-1 text-sm text-muted">
               {[store.city, store.area, store.country].filter(Boolean).join(" · ")}
             </p>

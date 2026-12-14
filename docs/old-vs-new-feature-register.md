@@ -489,3 +489,10 @@ The old seller page keeps five tabs under the shop's header — «حول <name>�
 «إتصل بالبائع» and «المراجعات (0)» — instead of the stacked policy cards ours had. Ours now shows the same five tabs
 with the same words, each with the shop's own text, and the reviews tab says there are none yet, which is what the old
 page shows for a shop with no reviews.
+
+## Store header: the «(0.0)» rating
+
+The old seller header always prints a rating beside the shop name, and a shop nobody has reviewed shows its own
+default, «(0.0)». Ours prints the same value in the same place on purpose: it is the old page's default, not a rating
+anyone gave this shop. There is no seller-review table in either database, so the number stays at that default until
+one exists; if the old page shows a different default for a reviewed shop, copy that instead.
