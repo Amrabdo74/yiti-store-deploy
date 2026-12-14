@@ -101,6 +101,16 @@ match: the pages exist and work, but they are simplified lists, not the old scre
 Already matching on the seller side: إرجاع المنتج (nine columns), فواتير العمولات (three), and كوبونات البائع once its
 «Code» heading was put back to الكود.
 
+Rebuilt from those templates so far: عمولتي — the old five columns, with سعر المنتج read from the order line, because
+the commission row does not carry a price (af23a57); أوردراتي — one row per order with the old nine columns, the
+customer from the order, العمولات summed from the commission rows and حالة المسؤول from the order's own seen flag
+(a348a6d); منتجاتي — the old ten columns, adding الصورة, نموذج, تمت الموافقة and both featured flags, whose edit action
+opens the product for now because this panel has no product edit route yet (bfac853); المدفوعات — the old five
+headings (dc54496).
+
+Still to rebuild on the seller side: خطة الاشتراك, صفات المنتج, خيارات المنتج, إدارة التنزيلات, المدونة,
+تعليقات المدونة, اسعار الشحن.
+
 So the seller panel needs the same rebuild pass the admin got: the columns above, the filters each template carries,
 and the buttons (إضافة · حذف · تحرير · عرض · منقي · طباعة).
 
