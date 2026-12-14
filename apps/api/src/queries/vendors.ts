@@ -1,7 +1,7 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { db } from "../common/db";
-import { oldDateSql } from "../common/old-dates";
+import { oldDateDay, oldDateSql } from "../common/old-dates";
 import { toNumber } from "./money";
 
 /**
@@ -2285,6 +2285,12 @@ export async function getSellerProduct(
 ): Promise<SellerProductEdit | null> {
   const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
   if (owned === 0) return null;
+  // date_available holds 0000-00-00 on 731 carried-over products, and Prisma throws on a zero
+  // date, which would take the whole form down for those products; read it through the lens.
+  const availableRows = await db.$queryRaw<{ date_available: string | null }[]>`
+    SELECT ${Prisma.raw(oldDateSql("date_available"))} AS date_available
+    FROM oc_product WHERE product_id = ${productId}
+  `;
   const product = await db.product.findUnique({
     where: { product_id: productId },
     select: {
@@ -2303,7 +2309,6 @@ export async function getSellerProduct(
       status: true,
       subtract: true,
       image: true,
-      date_available: true,
       manufacturer_id: true,
       productDescriptions: {
         where: { language_id: languageId },
@@ -2352,7 +2357,7 @@ export async function getSellerProduct(
     status: product.status,
     subtract: product.subtract,
     image: product.image || null,
-    dateAvailable: product.date_available ? product.date_available.toISOString().slice(0, 10) : "",
+    dateAvailable: oldDateDay(availableRows[0]?.date_available) ?? "",
     categoryIds: product.productToCategories.map((row: { category_id: number }) => row.category_id),
     manufacturerId: product.manufacturer_id,
     relatedIds: product.productRelatedLinks.map((row: { related_id: number }) => row.related_id),

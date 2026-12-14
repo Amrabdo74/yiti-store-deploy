@@ -12,6 +12,10 @@
  * It is a queue, not a gate: run it, take the next item, move that read onto
  * `oldDateSql` in a `$queryRaw`, and the line disappears. `--strict` makes it exit 1
  * when anything is left.
+ *
+ * Most of these are latent: a read only throws when the row it touches actually holds
+ * the zero. ZERO_ROWS below is the measured count per column (read-only, 2026-12-14), so
+ * the list is sorted with the reads that can fail today at the top, marked LIVE.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -54,6 +58,16 @@ function callAt(text, open) {
   return text.slice(open);
 }
 
+/** Measured 2026-12-14 against the live database; re-count when the data changes. */
+const ZERO_ROWS = {
+  "product.date_available": 731,
+  "product.date_modified": 69,
+  "coupon.date_end": 37,
+  "coupon.date_start": 1,
+  "purpletreevendorsellerplan.new_end_date": 12,
+  "purpletreevendorsellerplan.end_date": 10,
+};
+
 const CALL = /db\.(\w+)\.(findMany|findFirst|findUnique|findUniqueOrThrow|findFirstOrThrow)\s*\(/g;
 const offenders = [];
 for (const file of sources(SOURCE)) {
@@ -67,10 +81,16 @@ for (const file of sources(SOURCE)) {
     const select = /\bselect\s*:/.test(call);
     const line = text.slice(0, match.index).split("\n").length;
     if (named.length > 0 || !select) {
+      const fields = named.length > 0 ? named : known.fields;
+      const liveRows = fields.reduce(
+        (sum, field) => sum + (ZERO_ROWS[`${known.table.replace(/^oc_/, "")}.${field}`] ?? 0),
+        0,
+      );
       offenders.push({
         where: `${relative(ROOT, file)}:${line}`,
         model: known.model,
         fields: named.length > 0 ? named.join(", ") : "whole row (no select)",
+        liveRows,
       });
     }
   }
@@ -80,8 +100,14 @@ if (offenders.length === 0) {
   console.log("old dates: no Prisma read takes a carried-over date column straight through");
   process.exit(0);
 }
-console.error(`${offenders.length} Prisma reads take a carried-over date column straight through.`);
+offenders.sort((a, b) => b.liveRows - a.liveRows);
+const live = offenders.filter((row) => row.liveRows > 0);
+console.error(`${offenders.length} Prisma reads take a carried-over date column straight through;`);
+console.error(`${live.length} of them touch a column that actually holds zeros today (LIVE).`);
 console.error("A row holding 0000-00-00 makes each of them throw; move them onto oldDateSql:\n");
-for (const row of offenders.slice(0, 60)) console.error(`  ${row.where}  ${row.model}  ${row.fields}`);
+for (const row of offenders.slice(0, 60)) {
+  const mark = row.liveRows > 0 ? `LIVE (${row.liveRows} rows)` : "latent";
+  console.error(`  ${mark.padEnd(16)} ${row.where}  ${row.model}  ${row.fields}`);
+}
 if (offenders.length > 60) console.error(`  … and ${offenders.length - 60} more`);
 process.exit(process.argv.includes("--strict") ? 1 : 0);

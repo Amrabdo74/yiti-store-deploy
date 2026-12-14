@@ -680,3 +680,9 @@ even though 731 products carry the zero. The coupon screens are the next ones to
 2. **A delete cascade is built, then proven on demo rows** — never run against a real store's seller or order. The
    seller حذف is exactly that case: build it from `deleteAllinfoSeller`, exercise it on demo data, leave the live rows
    alone.
+
+The one live site is fixed: the seller product form (`getSellerProduct`) selected `oc_product.date_available` through
+Prisma, so any of the 731 zero-date products would have taken the whole seller edit form down; it is read through
+`oldDateSql` now and an empty date stays empty on the form. The checker reports 73 latent sites and no live ones after
+that. The coupon screens were tested too — coupon 12 carries a zero `date_end` and its editor renders, so nothing there
+reads the column through Prisma.
