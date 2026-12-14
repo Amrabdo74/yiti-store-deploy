@@ -73,3 +73,24 @@ The old admin's اشتراكات البائع screen shows 7 rows; the new dashb
 `oc_purpletree_vendor_plan_subscription`, holds **6 rows in the old database and 6 in the new one** — the
 same rows, copied across. The seventh row on the old screen is the table's own trailing row, not a
 subscription. Nothing is missing, and nothing needs repairing.
+
+## Counts behind the four editor gaps
+
+Read from the new database on 2026-12-14 05:00, to answer whether the editors we have not wired yet would
+show real data or start empty. Exact counts come from each table's browse page; the one marked (estimate)
+is the structure page's InnoDB figure.
+
+| table | rows | what it holds |
+| --- | --- | --- |
+| oc_coupon_product | 14 | which products a coupon is limited to |
+| oc_coupon_category | 8 (estimate) | which categories a coupon is limited to |
+| oc_customer_affiliate | 35 | the customer editor's company, website, tracking, tax, payment method, cheque, PayPal, bank name, branch, swift code and account fields |
+| oc_category_filter | 1 | the filters attached to a category |
+| oc_category_to_store | 326 | the stores a category shows in |
+| oc_information_to_store | 9 | the stores an information page shows in |
+| oc_ka_vendor | 0 | seller records; empty in both databases, so the seller logo field has nothing behind it |
+
+For scale: oc_coupon holds 93 rows, oc_category 330, oc_information 9.
+
+So every one of the four editor gaps has a table with data in the new database. None of them needs schema
+work or a data copy; each needs the editor to read and write the table that is already there.
