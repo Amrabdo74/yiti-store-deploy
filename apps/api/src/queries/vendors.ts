@@ -1973,6 +1973,8 @@ export type SellerProductEdit = {
   manufacturerId: number;
   /** تبويب الخصائص: the attribute values this product carries. */
   attributes?: { attributeId: number; name: string; text: string }[];
+  /** تبويب عروض خاصة: the special prices with their windows. */
+  specials?: { price: number; dateStart: string; dateEnd: string }[];
 };
 
 /** One product of this shop, as the edit form needs it. */
@@ -2009,6 +2011,7 @@ export async function getSellerProduct(
         take: 1,
       },
       productToCategories: { select: { category_id: true } },
+      productSpecials: { select: { price: true, date_start: true, date_end: true }, orderBy: { priority: "asc" } },
       productAttributes: {
         where: { language_id: languageId },
         select: { attribute_id: true, text: true, attribute: { select: { attributeDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 } } } },
@@ -2042,12 +2045,58 @@ export async function getSellerProduct(
     dateAvailable: product.date_available ? product.date_available.toISOString().slice(0, 10) : "",
     categoryIds: product.productToCategories.map((row: { category_id: number }) => row.category_id),
     manufacturerId: product.manufacturer_id,
+    specials: product.productSpecials.map((row) => ({
+      price: toNumber(row.price),
+      dateStart: row.date_start ? row.date_start.toISOString().slice(0, 10) : "",
+      dateEnd: row.date_end ? row.date_end.toISOString().slice(0, 10) : "",
+    })),
     attributes: product.productAttributes.map((row) => ({
       attributeId: row.attribute_id,
       name: row.attribute.attributeDescriptions[0]?.name ?? `#${row.attribute_id}`,
       text: row.text,
     })),
   };
+}
+
+/**
+ * تبويب عروض خاصة: replace the product's special prices.
+ *
+ * A special is a price for a window; an empty row is simply not written, and the whole
+ * set is replaced in one transaction so a half-filled form cannot leave two overlapping
+ * specials behind.
+ */
+export async function setSellerProductSpecials(
+  sellerId: number,
+  productId: number,
+  entries: { price: number; dateStart: string; dateEnd: string }[],
+): Promise<{ saved: number }> {
+  const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
+  if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
+  const clean = entries
+    .filter((entry) => Number.isFinite(entry.price) && entry.price > 0)
+    .map((entry) => ({
+      price: entry.price,
+      dateStart: entry.dateStart ? new Date(entry.dateStart) : null,
+      dateEnd: entry.dateEnd ? new Date(entry.dateEnd) : null,
+    }));
+  await db.$transaction(async (tx) => {
+    await tx.productSpecial.deleteMany({ where: { product_id: productId } });
+    if (clean.length > 0) {
+      await tx.productSpecial.createMany({
+        data: clean.map((entry) => ({
+          product_id: productId,
+          customer_group_id: 1,
+          priority: 1,
+          price: entry.price,
+          date_start: entry.dateStart,
+          date_end: entry.dateEnd,
+          discount_type: "",
+          percentage: "",
+        })),
+      });
+    }
+  });
+  return { saved: clean.length };
 }
 
 /** تبويب الخصائص: the attributes a seller can attach to a product, named in this language. */

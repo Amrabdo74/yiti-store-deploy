@@ -7,6 +7,7 @@ import {
   sellerCategoriesRequest,
   sellerProductRequest,
   sellerSaveProductAttributes,
+  sellerSaveProductSpecials,
   sellerSaveProductRequest,
 } from "@/lib/api/vendor";
 import { getVendorProfile, vendorToken } from "@/lib/vendor-session";
@@ -84,6 +85,25 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
       redirect(`/seller/products/${id}?error=${encodeURIComponent(message)}`);
     }
     redirect("/seller/products");
+  }
+
+  async function saveSpecials(formData: FormData) {
+    "use server";
+    const current = await vendorToken();
+    if (!current) redirect("/seller/login");
+    const prices = formData.getAll("specialPrice").map((value) => Number(String(value).replace(",", ".")));
+    const starts = formData.getAll("specialStart").map((value) => String(value));
+    const ends = formData.getAll("specialEnd").map((value) => String(value));
+    const entries = prices
+      .map((price, index) => ({ price: Number.isFinite(price) ? price : 0, dateStart: starts[index] ?? "", dateEnd: ends[index] ?? "" }))
+      .filter((entry) => entry.price > 0);
+    try {
+      await sellerSaveProductSpecials(current, id, entries);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
+      redirect(`/seller/products/${id}?error=specials`);
+    }
+    redirect(`/seller/products/${id}?saved=specials`);
   }
 
   async function saveAttributes(formData: FormData) {
@@ -274,6 +294,33 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
           </p>
         ) : null}
         <button type="submit" className={btnSecondary}>حفظ الخصائص</button>
+      </form>
+
+      {/* تبويب عروض خاصة: a price for a window, the way the old form keeps them. */}
+      <form action={saveSpecials} className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="text-sm font-semibold text-ink">عروض خاصة</h2>
+        {saved === "specials" ? <p className="text-xs text-brand-700">تم حفظ العروض.</p> : null}
+        {error === "specials" ? <p className="text-xs text-accent-600">تعذّر حفظ العروض.</p> : null}
+        {[0, 1, 2].map((index) => {
+          const row = product?.specials?.[index];
+          return (
+            <div key={index} className="grid gap-3 sm:grid-cols-3">
+              <label className="block">
+                <span className={fieldLabel}>السعر (ر.ع)</span>
+                <input name="specialPrice" inputMode="decimal" dir="ltr" defaultValue={row ? String(row.price) : ""} className={input} />
+              </label>
+              <label className="block">
+                <span className={fieldLabel}>من تاريخ</span>
+                <input type="date" name="specialStart" defaultValue={row?.dateStart ?? ""} className={input} />
+              </label>
+              <label className="block">
+                <span className={fieldLabel}>إلى تاريخ</span>
+                <input type="date" name="specialEnd" defaultValue={row?.dateEnd ?? ""} className={input} />
+              </label>
+            </div>
+          );
+        })}
+        <button type="submit" className={btnSecondary}>حفظ العروض</button>
       </form>
     </div>
   );
