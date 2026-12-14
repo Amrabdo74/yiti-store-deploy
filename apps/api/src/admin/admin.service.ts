@@ -1025,12 +1025,23 @@ export class AdminService {
     });
   }
 
-  /** إرسال رسالة: store a message for a seller. No mail is sent. */
+  /**
+   * إرسال رسالة: store a message for a seller. The mail the old flow sends is built behind the
+   * store's config flag, off unless the store turns it on.
+   */
   async sendSellerMessage(token: string | undefined, sellerId: number, body: { message?: string }) {
     await this.requireAdmin(token);
     if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إرسال الرسالة مقفول مؤقتًا في البيئة دي.");
     const { sendSellerMessage } = await import("../queries/vendors");
     return sendSellerMessage(sellerId, String(body.message ?? ""));
+  }
+
+  /** إرسال رسالة إلى كل البائع: the old green button. No enquiry row, mail behind the flag. */
+  async sendSellerMessageToAll(token: string | undefined, body: { message?: string }) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إرسال الرسالة مقفول مؤقتًا في البيئة دي.");
+    const { sendSellerMessageToAll } = await import("../queries/vendors");
+    return sendSellerMessageToAll(String(body.message ?? ""));
   }
 
   /** عرض الاشتراك, one seller's plan rows. */

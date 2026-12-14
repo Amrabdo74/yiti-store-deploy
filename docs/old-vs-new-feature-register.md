@@ -861,6 +861,10 @@ against a push or a build log.
 - [ ] **Delete the synthetic QA seller** — customer 3659 «QA Synthetic Store» on the new database, its
       `oc_purpletree_vendor_stores` row, and the vault entry «Yiti synthetic QA seller (new DB only)». Why: it exists
       only to prove write screens without touching a real seller, and nothing temporary survives cutover.
+- [ ] **Confirm the seller-mail flag is off on the new database** — `oc_setting` key
+      `module_purpletree_multivendor_seller_mail_enabled`, `store_id = 0`, must be absent or not `"1"`. Why: the mail the
+      old flow sends to sellers is built and proved against a capture, and it stays off until Amr says otherwise; this is
+      the row that decides it.
 - [ ] **Revoke the temporary read-only SSH key** (`instinct-readonly`, private half at `~/.ssh/yiti_old_ro`). Why: it
       was granted to read the old source and the old database for this build; it must not outlive it.
 - [ ] **Confirm no temporary login or session state survives**: the two vault entries gone, no `oc_customer_login` or
@@ -871,17 +875,39 @@ against a push or a build log.
       checked.
 - [ ] **Anything still open on the register is either closed or written down as a known difference** before the switch.
 
-### إرسال رسالة: the compose screen, with the mail half off (built 2026-12-14 19:32)
+### إرسال رسالة: the compose screen, and the mail behind a config flag (built 2026-12-14 19:32, mail 2026-12-14 19:45)
 
 `/admin/sellers/[id]/message` is the old sellerenquiries/sendsellermessage form: one message box, «إرسال رسائل», and a
 cancel. The write stores the message against the seller in `oc_purpletree_vendor_enquiries` with `contact_from = 1`
 (store → seller), `created_at`/`updated_at` now, `seen = 0`, capped at the column's 3000 characters, and it then shows in
 that seller's own رسائل البائع list and in the admin's «رسائل البائع» screen.
 
-**The mail half is deliberately not built.** The old flow mails the seller through the
-`admin_seller_contact_mail_by_admin` template; ours stores the message and sends nothing, per the standing rule that
-nothing sends mail or notifications to a real seller until Amr says so. When that is wanted, the template and its
-`_POST_MESSAGE_` variable are in the old `mails` model, and it should be proved against a local mailbox first.
+**The mail half is built, and it is off.** The old flow mails the seller straight after storing the message through the
+`admin_seller_contact_mail_by_admin` template: subject «تلقى رسالة المشرف», body «الرسالة: _POST_MESSAGE_». Ours sends the
+same words, and one config row decides whether it goes out:
 
-The old screen also had an «إرسال رسالة إلى كل البائع» variant that writes one row per active store; that is not built
-either, for the same reason — it multiplies the same write across every seller at once.
+- **The switch is config, not code.** `oc_setting` key `module_purpletree_multivendor_seller_mail_enabled`, `store_id = 0`,
+  value `"1"` means on. Anything else, or no row at all, means off, so a fresh store sends nothing. `sellerMailEnabled()`
+  in `apps/api/src/queries/vendors.ts` is the only reader.
+- **Proved against a capture, not a mailbox.** `apps/api/test/seller-message-mail.mjs` sets `MAIL_CAPTURE_DIR`; the mail
+  module then writes the message to a JSON file in that directory and never opens an SMTP connection. Run it after
+  `pnpm --filter @yiti/api build`; it asserts the recipient, the old subject and the `الرسالة: …` body. Nothing was sent
+  to any address, real or otherwise.
+- **It stays disabled until Amr says otherwise.** Turning it on is his call, and it is the one thing to check at cutover.
+
+**«إرسال رسالة إلى كل البائع» is built with the same treatment**, on `/admin/seller-enquiries/message-all`, reached from the
+green button on the رسائل البائع list. Reading the old controller corrected an earlier note here: the bulk branch does
+**not** write a row per store. It loops `getSellerAllMails()` — every customer joined to `oc_purpletree_vendor_stores`,
+with no `store_status` filter — and mails each one `admin_seller_contact_by_admin`, a second template code holding the same
+Arabic text as the single-seller one. Nothing is stored, so no seller's own رسائل list shows a send-to-all. Both of those
+are kept as they are. The mail sits behind the same flag; the screen reports how many sellers it would reach and says
+plainly when nothing was mailed.
+
+**Still different from the old list, and next in line:** the old «رسائل البائع» list is one row **per seller** — store
+name, seller name, email, the latest message and its date, plus an eye that opens that seller's whole thread — and ours
+is one row per message. The old list also filters to `store_status = 1`. Fixing that means a per-seller query and a view
+screen; recorded here so the difference is not mistaken for a decision.
+
+**The «—» in المتجر was a wrong table.** The list read the store name from `oc_ka_vendor_description.name`, which is a
+different add-on's name and empty for most stores. The old list reads `oc_purpletree_vendor_stores.store_name`; the query
+does too now.

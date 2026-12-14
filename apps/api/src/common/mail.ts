@@ -155,6 +155,23 @@ export async function sendMail(input: {
   text: string;
   html?: string;
 }): Promise<SendResult> {
+  // A capture transport for proving a send path without a message leaving: with
+  // MAIL_CAPTURE_DIR set, the message is written to that directory as JSON and SMTP is
+  // never touched. Nothing is captured unless the variable is set, and it is not set in
+  // production.
+  const captureDir = process.env.MAIL_CAPTURE_DIR;
+  if (captureDir) {
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    mkdirSync(captureDir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    writeFileSync(
+      join(captureDir, `mail-${stamp}.json`),
+      JSON.stringify({ to: input.to, subject: input.subject, text: input.text, html: input.html ?? null }, null, 2),
+    );
+    return { sent: true };
+  }
+
   const { values } = await getMailSettings();
   const engine = values.engine.trim().toLowerCase();
   if (engine !== "smtp") {

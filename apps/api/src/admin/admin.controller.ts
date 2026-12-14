@@ -2761,6 +2761,15 @@ export class AdminController {
     return this.admin.sendSellerMessage(this.token(authorization), Number(id), body ?? {});
   }
 
+  /** إرسال رسالة إلى كل البائع: the old list's green button. */
+  @Post("seller-enquiries/message-all")
+  sendSellerMessageToAll(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: { message?: string },
+  ) {
+    return this.admin.sendSellerMessageToAll(this.token(authorization), body ?? {});
+  }
+
   /** عرض الاشتراك: one seller's plans, as the old viewAllPlan screen shows them. */
   @Get("sellers/:id/plan")
   sellerPlan(

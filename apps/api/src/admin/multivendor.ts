@@ -117,15 +117,18 @@ export async function sellerEnquiryRows(): Promise<SellerEnquiryRow[]> {
           select: { customer_id: true, firstname: true, lastname: true, email: true },
         })
       : [],
+    // The old list's المتجر column is oc_purpletree_vendor_stores.store_name; the ka_vendor
+    // description is a different add-on's name and is empty for most stores, which is why the
+    // column showed «—».
     sellerIds.length
-      ? db.kaVendorDescription.findMany({
-          where: { customer_id: { in: sellerIds } },
-          select: { customer_id: true, name: true },
+      ? db.purpletreeVendorStores.findMany({
+          where: { seller_id: { in: sellerIds } },
+          select: { seller_id: true, store_name: true },
         })
       : [],
   ]);
   const sellerById = new Map(sellers.map((row) => [row.customer_id, row]));
-  const storeById = new Map(stores.map((row) => [row.customer_id, row.name]));
+  const storeById = new Map(stores.map((row) => [row.seller_id, row.store_name]));
 
   return rows.map((row) => {
     const seller = sellerById.get(row.seller_id);

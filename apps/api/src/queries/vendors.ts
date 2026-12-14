@@ -2065,10 +2065,38 @@ export async function renamePlanInvoiceStatus(statusId: number, name: string, la
  * item line pointing at that invoice, and its invoice_status is set so it cannot be invoiced twice.
  */
 /**
+ * Whether the store mails sellers about admin messages.
+ *
+ * The old flow always mailed: the seller compose called sendMailtoSeller() and the send-to-all button
+ * looped the same template over every store. Ours keeps the mail but behind one config flag, read from
+ * the same settings table the dashboard writes, and off unless the store sets it to "1". The switch is
+ * config, not a code change, so nothing reaches a real seller until the store turns it on.
+ */
+export const SELLER_MAIL_FLAG = "module_purpletree_multivendor_seller_mail_enabled";
+
+export async function sellerMailEnabled(): Promise<boolean> {
+  const flag = await db.setting.findFirst({
+    where: { store_id: 0, key: SELLER_MAIL_FLAG },
+    select: { value: true },
+  });
+  return (flag?.value ?? "0").trim() === "1";
+}
+
+/**
+ * The message the old templates carry, in both of the old codes:
+ * admin_seller_contact_mail_by_admin (single seller) and admin_seller_contact_by_admin (all sellers)
+ * hold the same Arabic text: subject «تلقى رسالة المشرف», body «الرسالة: _POST_MESSAGE_».
+ */
+export const SELLER_MESSAGE_MAIL = { subject: "تلقى رسالة المشرف" } as const;
+export function sellerMessageMailBody(message: string): string {
+  return `الرسالة: ${message}`;
+}
+
+/**
  * إرسال رسالة, the old sellerenquiries/sendsellermessage compose: the message is stored against
  * the seller with contact_from = 1 (from the store to the seller) and shows in the seller's own
  * رسائل البائع list. The old flow also mailed the seller through the admin_seller_contact_mail_by_admin
- * template; that half is deliberately not built — nothing here sends mail to a real seller.
+ * template; that mail is built here and stays off unless the store enables the flag.
  */
 export async function sendSellerMessage(sellerId: number, message: string): Promise<{ id: number }> {
   const text = message.trim();
@@ -2081,7 +2109,64 @@ export async function sendSellerMessage(sellerId: number, message: string): Prom
     data: { seller_id: sellerId, contact_from: 1, message: text, created_at: now, updated_at: now, seen: 0 },
     select: { id: true },
   });
+
+  // The mail the old flow sends right after storing the message, off unless the store turns it on.
+  if (await sellerMailEnabled()) {
+    const seller = await db.customer.findUnique({
+      where: { customer_id: sellerId },
+      select: { email: true },
+    });
+    if (seller?.email) {
+      const { sendMailInBackground } = await import("../common/mail");
+      sendMailInBackground({
+        to: seller.email,
+        subject: SELLER_MESSAGE_MAIL.subject,
+        text: sellerMessageMailBody(text),
+        about: "seller_message",
+      });
+    }
+  }
+
   return { id: row.id };
+}
+
+/**
+ * إرسال رسالة إلى كل البائع, the old list's green button (sendSellerMessage&sendtoall=1).
+ *
+ * The old code loops every customer that has a store row — oc_purpletree_vendor_stores joined to
+ * customer, with no store_status filter — and mails each one the admin_seller_contact_by_admin
+ * template. It stores no enquiry row: the message only exists in the mail, which is why the old
+ * seller's own رسائل list shows nothing after a send-to-all. Both of those are kept as they are.
+ *
+ * The mail is behind the same flag as the single-seller message, so this returns how many sellers
+ * would receive it and only actually mails when the store has switched the flag on.
+ */
+export async function sendSellerMessageToAll(message: string): Promise<{ recipients: number; mailed: boolean }> {
+  const text = message.trim();
+  if (!text) throw new BadRequestException("اكتب الرسالة الأول.");
+  if (text.length > 3000) throw new BadRequestException("الرسالة أطول من ٣٠٠٠ حرف.");
+
+  const stores = await db.purpletreeVendorStores.findMany({ select: { seller_id: true } });
+  const sellerIds = [...new Set(stores.map((row) => row.seller_id))];
+  if (sellerIds.length === 0) return { recipients: 0, mailed: false };
+  const sellers = await db.customer.findMany({
+    where: { customer_id: { in: sellerIds } },
+    select: { customer_id: true, email: true },
+  });
+  const emails = [...new Set(sellers.map((row) => row.email).filter((email) => Boolean(email)))];
+  if (emails.length === 0) return { recipients: 0, mailed: false };
+  if (!(await sellerMailEnabled())) return { recipients: emails.length, mailed: false };
+
+  const { sendMailInBackground } = await import("../common/mail");
+  for (const email of emails) {
+    sendMailInBackground({
+      to: email,
+      subject: SELLER_MESSAGE_MAIL.subject,
+      text: sellerMessageMailBody(text),
+      about: "seller_message_all",
+    });
+  }
+  return { recipients: emails.length, mailed: true };
 }
 
 export type AdminSellerPlanRow = {

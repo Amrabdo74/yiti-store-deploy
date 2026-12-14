@@ -1299,6 +1299,18 @@ export async function adminSendSellerMessage(sellerId: number, message: string) 
   });
 }
 
+/**
+ * إرسال رسالة إلى كل البائع. The mail half follows the store's config flag, so the result says how
+ * many sellers the message would reach and whether it was actually mailed.
+ */
+export async function adminSendSellerMessageToAll(message: string) {
+  return apiFetch<{ recipients: number; mailed: boolean }>("/api/admin/seller-enquiries/message-all", {
+    token: await adminToken(),
+    method: "POST",
+    body: { message },
+  });
+}
+
 export type AssignSellerPlanResult = {
   invoiceId: number;
   startDate: string;

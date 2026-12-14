@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminSellerEnquiries, adminState } from "@/lib/api/admin";
-import { EmptyState, ErrorNote, PageHeader, StatusPill, tableHead, tableWrap, td, th, when } from "../ui";
+import { EmptyState, ErrorNote, PageHeader, StatusPill, btnPrimary, tableHead, tableWrap, td, th, when } from "../ui";
 
 export const metadata: Metadata = { title: "رسائل البائع" };
 export const instant = false;
@@ -25,7 +26,15 @@ export default async function SellerEnquiriesPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="رسائل البائع" meta={`${rows.length} رسالة`} />
+      <PageHeader
+        title="رسائل البائع"
+        meta={`${rows.length} رسالة`}
+        action={
+          <Link href="/admin/seller-enquiries/message-all" className={btnPrimary}>
+            إرسال رسالة إلى كل البائع
+          </Link>
+        }
+      />
 
       {failed ? <ErrorNote>تعذّر قراءة رسائل البائع.</ErrorNote> : null}
       {rows.length === 0 && !failed ? <EmptyState>مفيش رسائل.</EmptyState> : null}
