@@ -926,6 +926,17 @@ thread is not clamped; only the list's latest-message column is, to three lines,
 long and on a 390px screen it used to overflow its card into the next one. The thread read goes through `oldDateSql`, so
 a `0000-00-00` `created_at` shows as a blank date instead of breaking the row.
 
+**Old messages carry HTML entities, and the old page decoded them.** `oc_purpletree_vendor_enquiries.message`
+holds literal `&quot;` in the carried-over rows (for example the 2023-09-14 «Hello, …» broadcast), and the old admin
+page printed the value without escaping, so the browser turned those entities back into quotes: read on the old store's
+own list at yitistore.com/admin (2026-12-14 20:17), the message cell's text starts with a real `"Hello,`. Our screens print
+the stored string as it is, which showed `&quot;` instead. `decodeEntities()` in `apps/web/app/admin/ui.tsx` now decodes
+the entities for display in both the list and the thread; the stored rows are untouched.
+
+**Dates are isolated as one left-to-right unit.** The screens are RTL, and a bare `2026-12-14 17:38` inside an RTL cell had
+its halves reordered by the bidi algorithm — it read «17:38 14-12-2026» at 390px. `dateCell`/`dateBidi` in the same module
+wrap the value, on the list and in the thread.
+
 **The «—» in المتجر was a wrong table.** The list read the store name from `oc_ka_vendor_description.name`, which is a
 different add-on's name and empty for most stores. The old list reads `oc_purpletree_vendor_stores.store_name`; the query
 does too now.

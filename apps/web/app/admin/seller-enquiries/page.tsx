@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminSellerEnquiries, adminState } from "@/lib/api/admin";
-import { EmptyState, ErrorNote, PageHeader, btnPrimary, btnSmall, tableHead, tableWrap, td, th, when } from "../ui";
+import { EmptyState, ErrorNote, PageHeader, btnPrimary, btnSmall, dateBidi, dateCell, decodeEntities, tableHead, tableWrap, td, th, when } from "../ui";
 
 export const metadata: Metadata = { title: "رسائل البائع" };
 export const instant = false;
@@ -73,11 +73,13 @@ export default async function SellerEnquiriesPage() {
                   </td>
                   <td className={`${td} h-auto py-2 text-ink-soft`} dir="auto" data-label="رسالة">
                     <span className="line-clamp-3 whitespace-pre-wrap break-words leading-6">
-                      {row.message}
+                      {decodeEntities(row.message)}
                     </span>
                   </td>
                   <td className={`${td} whitespace-nowrap text-xs text-ink-soft`} dir="ltr" data-label="تاريخ الإضافة">
-                    {when(row.dateAdded)}
+                    <span className={dateCell} dir="ltr" style={dateBidi}>
+                      {when(row.dateAdded)}
+                    </span>
                   </td>
                   <td className={td} data-label="الإجراء">
                     <Link

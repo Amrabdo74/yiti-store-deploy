@@ -204,6 +204,36 @@ export const btnSmallQuiet =
   "inline-flex items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] px-2 py-1.5 text-xs text-muted hover:bg-danger-100 hover:text-danger-700";
 
 /**
+ * Old messages carry HTML entities as literal text.
+ *
+ * `oc_purpletree_vendor_enquiries.message` holds `&quot;Hello…&quot;` in the old rows, and the old admin
+ * page printed it unescaped, so the browser turned those entities back into quotes and the admin read
+ * real text. Ours prints the stored string as-is, which would show `&quot;` on screen. This decodes the
+ * entities for display only: the row itself is never rewritten.
+ */
+export function decodeEntities(text: string): string {
+  const named: Record<string, string> = { quot: '"', amp: "&", lt: "<", gt: ">", apos: "'", nbsp: " " };
+  return text.replace(/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, code: string) => {
+    if (code.startsWith("#")) {
+      const hex = code[1] === "x" || code[1] === "X";
+      const value = Number.parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
+      return Number.isFinite(value) && value > 0 ? String.fromCodePoint(value) : whole;
+    }
+    return named[code.toLowerCase()] ?? whole;
+  });
+}
+
+/**
+ * A date as one left-to-right unit.
+ *
+ * The screens are RTL, and a bare date string inside an RTL cell gets its two halves reordered by the
+ * bidi algorithm, which is how «2026-12-14 17:38» came out as «17:38 14-12-2026» on a narrow screen.
+ * Isolating the value keeps the store's own order on every width.
+ */
+export const dateCell = "inline-block whitespace-nowrap tabular-nums";
+export const dateBidi = { unicodeBidi: "isolate" } as const;
+
+/**
  * A date as the store records it: the database holds the store's own local
  * time, so it is shown as written and never shifted to another zone.
  */

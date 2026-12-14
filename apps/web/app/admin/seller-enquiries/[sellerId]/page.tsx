@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminSendSellerMessage, adminSellerEnquiryThread, adminState } from "@/lib/api/admin";
-import { ErrorNote, Notice, PageHeader, btnPrimary, btnSecondary, fieldLabel, input, when } from "../../ui";
+import { ErrorNote, Notice, PageHeader, btnPrimary, btnSecondary, dateBidi, dateCell, decodeEntities, fieldLabel, input, when } from "../../ui";
 
 export const metadata: Metadata = { title: "رسائل البائع" };
 export const instant = false;
@@ -101,10 +101,12 @@ export default async function AdminSellerEnquiryThreadPage({ params, searchParam
             >
               <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted">
                 <span>{message.from === "store" ? "من المتجر" : "من البائع"}</span>
-                <span dir="ltr">{when(message.dateAdded)}</span>
+                <span className={dateCell} dir="ltr" style={dateBidi}>
+                  {when(message.dateAdded)}
+                </span>
               </div>
               <p className="whitespace-pre-wrap break-words text-sm text-ink" dir="auto">
-                {message.message}
+                {decodeEntities(message.message)}
               </p>
             </li>
           ))}
