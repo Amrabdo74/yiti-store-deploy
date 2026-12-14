@@ -43,6 +43,19 @@ here with what building them honestly means:
 | إرسال رسالة واتساب | the send form with its fields | it records the message and marks it not sent until a gateway exists; it never claims delivery |
 | إعلانات جوجل | the module's settings screen | stored settings; nothing is sent to Google without an account |
 
+## Built since the standard was set (2026-12-14, after 06:22)
+
+| screen | route | commit | live-verified |
+| --- | --- | --- | --- |
+| خطط الاشتراك | `/admin/plans` | 99e60a5 | no |
+| فواتير العمولات (seller) | `/seller/commission-invoices` + a detail page per invoice | 3b1959c | no |
+| حالات فواتير الخطط | `/admin/plan-invoice-statuses` | 94dc884 | no |
+
+حالات فواتير الخطط was built from the columns captured at 06:15 (اسم الحالة · تاريخ الإنشاء · تاريخ معدل · عمل).
+Its add and تحرير forms were **not** captured from the old screen: the old admin tab hung after sign-in and had to
+be abandoned. The form here follows the table's own fields (one name per language row). Check it against the old
+screen on the next pass and correct the buttons and order if they differ.
+
 ## Part 1 — الأدمن
 
 ### Core menu routes
