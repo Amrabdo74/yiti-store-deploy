@@ -111,3 +111,28 @@ pushed and typechecked but was still building when the run ended, so it is unver
 Still to capture before building: the editor fields behind تحرير on each of these. The edit anchors carry
 no text (icon buttons), so click the row's first link by href rather than by label, or open the form route
 directly with the user_token in the URL — the old admin drops the session on any URL without its token.
+
+## Captured 2026-12-14 02:43 (old admin, signed in read-only) — the remaining blocks
+
+Read from each screen's own first table row, with the session's user_token carried on every request.
+Titles are the old screens' own h1 text.
+
+| old route | old title | columns | rows |
+| --- | --- | --- | --- |
+| marketplace/modification | ادارة التعديلات | اسم التعديل · المبرمج · الاصدار · الحالة · تاريخ التعديل · تحرير | 20 |
+| marketplace/event | الاحداث | رمز الحدث · الحالة · ترتيب الفرز · تحرير | 20 |
+| extension/module/waclient/carthistory | السلات المتروكة | العميل · البريد الالكتروني · رقم الهاتف · المنتجات | 14 |
+| extension/module/waclient/history | الرسائل المرسلة | # · الرقم · الرسالة · حالة الإرسال · الحالة · التاريخ | 20 |
+| extension/purpletree_multivendor/sellerproducts | منتجات البائع | صور المنتج · اسم المنتج · اسم البائع · نموذج · السعر · كمية · الحالة · حالة الموافقة · عمل | 20 |
+| extension/purpletree_multivendor/sellerorders | طلبات المبيعات | رقم الطلبية · عميل · اسم متجر البائع / الحالة / الشحن · حالة المسؤول · العمولات · مجموع · تاريخ الإضافة · تاريخ التعديل · إجراء | 2 |
+| extension/purpletree_multivendor/sellerreviews | تقييمات البائع | اسم العميل · اسم المتجر · اسم · تصنيف · الحالة · تاريخ الإضافة · عمل | 1 |
+| extension/purpletree_multivendor/sellerenquiries | رسائل البائع | اسم البائع · المتجر · بريد البائع · رسالة · تاريخ الإضافة · الإجراء | 6 |
+| extension/purpletree_multivendor/managesubscriptionplan | اشتراكات البائع | اسم البائع · وضع · لا من الخطط النشطة · عمل | 7 |
+
+Screens with no table of their own: marketplace/extension («الاضافات», a grid of extension types),
+marketplace/installer («مثبت الموديولات», an upload form), marketplace/marketplace («شراء الإضافات», a
+store listing), extension/module/waclient («WA Client», a settings form) and
+extension/module/waclient/contact («إرسال رسالة واتساب», a send form).
+
+Still to capture: the editor fields behind each تحرير and عمل, and the seller panel's own screens (blocked
+on an approved seller login for the old store).
