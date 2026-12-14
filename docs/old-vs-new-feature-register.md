@@ -651,3 +651,32 @@ carried-over date column straight through — a named date field in `select`, or
 on the first run (blog, downloads, seller enquiries/orders/reviews, every report, order lists, products, reviews,
 returns, coupons, customer activity, WA client history). It is advisory by default; `--strict` exits 1. Work it
 top-down from the screens a client opens: orders, products, sellers, reports.
+
+### Where the zero dates actually are (counted 2026-12-14 18:06)
+
+Counted read-only against the live database, so the queue is worked where it bites rather than alphabetically:
+
+| column | rows holding 0000-00-00 |
+| --- | --- |
+| `oc_product.date_available` | 731 |
+| `oc_product.date_modified` | 69 |
+| `oc_coupon.date_end` | 37 |
+| `oc_coupon.date_start` | 1 |
+| `oc_purpletree_vendor_seller_plan.new_end_date` | 12 |
+| `oc_purpletree_vendor_seller_plan.end_date` | 10 |
+
+Checked and clean (0 rows): `oc_order.date_added` and `date_modified`, `oc_customer.date_added`, `oc_review.date_added`,
+`oc_return.date_modified`, `oc_purpletree_vendor_orders.updated_at`, `oc_purpletree_vendor_enquiries.updated_at`,
+`oc_purpletree_vendor_blog_post.created_at`, `oc_journal3_blog_post.date_created`, `oc_download.date_added`.
+
+The admin product editor opens a zero-date product (5091) without failing, so the product screen is not affected today
+even though 731 products carry the zero. The coupon screens are the next ones to check against a zero-date coupon.
+
+### Two rules on anything that reaches a real person (set by Amr via main, 2026-12-14 18:05)
+
+1. **Nothing built here sends mail or notifications to real sellers or customers until Amr says so.** The screens get
+   built and the send path stays off — no test message to a live address, ever. If a template has to be proven, it is
+   proven against a local mailbox.
+2. **A delete cascade is built, then proven on demo rows** — never run against a real store's seller or order. The
+   seller حذف is exactly that case: build it from `deleteAllinfoSeller`, exercise it on demo data, leave the live rows
+   alone.
