@@ -2019,8 +2019,14 @@ export async function getSellerProduct(
         take: 1,
       },
       productToCategories: { select: { category_id: true } },
-      productSpecials: { select: { price: true, date_start: true, date_end: true }, orderBy: { priority: "asc" } },
-      productDiscounts: { select: { quantity: true, price: true, date_start: true, date_end: true }, orderBy: { quantity: "asc" } },
+      productSpecials: {
+        select: { product_special_id: true, price: true, date_start: true, date_end: true },
+        orderBy: { product_special_id: "asc" },
+      },
+      productDiscounts: {
+        select: { product_discount_id: true, quantity: true, price: true, date_start: true, date_end: true },
+        orderBy: { product_discount_id: "asc" },
+      },
       productRelatedLinks: { select: { related_id: true } },
       productImages: { select: { product_image_id: true, image: true }, orderBy: { sort_order: "asc" } },
       productOptions: { select: { option_id: true, value: true, required: true } },
@@ -2072,12 +2078,14 @@ export async function getSellerProduct(
       })(),
     })),
     discounts: product.productDiscounts.map((row) => ({
+      id: row.product_discount_id,
       quantity: row.quantity,
       price: toNumber(row.price),
       dateStart: row.date_start ? row.date_start.toISOString().slice(0, 10) : "",
       dateEnd: row.date_end ? row.date_end.toISOString().slice(0, 10) : "",
     })),
     specials: product.productSpecials.map((row) => ({
+      id: row.product_special_id,
       price: toNumber(row.price),
       dateStart: row.date_start ? row.date_start.toISOString().slice(0, 10) : "",
       dateEnd: row.date_end ? row.date_end.toISOString().slice(0, 10) : "",
