@@ -52,9 +52,22 @@ here with what building them honestly means:
 | حالات فواتير الخطط | `/admin/plan-invoice-statuses` | 94dc884 | no |
 
 حالات فواتير الخطط was built from the columns captured at 06:15 (اسم الحالة · تاريخ الإنشاء · تاريخ معدل · عمل).
-Its add and تحرير forms were **not** captured from the old screen: the old admin tab hung after sign-in and had to
-be abandoned. The form here follows the table's own fields (one name per language row). Check it against the old
-screen on the next pass and correct the buttons and order if they differ.
+Its forms were not captured from the old screen; the old admin tab hung after sign-in. Reading the source instead
+(hPanel file manager, `admin/controller/extension/purpletree_multivendor/planinvoicestatus.php`) confirms the
+controller has `index()` (which ends in `getList()`), `add()`, and the usual PurpleTree edit/delete actions, so the
+old screen does have an إضافة form. The form written here follows the table's own fields (one name per language
+row) and still needs its exact fields, labels and order read from the controller and its template
+`admin/view/template/extension/purpletree_multivendor/planinvoicestatus.html.twig`, then corrected.
+
+### How to read the old source without a session
+
+hPanel file manager renders a file's text when the URL's `path` points at the file itself:
+
+`https://hpanel.hostinger.com/websites/yitistore.com/files/file-manager?path=/domains/yitistore.com/public_html/<path>`
+
+The editor shows only the visible ~24 lines and the line-number gutter comes through as its own block, so a big
+file needs scrolling. A read-only SFTP/SSH route would be far faster; that needs Amr's word because it changes the
+old hosting account's configuration.
 
 ## Part 1 — الأدمن
 
