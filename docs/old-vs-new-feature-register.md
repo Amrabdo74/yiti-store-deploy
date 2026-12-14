@@ -708,3 +708,22 @@ and commissions), and the three mappings that assumed a product or an order exis
 throwing — which is what the old screens do, since their lists join on the product or the order. The cause is the
 relation type, not the data: the orphans are history and cleaning them is a data decision for Amr, not something a
 screen should require.
+
+### Required relations over carried-over data: 62 of 189 hold orphans (measured 2026-12-14 18:41)
+
+Same root as the zero dates: our schema assumes a tidiness the old data does not have. A required relation whose row
+points at a record that no longer exists makes Prisma throw «Inconsistent query result: Field … is required to return
+data, got null instead», and the whole batch fails with it — that is what took the seller product screens down.
+
+`pnpm check:old-relations` (`tools/check-old-relations.mjs`) lists every required relation on an `oc_` table, and
+`--count` measures the orphans over the same read-only SSH the old source uses, writing `tools/old-relation-orphans.json`
+so the plain listing works offline. Measured: **62 of 189 relations hold orphan rows**, the worst being
+`ProductToStore.store` 3973, `Order.store` 3642, `Product.tax_class` 3528, `Product.manufacturer` 3325,
+`Customer.store` 3112, `ProductToLayout.store` 2810, `Customer.address` 2282, `Order.customer` 2052,
+`PurpletreeOrderTotal.order_total` 1613, `ProductToCategory.product` 786, `OrderOption.product_option_value` 745,
+`PurpletreeVendorCommissions.product` 359, `OrderProduct.product` 470, `PurpletreeVendorStores.seller` 498.
+
+A large share of the `store` ones are the default store: the old data writes `store_id = 0` on products, orders and
+customers, and there is no `oc_store` row with id 0 — the storefront treats 0 as «the main store». Any Prisma batch that
+includes the `store` relation on one of those rows throws, so those relations need to be optional (or the queries need to
+stop including them) before the screens that use them can be trusted.
