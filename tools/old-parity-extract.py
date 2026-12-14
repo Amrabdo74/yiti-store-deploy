@@ -11,11 +11,18 @@ Nothing here writes to the old server: it only reads the local copy.
 import argparse, glob, json, os, re, sys
 
 
-def load_langs(lang_root):
+def load_langs(lang_root, recursive=False):
+    """Map language-file name -> its key/value table.
+
+    Core screens keep one file per screen under the area folder (localisation/country.php), so for
+    those the key is the path without the extension; purpletree keeps them flat.
+    """
     langs = {}
-    for f in glob.glob(os.path.join(lang_root, "*.php")):
+    pattern = os.path.join(lang_root, "**/*.php") if recursive else os.path.join(lang_root, "*.php")
+    for f in glob.glob(pattern, recursive=recursive):
+        rel = os.path.relpath(f, lang_root)[:-4]
         txt = open(f, encoding="utf-8", errors="replace").read()
-        langs[os.path.basename(f)[:-4]] = dict(
+        langs[rel] = dict(
             re.findall(r"\$_\[['\"]([a-z0-9_]+)['\"]\]\s*=\s*'((?:[^'\\]|\\.)*)'", txt)
         )
     return langs
@@ -49,11 +56,16 @@ def describe(twig_path, langs):
                 return candidate[key]
         return key
 
+    filter_keys = keys_in(r"\{\{\s*(entry_[a-z0-9_]+)\s*\}\}", txt)
+    button_keys = keys_in(r"\{\{\s*(button_[a-z0-9_]+)\s*\}\}", txt)
     return {
         "language_file": best,
         "columns": [label(k) for k in cols],
-        "filters": [label(k) for k in keys_in(r"\{\{\s*(entry_[a-z0-9_]+)\s*\}\}", txt)],
-        "buttons": [label(k) for k in keys_in(r"\{\{\s*(button_[a-z0-9_]+)\s*\}\}", txt)],
+        "filters": [label(k) for k in filter_keys],
+        "buttons": [label(k) for k in button_keys],
+        "column_keys": cols,
+        "filter_keys": filter_keys,
+        "button_keys": button_keys,
     }
 
 
@@ -70,18 +82,28 @@ def main():
                       os.path.join(args.src, "admin/view/template/extension/purpletree_multivendor"),
                       os.path.join(args.src, "admin/language/ar-ar/purpletree_multivendor")))
     if args.area in ("core", "all"):
+        # Core OpenCart screens keep their Arabic in admin/language/ar, not ar-ar.
         roots.append(("", os.path.join(args.src, "admin/view/template"),
-                      os.path.join(args.src, "admin/language/ar-ar")))
+                      os.path.join(args.src, "admin/language/ar")))
 
     result = {}
     for prefix, tpl_dir, lang_root in roots:
-        langs = load_langs(lang_root)
+        langs = load_langs(lang_root, recursive=not prefix)
         pattern = os.path.join(tpl_dir, "*.twig") if prefix else os.path.join(tpl_dir, "**/*.twig")
         for path in sorted(glob.glob(pattern, recursive=not prefix)):
             name = os.path.basename(path)[:-5]
             if args.screen and name != args.screen:
                 continue
-            result[name] = describe(path, langs)
+            described = describe(path, langs)
+            if not prefix:
+                rel = os.path.relpath(path, tpl_dir)[:-5]
+                described["language_file"] = rel[:-5] if rel.endswith("_list") else rel
+                exact = langs.get(described["language_file"], {})
+                if exact:
+                    described["columns"] = [exact.get(k, k) for k in described["column_keys"]]
+                    described["filters"] = [exact.get(k, k) for k in described["filter_keys"]]
+                    described["buttons"] = [exact.get(k, k) for k in described["button_keys"]]
+            result[name] = described
     json.dump(result, sys.stdout, ensure_ascii=False, indent=1)
     print()
 

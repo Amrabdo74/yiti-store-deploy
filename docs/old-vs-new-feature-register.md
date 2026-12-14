@@ -63,6 +63,10 @@ So each template reading is checked against the live screen's own row before it 
 | screen | what was wrong | what it is now |
 | --- | --- | --- |
 | عمولة الأقسام `/admin/category-commissions` | the old screen has five columns — الفئة · العمولات (٪) · العمولات الثابتة · **مجموعة البائع** · عمل — and the form sets the seller group; ours had four and no group field | the column and the form field are in, backed by `seller_group` on `oc_purpletree_vendor_categories_commission` (62b044e) |
+| طلبات المبيعات `/admin/seller-orders` | the old cell stacks four values (اسم المنتج · متجر البائع · الحالة · الشحن) in one column; ours split the store and the status into separate columns, had no shipping, and **العمولات was printing the shipping value** (`commission: Number(row.shipping)`) | one cell with the four values, shipping from the vendor order, and العمولات summed from `oc_purpletree_vendor_commissions` (318f98e) |
+| حالات فواتير الخطط `/admin/plan-invoice-statuses` | the old form names a status once per language, in tabs, and every row carries a حذف | one field per language, the same save, and حذف on each row; a status still used by an invoice refuses to be deleted (100a17e) |
+| حالة الإرجاع `/admin/return-reasons` | the old store's own language file names this screen حالة الإرجاع with the column اسم حالة الإرجاع (the two return screens are swapped in its files); ours had the other screen's words | title and column now read حالة الإرجاع and اسم حالة الإرجاع |
+| القسائم `/admin/coupons` | the old list starts at اسم القسيمة; ours had an extra leading "Store Name" column | column and cell removed |
 
 ### Discrepancies found and still open
 

@@ -71,7 +71,7 @@ export default async function Page({
     if (failure instanceof ApiError) {
       return (
         <div className="space-y-6">
-          <PageHeader title="أسباب الإرجاع" meta="أسباب إرجاع المنتجات، زي ما هي في المتجر القديم." />
+          <PageHeader title="حالة الإرجاع" meta="أسباب إرجاع المنتجات، زي ما هي في المتجر القديم." />
           <ErrorNote>{failure.message}</ErrorNote>
         </div>
       );
@@ -81,7 +81,7 @@ export default async function Page({
 
   return (
     <div className="space-y-6">
-      <PageHeader title="أسباب الإرجاع" meta="أسباب إرجاع المنتجات، زي ما هي في المتجر القديم." />
+      <PageHeader title="حالة الإرجاع" meta="أسباب إرجاع المنتجات، زي ما هي في المتجر القديم." />
       {error ? <ErrorNote>{error}</ErrorNote> : null}
       {ok ? <Notice>تم الحفظ.</Notice> : null}
 
@@ -89,7 +89,7 @@ export default async function Page({
         <h2 className="mb-3 text-sm font-semibold text-ink">إضافة</h2>
         <form action={create} className="flex flex-wrap items-end gap-3">
           <label className="space-y-1">
-            <span className={fieldLabel}>اسم سبب الارجاع</span>
+            <span className={fieldLabel}>اسم حالة الإرجاع</span>
             <input name="name" required maxLength={128} className={`${input} w-64`} />
           </label>
           <button type="submit" className={btnPrimary}>
@@ -102,14 +102,14 @@ export default async function Page({
         <table className="w-full text-sm">
           <thead className={tableHead}>
             <tr>
-              <th className={th}>اسم سبب الارجاع</th>
+              <th className={th}>اسم حالة الإرجاع</th>
               <th className={th}>تحرير</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.id}>
-                <td className={`${td} font-medium text-ink`} data-label="اسم سبب الارجاع">
+                <td className={`${td} font-medium text-ink`} data-label="اسم حالة الإرجاع">
                   {row.name || "—"}
                 </td>
                 <td className={td} data-label="تحرير">

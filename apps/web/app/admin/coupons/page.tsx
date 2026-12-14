@@ -108,7 +108,6 @@ export default async function CouponsPage({ searchParams }: Props) {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>Store Name</th>
                 <th className={th}>اسم القسيمة</th>
                 <th className={th}>الرمز</th>
                 <th className={th}>الخصم</th>
@@ -121,7 +120,6 @@ export default async function CouponsPage({ searchParams }: Props) {
             <tbody className="divide-y divide-line">
               {rows.map((row) => (
                 <tr key={row.id}>
-                  <td className={`${td} text-ink-soft`} data-label="Store Name">{row.storeName || "—"}</td>
                   <td className={`${td} text-ink`} data-label="اسم القسيمة">
                     {row.name}
                     <span className="block text-xs text-muted">
