@@ -638,6 +638,13 @@ export class AdminService {
     return generateCommissionInvoices(ids);
   }
 
+  /** بريد البائع: the mail templates the store sends sellers. */
+  async vendorEmails(token: string | undefined) {
+    await this.requireAdmin(token);
+    const { listAdminVendorEmails } = await import("../queries/vendors");
+    return { items: await listAdminVendorEmails() };
+  }
+
   /** الحقول المخصصة للبائع: the custom fields and where each one sits. */
   async vendorCustomFields(token: string | undefined, query: { languageId?: string }) {
     await this.requireAdmin(token);

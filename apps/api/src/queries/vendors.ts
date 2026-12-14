@@ -2344,3 +2344,29 @@ export async function addAdminVendorCustomField(customFieldId: number, location:
 export async function deleteAdminVendorCustomField(id: number): Promise<void> {
   await db.purpletreeVendorCustomfield.delete({ where: { id } });
 }
+
+export type AdminVendorEmailRow = {
+  id: number;
+  code: string;
+  title: string;
+  subject: string;
+  note: string;
+  type: string;
+};
+
+/** بريد البائع: the mail templates the store sends sellers, as the old list shows them. */
+export async function listAdminVendorEmails(): Promise<AdminVendorEmailRow[]> {
+  const rows = await db.purpletreeVendorEmail.findMany({
+    orderBy: { id: "asc" },
+    take: 200,
+    select: { id: true, email_code: true, title: true, subject: true, note: true, type: true },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    code: row.email_code,
+    title: row.title,
+    subject: row.subject,
+    note: row.note,
+    type: row.type,
+  }));
+}
