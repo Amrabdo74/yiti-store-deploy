@@ -59,9 +59,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <>
       <HomeHero slides={homeSlidesFor(locale)} banners={homeBannersFor(locale)} />
 
+      {/* The old home prints the tiles straight under the slider, with no heading
+          and no «كل المنتجات» link beside them. */}
       <section id="categories" className={`${SECTION} scroll-mt-20 pt-10`}>
-        <SectionTitle title={t("الأقسام")} href="/products" linkLabel={t("كل المنتجات")} />
-        <div className="mt-5">
+        <div className="mt-0">
           <Suspense fallback={<CategoryStripSkeleton />}>
             <HomeCategoryStrip locale={locale} />
           </Suspense>
