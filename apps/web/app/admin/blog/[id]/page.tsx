@@ -67,14 +67,16 @@ export default async function AdminBlogPostPage({ params, searchParams }: Props)
       })),
       categoryIds: formData.getAll("categoryIds").map((value) => Number(value)).filter((value) => Number.isInteger(value) && value > 0),
     };
+    // The redirects stay outside the try: redirect() throws its own signal, and a
+    // catch around it turns a successful save into an error page.
+    let createdId = 0;
     try {
       if (isNew) {
         const created = await adminBlogCreate(payload);
-        revalidatePath("/admin/blog");
-        revalidatePath("/blog");
-        redirect(`/admin/blog/${created.id}?error=`);
+        createdId = created.id;
+      } else {
+        await adminBlogUpdate(postId, payload);
       }
-      await adminBlogUpdate(postId, payload);
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 401) redirect("/admin/login");
       if (failure instanceof ApiError && failure.status === 400) redirect(`/admin/blog/${id}?error=name`);
@@ -82,7 +84,7 @@ export default async function AdminBlogPostPage({ params, searchParams }: Props)
     }
     revalidatePath("/admin/blog");
     revalidatePath("/blog");
-    redirect("/admin/blog?ok=saved");
+    redirect(isNew ? `/admin/blog/${createdId}?error=` : "/admin/blog?ok=saved");
   }
 
   const languageIds = post ? post.names.map((row) => row.languageId) : [1, 2];
