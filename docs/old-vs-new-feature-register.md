@@ -459,6 +459,23 @@ So the path to an order exists end to end on the storefront: a category or a pro
 success page all answer on the serving build, and the customer's account pages behind them do too. What is missing
 is one page (a single brand's own page) and the multi-vendor storefront blocks, not the storefront itself.
 
+### حذف المنتجات: the list's own delete (2026-12-14 23:30, a3cfff0)
+
+**built** — the old admin's product delete, which the new dashboard did not have at all.
+
+The old list is a checkbox column with a select-all box and one red حذف button at the top that asks
+`confirm(...)` before submitting (`admin/view/template/catalog/product_list.twig:9,147,163`). The new list now has
+the same: a checkbox per row, the select-all box in the header, and the red button with the browser's own confirm.
+
+The delete itself removes the rows the store's own `deleteProduct()` removes
+(`catalog/model/extension/purpletree_multivendor/sellerproduct.php:323-356`): the product, its descriptions, images,
+attributes, discounts, filters, product options and their values, specials, related rows on both sides, categories,
+downloads, layouts, store links, recurring rows, reviews, its `oc_seo_url` rows, coupon links and the vendor links —
+in one transaction, and it answers how many products it removed.
+
+Proof of the screen still owed when the build serves: create a synthetic product through the form, delete it through
+this button, and read every one of those tables back to zero for its id.
+
 ### The two seller screens' filter bar and totals (2026-12-14 23:19, 96b52e0)
 
 **built** — both screens now carry the bar the old ones have.
