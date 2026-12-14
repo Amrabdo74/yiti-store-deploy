@@ -2307,6 +2307,22 @@ export class AdminController {
     return { ok: true };
   }
 
+  /** Carts left behind, as the old «السلات المتروكة» lists them. */
+  @Get("cart-history")
+  async cartHistory(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { cartHistoryRows } = await import("../admin/system-lists");
+    return { rows: await cartHistoryRows() };
+  }
+
+  /** WhatsApp messages the store sent, as the old «الرسائل المرسلة» lists them. */
+  @Get("waclient-history")
+  async waclientHistory(@Headers("authorization") authorization?: string) {
+    await this.admin.state(this.token(authorization));
+    const { waclientHistoryRows } = await import("../admin/system-lists");
+    return { rows: await waclientHistoryRows() };
+  }
+
   /** Every brand, with how many products each one holds. */
   @Get("manufacturers")
   async manufacturers(@Headers("authorization") authorization?: string) {

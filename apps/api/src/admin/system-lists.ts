@@ -79,3 +79,107 @@ export async function updateEvent(id: number, input: { code?: string; status?: b
 export async function deleteEvent(id: number): Promise<void> {
   await db.event.delete({ where: { event_id: id } });
 }
+
+/** A cart left behind, one row per customer, as the old «السلات المتروكة» lists them. */
+export type CartHistoryRow = {
+  customerId: number;
+  customer: string;
+  email: string;
+  phone: string;
+  products: string;
+  quantity: number;
+};
+
+export async function cartHistoryRows(): Promise<CartHistoryRow[]> {
+  const carts = await db.cart.findMany({
+    select: { customer_id: true, product_id: true, quantity: true },
+    orderBy: { cart_id: "desc" },
+    take: 2000,
+  });
+
+  const customerIds = [...new Set(carts.map((row) => row.customer_id).filter((id) => id > 0))];
+  const productIds = [...new Set(carts.map((row) => row.product_id))];
+
+  const [customers, products, names, language] = await Promise.all([
+    customerIds.length
+      ? db.customer.findMany({
+          where: { customer_id: { in: customerIds } },
+          select: { customer_id: true, firstname: true, lastname: true, email: true, telephone: true },
+        })
+      : [],
+    productIds.length
+      ? db.product.findMany({ where: { product_id: { in: productIds } }, select: { product_id: true } })
+      : [],
+    productIds.length
+      ? db.productDescription.findMany({
+          where: { product_id: { in: productIds } },
+          select: { product_id: true, name: true, language_id: true },
+        })
+      : [],
+    db.language.findFirst({ select: { language_id: true }, orderBy: { sort_order: "asc" } }),
+  ]);
+
+  const languageId = language?.language_id ?? 0;
+  const productName = new Map<number, string>();
+  for (const row of names) {
+    if (!productName.has(row.product_id) || row.language_id === languageId) productName.set(row.product_id, row.name);
+  }
+  const customerById = new Map(customers.map((row) => [row.customer_id, row]));
+
+  const grouped = new Map<number, CartHistoryRow>();
+  for (const cart of carts) {
+    const customer = customerById.get(cart.customer_id);
+    if (!customer) continue; // a guest cart has no customer to show
+    const label = `${productName.get(cart.product_id) ?? `منتج #${cart.product_id}`} × ${cart.quantity}`;
+    const existing = grouped.get(cart.customer_id);
+    if (existing) {
+      existing.products = `${existing.products}، ${label}`;
+      existing.quantity += cart.quantity;
+    } else {
+      grouped.set(cart.customer_id, {
+        customerId: cart.customer_id,
+        customer: `${customer.firstname} ${customer.lastname}`.trim(),
+        email: customer.email,
+        phone: customer.telephone,
+        products: label,
+        quantity: cart.quantity,
+      });
+    }
+  }
+
+  return [...grouped.values()].slice(0, 200);
+}
+
+/** A WhatsApp message the store sent or tried to send. */
+export type WaclientHistoryRow = {
+  id: number;
+  phone: string;
+  message: string;
+  sendState: string;
+  state: string;
+  dateAdded: string;
+};
+
+export async function waclientHistoryRows(): Promise<WaclientHistoryRow[]> {
+  const rows = await db.waclientHistory.findMany({
+    select: {
+      id: true,
+      phone: true,
+      message: true,
+      message_text: true,
+      status: true,
+      message_status: true,
+      date_added: true,
+    },
+    orderBy: { id: "desc" },
+    take: 200,
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    phone: row.phone,
+    message: (row.message || row.message_text || "").slice(0, 200),
+    sendState: row.message_status,
+    state: row.status,
+    dateAdded: row.date_added.toISOString(),
+  }));
+}

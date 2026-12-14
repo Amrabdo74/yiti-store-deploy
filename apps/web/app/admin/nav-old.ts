@@ -85,8 +85,8 @@ export const OLD_ADMIN_NAV: OldNavItem[] = [
     href: null,
     children: [
       { label: "إعدادات عامة", href: null },
-      { label: "السلات المتروكة", href: null },
-      { label: "الرسائل المُرسلة", href: null },
+      { label: "السلات المتروكة", href: "/admin/cart-history" },
+      { label: "الرسائل المُرسلة", href: "/admin/waclient-history" },
       { label: "إرسال واتس آب", href: null },
     ],
   },

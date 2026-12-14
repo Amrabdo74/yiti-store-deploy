@@ -1945,3 +1945,31 @@ export async function adminUpdateEvent(id: number, body: { code?: string; status
 export async function adminDeleteEvent(id: number) {
   return apiFetch<{ ok: boolean }>(`/api/admin/events/${id}/delete`, { method: "POST", token: await adminToken() });
 }
+
+/** Carts left behind, for السلات المتروكة. */
+export type AdminCartHistoryRow = {
+  customerId: number;
+  customer: string;
+  email: string;
+  phone: string;
+  products: string;
+  quantity: number;
+};
+
+export async function adminCartHistory() {
+  return apiFetch<{ rows: AdminCartHistoryRow[] }>("/api/admin/cart-history", { token: await adminToken() });
+}
+
+/** WhatsApp messages the store sent, for الرسائل المرسلة. */
+export type AdminWaclientHistoryRow = {
+  id: number;
+  phone: string;
+  message: string;
+  sendState: string;
+  state: string;
+  dateAdded: string;
+};
+
+export async function adminWaclientHistory() {
+  return apiFetch<{ rows: AdminWaclientHistoryRow[] }>("/api/admin/waclient-history", { token: await adminToken() });
+}
