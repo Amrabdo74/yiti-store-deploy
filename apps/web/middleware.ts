@@ -104,6 +104,12 @@ export async function middleware(request: NextRequest) {
     return withNoIndex(NextResponse.next());
   }
 
+  // The print-only renders (a commission invoice sheet, and whatever follows it)
+  // are their own root pages with no locale: rewriting them onto /ar would 404.
+  if (pathname === "/print" || pathname.startsWith("/print/")) {
+    return withNoIndex(NextResponse.next());
+  }
+
   // The seller dashboard has no locale prefix of its own: /seller and
   // /seller/login are their own pages, so they are never rewritten onto /ar.
   if (pathname === "/seller" || pathname.startsWith("/seller/")) {
