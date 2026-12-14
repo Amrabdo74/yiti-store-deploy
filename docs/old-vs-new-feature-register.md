@@ -286,8 +286,22 @@ All fourteen report types in the picker now do something real: eleven are counte
 searches, campaigns, rewards, credit and activity tables, and سلة المشتريات المتروكة opens its own screen. Nothing in
 the picker is a dead option any more.
 
-The multi-vendor block is complete on the admin side. What is still open from it is the seller's own product form, whose
-tabs beyond البيانات العامة / البيانات / الروابط are not built yet: خصائص، خيارات، خصومات، عروض خاصة، صور إضافية، أقسام، متاجر.
+The multi-vendor block is complete on the admin side.
+
+The seller's own product form, tab by tab:
+
+| tab | state |
+| --- | --- |
+| البيانات العامة · البيانات · روابط | built earlier |
+| الخصائص | built (d082eb6, 309b232): add-row and حذف, values upserted on product + attribute + language |
+| عروض خاصة | built (e962327, 309b232, 41457a2): add-row, each row carries its id, updates in place |
+| خصومات | built (babc7b8, 309b232, 41457a2): same shape, quantity + price + window |
+| روابط (related products) | built (e013db7): a multi-select of the seller's own catalogue, so the set it replaces is the whole set |
+| خيارات · صور إضافية · متاجر | not built |
+
+Saving is non-destructive by rule now: a tab writes the rows it shows, updates a row by its own id when it sends one,
+and deletes only rows the seller removed by hand. A form that cannot show everything must never delete what it cannot
+show — that rule applies to the three tabs still to build.
 
 ### WA Client
 
