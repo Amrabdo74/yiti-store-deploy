@@ -356,7 +356,15 @@ export async function sellerShippingRequest(token: string) {
   return apiFetch<{ items: SellerShippingRow[] }>("/api/seller/shipping", { token });
 }
 
-export type SellerBlogRow = { id: number; title: string; author: string; status: boolean; comments: number; createdAt: string };
+export type SellerBlogRow = {
+  id: number;
+  title: string;
+  author: string;
+  sortOrder: number;
+  status: boolean;
+  comments: number;
+  createdAt: string;
+};
 export type SellerBlogCommentRow = { id: number; post: string; name: string; email: string; text: string; status: boolean; createdAt: string };
 export type SellerPlanRow = {
   planId: number;

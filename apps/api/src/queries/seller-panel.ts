@@ -168,6 +168,7 @@ export async function listSellerBlogPosts(sellerId: number, languageId: number):
     select: {
       blog_post_id: true,
       author: true,
+      sort_order: true,
       status: true,
       created_at: true,
       _count: { select: { purpletreeVendorBlogPostComments: true } },
@@ -184,6 +185,7 @@ export async function listSellerBlogPosts(sellerId: number, languageId: number):
     id: post.blog_post_id,
     title: names.get(post.blog_post_id) ?? `#${post.blog_post_id}`,
     author: post.author,
+    sortOrder: post.sort_order,
     status: post.status,
     comments: post._count.purpletreeVendorBlogPostComments,
     createdAt: post.created_at.toISOString(),

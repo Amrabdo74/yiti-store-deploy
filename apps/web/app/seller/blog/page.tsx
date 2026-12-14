@@ -38,23 +38,20 @@ export default async function SellerBlogPage() {
           <table className="w-full text-sm">
             <thead className={tableHead}>
               <tr>
-                <th className={th}>العنوان</th>
-                <th className={th}>الكاتب</th>
-                <th className={th}>التعليقات</th>
+                <th className={th}>عنوان</th>
+                <th className={th}>ترتيب الفرز</th>
                 <th className={th}>الحالة</th>
-                <th className={th}>التاريخ</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((row) => (
                 <tr key={row.id}>
-                  <td className={td} data-label="العنوان">{row.title}</td>
-                  <td className={td} data-label="الكاتب">{row.author || "—"}</td>
-                  <td className={td} data-label="التعليقات" dir="ltr">{row.comments}</td>
+                  <td className={td} data-label="عنوان">{row.title}</td>
+                  <td className={td} data-label="ترتيب الفرز" dir="ltr">{row.sortOrder}</td>
                   <td className={td} data-label="الحالة">
                     <StatusPill tone={row.status ? "ok" : "warn"}>{row.status ? "منشور" : "موقوف"}</StatusPill>
                   </td>
-                  <td className={td} data-label="التاريخ" dir="ltr">{day(row.createdAt)}</td>
+                  {/* The old screen's إجراء opens the post form; this panel has no blog edit route yet. */}
                 </tr>
               ))}
             </tbody>
