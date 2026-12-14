@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { deletionConfirmLink, deletionDoneMail, deletionRequestMail } from "./account-deletion-mail";
 import { db } from "../common/db";
 import { apiError } from "../common/errors";
 import { storeWebUrl } from "../common/mail";
@@ -52,12 +53,9 @@ export async function requestAccountDeletion(customerId: number): Promise<{ mail
 
   if (!(await accountDeletionMailEnabled())) return { mailed: false };
 
-  const link = `${storeWebUrl()}/account/delete-confirm?code=${code}`;
   const { sendMailInBackground } = await import("../common/mail");
   sendMailInBackground({
-    to: customer.email,
-    subject: "حذف الحساب",
-    text: `طلب حذف حسابك في يتي. لتأكيد الحذف افتح الرابط ده:\n${link}\n\nلو مش إنت اللي طلبت، اتجاهل الرسالة وهيفضل حسابك زي ما هو.`,
+    ...deletionRequestMail(customer.email, deletionConfirmLink(storeWebUrl(), code)),
     about: "account_delete_request",
   });
   return { mailed: true };
@@ -82,12 +80,7 @@ export async function confirmAccountDeletion(code: string): Promise<{ deleted: b
 
   if (await accountDeletionMailEnabled()) {
     const { sendMailInBackground } = await import("../common/mail");
-    sendMailInBackground({
-      to: customer.email,
-      subject: "حذف الحساب",
-      text: "تم حذف حسابك في يتي وكل بيانات حسابك. لو حابب ترجع تاني تقدر تعمل حساب جديد في أي وقت.",
-      about: "account_delete_done",
-    });
+    sendMailInBackground({ ...deletionDoneMail(customer.email), about: "account_delete_done" });
   }
   return { deleted: true, email: customer.email };
 }
