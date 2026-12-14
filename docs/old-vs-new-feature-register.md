@@ -423,7 +423,7 @@ started; that was wrong, and this table replaces it.
 | `product/search` (listing) | `/products`, `/products?sort=newest` | **built** | 200, «جميع المنتجات» |
 | `product/special` | `/offers` | **built** | 200, «العروض» |
 | `product/manufacturer` (list) | `/brands` | **built** | 200, «العلامات التجارية» |
-| `product/manufacturer/info` (one brand) | — | **missing** | `/brand/1`, `/brands/1`, `/brand/apple`, `/manufacturer/1` all 404; a product page links only to the list. `/products?brand=1` answers 200 but that is the unfiltered list |
+| `product/manufacturer/info` (one brand) | `/products?brand=<id>` | **partial** | the filter itself works — `/api/products?manufacturerId=62` returns 65 products and `/products?brand=62` lists them (an earlier note here said the filter was broken; it was not, brand 1 simply has no products). What is missing is the brand's own page: the old screen carried the brand's name as its heading, ours keeps «جميع المنتجات» and nothing says which brand is on screen |
 | `information/information` | `/about` `/delivery` `/privacy` `/terms` `/returns` | **built** | 200 each with its own title; the old numbered `information/1` form is not a route here, each page has its own |
 | `information/contact` | `/contact` | **built** | 200, «اتصل بنا» |
 | `journal3/blog` and a post | `/blog`, `/blog/12` | **built** | 200, the post carries its own title |
@@ -939,6 +939,24 @@ list worked. The API's `where` clause filtered through a relation called `custom
 `oc_purpletree_vendor_stores` is `seller`; Prisma rejected the argument and the route returned 500. Fixed in `6938c24` —
 the search now filters through `seller`. (The commit body lost the two field names to shell quoting; the code and this note
 carry what it was.)
+
+### العملة: أول رسم للصفحة بقى بعملة العميل (2026-12-14 22:35)
+
+**fixed** in `97351a3`. The storefront converts prices in the browser, so the choice lived only in
+`localStorage` under `yiti-currency`. The first render therefore always used the base currency (OMR) and only
+switched after hydration — on the product page that was still OMR four seconds after load, while the other pages
+had switched, which is why a walk saw the product page in OMR and the cart in USD.
+
+The pick now also goes into a cookie (`yiti_currency`, one year, `samesite=lax`) which the store layout reads on
+the server and hands to the currency provider as its starting value, so the first client render is already in the
+customer's currency and there is no frame in the wrong one. A visitor whose choice predates the cookie keeps it:
+the provider reads `localStorage`, and on the first page it writes the cookie so every later page is right from the
+first paint.
+
+Proved on the serving build: the served HTML carries the pick — `initialCode":"USD"` with
+`Cookie: yiti_currency=USD`, `"OMR"` with `yiti_currency=OMR`, `null` with no cookie — and in the browser the
+product page `/product/4710` shows «US DOLLAR USD» and `$36.25` one second after load and still at eleven seconds,
+with the cookie written after a visit that started without one.
 
 ### إدارة التنزيلات: تعديل ملف (2026-12-14 21:56)
 
