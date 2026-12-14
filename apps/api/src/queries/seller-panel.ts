@@ -384,25 +384,179 @@ export async function listSellerAttributeGroups(sellerId: number, languageId: nu
   return ids.map((id) => ({ id, name: map.get(id) ?? `#${id}` }));
 }
 
-export async function listSellerOptions(sellerId: number, languageId: number): Promise<SellerAttributeRow[]> {
+export async function listSellerOptions(sellerId: number, languageId: number): Promise<SellerOptionRow[]> {
   const links = await db.purpletreeVendorOption.findMany({ where: { seller_id: sellerId }, select: { option_id: true } });
   if (links.length === 0) return [];
   const ids = links.map((row) => row.option_id);
-  const [names, rows] = await Promise.all([
+  const [names, allNames, rows, values, valueNames] = await Promise.all([
     db.optionDescription.findMany({
       where: { option_id: { in: ids }, language_id: languageId },
       select: { option_id: true, name: true },
     }),
-    db.option.findMany({ where: { option_id: { in: ids } }, select: { option_id: true, sort_order: true } }),
+    db.optionDescription.findMany({
+      where: { option_id: { in: ids } },
+      select: { option_id: true, language_id: true, name: true },
+    }),
+    db.option.findMany({ where: { option_id: { in: ids } }, select: { option_id: true, sort_order: true, type: true } }),
+    db.optionValue.findMany({
+      where: { option_id: { in: ids } },
+      orderBy: [{ option_id: "asc" }, { sort_order: "asc" }, { option_value_id: "asc" }],
+      select: { option_value_id: true, option_id: true, image: true, sort_order: true },
+    }),
+    db.optionValueDescription.findMany({
+      where: { option_id: { in: ids } },
+      select: { option_value_id: true, language_id: true, name: true },
+    }),
   ]);
   const nameMap = new Map(names.map((row) => [row.option_id, row.name]));
-  const sortMap = new Map(rows.map((row) => [row.option_id, row.sort_order]));
+  const typeMap = new Map(rows.map((row) => [row.option_id, row]));
   return ids.map((id) => ({
     id,
     name: nameMap.get(id) ?? `#${id}`,
     group: "",
-    sortOrder: sortMap.get(id) ?? 0,
+    sortOrder: typeMap.get(id)?.sort_order ?? 0,
+    type: typeMap.get(id)?.type ?? "select",
+    names: allNames
+      .filter((entry) => entry.option_id === id)
+      .map((entry) => ({ languageId: entry.language_id, name: entry.name })),
+    values: values
+      .filter((entry) => entry.option_id === id)
+      .map((entry) => ({
+        id: entry.option_value_id,
+        image: entry.image,
+        sortOrder: entry.sort_order,
+        names: valueNames
+          .filter((row) => row.option_value_id === entry.option_value_id)
+          .map((row) => ({ languageId: row.language_id, name: row.name })),
+      })),
   }));
+}
+
+/** خيارات المنتج: the option types the old form offers, in its order. */
+export const SELLER_OPTION_TYPES = [
+  "select",
+  "radio",
+  "checkbox",
+  "text",
+  "textarea",
+  "file",
+  "date",
+  "time",
+  "datetime",
+] as const;
+
+export type SellerOptionValueInput = { image: string; sortOrder: number; names: SellerNameInput[] };
+export type SellerOptionInput = {
+  type: string;
+  sortOrder: number;
+  names: SellerNameInput[];
+  values: SellerOptionValueInput[];
+};
+
+function cleanType(value: string): string {
+  return (SELLER_OPTION_TYPES as readonly string[]).includes(value) ? value : "select";
+}
+
+function cleanValues(values: SellerOptionValueInput[]): SellerOptionValueInput[] {
+  return (values ?? [])
+    .map((row) => ({
+      image: String(row.image ?? "").trim().slice(0, 255),
+      sortOrder: Number(row.sortOrder) || 0,
+      names: cleanNames(row.names ?? []),
+    }))
+    .filter((row) => row.names.length > 0);
+}
+
+export async function createSellerOption(sellerId: number, input: SellerOptionInput): Promise<number> {
+  const names = cleanNames(input.names);
+  if (names.length === 0) throw new BadRequestException("اسم الخيار مطلوب.");
+  const values = cleanValues(input.values);
+  return db.$transaction(async (tx) => {
+    const created = await tx.option.create({
+      data: { type: cleanType(input.type), sort_order: Number(input.sortOrder) || 0 },
+      select: { option_id: true },
+    });
+    await tx.purpletreeVendorOption.create({ data: { seller_id: sellerId, option_id: created.option_id } });
+    await tx.optionDescription.createMany({
+      data: names.map((row) => ({ option_id: created.option_id, language_id: row.languageId, name: row.name })),
+    });
+    for (const value of values) {
+      const saved = await tx.optionValue.create({
+        data: { option_id: created.option_id, image: value.image, sort_order: value.sortOrder },
+        select: { option_value_id: true },
+      });
+      await tx.optionValueDescription.createMany({
+        data: value.names.map((row) => ({
+          option_value_id: saved.option_value_id,
+          option_id: created.option_id,
+          language_id: row.languageId,
+          name: row.name,
+        })),
+      });
+    }
+    return created.option_id;
+  });
+}
+
+export async function updateSellerOption(sellerId: number, optionId: number, input: SellerOptionInput): Promise<boolean> {
+  const names = cleanNames(input.names);
+  if (names.length === 0) throw new BadRequestException("اسم الخيار مطلوب.");
+  const owned = await db.purpletreeVendorOption.count({ where: { seller_id: sellerId, option_id: optionId } });
+  if (owned === 0) throw new BadRequestException("الخيار مش على متجرك.");
+  const values = cleanValues(input.values);
+  await db.$transaction(async (tx) => {
+    await tx.option.update({
+      where: { option_id: optionId },
+      data: { type: cleanType(input.type), sort_order: Number(input.sortOrder) || 0 },
+    });
+    await tx.optionDescription.deleteMany({ where: { option_id: optionId } });
+    await tx.optionDescription.createMany({
+      data: names.map((row) => ({ option_id: optionId, language_id: row.languageId, name: row.name })),
+    });
+    // The old form re-inserts the values it shows; a value a product still points at is kept.
+    const used = await tx.productOptionValue.findMany({ where: { option_id: optionId }, select: { option_value_id: true } });
+    const keep = new Set(used.map((row) => row.option_value_id));
+    const stale = await tx.optionValue.findMany({
+      where: { option_id: optionId, option_value_id: { notIn: [...keep] } },
+      select: { option_value_id: true },
+    });
+    if (stale.length > 0) {
+      await tx.optionValueDescription.deleteMany({
+        where: { option_value_id: { in: stale.map((row) => row.option_value_id) } },
+      });
+      await tx.optionValue.deleteMany({ where: { option_value_id: { in: stale.map((row) => row.option_value_id) } } });
+    }
+    for (const value of values) {
+      const saved = await tx.optionValue.create({
+        data: { option_id: optionId, image: value.image, sort_order: value.sortOrder },
+        select: { option_value_id: true },
+      });
+      await tx.optionValueDescription.createMany({
+        data: value.names.map((row) => ({
+          option_value_id: saved.option_value_id,
+          option_id: optionId,
+          language_id: row.languageId,
+          name: row.name,
+        })),
+      });
+    }
+  });
+  return true;
+}
+
+export async function deleteSellerOption(sellerId: number, optionId: number): Promise<boolean> {
+  const owned = await db.purpletreeVendorOption.count({ where: { seller_id: sellerId, option_id: optionId } });
+  if (owned === 0) throw new BadRequestException("الخيار مش على متجرك.");
+  const used = await db.productOption.count({ where: { option_id: optionId } });
+  if (used > 0) throw new BadRequestException("فيه منتجات بتستخدم الخيار ده. شيله من المنتجات الأول.");
+  await db.$transaction(async (tx) => {
+    await tx.optionValueDescription.deleteMany({ where: { option_id: optionId } });
+    await tx.optionValue.deleteMany({ where: { option_id: optionId } });
+    await tx.optionDescription.deleteMany({ where: { option_id: optionId } });
+    await tx.purpletreeVendorOption.deleteMany({ where: { option_id: optionId } });
+    await tx.option.delete({ where: { option_id: optionId } });
+  });
+  return true;
 }
 
 export async function listSellerDownloads(sellerId: number, languageId: number): Promise<SellerNamedRow[]> {
@@ -1103,6 +1257,21 @@ export async function saveSellerBlogPost(sellerId: number, input: SellerBlogPost
  * per-language names, and the link row that makes it visible to this seller only.
  */
 export type SellerNameInput = { languageId: number; name: string };
+export type SellerOptionValueRow = {
+  id: number;
+  image: string;
+  sortOrder: number;
+  names: { languageId: number; name: string }[];
+};
+export type SellerOptionRow = {
+  id: number;
+  name: string;
+  group: string;
+  sortOrder: number;
+  type: string;
+  names: { languageId: number; name: string }[];
+  values: SellerOptionValueRow[];
+};
 export type SellerAttributeInput = { groupId: number; sortOrder: number; names: SellerNameInput[] };
 export type SellerGroupInput = { sortOrder: number; names: SellerNameInput[] };
 

@@ -446,8 +446,86 @@ export class VendorController {
   @UseGuards(VendorGuard)
   async optionList(@CurrentSeller() sellerId: number, @Query() query: Record<string, string>) {
     const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
-    const { listSellerOptions } = await import("../queries/seller-panel");
-    return { items: await listSellerOptions(sellerId, resolved.id) };
+    const { listSellerOptions, sellerAttributeFormOptions, SELLER_OPTION_TYPES } = await import(
+      "../queries/seller-panel"
+    );
+    const [items, form] = await Promise.all([
+      listSellerOptions(sellerId, resolved.id),
+      sellerAttributeFormOptions(sellerId, resolved.id),
+    ]);
+    return { items, languages: form.languages, types: [...SELLER_OPTION_TYPES] };
+  }
+
+  @Post("options")
+  @UseGuards(VendorGuard)
+  async createOption(@CurrentSeller() sellerId: number, @Body() body: unknown) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إضافة الخيارات مقفولة مؤقتًا في البيئة دي.");
+    const input = parseWith(
+      z.object({
+        type: z.string().trim().max(32).default("select"),
+        sortOrder: z.coerce.number().int().default(0),
+        names: z
+          .array(z.object({ languageId: z.coerce.number().int(), name: z.string().trim().max(128) }))
+          .max(10)
+          .default([]),
+        values: z
+          .array(
+            z.object({
+              image: z.string().trim().max(255).default(""),
+              sortOrder: z.coerce.number().int().default(0),
+              names: z
+                .array(z.object({ languageId: z.coerce.number().int(), name: z.string().trim().max(128) }))
+                .max(10)
+                .default([]),
+            }),
+          )
+          .max(60)
+          .default([]),
+      }),
+      body,
+    );
+    const { createSellerOption } = await import("../queries/seller-panel");
+    return { optionId: await createSellerOption(sellerId, input) };
+  }
+
+  @Post("options/:id")
+  @UseGuards(VendorGuard)
+  async updateOption(@CurrentSeller() sellerId: number, @Param("id") id: string, @Body() body: unknown) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "تعديل الخيارات مقفول مؤقتًا في البيئة دي.");
+    const input = parseWith(
+      z.object({
+        type: z.string().trim().max(32).default("select"),
+        sortOrder: z.coerce.number().int().default(0),
+        names: z
+          .array(z.object({ languageId: z.coerce.number().int(), name: z.string().trim().max(128) }))
+          .max(10)
+          .default([]),
+        values: z
+          .array(
+            z.object({
+              image: z.string().trim().max(255).default(""),
+              sortOrder: z.coerce.number().int().default(0),
+              names: z
+                .array(z.object({ languageId: z.coerce.number().int(), name: z.string().trim().max(128) }))
+                .max(10)
+                .default([]),
+            }),
+          )
+          .max(60)
+          .default([]),
+      }),
+      body,
+    );
+    const { updateSellerOption } = await import("../queries/seller-panel");
+    return { ok: await updateSellerOption(sellerId, num(id) ?? 0, input) };
+  }
+
+  @Delete("options/:id")
+  @UseGuards(VendorGuard)
+  async deleteOption(@CurrentSeller() sellerId: number, @Param("id") id: string) {
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حذف الخيارات مقفول مؤقتًا في البيئة دي.");
+    const { deleteSellerOption } = await import("../queries/seller-panel");
+    return { ok: await deleteSellerOption(sellerId, num(id) ?? 0) };
   }
 
   @Get("downloads")

@@ -471,7 +471,10 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
         {saved === "options" ? <p className="text-xs text-brand-700">تم حفظ الخيارات.</p> : null}
         {error === "options" ? <p className="text-xs text-accent-600">تعذّر حفظ الخيارات.</p> : null}
         {optionTree.length === 0 ? (
-          <p className="text-xs text-muted">مفيش خيارات مربوطة بمتجرك. الإدارة هي اللي بتضيف الخيارات.</p>
+          <p className="text-xs text-muted">
+            مفيش خيارات على متجرك لسه. اعملها من{" "}
+            <a href="/seller/options" className="underline">خيارات المنتج</a> وبعدين ارجع هنا.
+          </p>
         ) : (
           <OptionRows options={optionTree} initial={product?.options ?? []} />
         )}

@@ -475,8 +475,41 @@ export async function sellerSaveProductAttributes(
 export async function sellerAttributeGroupsRequest(token: string) {
   return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/attribute-groups", { token });
 }
+export type SellerOptionValueRow = {
+  id: number;
+  image: string;
+  sortOrder: number;
+  names: { languageId: number; name: string }[];
+};
+export type SellerOptionRow = {
+  id: number;
+  name: string;
+  group: string;
+  sortOrder: number;
+  type: string;
+  names: { languageId: number; name: string }[];
+  values: SellerOptionValueRow[];
+};
+export type SellerOptionInput = {
+  type: string;
+  sortOrder: number;
+  names: SellerNameInput[];
+  values: { image: string; sortOrder: number; names: SellerNameInput[] }[];
+};
+
 export async function sellerOptionsRequest(token: string) {
-  return apiFetch<{ items: SellerAttributeRow[] }>("/api/seller/options", { token });
+  return apiFetch<{ items: SellerOptionRow[]; languages: SellerLanguageRow[]; types: string[] }>("/api/seller/options", {
+    token,
+  });
+}
+export async function sellerCreateOptionRequest(token: string, input: SellerOptionInput) {
+  return apiFetch<{ optionId: number }>("/api/seller/options", { method: "POST", token, body: input });
+}
+export async function sellerUpdateOptionRequest(token: string, optionId: number, input: SellerOptionInput) {
+  return apiFetch<{ ok: boolean }>(`/api/seller/options/${optionId}`, { method: "POST", token, body: input });
+}
+export async function sellerDeleteOptionRequest(token: string, optionId: number) {
+  return apiFetch<{ ok: boolean }>(`/api/seller/options/${optionId}`, { method: "DELETE", token });
 }
 export async function sellerDownloadsRequest(token: string) {
   return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/downloads", { token });
