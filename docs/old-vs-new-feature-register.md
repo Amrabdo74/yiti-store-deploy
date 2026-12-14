@@ -420,6 +420,14 @@ and the link row that scopes the row to the seller. Verified live on the QA sell
 oc_product_attribute row), a throwaway attribute deleted cleanly, and deleting a نوع that still holds attributes is
 refused with a message instead of failing on the foreign key.
 
-Still read-only: خيارات المنتج (options), so the product's خيارات tab still tells the seller the admin adds options —
-the opposite of the old panel, where the seller adds them. Options carry a type (radio, checkbox, text, textarea,
-select, file, date, time, datetime) plus per-language value rows with image and sort order.
+d896839 built خيارات المنتج the same way: add / edit / delete, the nine types the old form offers (select, radio,
+checkbox, text, textarea, file, date, time, datetime), and value rows with a name per language, an image path and a
+sort order. The product's خيارات tab now points the seller at that screen instead of claiming the admin adds options.
+Verified live: خيار «المقاس» with value «كبير»/«L», linked on product 5542, saved, reloaded, saved again unchanged
+(one oc_product_option row, one oc_product_option_value row), edit prefills everything, and deleting an option a
+product still uses is refused.
+
+7ef3581 fixed the duplication the edit test exposed: an edit re-created every value row, so a second save left two
+copies of the same value. Value rows now carry their id, an edit updates the row in place, and only a row the seller
+dropped by hand is deleted — never one a product still points at. After the fix the duplicate was removed through the
+form and the option is back to one value while the product still points at it.
