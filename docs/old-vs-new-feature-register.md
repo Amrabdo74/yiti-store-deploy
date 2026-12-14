@@ -864,6 +864,21 @@ read-only SSH path). What it leaves is kept: the plan-invoice rows themselves an
 seller's account outlives their store. The old model runs the blog-comment delete twice, a copy-paste; it runs once here,
 same effect. Everything happens in one transaction.
 
+**Proved on a throwaway synthetic seller** (2026-12-14 20:42, new database only). `tools/seller-delete-fixture.sql` creates a
+seller with one row in each of the fifteen cascade tables plus the five indirect ones, a catalog product with its
+description, and a plan invoice; `tools/seller-delete-counts.sql` prints the counts; `tools/seller-delete-cleanup.sql`
+removes anything the fixture leaves. Both runs went through the screen, not through SQL.
+
+Box off, seller 3661: all fifteen tables 1 → 0, all five indirect 1 → 0, and left in place as the old store leaves them —
+the customer row (1 → 1), the plan invoice (1 → 1), and the catalog product with its description (1 → 1).
+
+Box on, seller 3662: the same fifteen and five to 0, the customer and plan invoice still 1, and the catalog product and its
+description 1 → 0.
+
+Both runs ended on the sellers list. Afterwards the fixture's leftovers were removed and the database was checked clean: 0
+customers with the fixture's address, 0 plan invoices, 0 stores and 0 products for either seller id. No real seller row was
+in any statement, and order 3949 is not referenced anywhere in the path.
+
 ## Cutover checklist (started 2026-12-14 19:23)
 
 Each line is one action with the reason. Nothing is ticked until it is checked against what is actually serving, not
