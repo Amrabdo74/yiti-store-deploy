@@ -19,6 +19,13 @@ export type CategoryRow = {
   image: string | null;
   productCount: number;
   depth: number;
+  /** The storefront's own flags the old editor carries. */
+  top: boolean;
+  columns: number;
+  description: string;
+  metaTitle: string;
+  metaDescription: string;
+  metaKeyword: string;
 };
 
 export type CategoryInput = {
@@ -27,6 +34,12 @@ export type CategoryInput = {
   parentId: number;
   sortOrder: number;
   status: boolean;
+  /** «العرض في القائمة العلوية»; when absent the store's own rule keeps it. */
+  top?: boolean;
+  columns?: number;
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeyword?: string;
   /** Names in the store's other languages, keyed by language id. */
   translations?: Record<string, string>;
 };
@@ -39,7 +52,13 @@ export async function categoryRows(languageId: number): Promise<CategoryRow[]> {
       sort_order: true,
       status: true,
       image: true,
-      categoryDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
+      top: true,
+      column: true,
+      categoryDescriptions: {
+        where: { language_id: languageId },
+        select: { name: true, description: true, meta_title: true, meta_description: true, meta_keyword: true },
+        take: 1,
+      },
       _count: { select: { productToCategories: true } },
     },
     orderBy: [{ sort_order: "asc" }, { category_id: "asc" }],
@@ -65,6 +84,12 @@ export async function categoryRows(languageId: number): Promise<CategoryRow[]> {
         image: row.image,
         productCount: row._count.productToCategories,
         depth,
+        top: row.top,
+        columns: row.column,
+        description: row.categoryDescriptions[0]?.description ?? "",
+        metaTitle: row.categoryDescriptions[0]?.meta_title ?? "",
+        metaDescription: row.categoryDescriptions[0]?.meta_description ?? "",
+        metaKeyword: row.categoryDescriptions[0]?.meta_keyword ?? "",
       });
       walk(row.category_id, depth + 1);
     }
@@ -84,6 +109,12 @@ export async function categoryRows(languageId: number): Promise<CategoryRow[]> {
       image: row.image,
       productCount: row._count.productToCategories,
       depth: 0,
+      top: row.top,
+      columns: row.column,
+      description: row.categoryDescriptions[0]?.description ?? "",
+      metaTitle: row.categoryDescriptions[0]?.meta_title ?? "",
+      metaDescription: row.categoryDescriptions[0]?.meta_description ?? "",
+      metaKeyword: row.categoryDescriptions[0]?.meta_keyword ?? "",
     });
   }
   return out;
@@ -196,7 +227,10 @@ export async function updateCategory(id: number, input: CategoryInput): Promise<
         parent_id: parentId,
         sort_order: Number.isInteger(input.sortOrder) ? input.sortOrder : 0,
         status: input.status,
-        top: parentId === 0,
+        // The old editor owns this flag; when it is not sent the store's own
+        // rule (a root category appears in the top menu) stays in charge.
+        top: typeof input.top === "boolean" ? input.top : parentId === 0,
+        ...(Number.isInteger(input.columns) ? { column: Number(input.columns) } : {}),
         date_modified: new Date(),
       },
     });
@@ -215,7 +249,15 @@ export async function updateCategory(id: number, input: CategoryInput): Promise<
           meta_description: "",
           meta_keyword: "",
         },
-        update: { name: value },
+        update: {
+          name: value,
+          ...(languageId === languages[0] && input.description !== undefined ? { description: input.description } : {}),
+          ...(languageId === languages[0] && input.metaTitle !== undefined ? { meta_title: input.metaTitle } : {}),
+          ...(languageId === languages[0] && input.metaDescription !== undefined
+            ? { meta_description: input.metaDescription }
+            : {}),
+          ...(languageId === languages[0] && input.metaKeyword !== undefined ? { meta_keyword: input.metaKeyword } : {}),
+        },
       });
     }
 

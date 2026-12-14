@@ -50,10 +50,15 @@ export default async function EditCategoryPage({ params, searchParams }: Props) 
     try {
       await adminUpdateCategory(id, {
         name: String(formData.get("name") ?? "").trim(),
-        description: "",
+        description: String(formData.get("description") ?? ""),
         parentId: Number(formData.get("parentId") ?? "0"),
         sortOrder: Number(formData.get("sortOrder") ?? "0"),
         status: formData.get("status") === "on",
+        top: formData.get("top") === "on",
+        columns: Number(formData.get("columns") ?? "1"),
+        metaTitle: String(formData.get("metaTitle") ?? ""),
+        metaDescription: String(formData.get("metaDescription") ?? ""),
+        metaKeyword: String(formData.get("metaKeyword") ?? ""),
       });
     } catch (failure) {
       if (failure instanceof ApiError) redirect(`/admin/categories/${id}?error=1`);
@@ -125,13 +130,37 @@ export default async function EditCategoryPage({ params, searchParams }: Props) 
             </select>
           </label>
           <label className="block">
-            <span className={`mb-1 block ${fieldLabel}`}>الترتيب</span>
+            <span className={`mb-1 block ${fieldLabel}`}>ترتيب الفرز</span>
             <input name="sortOrder" type="number" defaultValue={category.sortOrder} dir="ltr" className={input} />
+          </label>
+          <label className="block">
+            <span className={`mb-1 block ${fieldLabel}`}>عدد الأعمدة</span>
+            <input name="columns" type="number" min={0} defaultValue={category.columns} dir="ltr" className={input} />
+          </label>
+          <label className="block sm:col-span-2 lg:col-span-3">
+            <span className={`mb-1 block ${fieldLabel}`}>الوصف</span>
+            <textarea name="description" defaultValue={category.description} rows={4} className={input} />
+          </label>
+          <label className="block">
+            <span className={`mb-1 block ${fieldLabel}`}>عنوان الميتا تاج</span>
+            <input name="metaTitle" defaultValue={category.metaTitle} maxLength={255} className={input} />
+          </label>
+          <label className="block">
+            <span className={`mb-1 block ${fieldLabel}`}>وصف ميتا تاج</span>
+            <input name="metaDescription" defaultValue={category.metaDescription} maxLength={255} className={input} />
+          </label>
+          <label className="block">
+            <span className={`mb-1 block ${fieldLabel}`}>كلمات ميتا تاج</span>
+            <input name="metaKeyword" defaultValue={category.metaKeyword} maxLength={255} className={input} />
           </label>
           <div className="flex items-center gap-4 border-t border-line pt-3 sm:col-span-2 lg:col-span-3">
             <label className="flex items-center gap-2 text-sm text-ink-soft">
               <input type="checkbox" name="status" defaultChecked={category.status} className="size-4" />
-              مفعّل
+              الحالة
+            </label>
+            <label className="flex items-center gap-2 text-sm text-ink-soft">
+              <input type="checkbox" name="top" defaultChecked={category.top} className="size-4" />
+              العرض في القائمة العلوية
             </label>
             <button type="submit" className={btnPrimary}>
               حفظ

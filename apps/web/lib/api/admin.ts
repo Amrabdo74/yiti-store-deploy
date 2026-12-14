@@ -1075,6 +1075,12 @@ export type AdminCategoryRow = {
   image: string | null;
   productCount: number;
   depth: number;
+  top: boolean;
+  columns: number;
+  description: string;
+  metaTitle: string;
+  metaDescription: string;
+  metaKeyword: string;
 };
 
 export async function adminCategoryTree(): Promise<AdminCategoryRow[]> {
@@ -1088,6 +1094,11 @@ export type CategoryInput = {
   parentId: number;
   sortOrder: number;
   status: boolean;
+  top?: boolean;
+  columns?: number;
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeyword?: string;
 };
 
 export async function adminCreateCategory(body: CategoryInput) {
