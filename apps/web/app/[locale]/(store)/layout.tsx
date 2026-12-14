@@ -3,6 +3,7 @@ import { CurrencyProvider } from "@/components/store/currency-provider";
 import { listCurrencies } from "@/lib/api/currencies";
 import { SavedProvider } from "@/components/store/saved-provider";
 import { normalizeLocale } from "@/lib/i18n/config";
+import { cookies } from "next/headers";
 import { SiteFooter } from "@/components/store/site-footer";
 import { SiteHeader } from "@/components/store/site-header";
 
@@ -24,8 +25,11 @@ export default async function StoreLayout({
   // The store's currencies come from the old store's own table, so the header's
   // picker and every price read the same rates.
   const currencies = await listCurrencies();
+  // The customer's own pick, read on the server so the first paint is already in
+  // that currency; the header writes the cookie when the pick changes.
+  const currencyCookie = (await cookies()).get("yiti_currency")?.value ?? null;
   return (
-    <CurrencyProvider currencies={currencies}>
+    <CurrencyProvider currencies={currencies} initialCode={currencyCookie}>
     <CartProvider>
       <SavedProvider>
       <div className="flex flex-1 flex-col">

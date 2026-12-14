@@ -4,6 +4,21 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { StoreCurrency } from "@/lib/api/currencies";
 
 const KEY = "yiti-currency";
+/** The same pick, readable by the server so the first paint is already in the right currency. */
+const COOKIE = "yiti_currency";
+
+function remember(code: string): void {
+  try {
+    window.localStorage.setItem(KEY, code);
+  } catch {
+    // The switch still works for this page.
+  }
+  try {
+    document.cookie = `${COOKIE}=${code}; path=/; max-age=31536000; samesite=lax`;
+  } catch {
+    // Without cookies the page keeps the pick from localStorage after hydration.
+  }
+}
 
 type CurrencyContextValue = {
   currencies: StoreCurrency[];
@@ -35,24 +50,35 @@ const CurrencyContext = createContext<CurrencyContextValue | null>(null);
  */
 export function CurrencyProvider({
   currencies,
+  initialCode,
   children,
 }: {
   currencies: StoreCurrency[];
+  initialCode?: string | null;
   children: ReactNode;
 }) {
   const list = currencies.length > 0 ? currencies : [FALLBACK];
-  const [code, setCode] = useState(list[0].code);
+  // The server hands in the pick it read from the cookie, so the markup it sends
+  // already carries the customer's currency. Prices used to print the base
+  // currency until hydration, which showed a wrong price on a slow load.
+  const first = list.find((entry) => entry.code === initialCode)?.code ?? list[0].code;
+  const [code, setCode] = useState(first);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(KEY);
-      if (saved && list.some((entry) => entry.code === saved)) setCode(saved);
+      if (saved && saved !== code && list.some((entry) => entry.code === saved)) {
+        // A pick made before the cookie existed: keep it and write the cookie so
+        // the server renders it from now on.
+        setCode(saved);
+        remember(saved);
+      }
     } catch {
-      // No storage: the store stays on the base currency.
+      // No storage: the store keeps the currency the server rendered.
     }
     setReady(true);
-  }, [list]);
+  }, [list, code]);
 
   const value = useMemo<CurrencyContextValue>(() => {
     const current = list.find((entry) => entry.code === code) ?? list[0];
@@ -62,11 +88,7 @@ export function CurrencyProvider({
       ready,
       setCode: (next: string) => {
         setCode(next);
-        try {
-          window.localStorage.setItem(KEY, next);
-        } catch {
-          // The switch still works for this page.
-        }
+        remember(next);
       },
       format: (amount: number, locale?: string | null) => {
         const converted = amount * current.value;
