@@ -203,17 +203,19 @@ async function Rows({
                     )}
                     <form action={update} className="flex flex-col gap-2">
                       <input type="hidden" name="id" value={row.id} />
-                      <input name="nameAr" defaultValue={row.name} maxLength={64} className={input} aria-label="الاسم بالعربي" />
-                      <input name="nameEn" defaultValue={row.nameEn} maxLength={64} className={input} dir="ltr" aria-label="الاسم بالإنجليزي" />
-                      <input
-                        name="mask"
-                        defaultValue={row.mask}
-                        maxLength={128}
-                        placeholder="اسم الملف اللي بيشوفه العميل"
-                        className={input}
-                        dir="ltr"
-                        aria-label="اسم الملف"
-                      />
+                      <p className="text-xs text-muted">اسم متجر البائع: {row.vendorStore || "—"}</p>
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>اسم ملف التنزيل</span>
+                        <input name="nameAr" defaultValue={row.name} maxLength={64} className={input} />
+                      </label>
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>اسم الملف (بالإنجليزي)</span>
+                        <input name="nameEn" defaultValue={row.nameEn} maxLength={64} className={input} dir="ltr" />
+                      </label>
+                      <label className="space-y-1">
+                        <span className={fieldLabel}>اسم قناع للملف</span>
+                        <input name="mask" defaultValue={row.mask} maxLength={128} className={input} dir="ltr" />
+                      </label>
                       <input type="file" name="file" className={input} aria-label="ملف بديل" />
                       <button type="submit" className="text-xs text-brand-700 hover:underline">
                         حفظ
