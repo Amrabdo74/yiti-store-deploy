@@ -10,7 +10,7 @@ import { HomeCategoryStrip } from "@/components/store/home-category-strip";
 import { HomeBlog } from "@/components/store/home-blog";
 import { HomeHero } from "@/components/store/home-hero";
 import { ProductCarousel } from "@/components/store/product-carousel";
-import type { OfferTab } from "@/components/store/offers-tabs";
+import { OffersTabs, type OfferTab } from "@/components/store/offers-tabs";
 import { ProductGrid, ProductGridSkeleton } from "@/components/store/product-grid";
 import { homeBannersFor, homeSlidesFor } from "@/content/home";
 import { getTopLevelCategories, type TopCategory } from "@/lib/api/categories";
@@ -265,15 +265,16 @@ async function CategoryRows({ t, locale }: { t: Translate; locale: string }) {
 
   return (
     <>
-      {state.data.map((row) => (
-        <ProductCarousel
-          key={row.category.id}
-          title={row.category.name}
-          href={`/category/${row.category.id}`}
-          products={row.products}
-          locale={locale}
-        />
-      ))}
+      {/* The old home shows its categories in one tabbed block, not a stack of
+          rows: the tab strip swaps the products in place. */}
+      <OffersTabs
+        tabs={state.data.map((row) => ({
+          key: String(row.category.id),
+          label: row.category.name,
+          products: row.products,
+        }))}
+        locale={locale}
+      />
     </>
   );
 }

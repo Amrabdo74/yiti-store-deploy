@@ -2,6 +2,7 @@ import { listBlogPosts, type BlogPostRow } from "@/lib/api/blog";
 import { loadStoreData } from "@/lib/catalog-load";
 import { LocaleLink } from "@/lib/i18n/link";
 import type { Translate } from "@/lib/i18n/dictionaries";
+import { SafeImage } from "@/components/store/safe-image";
 import { productImageUrl } from "@/lib/images";
 
 /**
@@ -29,8 +30,12 @@ export async function HomeBlog({ t }: { t: Translate }) {
           <article key={post.id} className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface">
             <LocaleLink href={`/blog/${post.slug}`} className="block">
               {post.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={productImageUrl(post.image) ?? ""} alt={post.title} className="aspect-[16/9] w-full object-cover" loading="lazy" />
+                <SafeImage
+                  src={productImageUrl(post.image)}
+                  alt={post.title}
+                  className="aspect-[16/9] w-full object-cover"
+                  fallbackClassName="flex aspect-[16/9] w-full items-center justify-center bg-canvas"
+                />
               ) : null}
               <div className="space-y-2 p-4">
                 <h3 className="text-sm font-semibold text-ink">{post.title}</h3>

@@ -7,6 +7,7 @@ import { normalizeLocale } from "@/lib/i18n/config";
 import { LocaleLink } from "@/lib/i18n/link";
 import { translator } from "@/lib/i18n/dictionaries";
 import { canonicalFor } from "@/lib/seo";
+import { SafeImage } from "@/components/store/safe-image";
 import { productImageUrl } from "@/lib/images";
 
 const SECTION = "mx-auto w-full max-w-6xl px-4";

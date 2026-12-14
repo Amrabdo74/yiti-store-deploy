@@ -9,6 +9,7 @@ import { normalizeLocale } from "@/lib/i18n/config";
 import { LocaleLink } from "@/lib/i18n/link";
 import { translator } from "@/lib/i18n/dictionaries";
 import { canonicalFor } from "@/lib/seo";
+import { SafeImage } from "@/components/store/safe-image";
 import { productImageUrl } from "@/lib/images";
 
 const SECTION = "mx-auto w-full max-w-3xl px-4";
@@ -115,8 +116,12 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
           </p>
         ) : null}
         {post.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={productImageUrl(post.image) ?? ""} alt={post.title} className="mt-4 w-full rounded-[var(--radius-card)] object-cover" />
+          <SafeImage
+            src={productImageUrl(post.image)}
+            alt={post.title}
+            className="mt-4 w-full rounded-[var(--radius-card)] object-cover"
+            fallbackClassName="mt-4 flex aspect-[16/9] w-full items-center justify-center rounded-[var(--radius-card)] bg-canvas"
+          />
         ) : null}
         <div
           className="prose-store mt-6 space-y-4 text-sm leading-7 text-ink-soft"
