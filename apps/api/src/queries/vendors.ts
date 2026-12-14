@@ -657,12 +657,22 @@ export async function listSellerProducts(
   return { items, total };
 }
 
+/** A created_at window from two YYYY-MM-DD days, inclusive of the whole end day. */
+function dateRange(from?: string, to?: string): { gte?: Date; lte?: Date } | undefined {
+  const start = from && /^\d{4}-\d{2}-\d{2}$/.test(from) ? new Date(`${from}T00:00:00`) : null;
+  const end = to && /^\d{4}-\d{2}-\d{2}$/.test(to) ? new Date(`${to}T23:59:59`) : null;
+  if (!start && !end) return undefined;
+  return { ...(start ? { gte: start } : {}), ...(end ? { lte: end } : {}) };
+}
+
 export type SellerOrderRow = {
   vendorOrderId: number;
   orderId: number;
   customer: string;
   statusName: string;
   adminStatus: string;
+  /** The old screen highlights an order the seller has not opened yet. */
+  seen: boolean;
   commission: number;
   total: number;
   shipping: number;
@@ -679,13 +689,29 @@ export type SellerOrderRow = {
  */
 export async function listSellerOrders(
   sellerId: number,
-  params: { languageId: number; page?: number; perPage?: number; statusId?: number },
-): Promise<{ items: SellerOrderRow[]; total: number }> {
+  params: {
+    languageId: number;
+    page?: number;
+    perPage?: number;
+    statusId?: number;
+    /** The store order's own status, the old screen's «حالة المسؤول». */
+    adminStatusId?: number;
+    from?: string;
+    to?: string;
+  },
+): Promise<{
+  items: SellerOrderRow[];
+  total: number;
+  totals: { sale: number; commission: number; pay: number };
+  statuses: { id: number; name: string }[];
+}> {
   const perPage = Math.min(100, Math.max(10, Math.trunc(params.perPage ?? 25)));
   const page = Math.max(1, Math.trunc(params.page ?? 1));
+  const range = dateRange(params.from, params.to);
   const where = {
     seller_id: sellerId,
     ...(params.statusId !== undefined ? { order_status_id: params.statusId } : {}),
+    ...(range ? { created_at: range } : {}),
   };
 
   const [rows, total, statuses] = await Promise.all([
@@ -714,6 +740,52 @@ export async function listSellerOrders(
 
   const names = new Map(statuses.map((status) => [status.order_status_id, status.name]));
   const orderIds = [...new Set(rows.map((row) => row.order_id))];
+  // The old screen's three figures (controller sellerorder.php:130-170) run over
+  // every order the filter matches, not only the page: مجموع البيع is the seller's
+  // own total per order from oc_purpletree_order_total (code 'total'), and the
+  // commission and the payable only count orders the admin and the seller have
+  // both moved to the store's commission status.
+  const allRows = await db.purpletreeVendorOrders.findMany({
+    where,
+    select: { id: true, order_id: true, order_status_id: true },
+  });
+  const allOrderIds = [...new Set(allRows.map((row) => row.order_id))];
+  const [allOrders, saleTotals, commissionTotals, commissionStatusSetting] = await Promise.all([
+    allOrderIds.length
+      ? db.order.findMany({ where: { order_id: { in: allOrderIds } }, select: { order_id: true, order_status_id: true } })
+      : [],
+    db.purpletreeOrderTotal.findMany({
+      where: { seller_id: sellerId, code: "total", ...(allOrderIds.length ? { order_id: { in: allOrderIds } } : {}) },
+      select: { order_id: true, value: true },
+    }),
+    db.purpletreeVendorCommissions.groupBy({
+      by: ["order_id"],
+      where: { seller_id: sellerId, ...(allOrderIds.length ? { order_id: { in: allOrderIds } } : {}) },
+      _sum: { commission: true },
+    }),
+    db.setting.findFirst({ where: { key: "module_purpletree_multivendor_commission_status" }, select: { value: true } }),
+  ]);
+  const orderStatusById = new Map(allOrders.map((row) => [row.order_id, row.order_status_id]));
+  const commissionStatus = Number(commissionStatusSetting?.value ?? "") || 0;
+  const saleByOrder = new Map(saleTotals.map((row) => [row.order_id, toNumber(row.value)]));
+  const commissionByOrder = new Map(commissionTotals.map((row) => [row.order_id, Number(row._sum.commission ?? 0)]));
+  const totals = { sale: 0, commission: 0, pay: 0 };
+  for (const row of allRows) {
+    const sale = saleByOrder.get(row.order_id) ?? 0;
+    totals.sale += sale;
+    if (commissionStatus !== 0 && orderStatusById.get(row.order_id) === commissionStatus && row.order_status_id === commissionStatus) {
+      totals.pay += sale;
+      totals.commission += commissionByOrder.get(row.order_id) ?? 0;
+    }
+  }
+  if (params.adminStatusId !== undefined) {
+    // The admin-status filter narrows what the page shows after the totals, the
+    // way the old screen's own query did.
+    const keep = new Set(allOrders.filter((row) => row.order_status_id === params.adminStatusId).map((row) => row.order_id));
+    const filtered = rows.filter((row) => keep.has(row.order_id));
+    rows.length = 0;
+    rows.push(...filtered);
+  }
   const vendorOrderIds = rows.map((row) => row.id);
   const [orders, commissionRows] = await Promise.all([
     orderIds.length
@@ -744,7 +816,8 @@ export async function listSellerOrders(
       orderId: row.order_id,
       customer: customerByOrder.get(row.order_id) ?? "",
       statusName: names.get(row.order_status_id) ?? "",
-      adminStatus: row.seen !== 0 ? "مقروء" : "جديد",
+      adminStatus: names.get(orderStatusById.get(row.order_id) ?? 0) ?? "—",
+      seen: row.seen === 0,
       commission: commissionByVendorOrder.get(row.id) ?? 0,
       total: toNumber(row.total_price),
       shipping: toNumber(row.shipping),
@@ -752,6 +825,10 @@ export async function listSellerOrders(
       updatedAt: row.updated_at.toISOString(),
     })),
     total,
+    totals,
+    statuses: statuses
+      .map((status) => ({ id: status.order_status_id, name: status.name }))
+      .sort((a, b) => a.id - b.id),
   };
 }
 
@@ -999,14 +1076,18 @@ export type SellerCommissionRow = {
  */
 export async function listSellerCommissions(
   sellerId: number,
-  params: { languageId: number; page?: number; perPage?: number },
+  params: { languageId: number; page?: number; perPage?: number; from?: string; to?: string },
 ): Promise<{ items: SellerCommissionRow[]; total: number; totalCommission: number }> {
   const perPage = Math.min(100, Math.max(10, Math.trunc(params.perPage ?? 25)));
   const page = Math.max(1, Math.trunc(params.page ?? 1));
+  // The old commissions screen narrows by creation date (commission_list.twig,
+  // filter_date_from / filter_date_to).
+  const range = dateRange(params.from, params.to);
+  const where = { seller_id: sellerId, ...(range ? { created_at: range } : {}) };
 
   const [rows, total, sum] = await Promise.all([
     db.purpletreeVendorCommissions.findMany({
-      where: { seller_id: sellerId },
+      where,
       orderBy: { id: "desc" },
       skip: (page - 1) * perPage,
       take: perPage,
@@ -1030,9 +1111,9 @@ export async function listSellerCommissions(
         },
       },
     }),
-    db.purpletreeVendorCommissions.count({ where: { seller_id: sellerId } }),
+    db.purpletreeVendorCommissions.count({ where }),
     db.purpletreeVendorCommissions.aggregate({
-      where: { seller_id: sellerId },
+      where,
       _sum: { commission: true },
     }),
   ]);

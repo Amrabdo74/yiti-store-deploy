@@ -4,12 +4,12 @@ import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { sellerCommissionsRequest } from "@/lib/api/vendor";
 import { getVendorProfile, vendorToken } from "@/lib/vendor-session";
-import { EmptyState, PageHeader, btnSecondary, tableHead, tableWrap, td, th, trHover } from "../../admin/ui";
+import { EmptyState, PageHeader, btnPrimary, btnSecondary, input, tableHead, tableWrap, td, th, trHover } from "../../admin/ui";
 
 export const metadata: Metadata = { title: "عمولتي" };
 export const instant = false;
 
-type Props = { searchParams: Promise<{ page?: string }> };
+type Props = { searchParams: Promise<{ page?: string; from?: string; to?: string }> };
 
 function money(value: number) {
   return `${value.toFixed(3)} ر.ع.`;
@@ -22,13 +22,15 @@ export default async function SellerCommissionsPage({ searchParams }: Props) {
   const token = await vendorToken();
   if (!token) redirect("/seller/login");
 
-  const { page } = await searchParams;
+  const { page, from, to } = await searchParams;
   const current = Math.max(1, Number(page ?? "1") || 1);
 
   let data: Awaited<ReturnType<typeof sellerCommissionsRequest>> | null = null;
   let failed = false;
   try {
-    data = await sellerCommissionsRequest(token, { page: current });
+    data = await sellerCommissionsRequest(token, {
+      from: from || undefined,
+      to: to || undefined, page: current });
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) redirect("/seller/login");
     failed = true;
@@ -44,6 +46,21 @@ export default async function SellerCommissionsPage({ searchParams }: Props) {
         meta={data ? `إجمالي العمولة ${money(data.totalCommission)} على ${data.total.toLocaleString("en-OM")} سطر` : undefined}
         action={<Link href="/seller" className={btnSecondary}>متجري</Link>}
       />
+
+      {/* The old screen's date window (commission_list.twig, filter_date_from / to). */}
+      <form method="get" action="/seller/commissions" className="flex flex-wrap items-end gap-3 rounded-lg border border-line p-3">
+        <label className="space-y-1 text-sm">
+          <span className="block text-xs text-muted">من تاريخ</span>
+          <input type="date" name="from" defaultValue={from ?? ""} className={input} dir="ltr" />
+        </label>
+        <label className="space-y-1 text-sm">
+          <span className="block text-xs text-muted">إلى تاريخ</span>
+          <input type="date" name="to" defaultValue={to ?? ""} className={input} dir="ltr" />
+        </label>
+        <button type="submit" className={btnPrimary}>
+          فلترة
+        </button>
+      </form>
 
       {failed ? (
         <EmptyState>تعذّر قراءة العمولة الآن. جرّب تحديث الصفحة.</EmptyState>

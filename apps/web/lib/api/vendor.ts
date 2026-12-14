@@ -76,6 +76,7 @@ export type SellerOrderRow = {
   customer: string;
   statusName: string;
   adminStatus: string;
+  seen: boolean;
   commission: number;
   total: number;
   shipping: number;
@@ -85,12 +86,19 @@ export type SellerOrderRow = {
 
 export async function sellerOrdersRequest(
   token: string,
-  params: { page?: number; perPage?: number; status?: number },
-): Promise<{ items: SellerOrderRow[]; total: number }> {
-  return apiFetch<{ items: SellerOrderRow[]; total: number }>("/api/seller/orders", {
-    token,
-    query: { ...params },
-  });
+  params: { page?: number; perPage?: number; status?: number; adminStatus?: number; from?: string; to?: string },
+): Promise<{
+  items: SellerOrderRow[];
+  total: number;
+  totals: { sale: number; commission: number; pay: number };
+  statuses: { id: number; name: string }[];
+}> {
+  return apiFetch<{
+    items: SellerOrderRow[];
+    total: number;
+    totals: { sale: number; commission: number; pay: number };
+    statuses: { id: number; name: string }[];
+  }>("/api/seller/orders", { token, query: { ...params } });
 }
 
 export type SellerPaymentRow = {
@@ -169,7 +177,7 @@ export type SellerCommissionRow = {
 
 export async function sellerCommissionsRequest(
   token: string,
-  params: { page?: number },
+  params: { page?: number; from?: string; to?: string },
 ): Promise<{ items: SellerCommissionRow[]; total: number; totalCommission: number }> {
   return apiFetch<{ items: SellerCommissionRow[]; total: number; totalCommission: number }>(
     "/api/seller/commissions",

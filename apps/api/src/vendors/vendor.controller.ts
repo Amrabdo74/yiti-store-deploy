@@ -306,6 +306,9 @@ export class VendorController {
       page: num(query.page),
       perPage: num(query.perPage),
       statusId: num(query.status),
+      adminStatusId: num(query.adminStatus),
+      from: str(query.from),
+      to: str(query.to),
     });
   }
 
@@ -328,6 +331,8 @@ export class VendorController {
       languageId: resolved.id,
       page: num(query.page),
       perPage: num(query.perPage),
+      from: str(query.from),
+      to: str(query.to),
     });
   }
 
