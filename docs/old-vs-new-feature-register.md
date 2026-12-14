@@ -174,7 +174,11 @@ The sweep continues screen by screen through the 40 admin screens, the 25 seller
 | مثبت الموديولات | `/admin/installer` | local, not pushed | no |
 | شراء الإضافات | `/admin/marketplace` | local, not pushed | no |
 | إعلانات جوجل | `/admin/google-ads` | local, not pushed | no |
-| التقارير: اختر نوع التقرير | `/admin/reports` | local, not pushed | no |
+| التقارير: اختر نوع التقرير | `/admin/reports` | 49de7f4 | no |
+| تقرير الضريبة / تقرير الشحن | `/admin/reports?type=sale_tax` · `sale_shipping` | 4f10121 | no |
+| تقرير إرجاع المنتجات | `/admin/reports?type=sale_return` | 4f10121 | no |
+| تقرير قسائم التخفيض / بحث العملاء / التسويق | `/admin/reports?type=sale_coupon` · `customer_search` · `marketing` | 85e7679 | no |
+| تقرير نقاط المكافآت / رصيد العميل / آخر أحداث العملاء | `/admin/reports?type=customer_reward` · `customer_transaction` · `customer_activity` | bf3db66 | no |
 
 حالات فواتير الخطط was built from the columns captured at 06:15 (اسم الحالة · تاريخ الإنشاء · تاريخ معدل · عمل).
 Its forms were not captured from the old screen; the old admin tab hung after sign-in. Reading the source instead
@@ -277,6 +281,10 @@ columns, labels and field order, the controller gives validation and what each b
 | purpletree/selleremail | بريد البائع | built | `/admin/vendor-emails` |
 | purpletree/bulkproductupload | تحميل المنتج بالجملة (admin) | built | `/admin/bulk-upload` |
 | purpletree (seller side) | طلبات المبيعات، منتجات البائع، اشتراكات البائع، إشعارات البائع | built | `/admin/seller-orders`, `/admin/seller-products`, `/admin/seller-subscriptions`, `/admin/seller-areas` |
+
+All fourteen report types in the picker now do something real: eleven are counted from the orders, returns, coupons,
+searches, campaigns, rewards, credit and activity tables, and سلة المشتريات المتروكة opens its own screen. Nothing in
+the picker is a dead option any more.
 
 The multi-vendor block is complete on the admin side. What is still open from it is the seller's own product form, whose
 tabs beyond البيانات العامة / البيانات / الروابط are not built yet: خصائص، خيارات، خصومات، عروض خاصة، صور إضافية، أقسام، متاجر.
