@@ -2,14 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
-import { sellerCategoriesRequest, sellerProductRequest, sellerSaveProductRequest } from "@/lib/api/vendor";
+import {
+  sellerAttributesRequest,
+  sellerCategoriesRequest,
+  sellerProductRequest,
+  sellerSaveProductAttributes,
+  sellerSaveProductRequest,
+} from "@/lib/api/vendor";
 import { getVendorProfile, vendorToken } from "@/lib/vendor-session";
 import { ErrorNote, PageHeader, btnPrimary, btnSecondary, fieldLabel, input } from "../../../admin/ui";
 
 export const metadata: Metadata = { title: "تحرير المنتج" };
 export const instant = false;
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; saved?: string }> };
 
 /**
  * The old seller product form, so far covering its general, data and links tabs: the product's own text, its
@@ -22,14 +28,16 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
   const token = await vendorToken();
   if (!token) redirect("/seller/login");
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, saved } = await searchParams;
 
   let product: Awaited<ReturnType<typeof sellerProductRequest>> | null = null;
   let categories: { id: number; name: string }[] = [];
+  let attributes: { id: number; name: string }[] = [];
   let failed = false;
   try {
     product = await sellerProductRequest(token, id);
     categories = (await sellerCategoriesRequest(token)).items;
+    attributes = (await sellerAttributesRequest(token)).items;
   } catch (failure) {
     if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
     failed = true;
@@ -78,8 +86,26 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
     redirect("/seller/products");
   }
 
+  async function saveAttributes(formData: FormData) {
+    "use server";
+    const current = await vendorToken();
+    if (!current) redirect("/seller/login");
+    const ids = formData.getAll("attributeId").map((value) => Number(value));
+    const texts = formData.getAll("attributeText").map((value) => String(value));
+    const entries = ids
+      .map((attributeId, index) => ({ attributeId, text: texts[index] ?? "" }))
+      .filter((entry) => Number.isInteger(entry.attributeId) && entry.attributeId > 0);
+    try {
+      await sellerSaveProductAttributes(current, id, entries);
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 401) redirect("/seller/login");
+      redirect(`/seller/products/${id}?error=attrs`);
+    }
+    redirect(`/seller/products/${id}?saved=attrs`);
+  }
+
   if (failed || !product) {
-    return (
+  return (
       <div className="space-y-4">
         <PageHeader title="تحرير المنتج" />
         <ErrorNote>تعذّر قراءة المنتج الآن.</ErrorNote>
@@ -212,6 +238,42 @@ export default async function SellerProductEditPage({ params, searchParams }: Pr
         <button type="submit" className={btnPrimary}>
           حفظ
         </button>
+      </form>
+
+      {/* تبويب الخصائص: the attribute values the old form keeps on their own tab. */}
+      <form action={saveAttributes} className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+        <h2 className="text-sm font-semibold text-ink">الخصائص</h2>
+        {saved === "attrs" ? <p className="text-xs text-brand-700">تم حفظ الخصائص.</p> : null}
+        {error === "attrs" ? <p className="text-xs text-accent-600">تعذّر حفظ الخصائص.</p> : null}
+        {[0, 1, 2].map((index) => {
+          const row = product?.attributes?.[index];
+          return (
+            <div key={index} className="grid gap-3 sm:grid-cols-[240px_1fr]">
+              <label className="block">
+                <span className={fieldLabel}>الخاصية</span>
+                <select name="attributeId" defaultValue={row ? String(row.attributeId) : ""} className={input}>
+                  <option value="">—</option>
+                  {attributes.map((attribute) => (
+                    <option key={attribute.id} value={attribute.id}>
+                      {attribute.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className={fieldLabel}>القيمة</span>
+                <input name="attributeText" defaultValue={row?.text ?? ""} className={input} />
+              </label>
+            </div>
+          );
+        })}
+        {(product?.attributes?.length ?? 0) > 3 ? (
+          <p className="text-xs text-muted">
+            المنتج عليه {product?.attributes?.length} خصيصة، أول ثلاث ظاهرة هنا. احفظ بعد التعديل وشوف باقي الخصائص
+            في صفحة المنتج عند الإدارة.
+          </p>
+        ) : null}
+        <button type="submit" className={btnSecondary}>حفظ الخصائص</button>
       </form>
     </div>
   );

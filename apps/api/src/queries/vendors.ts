@@ -1971,6 +1971,8 @@ export type SellerProductEdit = {
   dateAvailable: string;
   categoryIds: number[];
   manufacturerId: number;
+  /** تبويب الخصائص: the attribute values this product carries. */
+  attributes?: { attributeId: number; name: string; text: string }[];
 };
 
 /** One product of this shop, as the edit form needs it. */
@@ -2007,6 +2009,10 @@ export async function getSellerProduct(
         take: 1,
       },
       productToCategories: { select: { category_id: true } },
+      productAttributes: {
+        where: { language_id: languageId },
+        select: { attribute_id: true, text: true, attribute: { select: { attributeDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 } } } },
+      },
     },
   });
   if (!product) return null;
@@ -2036,7 +2042,61 @@ export async function getSellerProduct(
     dateAvailable: product.date_available ? product.date_available.toISOString().slice(0, 10) : "",
     categoryIds: product.productToCategories.map((row: { category_id: number }) => row.category_id),
     manufacturerId: product.manufacturer_id,
+    attributes: product.productAttributes.map((row) => ({
+      attributeId: row.attribute_id,
+      name: row.attribute.attributeDescriptions[0]?.name ?? `#${row.attribute_id}`,
+      text: row.text,
+    })),
   };
+}
+
+/** تبويب الخصائص: the attributes a seller can attach to a product, named in this language. */
+export async function listSellerAttributes(languageId: number): Promise<{ attributeId: number; name: string }[]> {
+  const rows = await db.attribute.findMany({
+    orderBy: { attribute_id: "asc" },
+    select: {
+      attribute_id: true,
+      attributeDescriptions: { where: { language_id: languageId }, select: { name: true }, take: 1 },
+    },
+  });
+  return rows.map((row) => ({
+    attributeId: row.attribute_id,
+    name: row.attributeDescriptions[0]?.name ?? `#${row.attribute_id}`,
+  }));
+}
+
+/**
+ * تبويب الخصائص: replace the product's attribute values with the ones the seller sent.
+ *
+ * Only the seller's own product can be written, and the whole set is replaced in one
+ * transaction so a half-saved form cannot leave two values for the same attribute.
+ */
+export async function setSellerProductAttributes(
+  sellerId: number,
+  productId: number,
+  languageId: number,
+  entries: { attributeId: number; text: string }[],
+): Promise<{ saved: number }> {
+  const owned = await db.purpletreeVendorProducts.count({ where: { seller_id: sellerId, product_id: productId } });
+  if (owned === 0) throw new BadRequestException("المنتج مش موجود في متجرك.");
+  const clean = entries
+    .filter((entry) => Number.isInteger(entry.attributeId) && entry.attributeId > 0)
+    .map((entry) => ({ attributeId: entry.attributeId, text: String(entry.text ?? "").trim() }))
+    .filter((entry) => entry.text !== "");
+  await db.$transaction(async (tx) => {
+    await tx.productAttribute.deleteMany({ where: { product_id: productId, language_id: languageId } });
+    if (clean.length > 0) {
+      await tx.productAttribute.createMany({
+        data: clean.map((entry) => ({
+          product_id: productId,
+          attribute_id: entry.attributeId,
+          language_id: languageId,
+          text: entry.text,
+        })),
+      });
+    }
+  });
+  return { saved: clean.length };
 }
 
 /** Saving the shop's own product: the row, its text in this language, and its categories. */

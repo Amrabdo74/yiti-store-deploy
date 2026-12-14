@@ -413,6 +413,19 @@ export type SellerAttributeRow = { id: number; name: string; group: string; sort
 export async function sellerAttributesRequest(token: string) {
   return apiFetch<{ items: SellerAttributeRow[] }>("/api/seller/attributes", { token });
 }
+/** تبويب الخصائص: replace this product's attribute values. */
+export async function sellerSaveProductAttributes(
+  token: string,
+  productId: string,
+  attributes: { attributeId: number; text: string }[],
+) {
+  return apiFetch<{ saved: number }>(`/api/seller/products/${productId}/attributes`, {
+    method: "POST",
+    token,
+    body: { attributes },
+  });
+}
+
 export async function sellerAttributeGroupsRequest(token: string) {
   return apiFetch<{ items: SellerNamedRow[] }>("/api/seller/attribute-groups", { token });
 }
@@ -530,6 +543,7 @@ export type SellerProductEdit = {
   dateAvailable: string;
   categoryIds: number[];
   manufacturerId: number;
+  attributes?: { attributeId: number; name: string; text: string }[];
 };
 
 export async function sellerProductRequest(token: string, id: string | number) {
