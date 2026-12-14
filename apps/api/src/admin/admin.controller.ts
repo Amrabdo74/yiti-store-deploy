@@ -2717,6 +2717,15 @@ export class AdminController {
   }
 
   /** Seller enquiries, as the old «رسائل البائع» lists them. */
+  /** إضافة: create a customer, as the old core customer form does. POST only. */
+  @Post("customers")
+  createCustomer(
+    @Headers("authorization") authorization: string | undefined,
+    @Body() body: Record<string, unknown>,
+  ) {
+    return this.admin.createCustomer(this.token(authorization), body ?? {});
+  }
+
   /** حذف: the confirm screen's facts. Reading only. */
   @Get("sellers/:id/delete")
   sellerDeleteInfo(

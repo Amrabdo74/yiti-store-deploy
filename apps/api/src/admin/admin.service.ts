@@ -1036,6 +1036,26 @@ export class AdminService {
     return sendSellerMessage(sellerId, String(body.message ?? ""));
   }
 
+  /** إضافة: create a customer the way the old core customer form does. */
+  async createCustomer(token: string | undefined, body: Record<string, unknown>) {
+    await this.requireAdmin(token);
+    if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "إضافة عميل مقفولة مؤقتًا في البيئة دي.");
+    const { createCustomer } = await import("./customer-create");
+    return createCustomer({
+      customerGroupId: Number(body.customerGroupId ?? 0),
+      firstname: String(body.firstname ?? ""),
+      lastname: String(body.lastname ?? ""),
+      email: String(body.email ?? ""),
+      telephone: String(body.telephone ?? ""),
+      password: String(body.password ?? ""),
+      confirm: String(body.confirm ?? ""),
+      newsletter: body.newsletter === true,
+      status: body.status !== false,
+      safe: body.safe !== false,
+      address: (body.address ?? null) as never,
+    });
+  }
+
   /** حذف: who the confirm screen is about, and how many products the box would take with it. */
   async sellerDeleteInfo(token: string | undefined, sellerId: number) {
     await this.requireAdmin(token);

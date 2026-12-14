@@ -2607,6 +2607,42 @@ export async function adminSellerEnquiries() {
 }
 
 /** حذف: who the confirm screen is about. */
+/**
+ * إضافة: create a customer. The old form's fields, and the old validation, which the API repeats.
+ */
+export type NewCustomerInput = {
+  customerGroupId: number;
+  firstname: string;
+  lastname: string;
+  email: string;
+  telephone: string;
+  password: string;
+  confirm: string;
+  newsletter?: boolean;
+  status?: boolean;
+  safe?: boolean;
+  address?: {
+    firstname: string;
+    lastname: string;
+    company?: string;
+    address_1: string;
+    address_2?: string;
+    city: string;
+    postcode?: string;
+    country_id?: number;
+    zone_id?: number;
+    default?: boolean;
+  } | null;
+};
+
+export async function adminCreateCustomer(input: NewCustomerInput) {
+  return apiFetch<{ customerId: number; addressId: number | null }>("/api/admin/customers", {
+    token: await adminToken(),
+    method: "POST",
+    body: input,
+  });
+}
+
 export type AdminSellerDeleteInfo = { sellerId: number; seller: string; store: string; products: number };
 
 export async function adminSellerDeleteInfo(sellerId: number) {

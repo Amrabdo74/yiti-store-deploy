@@ -881,6 +881,19 @@ Our app has no add-customer screen at all yet (only the list and the per-custome
 General tab and one address block, then the plus on the list. Field labels come from the old language file, the same way
 the other screens were done.
 
+**Built (2026-12-14 20:51):** `/admin/customers/add`, reached from the plus at the top of البائعون. General first — customer
+group, first name, last name, email, telephone, password and confirm, newsletter, status, safe from fraud — then one
+address block: its own first and last name, company, two lines, city, postcode, country and zone, and a default box. The
+zone list only shows the chosen country's zones, as the old form does. Affiliate, history, transaction, reward and IP are
+not on the add form, for the same reason the old one leaves them empty until the customer exists.
+
+The write is the old `addCustomer`: a fresh 9 character salt, `sha1(salt + sha1(salt + sha1(password)))` — the scheme
+`apps/api/src/auth/password.ts` already verifies carried-over logins with — `custom_field = "[]"`, `date_added = NOW()`,
+then one `oc_address` row with `oc_customer.address_id` set when the box is ticked. Validation repeats the old
+`validateForm`: names 1–32, email at most 96 that parses and is not taken, telephone 3–32, password 4–40 matching its
+confirmation, address line 3–128, city 2–128, and a postcode of 2–10 when the country requires one. No mail and no
+notification.
+
 ### حذف: the confirm screen and the old cascade (built 2026-12-14 20:33)
 
 `/admin/sellers/[id]/delete`, reached from حذف on the seller's row. The old screen

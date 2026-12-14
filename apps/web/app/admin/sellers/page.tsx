@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ApiError } from "@/lib/api/client";
 import { adminSellers, adminState } from "@/lib/api/admin";
-import { EmptyState, PageHeader, StatusPill, btnSecondary, input, tableHead, tableWrap, td, th, trHover, when } from "../ui";
+import { EmptyState, PageHeader, StatusPill, btnPrimary, btnSecondary, input, tableHead, tableWrap, td, th, trHover, when } from "../ui";
 
 export const metadata: Metadata = { title: "البائعون" };
 export const instant = false;
@@ -45,7 +45,17 @@ export default async function AdminSellersPage({ searchParams }: Props) {
       <PageHeader
         title="البائعون"
         meta={data ? `${data.total.toLocaleString("en-OM")} بائع` : undefined}
-        action={<Link href="/admin" className={btnSecondary}>رجوع للوحة</Link>}
+        action={
+          <div className="flex items-center gap-2">
+            {/* The old list's add button: a bare plus that opens the customer form. */}
+            <Link href="/admin/customers/add" className={btnPrimary} title="أضف" aria-label="أضف">
+              +
+            </Link>
+            <Link href="/admin" className={btnSecondary}>
+              رجوع للوحة
+            </Link>
+          </div>
+        }
       />
 
       <form className="flex flex-wrap items-end gap-2" action="/admin/sellers">
