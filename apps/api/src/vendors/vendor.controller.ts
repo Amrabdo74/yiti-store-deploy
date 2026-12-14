@@ -471,6 +471,7 @@ export class VendorController {
         values: z
           .array(
             z.object({
+              id: z.coerce.number().int().min(0).default(0),
               image: z.string().trim().max(255).default(""),
               sortOrder: z.coerce.number().int().default(0),
               names: z
@@ -503,6 +504,7 @@ export class VendorController {
         values: z
           .array(
             z.object({
+              id: z.coerce.number().int().min(0).default(0),
               image: z.string().trim().max(255).default(""),
               sortOrder: z.coerce.number().int().default(0),
               names: z

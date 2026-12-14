@@ -76,14 +76,18 @@ export default async function SellerOptionsPage({ searchParams }: Props) {
       .map(([key, value]) => ({ languageId: Number(key.slice(5)), name: String(value ?? "") }))
       .filter((row) => Number.isInteger(row.languageId) && row.languageId > 0);
 
-    const values = new Map<number, { image: string; sortOrder: number; names: { languageId: number; name: string }[] }>();
+    const values = new Map<
+      number,
+      { id?: number; image: string; sortOrder: number; names: { languageId: number; name: string }[] }
+    >();
     for (const [key, raw] of formData.entries()) {
-      const match = key.match(/^value_(\d+)_(name_(\d+)|image|sort)$/);
+      const match = key.match(/^value_(\d+)_(name_(\d+)|image|sort|id)$/);
       if (!match) continue;
       const index = Number(match[1]);
       const row = values.get(index) ?? { image: "", sortOrder: 0, names: [] };
       if (match[3]) row.names.push({ languageId: Number(match[3]), name: String(raw ?? "") });
       else if (match[2] === "image") row.image = String(raw ?? "");
+      else if (match[2] === "id") row.id = Number(raw ?? 0) || undefined;
       else row.sortOrder = Number(raw ?? 0) || 0;
       values.set(index, row);
     }

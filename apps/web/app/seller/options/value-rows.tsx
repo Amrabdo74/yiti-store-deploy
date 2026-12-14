@@ -14,6 +14,7 @@ const addButton =
 const removeButton = "self-end rounded-[var(--radius-card)] border border-line px-3 py-1.5 text-xs text-accent-600";
 
 export type ValueRow = {
+  id?: number;
   image: string;
   sortOrder: number;
   names: { languageId: number; name: string }[];
@@ -46,6 +47,7 @@ export function OptionValueRows({
     <div className="space-y-3">
       {rows.map((row, index) => (
         <div key={index} className="grid gap-2 rounded-[var(--radius-card)] border border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
+          {row.id ? <input type="hidden" name={`value_${index}_id`} defaultValue={row.id} /> : null}
           {languages.map((language) => (
             <label key={language.language_id} className="block">
               <span className={fieldLabel}>القيمة ({language.name})</span>

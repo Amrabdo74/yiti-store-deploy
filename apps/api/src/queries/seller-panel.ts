@@ -445,7 +445,7 @@ export const SELLER_OPTION_TYPES = [
   "datetime",
 ] as const;
 
-export type SellerOptionValueInput = { image: string; sortOrder: number; names: SellerNameInput[] };
+export type SellerOptionValueInput = { id?: number; image: string; sortOrder: number; names: SellerNameInput[] };
 export type SellerOptionInput = {
   type: string;
   sortOrder: number;
@@ -460,6 +460,7 @@ function cleanType(value: string): string {
 function cleanValues(values: SellerOptionValueInput[]): SellerOptionValueInput[] {
   return (values ?? [])
     .map((row) => ({
+      id: Number(row.id) > 0 ? Number(row.id) : undefined,
       image: String(row.image ?? "").trim().slice(0, 255),
       sortOrder: Number(row.sortOrder) || 0,
       names: cleanNames(row.names ?? []),
@@ -513,24 +514,34 @@ export async function updateSellerOption(sellerId: number, optionId: number, inp
     await tx.optionDescription.createMany({
       data: names.map((row) => ({ option_id: optionId, language_id: row.languageId, name: row.name })),
     });
-    // The old form re-inserts the values it shows; a value a product still points at is kept.
-    const used = await tx.productOptionValue.findMany({ where: { option_id: optionId }, select: { option_value_id: true } });
-    const keep = new Set(used.map((row) => row.option_value_id));
-    const stale = await tx.optionValue.findMany({
-      where: { option_id: optionId, option_value_id: { notIn: [...keep] } },
+    // A row the form shows is updated in place by its id; a row without an id is new. Only
+    // rows the seller dropped by hand are deleted, and never one a product still points at —
+    // re-inserting every value on each save would duplicate the ones already in use.
+    const existing = await tx.optionValue.findMany({
+      where: { option_id: optionId },
       select: { option_value_id: true },
     });
+    const existingIds = new Set(existing.map((row) => row.option_value_id));
+    const submittedIds = new Set(values.filter((row) => row.id && existingIds.has(row.id)).map((row) => row.id as number));
+    const used = await tx.productOptionValue.findMany({ where: { option_id: optionId }, select: { option_value_id: true } });
+    const keep = new Set(used.map((row) => row.option_value_id));
+    const stale = [...existingIds].filter((id) => !submittedIds.has(id) && !keep.has(id));
     if (stale.length > 0) {
-      await tx.optionValueDescription.deleteMany({
-        where: { option_value_id: { in: stale.map((row) => row.option_value_id) } },
-      });
-      await tx.optionValue.deleteMany({ where: { option_value_id: { in: stale.map((row) => row.option_value_id) } } });
+      await tx.optionValueDescription.deleteMany({ where: { option_value_id: { in: stale } } });
+      await tx.optionValue.deleteMany({ where: { option_value_id: { in: stale } } });
     }
     for (const value of values) {
-      const saved = await tx.optionValue.create({
-        data: { option_id: optionId, image: value.image, sort_order: value.sortOrder },
-        select: { option_value_id: true },
-      });
+      const saved = value.id && existingIds.has(value.id)
+        ? await tx.optionValue.update({
+            where: { option_value_id: value.id },
+            data: { image: value.image, sort_order: value.sortOrder },
+            select: { option_value_id: true },
+          })
+        : await tx.optionValue.create({
+            data: { option_id: optionId, image: value.image, sort_order: value.sortOrder },
+            select: { option_value_id: true },
+          });
+      await tx.optionValueDescription.deleteMany({ where: { option_value_id: saved.option_value_id } });
       await tx.optionValueDescription.createMany({
         data: value.names.map((row) => ({
           option_value_id: saved.option_value_id,

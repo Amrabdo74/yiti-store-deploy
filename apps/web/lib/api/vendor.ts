@@ -494,7 +494,7 @@ export type SellerOptionInput = {
   type: string;
   sortOrder: number;
   names: SellerNameInput[];
-  values: { image: string; sortOrder: number; names: SellerNameInput[] }[];
+  values: { id?: number; image: string; sortOrder: number; names: SellerNameInput[] }[];
 };
 
 export async function sellerOptionsRequest(token: string) {
