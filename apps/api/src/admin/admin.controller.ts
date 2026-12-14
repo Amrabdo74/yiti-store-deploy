@@ -6,7 +6,7 @@ import { parseWith } from "../common/zod";
 import { z } from "zod";
 import { num } from "../common/query";
 import { AdminService } from "./admin.service";
-import { customersReport, productsReport, salesReport } from "./reports";
+import { customersReport, groupedTotalsReport, productsReport, returnsReport, salesReport } from "./reports";
 import { readAdminToken } from "../auth/token";
 
 /**
@@ -161,6 +161,39 @@ export class AdminController {
       throw apiError(400, "bad_range", "التاريخ مش مقروء.");
     }
     return salesReport({ from: start, to: end }, unconfirmed === "1");
+  }
+
+  @Get("reports/totals")
+  async totalsReport(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("kind") kind?: string,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+    @Query("unconfirmed") unconfirmed?: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const which = kind === "shipping" ? "shipping" : "tax";
+    const end = to ? new Date(to) : new Date();
+    const start = from ? new Date(from) : new Date(end.getTime() - 29 * 24 * 60 * 60 * 1000);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      throw apiError(400, "bad_range", "التاريخ مش مقروء.");
+    }
+    return groupedTotalsReport(which, { from: start, to: end }, unconfirmed === "1");
+  }
+
+  @Get("reports/returns")
+  async returnsReport(
+    @Headers("authorization") authorization: string | undefined,
+    @Query("from") from?: string,
+    @Query("to") to?: string,
+  ) {
+    await this.admin.state(this.token(authorization));
+    const end = to ? new Date(to) : new Date();
+    const start = from ? new Date(from) : new Date(end.getTime() - 29 * 24 * 60 * 60 * 1000);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      throw apiError(400, "bad_range", "التاريخ مش مقروء.");
+    }
+    return returnsReport({ from: start, to: end });
   }
 
   @Get("reports/products")

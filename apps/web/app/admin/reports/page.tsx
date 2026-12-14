@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { adminCustomersReport, adminProductsReport, adminSalesReport, adminState } from "@/lib/api/admin";
-import { ErrorNote, Notice, PageHeader, tableWrap, td, th, trHover, input, btnPrimary } from "../ui";
+import {
+  adminCustomersReport,
+  adminProductsReport,
+  adminReturnsReport,
+  adminSalesReport,
+  adminState,
+  adminTotalsReport,
+} from "@/lib/api/admin";
+import { ErrorNote, Notice, PageHeader, tableHead, tableWrap, td, th, trHover, input, btnPrimary } from "../ui";
 
 export const metadata: Metadata = { title: "التقارير" };
 export const instant = false;
@@ -68,11 +75,16 @@ export default async function AdminReportsPage({ searchParams }: Props) {
 
   const iso = (date: Date) => date.toISOString().slice(0, 10);
 
+  const totalsKind = type === "sale_shipping" ? "shipping" : type === "sale_tax" ? "tax" : null;
+  let totals: Awaited<ReturnType<typeof adminTotalsReport>> | null = null;
+  let returns: Awaited<ReturnType<typeof adminReturnsReport>> | null = null;
   let sales: Awaited<ReturnType<typeof adminSalesReport>> | null = null;
   let products: Awaited<ReturnType<typeof adminProductsReport>> | null = null;
   let customers: Awaited<ReturnType<typeof adminCustomersReport>> | null = null;
   let failed = false;
   try {
+    if (totalsKind) totals = await adminTotalsReport(totalsKind, { from: from.toISOString(), to: toEnd.toISOString(), unconfirmed: includeUnconfirmed });
+    if (type === "sale_return") returns = await adminReturnsReport({ from: from.toISOString(), to: toEnd.toISOString() });
     [sales, products, customers] = await Promise.all([
       adminSalesReport({ from: from.toISOString(), to: toEnd.toISOString() }, includeUnconfirmed),
       adminProductsReport(),
@@ -102,7 +114,7 @@ export default async function AdminReportsPage({ searchParams }: Props) {
         <button type="submit" className={btnPrimary}>تصفية</button>
       </form>
 
-      {chosen && !["sale_order", "customer_order", "product_purchased", "product_viewed"].includes(chosen.code) ? (
+      {chosen && !["sale_order", "sale_tax", "sale_shipping", "sale_return", "customer_order", "product_purchased", "product_viewed"].includes(chosen.code) ? (
         <Notice>
           {chosen.name} لسه مش مبني في المتجر الجديد. الشاشة القديمة كانت بتفتحه من نفس القائمة، وهو في قايمة
           الشغل.
@@ -135,6 +147,84 @@ export default async function AdminReportsPage({ searchParams }: Props) {
       </form>
 
       {failed ? <ErrorNote>تعذّر تحميل التقارير الآن.</ErrorNote> : null}
+
+      {totals ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-ink">
+            {totals.kind === "tax" ? "تقرير الضريبة" : "تقرير الشحن"}
+          </h2>
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead className={tableHead}>
+                <tr>
+                  <th className={th}>تاريخ البداية</th>
+                  <th className={th}>تاريخ النهاية</th>
+                  <th className={th}>{totals.kind === "tax" ? "عنوان الضريبة" : "عنوان الشحن"}</th>
+                  <th className={th}>رقم الطلب</th>
+                  <th className={th}>الاجمالي</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {totals.rows.length === 0 ? (
+                  <tr>
+                    <td className={td} colSpan={5}>مفيش حركة في الفترة دي.</td>
+                  </tr>
+                ) : (
+                  totals.rows.map((row) => (
+                    <tr key={row.title} className={trHover}>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">{iso(from)}</td>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">{iso(to)}</td>
+                      <td className={td} data-label={totals.kind === "tax" ? "عنوان الضريبة" : "عنوان الشحن"}>{row.title}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{row.orders}</td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{money(row.total)}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted">
+            الإجمالي {money(totals.total)} على {totals.orders} طلب في الفترة.
+          </p>
+        </section>
+      ) : null}
+
+      {returns ? (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-ink">تقرير إرجاع المنتجات</h2>
+          <div className={tableWrap}>
+            <table className="w-full text-sm">
+              <thead className={tableHead}>
+                <tr>
+                  <th className={th}>تاريخ البداية</th>
+                  <th className={th}>تاريخ النهاية</th>
+                  <th className={th}>رقم الإرجاع</th>
+                  <th className={th}>الكمية</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {returns.rows.length === 0 ? (
+                  <tr>
+                    <td className={td} colSpan={4}>مفيش إرجاعات في الفترة دي.</td>
+                  </tr>
+                ) : (
+                  returns.rows.map((row) => (
+                    <tr key={row.returnId} className={trHover}>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">{iso(from)}</td>
+                      <td className={`${td} text-xs text-ink-soft`} dir="ltr">{iso(to)}</td>
+                      <td className={td} dir="ltr">
+                        <a className="text-brand-700 hover:underline" href={`/admin/returns`}>{row.returnId}</a>
+                      </td>
+                      <td className={`${td} tabular-nums`} dir="ltr">{row.quantity}</td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted">{returns.total} إرجاع في الفترة.</p>
+        </section>
+      ) : null}
 
       {sales && shows("sale_order") ? (
         <section className="space-y-3">

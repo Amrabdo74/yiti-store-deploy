@@ -144,3 +144,77 @@ export async function customersReport(includeUnconfirmed = false): Promise<Custo
       }),
   };
 }
+
+/** تقرير الضريبة / تقرير الشحن: the totals the orders carry, grouped by their own title. */
+export type GroupedTotalsReport = {
+  kind: "tax" | "shipping";
+  from: string;
+  to: string;
+  rows: { title: string; orders: number; total: number }[];
+  orders: number;
+  total: number;
+};
+
+export async function groupedTotalsReport(
+  kind: "tax" | "shipping",
+  range: Range,
+  includeUnconfirmed = false,
+): Promise<GroupedTotalsReport> {
+  const rows = await db.orderTotal.findMany({
+    where: {
+      code: kind,
+      order: { date_added: { gte: range.from, lte: range.to }, ...statusFilter(includeUnconfirmed) },
+    },
+    select: { title: true, value: true, order_id: true },
+  });
+
+  const grouped = new Map<string, { orders: Set<number>; total: number }>();
+  for (const row of rows) {
+    const key = row.title || "—";
+    const entry = grouped.get(key) ?? { orders: new Set<number>(), total: 0 };
+    entry.orders.add(row.order_id);
+    entry.total += money(row.value);
+    grouped.set(key, entry);
+  }
+
+  const list = [...grouped.entries()]
+    .map(([title, entry]) => ({ title, orders: entry.orders.size, total: Math.round(entry.total * 1000) / 1000 }))
+    .sort((a, b) => b.total - a.total);
+
+  return {
+    kind,
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+    rows: list,
+    orders: new Set(rows.map((row) => row.order_id)).size,
+    total: Math.round(list.reduce((sum, row) => sum + row.total, 0) * 1000) / 1000,
+  };
+}
+
+/** تقرير إرجاع المنتجات: the returns asked for in the range. */
+export type ReturnsReport = {
+  from: string;
+  to: string;
+  rows: { returnId: number; orderId: number; dateAdded: string; quantity: number }[];
+  total: number;
+};
+
+export async function returnsReport(range: Range): Promise<ReturnsReport> {
+  const rows = await db.return.findMany({
+    where: { date_added: { gte: range.from, lte: range.to } },
+    orderBy: { date_added: "desc" },
+    take: 500,
+    select: { return_id: true, order_id: true, quantity: true, date_added: true },
+  });
+  return {
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+    rows: rows.map((row) => ({
+      returnId: row.return_id,
+      orderId: row.order_id,
+      dateAdded: row.date_added.toISOString(),
+      quantity: row.quantity,
+    })),
+    total: rows.length,
+  };
+}

@@ -1368,6 +1368,39 @@ export async function adminBulkImport(input: { sellerId: number; languageId: num
   });
 }
 
+export type AdminTotalsReport = {
+  kind: "tax" | "shipping";
+  from: string;
+  to: string;
+  rows: { title: string; orders: number; total: number }[];
+  orders: number;
+  total: number;
+};
+
+export async function adminTotalsReport(
+  kind: "tax" | "shipping",
+  query: { from: string; to: string; unconfirmed?: boolean } = { from: "", to: "" },
+) {
+  return apiFetch<AdminTotalsReport>("/api/admin/reports/totals", {
+    token: await adminToken(),
+    query: { kind, from: query.from, to: query.to, unconfirmed: query.unconfirmed ? "1" : undefined },
+  });
+}
+
+export type AdminReturnsReport = {
+  from: string;
+  to: string;
+  rows: { returnId: number; orderId: number; dateAdded: string; quantity: number }[];
+  total: number;
+};
+
+export async function adminReturnsReport(query: { from: string; to: string } = { from: "", to: "" }) {
+  return apiFetch<AdminReturnsReport>("/api/admin/reports/returns", {
+    token: await adminToken(),
+    query: { from: query.from, to: query.to },
+  });
+}
+
 export type AdminStatisticRow = { code: string; value: number };
 
 export async function adminStatistics() {
