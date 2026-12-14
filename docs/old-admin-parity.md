@@ -172,3 +172,21 @@ Labels: الوقت الأقصى المسموح به للتحميل (4.8 seconds)
 
 Not captured yet: the route answers with the account page when fetched directly, so it needs a real click
 through the seller rail to see its text and confirmation.
+
+## التجار المتعددين — the eight admin screens not built yet, captured 2026-12-14 06:15
+
+Read from the old admin with a working session, columns and filters verbatim.
+
+| screen (route) | columns | filters / buttons |
+| --- | --- | --- |
+| العمولات (`sellercommission`) | معرف الطلب · اسم المنتج · سعر المنتج · اسم متجر البائع · العمولات · العمولات الثابتة · عمولة الشحن · العمولات · تاريخ الإنشاء | متجر البائع · التاريخ من · التاريخ إلى · منقي |
+| فواتير العمولات (`commissioninvoice`) | هوية صوتية · متجر البائع · تاريخ الإنشاء · عمل | متجر البائع · التاريخ من · التاريخ الى · فلتر |
+| عمولة الأقسام (`categoriescommission`) | الفئة · العمولات (٪) · العمولات الثابتة · عمل | الفئة · العمولات (٪) · العمولات الثابتة · إضافة |
+| خطط الاشتراك (`subscriptionplan`) | اسم خطة الاشتراك · الحالة · رقم المنتج · صلاحية · عمل | — |
+| حالات فواتير الخطط (`planinvoicestatus`) | اسم الحالة · تاريخ الإنشاء · تاريخ معدل · عمل | — |
+| الفواتير المعلقة (`subscriptionplan_pendinginvoice`) | SL · اسم الخطة · اسم البائع · حالة الاشتراك · حالة الفاتورة · تاريخ البدء · تاريخ الانتهاء · إنشاء تاريخ · الإجراء | — |
+| مناطق البائع (`sellerarea`) | اسم منطقة البائع · امر ترتيب · الحالة · عمل | — |
+| رسائل العملاء (`sellercontacts`) | اسم البائع · اسم العميل · عنوان البريد الإلكتروني للزبون · رسالة · تاريخ الإضافة · إجراء | اسم العميل · اسم البائع · عنوان البريد الإلكتروني للزبون · تاريخ الإضافة · منقي |
+
+Note «هوية صوتية» on the invoices screen: that is the old store's own label for the invoice id, spelled with
+a typo in its language file. Keep it if we want a verbatim match, or correct it and say so.
