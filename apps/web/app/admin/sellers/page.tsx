@@ -115,6 +115,10 @@ export default async function AdminSellersPage({ searchParams }: Props) {
                   <td className={td} data-label="تاريخ الإضافة">{when(row.dateAdded)}</td>
                   <td className={td} data-label="عمل">
                     <div className="flex flex-wrap items-center gap-3 text-xs">
+                      {/* The old row's five actions, in its order: خطة, عرض الاشتراك, إرسال رسالة, تحرير, حذف. */}
+                      <Link href={`/admin/sellers/${row.sellerId}/plan/new`} className="text-brand-700 hover:underline">
+                        خطة
+                      </Link>
                       <Link href={`/admin/sellers/${row.sellerId}/plan`} className="text-brand-700 hover:underline">
                         عرض الاشتراك
                       </Link>

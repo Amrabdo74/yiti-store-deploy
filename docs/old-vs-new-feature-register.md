@@ -908,6 +908,12 @@ then one `oc_address` row with `oc_customer.address_id` set when the box is tick
 confirmation, address line 3–128, city 2–128, and a postcode of 2–10 when the country requires one. No mail and no
 notification.
 
+### البائعون: the row actions are the old five now (2026-12-14 21:40)
+
+The old row carries خطة (add a subscription), عرض الاشتراك, إرسال رسالة, تحرير, حذف, in that order. The list had all but the
+first; خطة now links to the assign form at `/admin/sellers/[id]/plan/new`, which was already built, so the row matches the
+old one and the open item on this screen is closed.
+
 ### إدارة التنزيلات: the add form and the delete action (built 2026-12-14 21:34)
 
 `/seller/downloads/add`, reached from إضافة on the shop's list: a name per language (3–64, as the old form validates), the
