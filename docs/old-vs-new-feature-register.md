@@ -817,3 +817,27 @@ special window — and خطة's start-date arithmetic treats an unreadable old d
 The restore source for the QA login, recorded for a later reader: the **old store's own row** for customer 1797 in
 database `u278707806_test` still holds the original password hash and salt. The cleanup copies those two values back into
 our copy; the password was never invented, and the old store is only read.
+
+### Sequences the test inserts bumped, and the reset before cutover (recorded 2026-12-14 19:22)
+
+Test inserts consumed numbers in auto-increment columns. Invoice and plan numbers are customer-facing, so after cutover
+the next real invoice must continue from the old store's own last number, not from where my tests left the counter.
+
+| table | old store's last id | our copy's next id | what bumped it |
+| --- | --- | --- | --- |
+| `oc_purpletree_vendor_plan_invoice` | 13 | 15 | the two خطة test assignments (13 and 14), both deleted |
+| `oc_purpletree_vendor_plan_invoice_item` | 39 | 41 | their item lines, deleted |
+| `oc_purpletree_vendor_seller_plan` | 13 | 15 | their plan rows, deleted |
+| `oc_purpletree_vendor_plan_subscription` | 7 | 9 | their subscription rows, deleted |
+
+Nothing else was written and deleted: no commission invoice (the copy's counter sits at 6 against the old store's 5,
+which came with the copy, not from me), no order, no product.
+
+The reset belongs to the cutover sync, not to now — the rows will be re-synced first, and the counter is set after that
+so it cannot be bumped again in between:
+`ALTER TABLE <table> AUTO_INCREMENT = <old store's last id + 1>;` for the four tables above. Run it on main's word as
+part of cutover, and re-read the old store's `MAX(id)` at that moment rather than trusting this table, because the old
+store keeps trading until then.
+
+One more note for the closeout: the screenshot of the plan screen sent at 19:19 is **the deleted run** — it shows
+invoice 13, which was removed. Anything forwarded as evidence of live state has to be captured fresh.
