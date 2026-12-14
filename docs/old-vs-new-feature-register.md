@@ -478,6 +478,31 @@ Two things the first pass got wrong and this pass fixed (`d31e4da`, `c6b7a38`):
   own status; ours does now for both status columns. (Most carried-over vendor rows hold status 0, which is why it
   shows on nearly every row of that shop.)
 
+### حذف حساب العميل (delaccount): what the old module actually does (read 2026-12-14 23:55)
+
+Read from the old store's own files over the read-only path, because the flow is two-step and the second step is an
+email link:
+
+1. **The page** — `catalog/controller/extension/module/delaccount.php` with
+   `catalog/view/theme/default/template/extension/module/delaccount.twig`: breadcrumbs, the heading, the module's own
+   description text (empty in the settings, so the language file's `text_description_delete` shows), and a form with
+   one red حذف button and a رجوع link. It only answers when `module_delaccount_status` is on, which it is (`1`).
+2. **Submitting it does not delete anything.** It makes a 40-character code, writes it to the customer's own
+   `oc_customer.code`, emails the customer a confirmation link (`mail/delete_account`, subject `text_delete`), sets a
+   success message and sends them back to their account page.
+3. **The link** (`delaccount/confirm?code=…`) looks the customer up by that code, reads two settings, deletes, emails
+   the customer `text_data_delete`, and redirects to the login page. A wrong code prints `error_code` and stops.
+4. **What the delete removes** (`catalog/model/extension/module/delaccount.php::deleteAccount`): the customer row and
+   `address`, `customer_activity`, `customer_affiliate`, `customer_approval`, `customer_history`, `customer_ip`,
+   `customer_online`, `customer_reward`, `customer_search`, `customer_transaction`, `customer_wishlist`,
+   `customer_login` (by email), `return`, and `cart`. Orders and reviews follow two settings.
+5. **This store's settings**: `module_delaccount_order = 0`, `module_delaccount_review = 0`, and the admin form's
+   third option `0` is «skip» (`admin/view/template/extension/module/delaccount.twig:52-67`). So on this store the
+   customer's orders and reviews are left exactly as they are; only the customer and the child rows above go.
+
+Building it on the new site therefore needs the email step, and nothing here sends mail to a real customer yet, so the
+confirmation mail has to sit behind a flag that is off by default, the way the seller mail does.
+
 ### حذف المنتجات: the list's own delete (2026-12-14 23:30, a3cfff0)
 
 **built** — the old admin's product delete, which the new dashboard did not have at all.
