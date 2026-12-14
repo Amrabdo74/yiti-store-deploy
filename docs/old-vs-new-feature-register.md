@@ -473,10 +473,27 @@ body**:
 | `/store/999999` | 200 (soft) |
 | `/brands/999999` | 200 (soft) |
 
-The cause is the same everywhere: `notFound()` runs after the storefront shell has already been flushed, so the
-status line is sent before the not-found decision and the browser gets a 200 with the not-found page inside it. The
-category route already avoids it, so the pattern to copy exists in this codebase. Worth fixing before launch:
-search engines index a soft 200, and anything watching status codes will call a missing product healthy.
+Why, as far as one honest attempt got (2026-12-14 23:03, Next 16.5.1, `next.config.ts` has `cacheComponents: true`
+and `partialPrefetching: true`):
+
+- The three soft ones answer 200 with the full storefront shell (50–91 KB) and Next's own default not-found text
+  inside it. The category 404 is a 1.6 KB body with the app's own not-found page and a real 404 status.
+- The three routes are built exactly like the category route: a `loading.tsx` beside the page, `notFound()` after
+  `loadStoreData()`, and a `generateMetadata` that returns a title instead of throwing. `/store/[id]` and
+  `/brands/[id]` even await `searchParams` the way the category page does, and `/product/[id]` is the only one that
+  does not — so none of those three differences explains it.
+- What I tried: deciding the not-found inside `generateMetadata` (0dd4c85, live, unchanged — still 200), and
+  `export const dynamic = "force-dynamic"` on the brand route, which Next refuses outright: «Route segment config
+  "dynamic" is not compatible with `nextConfig.cacheComponents`» (reverted in 165efca).
+- Within the category route itself the split is not about missing data but about where the render stops:
+  `/category/abc` answers 200 (the id is rejected before any read) while `/category/999999` answers 404 (the read
+  comes back empty). Six requests each, no variation.
+
+So the status depends on where Next's cache-components render decides to stop, not on anything in the page code,
+and the one route that gets it right does so by a difference I could not find in the source. The deterministic fix
+is to decide the status outside the render — middleware checking these three id shapes against the API — which
+costs an API call on every product view, so it is Amr's call rather than a quiet change. Recorded as found and
+explained, not fixed.
 
 ## Verification note: which build is actually running
 
