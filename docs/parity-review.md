@@ -102,3 +102,42 @@ The old navigation links to addresses our app did not have: attribute-groups, cu
 product-options, seo, stock-statuses, units, vendor-products. Each one now redirects to the screen that
 holds it, so no entry in the old menu lands on a 404. vendor-products still needs its own screen with the
 rest of the multi-vendor block.
+
+## Editors behind تحرير — captured from the old admin (2026-12-14 03:29)
+
+Each list's first row's edit link was opened in the old admin and its own labels read in order. These are the
+fields the editors must carry, in this order, with these words.
+
+| screen | editor labels, in order |
+| --- | --- |
+| قسيمة التخفيض | Store Name · اسم القسيمة · الرمز · النوع · الخصم · المبلغ الاجمالي · تسجيل دخول العميل (نعم/لا) · شحن مجاني · المنتجات · الأقسام · تاريخ البداية · تاريخ النهاية · عدد مرات الاستخدام للكوبون · عدد مرات الاستخدام للعميل · الحالة |
+| الشركة | اسم الشركة · المتاجر · الصورة · ترتيب الفرز |
+| حالة الطلبات | اسم حالة الطلب |
+| البنرات | اسم البنر · الحالة |
+| معلومات | عنوان المعلومات · الوصف · عنوان ميتا تاج · وصف ميتا تاج · كلمات ميتا تاج · المتاجر · عرض في الفوتر · الحالة · ترتيب الفرز |
+| الأقسام | اسم القسم · الوصف · عنوان الميتا تاج · علامات الميتا تاج · كلمات الميتا تاج · القسم الأصلي · الفلاتر · المتاجر · صورة البنر للقسم · رابط المنتج · العرض في القائمة العلوية · عدد الأعمدة · ترتيب الفرز · الحالة |
+| العملاء | مجموعة العميل · الاسم الأول · اسم العائلة · البريد الالكتروني · رقم الهاتف أو الجوال · كلمة المرور · تأكيد كلمة المرور · القائمة البريدية · الحالة · آمن · كن بائعًا (نعم/لا) · اسم المتجر · الشركة · الموقع الالكتروني · رمز التتبع · العمولة (%) · معرف الضريبة · طريقة الدفع (شيك · باي بال · تحويل بنكي) · اسم المدفوع لأمره · البريد الالكتروني في باي بال · اسم البنك · رقم فرع البنك · رمز سويفت |
+| مواصفات المنتجات | اسم الوصف · نوع الوصف · ترتيب الفرز |
+| خيارات | اسم الخيار · النوع · ترتيب الفرز |
+| ملفات التنزيل | اسم متجر البائع · اسم ملف التنزيل · اسم الملف · اسم قناع للملف |
+| التقييم | الكاتب · المنتج · النص · التصنيف (1–5) · تاريخ الاضافة · الحالة |
+| المدراء | اسم المستخدم · مجموعة المدير · الاسم الاول · اسم العائلة · البريد الالكتروني · صورة · كلمة المرور · تأكيد كلمة المرور · الحالة |
+
+### Where our editors already match
+
+مواصفات المنتجات and خيارات: our تحرير carries اسم الوصف/نوع الوصف/ترتيب الفرز and اسم الخيار/النوع/ترتيب الفرز,
+same words and same order.
+
+### Where they do not, and what each needs
+
+- المدراء: ours edits the password and the status only. The old editor carries the username, the admin group,
+  the first and last name, the email, an image and a confirmed password. The biggest gap of the set.
+- ملفات التنزيل: ours has the Arabic and English names and the mask, but not «اسم متجر البائع» as a field, and
+  the labels are «الاسم بالعربي/بالإنجليزي/اسم الملف اللي بيشوفه العميل».
+- التقييم: ours edits the review text only; the old editor carries the author, the product, the rating and the date.
+- العملاء: the old editor carries the whole seller block (كن بائعًا, اسم المتجر, الشركة, العمولة, طرق الدفع, بيانات
+  البنك) because in this store a seller is a customer. Ours does not.
+- قسيمة التخفيض: ours carries name, code, type, discount, dates, uses and status, but not Store Name, the minimum
+  total, the logged-in flag, the free-shipping flag, or the product and category restrictions.
+- معلومات and الأقسام: ours does not carry the meta fields (عنوان/وصف/كلمات ميتا تاج), the stores block, or
+  «عرض في الفوتر» / «العرض في القائمة العلوية» / «عدد الأعمدة».
