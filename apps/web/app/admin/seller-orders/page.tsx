@@ -65,8 +65,8 @@ export default async function SellerOrdersPage() {
                   <td className={`${td} text-ink`} dir="auto" data-label="عميل">{row.customer || "—"}</td>
                   <td className={`${td} align-top text-ink-soft`} data-label="اسم · متجر البائع · الحالة · الشحن">
                     {/* The old row sets these four as four even sub-columns inside one cell, one line each. */}
-                    <div className="grid grid-cols-[38%_24%_22%_16%] items-baseline gap-x-2 text-xs leading-5">
-                      <span className="truncate text-ink" dir="auto" title={row.products || undefined}>
+                    <div className="grid grid-cols-[46%_20%_18%_16%] items-start gap-x-2 text-xs leading-5">
+                      <span className="line-clamp-2 text-ink" dir="auto" title={row.products || undefined}>
                         {row.products || "—"}
                       </span>
                       <span className="truncate" dir="auto" title={row.store || undefined}>
