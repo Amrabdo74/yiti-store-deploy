@@ -75,7 +75,7 @@
     "Address.zone": 0,
     "Customer.customer_group": 0,
     "Customer.language": 0,
-    "Customer.address": 2282,
+    "Customer.address": 2283,
     "Review.product": 0,
     "Review.customer": 15,
     "Order.customer": 2052,

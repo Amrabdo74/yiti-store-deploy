@@ -908,6 +908,33 @@ then one `oc_address` row with `oc_customer.address_id` set when the box is tick
 confirmation, address line 3–128, city 2–128, and a postcode of 2–10 when the country requires one. No mail and no
 notification.
 
+### The orphan relations, grouped by what a missing row means (2026-12-14 21:43)
+
+`node tools/check-old-relations.mjs --count` measures 180 required relations; 53 hold orphan rows. Grouped by what the
+missing row actually is, they fall into three kinds, and only the first is a non-event:
+
+**1. A sentinel zero, where no row is missing at all.** These are the big ones and they are not gaps: the column holds 0 to
+mean "none", and neither store has a row with id 0.
+- `Product.manufacturer` 3325 — every one has `manufacturer_id = 0` (no brand).
+- `Product.tax_class` 3528 — the copy has one tax class, the products point at id 0.
+- `Customer.address` 2283 — 2280 are `address_id = 0` (no default address); 3 are real dangling ids.
+- `Order.customer` 2052 — 2047 are `customer_id = 0` (guest orders); 5 are real.
+So about 11,180 of these rows mean "no value", and the treatment is the relation being optional, never inventing a row.
+
+**2. A genuinely dangling id, present in the old store too.** Checked against the old database directly: it has 1619
+`oc_purpletree_order_total` rows whose `order_total_id` is gone and 470 `oc_order_product` rows whose product is gone — the
+copy's 1613 and 470 match. So the copy did not lose anything; the old store carries the dangling pointer. The rest of this
+kind: `OrderOption.product_option_value` 745, `OrderOption.product_option` 686, `ProductOptionValue.option_value` 567,
+`OrderProduct.product` 470, `PurpletreeVendorCommissions.product` 359, `ProductToCategory.product` 786,
+`PurpletreeVendorStores.seller` 498, `PurpletreeVendorSubscriptionProducts.product` 235, `OptionValueDescription.*` 348,
+`PurpletreeVendorCoupons.seller` 49, `Category.parent` 46, and the small ones below ten rows each.
+
+**3. Small leftovers**, ten rows or fewer: test rows and stale pointers (`Product.weight_class` 4, `TaxRule.tax_rate` 4,
+`ProductImage.product` 3, `Address.customer` 1, `PurpletreeVendorEnquiries.seller` 1, and so on).
+
+Treatment for 2 and 3 is the same and is already in place: the relations are optional in the schema, the screens drop the
+row instead of failing, and no carried-over row is rewritten.
+
 ### البائعون: the row actions are the old five now (2026-12-14 21:40)
 
 The old row carries خطة (add a subscription), عرض الاشتراك, إرسال رسالة, تحرير, حذف, in that order. The list had all but the
