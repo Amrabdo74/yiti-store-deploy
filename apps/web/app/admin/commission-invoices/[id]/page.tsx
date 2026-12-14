@@ -13,8 +13,8 @@ type Props = { params: Promise<{ id: string }> };
 
 /**
  * فاتورة عمولات, the old commissioninvoice/view screen. The old page's one action is
- * طباعة, which opens the print-only render in a new tab, so the same invoice body is
- * served at ./print with nothing around it.
+ * طباعة, which opens the print-only render in a new tab; that render lives at
+ * /print/commission-invoice/[id], outside the admin shell, and shares this body.
  */
 export default async function AdminCommissionInvoicePage({ params }: Props) {
   const state = await adminState();
@@ -40,7 +40,7 @@ export default async function AdminCommissionInvoicePage({ params }: Props) {
         meta={invoice ? `${invoice.lines.length} سطر` : undefined}
         action={
           <>
-            <Link href={`/admin/commission-invoices/${invoiceId}/print`} target="_blank" className={btnSecondary}>
+            <Link href={`/print/commission-invoice/${invoiceId}`} target="_blank" className={btnSecondary}>
               طباعة
             </Link>
             <Link href="/admin/commission-invoices" className={btnSecondary}>

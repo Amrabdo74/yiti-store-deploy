@@ -577,8 +577,9 @@ defaults: its date filter starts at today-30 days and ends today, and it carries
 
 ### فاتورة عمولات: the invoice screen itself (built 2026-12-14 17:17)
 
-The old commissioninvoice/view screen is now ours: `/admin/commission-invoices/[id]`, with the same body at
-`[id]/print` (the old طباعة opens a print-only render in a new tab, so the printed sheet cannot drift from the screen).
+The old commissioninvoice/view screen is now ours: `/admin/commission-invoices/[id]`, and طباعة opens
+`/print/commission-invoice/[id]` — outside the admin segment, because a nested route would print the dashboard rail
+around the sheet. Both share one body component, so the printed sheet cannot drift from the screen.
 It carries the store's address block against the seller's (name, address, city, country, zip, phone, email), the
 invoiced lines with رقم التعريف الخاص بالطلب · منتج العمود · كمية العمود · اجمالي المنتج · نسبة الالعمولات ·
 اللجنة الثابتة · مجموع اللجنة, then لجنة الشحن, مجموع اللجنة, and the Seller Coupon row only when it is not zero, and
