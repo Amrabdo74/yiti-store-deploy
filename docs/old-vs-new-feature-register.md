@@ -111,7 +111,13 @@ headings (dc54496).
 المدونة — the old three columns عنوان · ترتيب الفرز · الحالة, with ترتيب الفرز read from the post row (5309566); its
 إجراء opens the post form, which this panel does not have yet. تعليقات المدونة — the old five headings (37742bd).
 
-Still to rebuild on the seller side: خطة الاشتراك, صفات المنتج, خيارات المنتج, إدارة التنزيلات, اسعار الشحن.
+صفات المنتج — the old four columns اسم السمة · مجموعة السمات · ترتيب الفرز · الإجراء, the group read from the
+attribute row and the order from `oc_attribute.sort_order` (ce229ce); خيارات المنتج — the old three columns (cd327b8).
+
+Still to rebuild on the seller side, each because the data behind it is a different table than the page reads today:
+خطة الاشتراك (the old seller screen is the shop's own subscriptions, `oc_purpletree_vendor_seller_plan`, not the plan
+catalogue we show), إدارة التنزيلات (the old screen is customer downloads — name, date, action — not the shop's
+downloadable files) and اسعار الشحن (eight columns, two of them zip ranges the page does not read yet).
 
 So the seller panel needs the same rebuild pass the admin got: the columns above, the filters each template carries,
 and the buttons (إضافة · حذف · تحرير · عرض · منقي · طباعة).
