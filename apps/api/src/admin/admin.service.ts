@@ -638,6 +638,14 @@ export class AdminService {
     return generateCommissionInvoices(ids);
   }
 
+  /** الفواتير المعلقة: the seller plans whose invoice is not settled. */
+  async pendingPlanInvoices(token: string | undefined, query: { languageId?: string }) {
+    await this.requireAdmin(token);
+    const { listAdminPendingPlanInvoices } = await import("../queries/vendors");
+    const languageId = query.languageId ? Number(query.languageId) : 1;
+    return { items: await listAdminPendingPlanInvoices(Number.isFinite(languageId) ? languageId : 1) };
+  }
+
   /** حالات فواتير الخطط: the plan invoice statuses, listed and named. */
   async planInvoiceStatuses(token: string | undefined, query: { languageId?: string }) {
     await this.requireAdmin(token);

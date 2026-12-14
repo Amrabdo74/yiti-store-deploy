@@ -2087,3 +2087,66 @@ export async function updateSellerProduct(
     }
   });
 }
+
+export type AdminPendingPlanInvoiceRow = {
+  id: number;
+  planName: string;
+  sellerName: string;
+  subscriptionStatus: string;
+  invoiceStatus: string;
+  startDate: string;
+  createdDate: string;
+  invoiceId: number;
+};
+
+/**
+ * الفواتير المعلقة: the plan invoices a seller has not settled yet, in the old screen's eight columns.
+ *
+ * A row is a seller plan whose invoice is not marked paid, so the pending ones are the rows whose invoice
+ * status is anything but the store's paid status; the seller's name comes from the customer row, the plan
+ * from its description.
+ */
+export async function listAdminPendingPlanInvoices(languageId: number): Promise<AdminPendingPlanInvoiceRow[]> {
+  const rows = await db.$queryRaw<
+    {
+      id: number;
+      invoice_id: number;
+      plan_name: string | null;
+      firstname: string | null;
+      lastname: string | null;
+      subscription_status: string | null;
+      invoice_status: string | null;
+      start_date: string | null;
+      created_date: string | null;
+    }[]
+  >`
+    SELECT sp.id, sp.invoice_id, pd.plan_name,
+           c.firstname, c.lastname,
+           psl.status AS subscription_status,
+           isl.status AS invoice_status,
+           CAST(sp.start_date AS CHAR) AS start_date,
+           CAST(sp.created_date AS CHAR) AS created_date
+    FROM oc_purpletree_vendor_seller_plan sp
+    LEFT JOIN oc_purpletree_vendor_plan_description pd
+      ON pd.plan_id = sp.plan_id AND pd.language_id = ${languageId}
+    LEFT JOIN oc_customer c ON c.customer_id = sp.seller_id
+    LEFT JOIN oc_purpletree_vendor_plan_invoice_status_l psl
+      ON psl.status_id = sp.status AND psl.language_id = ${languageId}
+    LEFT JOIN oc_purpletree_vendor_plan_invoice i ON i.invoice_id = sp.invoice_id
+    LEFT JOIN oc_purpletree_vendor_plan_invoice_status_l isl
+      ON isl.status_id = i.status_id AND isl.language_id = ${languageId}
+    ORDER BY sp.id DESC
+    LIMIT 200
+  `;
+  const day = (value: string | null) => (value && !value.startsWith("0000") ? value.slice(0, 10) : "");
+  return rows.map((row) => ({
+    id: row.id,
+    planName: row.plan_name ?? "",
+    sellerName: `${row.firstname ?? ""} ${row.lastname ?? ""}`.trim(),
+    subscriptionStatus: row.subscription_status ?? "",
+    invoiceStatus: row.invoice_status ?? "",
+    startDate: day(row.start_date),
+    createdDate: day(row.created_date),
+    invoiceId: row.invoice_id,
+  }));
+}

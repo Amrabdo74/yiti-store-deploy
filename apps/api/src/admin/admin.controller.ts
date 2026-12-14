@@ -276,6 +276,14 @@ export class AdminController {
     return this.admin.generateCommissionInvoices(this.token(authorization), (body?.ids ?? []).map(Number));
   }
 
+  @Get("pending-plan-invoices")
+  pendingPlanInvoices(
+    @Headers("authorization") authorization: string | undefined,
+    @Query() query: Record<string, string>,
+  ) {
+    return this.admin.pendingPlanInvoices(this.token(authorization), { languageId: query.languageId });
+  }
+
   @Get("plan-invoice-statuses")
   planInvoiceStatuses(
     @Headers("authorization") authorization: string | undefined,

@@ -1307,6 +1307,23 @@ export async function adminPlans() {
   return apiFetch<{ items: AdminPlanRow[] }>("/api/admin/plans", { token: await adminToken() });
 }
 
+export type AdminPendingPlanInvoiceRow = {
+  id: number;
+  planName: string;
+  sellerName: string;
+  subscriptionStatus: string;
+  invoiceStatus: string;
+  startDate: string;
+  createdDate: string;
+  invoiceId: number;
+};
+
+export async function adminPendingPlanInvoices() {
+  return apiFetch<{ items: AdminPendingPlanInvoiceRow[] }>("/api/admin/pending-plan-invoices", {
+    token: await adminToken(),
+  });
+}
+
 export type AdminPlanInvoiceStatusRow = {
   id: number;
   name: string;
