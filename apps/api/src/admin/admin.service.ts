@@ -667,15 +667,17 @@ export class AdminService {
 
   async saveCategoryCommission(
     token: string | undefined,
-    body: { categoryId?: number; percent?: number; fixed?: number },
+    body: { categoryId?: number; percent?: number; fixed?: number; sellerGroup?: number },
   ) {
     await this.requireAdmin(token);
     if (!dbWritesEnabled()) throw apiError(503, "writes_disabled", "حفظ العمولة مقفول مؤقتًا في البيئة دي.");
     const categoryId = Number(body?.categoryId);
     if (!Number.isInteger(categoryId) || categoryId <= 0) throw apiError(400, "bad_request", "اختار القسم.");
     const { setCategoryCommission } = await import("../queries/vendors");
+    const sellerGroup = Number(body?.sellerGroup ?? 1) || 1;
     const id = await setCategoryCommission({
       categoryId,
+      sellerGroup,
       percent: Number(body?.percent ?? 0),
       fixed: Number(body?.fixed ?? 0),
     });

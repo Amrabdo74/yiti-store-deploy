@@ -295,7 +295,7 @@ export class AdminController {
   @Post("category-commissions")
   saveCategoryCommission(
     @Headers("authorization") authorization: string | undefined,
-    @Body() body: { categoryId?: number; percent?: number; fixed?: number },
+    @Body() body: { categoryId?: number; percent?: number; fixed?: number; sellerGroup?: number },
   ) {
     return this.admin.saveCategoryCommission(this.token(authorization), body ?? {});
   }

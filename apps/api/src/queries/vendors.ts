@@ -1633,13 +1633,14 @@ export type AdminCategoryCommissionRow = {
   categoryName: string;
   percent: number;
   fixed: number;
+  sellerGroup: number;
 };
 
 /** عمولة الأقسام: the commission rate the store takes per category. */
 export async function listAdminCategoryCommissions(languageId: number): Promise<AdminCategoryCommissionRow[]> {
   const rows = await db.purpletreeVendorCategoriesCommission.findMany({
     orderBy: { id: "desc" },
-    select: { id: true, category_id: true, commission: true, commison_fixed: true },
+    select: { id: true, category_id: true, commission: true, commison_fixed: true, seller_group: true },
   });
   const ids = [...new Set(rows.map((row) => row.category_id))];
   const names = ids.length
@@ -1655,6 +1656,7 @@ export async function listAdminCategoryCommissions(languageId: number): Promise<
     categoryName: nameById.get(row.category_id) ?? "قسم " + row.category_id,
     percent: Number(row.commission),
     fixed: row.commison_fixed ?? 0,
+    sellerGroup: row.seller_group,
   }));
 }
 
@@ -1662,6 +1664,7 @@ export async function setCategoryCommission(input: {
   categoryId: number;
   percent: number;
   fixed: number;
+  sellerGroup: number;
 }): Promise<number> {
   const existing = await db.purpletreeVendorCategoriesCommission.findFirst({
     where: { category_id: input.categoryId },
@@ -1670,12 +1673,12 @@ export async function setCategoryCommission(input: {
   if (existing) {
     await db.purpletreeVendorCategoriesCommission.update({
       where: { id: existing.id },
-      data: { commission: input.percent, commison_fixed: input.fixed },
+      data: { commission: input.percent, commison_fixed: input.fixed, seller_group: input.sellerGroup },
     });
     return existing.id;
   }
   const created = await db.purpletreeVendorCategoriesCommission.create({
-    data: { category_id: input.categoryId, commission: input.percent, commison_fixed: input.fixed },
+    data: { category_id: input.categoryId, commission: input.percent, commison_fixed: input.fixed, seller_group: input.sellerGroup },
     select: { id: true },
   });
   return created.id;

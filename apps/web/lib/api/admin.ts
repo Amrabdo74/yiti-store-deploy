@@ -1277,6 +1277,7 @@ export type AdminCategoryCommissionRow = {
   categoryName: string;
   percent: number;
   fixed: number;
+  sellerGroup: number;
 };
 
 export async function adminCategoryCommissions() {
@@ -1285,7 +1286,7 @@ export async function adminCategoryCommissions() {
   });
 }
 
-export async function adminSaveCategoryCommission(body: { categoryId: number; percent: number; fixed: number }) {
+export async function adminSaveCategoryCommission(body: { categoryId: number; percent: number; fixed: number; sellerGroup: number }) {
   return apiFetch<{ id: number }>("/api/admin/category-commissions", {
     method: "POST",
     token: await adminToken(),

@@ -35,11 +35,12 @@ export default async function AdminCategoryCommissionsPage({ searchParams }: Pro
     const categoryId = Number(formData.get("categoryId"));
     const percent = Number(String(formData.get("percent") ?? "0").replace(/[^\d.-]/g, "") || 0);
     const fixed = Number(String(formData.get("fixed") ?? "0").replace(/[^\d.-]/g, "") || 0);
+    const sellerGroup = Number(String(formData.get("sellerGroup") ?? "1").replace(/[^\d.-]/g, "") || 1);
     if (!Number.isInteger(categoryId) || categoryId <= 0) {
       redirect(`/admin/category-commissions?error=${encodeURIComponent("اختار القسم.")}`);
     }
     try {
-      await adminSaveCategoryCommission({ categoryId, percent, fixed });
+      await adminSaveCategoryCommission({ categoryId, percent, fixed, sellerGroup: sellerGroup > 0 ? sellerGroup : 1 });
     } catch (failure) {
       if (failure instanceof ApiError) {
         redirect(`/admin/category-commissions?error=${encodeURIComponent(failure.message)}`);
@@ -68,6 +69,7 @@ export default async function AdminCategoryCommissionsPage({ searchParams }: Pro
                 <th className={th}>الفئة</th>
                 <th className={th}>العمولات (٪)</th>
                 <th className={th}>العمولات الثابتة</th>
+                <th className={th}>مجموعة البائع</th>
                 <th className={th}>عمل</th>
               </tr>
             </thead>
@@ -77,6 +79,7 @@ export default async function AdminCategoryCommissionsPage({ searchParams }: Pro
                   <td className={td} data-label="الفئة">{row.categoryName}</td>
                   <td className={td} data-label="العمولات (٪)" dir="ltr">{row.percent}</td>
                   <td className={td} data-label="العمولات الثابتة" dir="ltr">{row.fixed}</td>
+                  <td className={td} data-label="مجموعة البائع" dir="ltr">{row.sellerGroup}</td>
                   <td className={td} data-label="عمل">
                     <span className="text-xs text-muted" dir="ltr">#{row.id}</span>
                   </td>
@@ -108,6 +111,10 @@ export default async function AdminCategoryCommissionsPage({ searchParams }: Pro
           <label className="block">
             <span className={fieldLabel}>العمولات الثابتة</span>
             <input name="fixed" type="number" step="0.01" min="0" defaultValue={0} dir="ltr" className={input} />
+          </label>
+          <label className="block">
+            <span className={fieldLabel}>مجموعة البائع</span>
+            <input name="sellerGroup" type="number" min="1" defaultValue={1} dir="ltr" className={input} />
           </label>
           <div className="lg:col-span-4">
             <button type="submit" className={btnPrimary}>
