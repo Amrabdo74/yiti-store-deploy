@@ -545,3 +545,32 @@ own rather than anything derived here: OMR at 1.00000000 with three decimals and
 is disabled in that table and stays off the storefront. A price is multiplied by the chosen currency's rate and printed
 with that currency's own decimals and symbol side, which is what the old store does, and the choice is remembered in
 localStorage under yiti-currency so a reload and a new page keep it.
+
+Verified live 2026-12-14 17:08 on build 01a2750b, product 5532 added while the picker read OMAN OMR and then switched
+to US Dollar without leaving the page: cart line 3.800 OMR → $9.84, shipping 2.000 OMR → $5.18, subtotal 3.800 →
+$9.84, total 5.800 → $15.02, and the checkout summary prints the same four figures. Each is the old formatter's single
+rounding at display (3.8 x 2.58925 = 9.83915 → 9.84; 2 x 2.58925 = 5.1785 → 5.18; 5.8 x 2.58925 = 15.0177 → 15.02).
+The cart, the checkout summary and the product page all read the one formatter, so a currency switched anywhere
+re-prices all of them.
+
+### العمولات: what the old print button actually is (read 2026-12-14 17:11)
+
+The button beside منقي on the old commission list is not a browser print of the list. It is
+`button-commission-invoice` (label `generate_invoice`, title `button_commission_invoice_print`), disabled until rows
+are ticked, and it posts the ticked commission rows to `extension/purpletree_multivendor/sellercommission/generate`.
+That action refuses if a commission in the selection is already on an invoice (`checkCommissionInvoice`), otherwise it
+writes one commission-invoice record per seller for the ticked orders — grouping the rows by `seller_id`, summing the
+commission (`oc_purpletree_vendor_commissions.commission`) and the order totals plus the coupon amount behind each
+order — and then lands on `commission_invoice.twig`: a full invoice page (invoice number and created date, the store's
+own address block on one side and the seller's name, address, city, country, zip, phone, email and VAT number on the
+other, then a line table of order id, product, quantity, product price, commission and total, with the totals row) and
+a `button_print` link that opens a print-only version in a new tab. Building ours means the invoice record, the
+generate action with the same refusal, the invoice page and its print view — not a print stylesheet over the list.
+
+What we already have (checked 2026-12-14 17:13): the button exists as «إنشاء فاتورة» on `/admin/commissions`, ticked rows
+post to `adminGenerateCommissionInvoices`, the API refuses rows whose `invoice_status` is not 0 and writes one
+`oc_purpletree_vendor_commission_invoice` per seller plus its items, and `/admin/commission-invoices` lists the
+invoices. What is missing is the old `commissioninvoice/view` screen itself — `commision_view_id` opens the invoice with
+the store address block against the seller's block, the line table (order id, product, quantity, product price,
+commission, total) and the totals row, plus the print-only render behind `button_print` — and the old list's own
+defaults: its date filter starts at today-30 days and ends today, and it carries a seller filter.
