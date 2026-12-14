@@ -492,8 +492,11 @@ attributes, discounts, filters, product options and their values, specials, rela
 downloads, layouts, store links, recurring rows, reviews, its `oc_seo_url` rows, coupon links and the vendor links —
 in one transaction, and it answers how many products it removed.
 
-Proof of the screen still owed when the build serves: create a synthetic product through the form, delete it through
-this button, and read every one of those tables back to zero for its id.
+**Proved 2026-12-14 23:47 on the serving build.** A synthetic product («منتج تجربة الحذف», 5548) was created through
+the form, the list showed it with its checkbox, the red حذف button raised the browser's own confirm, and accepting it
+answered «تم حذف 1 منتج.» and left the list without it. Read back for id 5548: `oc_product`, `oc_product_description`,
+`oc_product_to_store`, `oc_product_to_category`, `oc_product_image`, `oc_product_attribute`, `oc_review`,
+`oc_seo_url` and `oc_purpletree_vendor_products` all zero. The counter stands at 5549.
 
 ### The two seller screens' filter bar and totals (2026-12-14 23:19, 96b52e0)
 
@@ -1009,7 +1012,7 @@ minute. «—» means the old table is empty, so the first real row there takes 
 | `oc_purpletree_vendor_downloads` | 5 | 17 | the proofs' link rows, deleted; the rest of the gap came with the copy |
 | `oc_address` | 1362 | 1365 | the two إضافة proofs' address rows 1363 and 1364 (both deleted) |
 | `oc_purpletree_vendor_stores` | 1738 | 1746 | QA seller's store and the two fixtures' stores, deleted |
-| `oc_product` | 5539 | 5548 | the fixtures' two catalog products and the brand/tax-class proof's product 5547, all deleted |
+| `oc_product` | 5539 | 5549 | the fixtures' two catalog products, the brand/tax-class proof's 5547 and the delete proof's 5548, all deleted |
 | `oc_product_description` | 5539 | 5548 | the same products' description rows, deleted |
 | `oc_product_to_category` | — | — | the proof's product had no category; no counter moves until one is written |
 | `oc_product_to_store` | — | — | the proof's product's store row, deleted |
