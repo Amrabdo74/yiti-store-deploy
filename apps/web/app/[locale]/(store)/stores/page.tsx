@@ -116,11 +116,9 @@ export default async function StoresPage({ params, searchParams }: Props) {
                     <span className="text-xl font-semibold text-brand-800">{store.name.slice(0, 1)}</span>
                   )}
                 </span>
+                {/* The old card carries the picture and the name, nothing else. */}
                 <span className="min-w-0">
                   <span className="block truncate text-base font-semibold text-ink">{store.name}</span>
-                  <span className="mt-0.5 block truncate text-xs text-muted">
-                    {[store.city, store.area, store.country].filter(Boolean).join(" · ")}
-                  </span>
                 </span>
               </LocaleLink>
             </li>
