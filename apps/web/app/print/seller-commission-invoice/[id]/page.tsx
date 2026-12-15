@@ -4,15 +4,15 @@ import { ApiError } from "@/lib/api/client";
 import { sellerCommissionInvoiceRequest } from "@/lib/api/vendor";
 import { getVendorProfile, vendorToken } from "@/lib/vendor-session";
 
-export const metadata: Metadata = { title: "فاتورة عمولة - طباعة" };
+export const metadata: Metadata = { title: "طباعة فاتورة عمولة" };
 export const instant = false;
 
 const money = (value: number) => `${value.toFixed(3)} ر.ع.`;
 
 /**
- * The print-only copy of a commission invoice, which is what the old screen's «طباعة» link opens
- * in a new tab: the store's logo and block, the seller's block, the lines and the totals, and
- * nothing else — no sidebar, no buttons, so the browser's print dialog gets the page alone.
+ * The seller's print-only copy of a commission invoice — the old «طباعة» target: the store's logo
+ * and block, the seller's block, the lines and the totals, and nothing else. It lives outside the
+ * seller segment on purpose, so it does not inherit the seller rail.
  */
 export default async function CommissionInvoicePrintPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await getVendorProfile();

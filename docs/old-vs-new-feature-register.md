@@ -357,6 +357,7 @@ installed extensions of every type. Grouped by what they are:
 | module | what it is | status |
 | --- | --- | --- |
 | banner, carousel, featured, latest, bestseller, special, slideshow, html, information, category, store, filter, account | stock OpenCart storefront blocks | not needed as modules — our storefront is code; the data they read (banners, categories, products, pages) is already in our build |
+| side_products (Journal3 theme module) | the «المنتجات الجانبية» block on the product page | built (fed1011, 8aa80e6, 9ef36ab): module 222 «Side Products» is preset `bestseller`, limit 15, `sort = p.sort_order` ASC, title «المنتجات الجانبية», all devices and groups — and no side-products module on that store (39, 151, 152, 200, 222, 334) is scoped by category, manufacturer or seller. Ours lists exactly that: sold products (order line on an order with status > 0), ordered by the product's sort order, capped at 15. The old page's own render shows a different, furniture-heavy set that its configuration and its own SQL cannot produce, while the store's data is identical in both databases (545 vs 548 sold products, same status spread) — recorded as a stale cached render on their side, not a difference in behaviour |
 | purpletree_multivendor, purpletree_sellerblog, purpletree_sellerdetail, purpletree_sellerfeatured, purpletree_sellerprice, purpletree_featuredstore, purpletree_casellerfeatured, purpletree_latestseller_products | the multi-vendor storefront blocks | missing (storefront part); the data behind them is in our build. Inventory taken on the old storefront 2026-12-15: only two of them actually render — the sellers listing (index.php?route=extension/account/purpletree_multivendor/sellers: heading «البائعين», a search box, six seller cards with logo and name, «عرض 1 الى 6 من 6 (1 صفحات)»; no filters, no sorting, no featured row, so it is a small page, and the only open question is whether it goes in the new menu at all — Amr's call) and the seller's own store page (sellerstore/storeview&seller_store_id=…: banner, «الكل» tab, about, «سياسة الإرساليات», «سياسة الإسترجاع», «إتصل بالبائع», star rating and reviews, products area). Featured sellers, seller price, latest seller products and the seller blog did not render on the home page, a product page, the listing or a seller page. Three of the six seller cards show a broken-image icon (no logo set), so the listing must fall back to an initial or a neutral mark, never a broken image. /stores on the old site is a 404; the listing lives only at that route |
 | customer_bought_products | "customers also bought" block | missing (storefront). Checked on the old storefront 2026-12-15: it does not render on a product page (only «المنتجات الجانبية» does), on the home page, the sellers listing or a seller page — installed, not in use |
 | delaccount | customer deletes their own account | missing (storefront) |
@@ -570,6 +571,19 @@ carries only تحرير and the edit screen has no delete at all, where the old 
 of its own, recorded here; the synthetic rows (5547 and its description and store rows) were deleted directly and
 the counter left at 5548, which is now on the sequence list together with `oc_product_description`,
 `oc_product_to_category` and `oc_product_to_store`.
+
+### فاتورة العمولة, the seller's screen (2026-12-15 04:30)
+
+Built on top of the seller list and detail that already existed (41f6f6a, 51e2ce4): the store's own block against the
+seller's block (name, company, address, city, zone, country, postcode, phone, email), the line table the old screen
+prints (order id, product, quantity, product price, commission), the totals row (إجمالي العمولة, الصافي المستحق), and a
+print-only render at `/print/seller-commission-invoice/<id>`, outside the seller segment so it carries no rail — the old
+`button_print` target. The VAT line stays empty: the old store has no custom field and no seller value for it.
+
+Proved on our own database with one synthetic invoice and its line (`oc_purpletree_vendor_commission_invoice` id 6 for
+seller 1797, one `oc_purpletree_vendor_commission_invoice_items` row), then deleted again — the client's live store was
+not written to. Those two tables are on the sequence list: next ids `oc_purpletree_vendor_commission_invoice` 7 and
+`oc_purpletree_vendor_commission_invoice_items` (the synthetic row took 6, so the counter sits at 6).
 
 ### The optional relations, on the screens that read them (2026-12-14 23:04)
 

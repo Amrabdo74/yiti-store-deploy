@@ -47,7 +47,7 @@ export default async function SellerCommissionInvoicePage({ params }: Props) {
         meta={`${data.invoice.createdAt ? data.invoice.createdAt.slice(0, 10) : "—"} · عمولة ${money(data.invoice.totalCommission)} · صافي ${money(data.invoice.totalPayAmount)}`}
         action={
           <div className="flex gap-2">
-            <a href={`/seller/commission-invoices/${data.invoice.id}/print`} target="_blank" rel="noreferrer" className={btnSecondary}>
+            <a href={`/print/seller-commission-invoice/${data.invoice.id}`} target="_blank" rel="noreferrer" className={btnSecondary}>
               طباعة
             </a>
             <Link href="/seller/commission-invoices" className={btnSecondary}>
