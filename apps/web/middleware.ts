@@ -40,33 +40,67 @@ const KNOWN_TOP_LEVEL = new Set([
 /**
  * The page a wrong link gets.
  *
- * The store's 404 is the old store's own page, rendered by the app. The status cannot be settled
- * after the fact for a page that streams, so the middleware asks for the page itself and hands the
- * same HTML back with the status of a missing page — the visitor sees the store's 404, and the
- * answer is a real 404.
+ * The old store answers a wrong link with its own 404: the breadcrumb, «الصفحة المطلوبة لا يمكن
+ * العثور عليها !» as heading and again as the sentence, the shop's categories as a square list,
+ * «متابعة →» back to the front page, and the 404 picture beside them when the store has one.
+ *
+ * It is answered here, not by a page, because the status has to be part of the response: a page
+ * that streams has already sent its 200 by the time it decides the address does not exist. The
+ * categories and the picture are read from the store's own service, so the list is the live one.
  */
-async function missingPage(request: NextRequest, locale: "ar" | "en"): Promise<NextResponse> {
-  const headers = { accept: "text/html", [LOCALE_HEADER]: locale };
-  try {
-    const page = await fetch(new URL(`/${locale}/_page404`, request.url), { headers, cache: "no-store" });
-    if (page.ok) {
-      return new NextResponse(await page.text(), {
-        status: 404,
-        headers: {
-          "content-type": "text/html; charset=utf-8",
-          "cache-control": "no-store",
-          [NOINDEX.key]: NOINDEX.value,
-        },
-      });
-    }
-  } catch {
-    // The page itself could not be reached: fall through to the plain answer below.
+type NotFoundCategory = { id: number; name: string };
+
+async function notFoundData(locale: "ar" | "en"): Promise<{ categories: NotFoundCategory[]; picture: string }> {
+  const base = apiBase();
+  if (!base) return { categories: [], picture: "" };
+  const headers = { accept: "application/json" };
+  const [categories, picture] = await Promise.all([
+    fetch(`${base}/api/categories?lang=${locale}`, { headers, cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<NotFoundCategory[]>) : []))
+      .catch(() => [] as NotFoundCategory[]),
+    fetch(`${base}/api/store/page404-image`, { headers, cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ image: string }>) : { image: "" }))
+      .then((v) => v.image ?? "")
+      .catch(() => ""),
+  ]);
+  // One entry per name: the catalogue grew by import and holds the same root more than once.
+  const seen = new Set<string>();
+  const roots: NotFoundCategory[] = [];
+  for (const category of Array.isArray(categories) ? categories : []) {
+    const name = (category?.name ?? "").replace(/\s+/g, " ").trim();
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    roots.push({ id: category.id, name });
   }
-  const fallback = locale === "en" ? "Page not found" : "الصفحة مش موجودة";
-  return new NextResponse(
-    `<!doctype html><html lang="${locale}" dir="${locale === "en" ? "ltr" : "rtl"}"><head><meta charset="utf-8"><title>${fallback} | يتي | Yiti</title></head><body style="font-family:system-ui,sans-serif;padding:40px;text-align:center"><h1>${fallback}</h1><p><a href="/${locale === "en" ? "en" : ""}/">${locale === "en" ? "Home" : "الرئيسية"}</a></p></body></html>`,
-    { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", [NOINDEX.key]: NOINDEX.value } },
-  );
+  return { categories: roots, picture };
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+async function missingPage(request: NextRequest, locale: "ar" | "en"): Promise<NextResponse> {
+  const { categories, picture } = await notFoundData(locale);
+  const en = locale === "en";
+  const prefix = en ? "/en" : "";
+  const heading = en ? "The page you requested could not be found !" : "الصفحة المطلوبة لا يمكن العثور عليها !";
+  const home = en ? "Home" : "الصفحة الرئيسية";
+  const next = en ? "Continue" : "متابعة";
+  const list = categories
+    .map((category) => `<li><a href="${prefix}/category/${category.id}" style="color:#5b6b62;text-decoration:none">${escapeHtml(category.name)}</a></li>`)
+    .join("");
+  const image = picture
+    ? `<div style="flex:0 0 320px;max-width:100%"><img src="${escapeHtml(picture)}" alt="" style="width:100%;height:auto"></div>`
+    : "";
+  const html = `<!doctype html><html lang="${locale}" dir="${en ? "ltr" : "rtl"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(heading)} | يتي | Yiti</title><meta name="robots" content="noindex, nofollow"></head><body style="margin:0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#faf9f5;color:#1f2a24"><main style="max-width:72rem;margin:0 auto;padding:32px 16px"><nav style="font-size:12px;color:#8a9a90;margin-bottom:24px"><a href="${prefix}/" style="color:#8a9a90;text-decoration:none">${home}</a></nav><div style="display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start"><div style="flex:1 1 320px;min-width:280px"><h1 style="margin:0;font-size:26px;font-weight:600">${escapeHtml(heading)}</h1><p style="margin:16px 0 0;font-size:14px;line-height:1.9;color:#5b6b62">${escapeHtml(heading)}</p>${list ? `<ul style="margin:20px 0 0;padding-inline-start:20px;list-style:square;font-size:14px;line-height:1.9">${list}</ul>` : ""}<div style="margin-top:24px;display:flex;justify-content:flex-end"><a href="${prefix}/" style="background:#1f5c46;color:#fff;text-decoration:none;padding:10px 20px;border-radius:8px;font-size:14px">${next} &rarr;</a></div></div>${image}</div></main></body></html>`;
+  return new NextResponse(html, {
+    status: 404,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      [NOINDEX.key]: NOINDEX.value,
+    },
+  });
 }
 
 /**
