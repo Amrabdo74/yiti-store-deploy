@@ -1164,8 +1164,25 @@ export async function listSellerCommissionInvoices(
 }
 
 export type SellerCommissionInvoiceDetail = {
-  invoice: SellerCommissionInvoiceRow;
-  lines: { orderId: number; product: string; commission: number }[];
+  invoice: SellerCommissionInvoiceRow & {
+    totalAmount?: number;
+    sellerCouponAmount?: number;
+  };
+  /** The store's own details, from its settings, as the old invoice prints them. */
+  store?: { name: string; owner: string; address: string; email: string; phone: string };
+  /** The seller's own details, printed against the store's on the invoice. */
+  seller?: {
+    name: string;
+    company: string;
+    address: string;
+    city: string;
+    zone: string;
+    country: string;
+    postcode: string;
+    phone: string;
+    email: string;
+  };
+  lines: { orderId: number; product: string; quantity: number; price: number; commission: number }[];
 };
 
 /** One invoice, with the sales it was cut from, as the seller's own copy of it. */
@@ -1175,9 +1192,17 @@ export async function getSellerCommissionInvoice(
   languageId: number,
 ): Promise<SellerCommissionInvoiceDetail | null> {
   const invoices = await db.$queryRaw<
-    { id: number; created_at: string | null; total_commission: unknown; total_pay_amount: unknown }[]
+    {
+      id: number;
+      created_at: string | null;
+      total_amount: unknown;
+      total_commission: unknown;
+      total_pay_amount: unknown;
+      seller_coupon_amount: unknown;
+    }[]
   >`
-    SELECT ci.id, CAST(ci.created_at AS CHAR) AS created_at, ci.total_commission, ci.total_pay_amount
+    SELECT ci.id, CAST(ci.created_at AS CHAR) AS created_at, ci.total_amount, ci.total_commission,
+           ci.total_pay_amount, ci.seller_coupon_amount
     FROM oc_purpletree_vendor_commission_invoice ci
     WHERE ci.id = ${invoiceId}
       AND EXISTS (
@@ -1188,26 +1213,94 @@ export async function getSellerCommissionInvoice(
   `;
   const invoice = invoices[0];
   if (!invoice) return null;
+
+  // The old screen prints one line per sale: order, product, quantity, the product's price, the
+  // commission taken and the line's total.
   const lines = await db.$queryRaw<
-    { order_id: number; product: string | null; total_commission: unknown }[]
+    {
+      order_id: number;
+      product: string | null;
+      quantity: number | null;
+      price: unknown;
+      total_commission: unknown;
+      commission_fixed: unknown;
+      commission_percent: unknown;
+    }[]
   >`
-    SELECT i.order_id, pd.name AS product, i.total_commission
+    SELECT i.order_id, pd.name AS product, op.quantity, op.price, i.total_commission,
+           i.commission_fixed, i.commission_percent
     FROM oc_purpletree_vendor_commission_invoice_items i
     LEFT JOIN oc_product_description pd ON pd.product_id = i.product_id AND pd.language_id = ${languageId}
+    LEFT JOIN oc_order_product op ON op.order_id = i.order_id AND op.product_id = i.product_id
     WHERE i.commission_id = ${invoiceId} AND i.seller_id = ${sellerId}
     ORDER BY i.order_id DESC
     LIMIT 500
   `;
+
+  // The seller's own block: the details the old invoice prints against the store's.
+  const sellerRows = await db.$queryRaw<
+    {
+      firstname: string | null;
+      lastname: string | null;
+      email: string | null;
+      telephone: string | null;
+      company: string | null;
+      address_1: string | null;
+      address_2: string | null;
+      city: string | null;
+      postcode: string | null;
+      country: string | null;
+      zone: string | null;
+    }[]
+  >`
+    SELECT c.firstname, c.lastname, c.email, c.telephone,
+           a.company, a.address_1, a.address_2, a.city, a.postcode,
+           co.name AS country, z.name AS zone
+    FROM oc_customer c
+    LEFT JOIN oc_address a ON a.customer_id = c.customer_id AND a.address_id = c.address_id
+    LEFT JOIN oc_country co ON co.country_id = a.country_id
+    LEFT JOIN oc_zone z ON z.zone_id = a.zone_id
+    WHERE c.customer_id = ${sellerId}
+    LIMIT 1
+  `;
+  const seller = sellerRows[0];
+
+  // The store's own block, from the same settings the old invoice printed.
+  const { readSetting } = await import("./store-settings");
+  const [storeName, storeOwner, storeAddress, storeEmail, storePhone] = await Promise.all([
+    readSetting("config_name"),
+    readSetting("config_owner"),
+    readSetting("config_address"),
+    readSetting("config_email"),
+    readSetting("config_telephone"),
+  ]);
+
   return {
     invoice: {
       id: invoice.id,
       createdAt: cleanDate(invoice.created_at),
+      totalAmount: toNumber(invoice.total_amount as never) ?? 0,
       totalCommission: toNumber(invoice.total_commission as never) ?? 0,
       totalPayAmount: toNumber(invoice.total_pay_amount as never) ?? 0,
+      sellerCouponAmount: toNumber(invoice.seller_coupon_amount as never) ?? 0,
+    },
+    store: { name: storeName, owner: storeOwner, address: storeAddress, email: storeEmail, phone: storePhone },
+    seller: {
+      name: [seller?.firstname ?? "", seller?.lastname ?? ""].join(" ").trim(),
+      company: seller?.company ?? "",
+      address: [seller?.address_1 ?? "", seller?.address_2 ?? ""].filter((value) => value !== "").join("، "),
+      city: seller?.city ?? "",
+      zone: seller?.zone ?? "",
+      country: seller?.country ?? "",
+      postcode: seller?.postcode ?? "",
+      phone: seller?.telephone ?? "",
+      email: seller?.email ?? "",
     },
     lines: lines.map((line) => ({
       orderId: line.order_id,
       product: line.product ?? `منتج ${line.order_id}`,
+      quantity: line.quantity ?? 0,
+      price: toNumber(line.price as never) ?? 0,
       commission: toNumber(line.total_commission as never) ?? 0,
     })),
   };

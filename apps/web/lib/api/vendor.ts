@@ -582,8 +582,20 @@ export async function sellerCommissionInvoicesRequest(token: string, params: { f
 
 export async function sellerCommissionInvoiceRequest(token: string, id: string | number) {
   return apiFetch<{
-    invoice: SellerCommissionInvoice;
-    lines: { orderId: number; product: string; commission: number }[];
+    invoice: SellerCommissionInvoice & { totalAmount?: number; sellerCouponAmount?: number };
+    store?: { name: string; owner: string; address: string; email: string; phone: string };
+    seller?: {
+      name: string;
+      company: string;
+      address: string;
+      city: string;
+      zone: string;
+      country: string;
+      postcode: string;
+      phone: string;
+      email: string;
+    };
+    lines: { orderId: number; product: string; quantity: number; price: number; commission: number }[];
   }>(`/api/seller/commission-invoices/${id}`, { token });
 }
 
