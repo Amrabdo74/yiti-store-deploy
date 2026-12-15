@@ -46,9 +46,14 @@ export default async function SellerCommissionInvoicePage({ params }: Props) {
         title={`فاتورة عمولة ${data.invoice.id}`}
         meta={`${data.invoice.createdAt ? data.invoice.createdAt.slice(0, 10) : "—"} · عمولة ${money(data.invoice.totalCommission)} · صافي ${money(data.invoice.totalPayAmount)}`}
         action={
-          <Link href="/seller/commission-invoices" className={btnSecondary}>
-            رجوع للفواتير
-          </Link>
+          <div className="flex gap-2">
+            <a href={`/seller/commission-invoices/${data.invoice.id}/print`} target="_blank" rel="noreferrer" className={btnSecondary}>
+              طباعة
+            </a>
+            <Link href="/seller/commission-invoices" className={btnSecondary}>
+              رجوع للفواتير
+            </Link>
+          </div>
         }
       />
       {/* The old invoice prints the store's block against the seller's, then the lines and totals. */}
