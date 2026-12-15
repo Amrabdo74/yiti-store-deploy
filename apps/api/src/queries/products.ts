@@ -616,13 +616,12 @@ export async function listBestsellers(params: { languageId: number; limit?: numb
   const languageIds = await languagePreference(params.languageId);
   const limit = Math.min(Math.max(params.limit ?? 15, 1), 30);
 
+  // Every product that has an order line on a real order — the theme's SQL groups the whole
+  // order_product table and only then sorts, so nothing may be dropped before the sort.
   const sold = await withRetry(() =>
     db.orderProduct.groupBy({
       by: ["product_id"],
-      _sum: { quantity: true },
       where: { order: { order_status_id: { gt: 0 } } },
-      orderBy: { _sum: { quantity: "desc" } },
-      take: 200,
     }),
   );
   const ids = sold.map((row) => row.product_id);
@@ -632,6 +631,7 @@ export async function listBestsellers(params: { languageId: number; limit?: numb
     db.product.findMany({
       where: { product_id: { in: ids }, status: true },
       select: cardSelect(languageIds),
+      // The theme's own SQL orders by `p.sort_order` then the product name, ascending.
       orderBy: [{ sort_order: "asc" }, { product_id: "asc" }],
       take: limit,
     }),
