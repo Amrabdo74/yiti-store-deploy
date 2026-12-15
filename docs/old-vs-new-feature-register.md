@@ -821,10 +821,14 @@ Two things that list did wrong and now do right: it filtered the invoice's items
 `link_id` (so an invoice's store name could come from another invoice's rows), and it showed no view action at all.
 The old list also opens on the last 30 days when the URL carries no dates, which it now does.
 
-Still not built on this screen, both noted rather than faked: the seller's VAT line (the old reads a custom field named
-ظريبه الشراء for the seller; we do not read vendor custom-field values yet, so the line is absent rather than blank),
-and the pay-offline / PayPal payment actions the old invoice carries under المدفوعات (our settlement history table is
-tied to plan invoices in Prisma, so the status shown comes from the settlement row for the same id when one exists).
+The seller's VAT line now prints as the old page does: the label «ضريبة الشراء» with nothing after it. Checked in the old
+database on 2026-12-15 — `oc_custom_field` is empty, so there is no such field and no seller holds a value; the old
+invoice shows the label and no number for every seller, and ours matches instead of hiding the line.
+
+Still not built, noted rather than faked: the pay-offline / PayPal payment actions the old invoice carries under
+المدفوعات (our settlement history table is tied to plan invoices in Prisma, so the status shown comes from the
+settlement row for the same id when one exists). Those move money, so they wait for Amr's word like every other
+payment action.
 
 ### البائعون: the row actions (started 2026-12-14 17:48)
 

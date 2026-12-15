@@ -68,6 +68,12 @@ export function InvoiceBody({ invoice }: { invoice: AdminCommissionInvoiceDetail
                   <b className="text-ink">البريد الإلكتروني</b> {invoice.seller.email}
                 </div>
               ) : null}
+              {/* The old invoice prints the seller's VAT line from a customer custom field named
+                  «ضريبة الشراء». This store has no such field and no seller holds a value, so the
+                  old screen shows the label with nothing after it — the same here, not hidden. */}
+              <div className="text-ink-soft">
+                <b className="text-ink">ضريبة الشراء</b>
+              </div>
             </>
           ) : (
             <div className="text-muted">—</div>
