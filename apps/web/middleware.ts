@@ -40,20 +40,33 @@ const KNOWN_TOP_LEVEL = new Set([
 /**
  * The page a wrong link gets.
  *
- * The store's 404 is the old store's own page, rendered by the app: its words, its layout, the
- * shop's category list, «متابعة» and the 404 picture. It is answered by rewriting to the catch-all
- * route, which calls `notFound()` before it renders anything — so the response is still a real 404
- * and the page arrives inside the storefront's own chrome. The status cannot be settled after the
- * fact for the pages that stream, which is why the wrong single segment is caught here.
+ * The store's 404 is the old store's own page, rendered by the app. The status cannot be settled
+ * after the fact for a page that streams, so the middleware asks for the page itself and hands the
+ * same HTML back with the status of a missing page — the visitor sees the store's 404, and the
+ * answer is a real 404.
  */
-function missingPage(request: NextRequest, locale: "ar" | "en"): NextResponse {
-  const headers = new Headers(request.headers);
-  headers.set(LOCALE_HEADER, locale);
-  const url = request.nextUrl.clone();
-  url.pathname = `/${locale}/__missing/page`;
-  const response = NextResponse.rewrite(url, { request: { headers } });
-  response.headers.set(NOINDEX.key, NOINDEX.value);
-  return response;
+async function missingPage(request: NextRequest, locale: "ar" | "en"): Promise<NextResponse> {
+  const headers = { accept: "text/html", [LOCALE_HEADER]: locale };
+  try {
+    const page = await fetch(new URL(`/${locale}/_page404`, request.url), { headers, cache: "no-store" });
+    if (page.ok) {
+      return new NextResponse(await page.text(), {
+        status: 404,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          [NOINDEX.key]: NOINDEX.value,
+        },
+      });
+    }
+  } catch {
+    // The page itself could not be reached: fall through to the plain answer below.
+  }
+  const fallback = locale === "en" ? "Page not found" : "الصفحة مش موجودة";
+  return new NextResponse(
+    `<!doctype html><html lang="${locale}" dir="${locale === "en" ? "ltr" : "rtl"}"><head><meta charset="utf-8"><title>${fallback} | يتي | Yiti</title></head><body style="font-family:system-ui,sans-serif;padding:40px;text-align:center"><h1>${fallback}</h1><p><a href="/${locale === "en" ? "en" : ""}/">${locale === "en" ? "Home" : "الرئيسية"}</a></p></body></html>`,
+    { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", [NOINDEX.key]: NOINDEX.value } },
+  );
 }
 
 /**
@@ -153,23 +166,23 @@ export async function middleware(request: NextRequest) {
 
   const localePrefix = isLocale(first) ? first : "";
   const rest = localePrefix === "" ? segments : segments.slice(1);
-  // The route the rewrite lands on: it renders the store's 404, so it is never a 404 itself.
-  if (rest[0] === "__missing") {
+  // The page the middleware asks for to build the store's 404: it renders normally.
+  if (rest[0] === "_page404") {
     return withNoIndex(NextResponse.next({ request: { headers } }));
   }
 
   if (rest.length === 1 && !KNOWN_TOP_LEVEL.has(rest[0])) {
-    return missingPage(request, localePrefix === "en" ? "en" : "ar");
+    return await missingPage(request, localePrefix === "en" ? "en" : "ar");
   }
 
   // A category id that is not in the store is a real 404, not an empty page.
   if (rest.length === 2 && rest[0] === "category" && (await categoryMissing(rest[1]))) {
-    return missingPage(request, localePrefix === "en" ? "en" : "ar");
+    return await missingPage(request, localePrefix === "en" ? "en" : "ar");
   }
 
   // A product id the store does not have is a real 404 too, as it was on the old store.
   if (rest.length === 2 && rest[0] === "product" && (await productMissing(rest[1]))) {
-    return missingPage(request, localePrefix === "en" ? "en" : "ar");
+    return await missingPage(request, localePrefix === "en" ? "en" : "ar");
   }
 
   if (isLocale(first)) {
