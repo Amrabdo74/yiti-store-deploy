@@ -96,6 +96,16 @@ export class ProductsController {
     return listProductsByIds(ids, { languageId: resolved.id });
   }
 
+  /**
+   * The shop's bestsellers, which is what the old product page's «المنتجات الجانبية» block lists.
+   * Declared before :id so «bestsellers» is not read as a product id.
+   */
+  @Get("bestsellers")
+  async bestsellers(@Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    return listBestsellers({ languageId: resolved.id, limit: num(query.limit) });
+  }
+
   @Get(":id")
   async detail(@Param("id") id: string, @Query() query: Record<string, string>) {
     const productId = num(id);
@@ -105,16 +115,6 @@ export class ProductsController {
     const product = await getProduct(productId, { languageId: resolved.id });
     if (!product) throw apiError(404, "not_found", "المنتج مش موجود.");
     return product;
-  }
-
-  /**
-   * The shop's bestsellers, which is what the old product page's «المنتجات الجانبية» block lists.
-   * Declared before :id so «bestsellers» is not read as a product id.
-   */
-  @Get("bestsellers")
-  async bestsellers(@Query() query: Record<string, string>) {
-    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
-    return listBestsellers({ languageId: resolved.id, limit: num(query.limit) });
   }
 
   @Get(":id/related")
