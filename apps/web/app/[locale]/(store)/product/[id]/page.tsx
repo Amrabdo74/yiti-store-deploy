@@ -7,7 +7,7 @@ import type { Crumb } from "@/components/store/breadcrumbs";
 import { loadStoreData, parseId, type LoadState } from "@/lib/catalog-load";
 import { plainText } from "@/lib/format";
 import { getCategoryBreadcrumb } from "@/lib/api/categories";
-import { getProduct, getProductReviews, getRelatedProducts, listProducts } from "@/lib/api/products";
+import { getBestsellers, getProduct, getProductReviews, getRelatedProducts, listProducts } from "@/lib/api/products";
 import type { Paginated, ProductCard, ProductDetail, ReviewItem } from "@yiti/shared";
 import { normalizeLocale } from "@/lib/i18n/config";
 import { canonicalFor, siteUrl } from "@/lib/seo";
@@ -68,27 +68,21 @@ export default async function ProductPage({ params }: Props) {
     if (!product) return { status: "empty" };
 
     const primaryCategory = product.categories[0];
-    const [reviews, storeRelated, categoryTrail] = await Promise.all([
+    const [reviews, storeRelated, categoryTrail, bestsellers] = await Promise.all([
       getProductReviews(id, { perPage: 10 }),
       getRelatedProducts(id, { languageId, lang, limit: 8 }),
       primaryCategory
         ? getCategoryBreadcrumb(primaryCategory.id, { languageId, lang })
         : Promise.resolve([]),
+      getBestsellers({ languageId, lang, limit: 15 }),
     ]);
 
-    // The old product page always fills its «المنتجات الجانبية» block, drawing
-    // from the product's own category when the store has no related links set.
+    // The old page's «المنتجات الجانبية» block is a theme module set to the bestseller preset,
+    // sorted by the product's own sort order, up to 15. The store's related links are still
+    // shown first when it has them, because that is what the old page did when they existed.
     let related = storeRelated;
-    if (related.length === 0 && primaryCategory) {
-      const siblings = await listProducts({
-        languageId,
-        lang,
-        categoryId: primaryCategory.id,
-        page: 1,
-        perPage: 12,
-        view: "grid",
-      });
-      related = siblings.items.filter((item) => item.id !== id).slice(0, 8);
+    if (related.length === 0) {
+      related = bestsellers;
     }
 
     const breadcrumbs: Crumb[] = [

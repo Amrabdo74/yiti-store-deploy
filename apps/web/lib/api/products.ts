@@ -83,6 +83,17 @@ export async function getProductsByIds(
 }
 
 /** The products the store links to this one, in the store's own order. */
+/** The shop's bestsellers — what the old product page's side block lists. */
+export async function getBestsellers(params: { languageId: number; lang?: string; limit?: number }): Promise<ProductCard[]> {
+  try {
+    return await apiFetch<ProductCard[]>("/api/products/bestsellers", { query: { ...params } });
+  } catch (error) {
+    // The block is an extra: a failure there must not take the product down.
+    if (error instanceof ApiError) return [];
+    throw error;
+  }
+}
+
 export async function getRelatedProducts(
   productId: number,
   params: { languageId: number; lang?: string; limit?: number },

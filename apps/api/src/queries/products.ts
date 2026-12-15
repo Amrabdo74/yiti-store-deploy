@@ -605,6 +605,47 @@ export async function listRelatedProducts(
     );
 }
 
+/**
+ * The shop's bestsellers, in the order the old store's side block used.
+ *
+ * The old «المنتجات الجانبية» block is a theme module set to the `bestseller` preset with
+ * `sort = p.sort_order`, so it lists products that have actually sold, ordered by the product's
+ * own sort order — not by how much they sold. Products that never sold are not in it.
+ */
+export async function listBestsellers(params: { languageId: number; limit?: number }): Promise<ProductCard[]> {
+  const languageIds = await languagePreference(params.languageId);
+  const limit = Math.min(Math.max(params.limit ?? 15, 1), 30);
+
+  const sold = await withRetry(() =>
+    db.orderProduct.groupBy({
+      by: ["product_id"],
+      _sum: { quantity: true },
+      where: { order: { order_status_id: { gt: 0 } } },
+      orderBy: { _sum: { quantity: "desc" } },
+      take: 200,
+    }),
+  );
+  const ids = sold.map((row) => row.product_id);
+  if (ids.length === 0) return [];
+
+  const rows = await withRetry(() =>
+    db.product.findMany({
+      where: { product_id: { in: ids }, status: true },
+      select: cardSelect(languageIds),
+      orderBy: [{ sort_order: "asc" }, { product_id: "asc" }],
+      take: limit,
+    }),
+  );
+  const [names, specials] = await Promise.all([
+    manufacturerNames(rows.map((row) => row.manufacturer_id)),
+    specialsFor(rows.map((row) => row.product_id)),
+  ]);
+  const now = new Date();
+  return rows.map((row) =>
+    toCard(row, names.get(row.manufacturer_id) ?? null, specials.get(row.product_id), languageIds, now),
+  );
+}
+
 /** Product search: the same list and filters, driven by a free-text term. */
 export async function searchProducts(
   params: Omit<ProductListParams, "search"> & { term: string },

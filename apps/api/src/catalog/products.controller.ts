@@ -16,6 +16,7 @@ import {
   listProductsWithFacets,
   listRelatedProducts,
   createReview,
+  listBestsellers,
 } from "../queries/products";
 import { LanguageService } from "./language.service";
 
@@ -104,6 +105,16 @@ export class ProductsController {
     const product = await getProduct(productId, { languageId: resolved.id });
     if (!product) throw apiError(404, "not_found", "المنتج مش موجود.");
     return product;
+  }
+
+  /**
+   * The shop's bestsellers, which is what the old product page's «المنتجات الجانبية» block lists.
+   * Declared before :id so «bestsellers» is not read as a product id.
+   */
+  @Get("bestsellers")
+  async bestsellers(@Query() query: Record<string, string>) {
+    const resolved = await this.language.resolve(num(query.languageId), str(query.lang));
+    return listBestsellers({ languageId: resolved.id, limit: num(query.limit) });
   }
 
   @Get(":id/related")
